@@ -23,6 +23,7 @@ describe('homepage event detail helpers', () => {
     const event = {
       displayTitle: 'Testni tek',
       date: '2026-09-01',
+      startTime: '14:00',
       place: 'Bled',
       noticeUrl: 'https://example.com/info',
       registrationUrl: 'https://example.com/register'
@@ -38,6 +39,8 @@ describe('homepage event detail helpers', () => {
 
     const slIcs = decodeURIComponent(buildIcsDataUrl(slInput));
     const enIcs = decodeURIComponent(buildIcsDataUrl(enInput));
+    assert.match(slIcs, /DTSTART:20260901T120000Z/);
+    assert.match(enIcs, /DTSTART:20260901T120000Z/);
     assert.match(slIcs, /DESCRIPTION:Dodano iz Slovenskega Tekaškega Koledarja/);
     assert.match(enIcs, /DESCRIPTION:Added from Slovenski Tekaški Koledar/);
 

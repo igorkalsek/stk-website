@@ -144,3 +144,40 @@ for (const language of ['sl', 'en']) {
     });
   }
 }
+
+for (const language of ['sl', 'en']) {
+  for (const width of [390, 768, 1440]) {
+    test(`personal calendar links keep the published start: ${language} ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 850 });
+      await page.clock.setFixedTime(new Date('2026-11-21T12:00:00Z'));
+      await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
+        ? route.continue() : route.abort());
+      const base = language === 'sl' ? '/tek' : '/en/races';
+      for (const [path, start, googleDates, outlookStart, icsStart] of [
+        ['2026/r000274-silvestrski-tek', '14:00', '20261231T130000Z/20261231T140000Z', '2026-12-31T13:00:00Z', 'DTSTART:20261231T130000Z'],
+        ['2027/r000009-wings-for-life-world-run-slovenia-2027', '13:00', '20270509T110000Z/20270509T120000Z', '2027-05-09T11:00:00Z', 'DTSTART:20270509T110000Z'],
+        ['2027/r000002-knap-trail-2027-slovenski-zimski-trail', '07:00', '20270109/20270110', '2027-01-09', 'DTSTART;VALUE=DATE:20270109']
+      ]) {
+        await page.goto(`${base}/${path}/`);
+        await expect(page.locator('.event-detail-hero-fact dd').getByText(start, { exact: true })).toBeVisible();
+        const google = page.locator('[data-analytics-calendar-type="google"]');
+        const ics = page.locator('[data-analytics-calendar-type="ics"]');
+        const outlook = page.locator('[data-analytics-calendar-type="outlook"]');
+        const readParams = async (link: typeof google) => new URL((await link.getAttribute('href'))!).searchParams;
+        expect((await readParams(google)).get('dates')).toBe(googleDates);
+        expect((await readParams(outlook)).get('startdt')).toBe(outlookStart);
+        expect((await readParams(outlook)).get('allday')).toBe(icsStart.includes('VALUE=DATE') ? 'true' : 'false');
+        expect(decodeURIComponent((await ics.getAttribute('href'))!)).toContain(icsStart);
+        for (const link of [google, ics, outlook]) await expect(link).toHaveAccessibleName(/\S/);
+        await google.focus();
+        await expect(google).toBeFocused();
+        expect(await google.evaluate(link => getComputedStyle(link).outlineStyle)).not.toBe('none');
+        await page.keyboard.press('Tab');
+        await expect(ics).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(outlook).toBeFocused();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
+    });
+  }
+}

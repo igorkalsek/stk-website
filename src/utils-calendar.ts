@@ -1,3 +1,4 @@
+import { hasKidsRaceNote } from './utils-event-detail.js';
 import { areEquivalentPublicActionUrls, normalizeDetailUrl } from './utils-race-detail-view.js';
 export const GOOGLE_CALENDAR_SUBSCRIPTION_URL = 'https://calendar.google.com/calendar/u/0/r?cid=ebc83d7c094e5c61db2b0682a4da13734af4f2f381bafec7ccb37df56bdb1c92@group.calendar.google.com';
 export const ICAL_SUBSCRIPTION_URL = 'https://calendar.google.com/calendar/ical/ebc83d7c094e5c61db2b0682a4da13734af4f2f381bafec7ccb37df56bdb1c92%40group.calendar.google.com/public/basic.ics';
@@ -9,6 +10,7 @@ const GOOGLE_CALENDAR_EVENT_URL = 'https://calendar.google.com/calendar/render';
 export type CalendarEventLinkInput = {
   title: string;
   date: string;
+  startTime?: string;
   location?: string;
   noticeUrl?: string;
   registrationUrl?: string;
@@ -42,15 +44,71 @@ const getNextDate = (value: string) => {
   return date.toISOString().slice(0, 10);
 };
 
+const LJUBLJANA_TIME_ZONE = 'Europe/Ljubljana';
+const CALENDAR_BLOCK_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const START_TIME_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const ljubljanaOffset = new Intl.DateTimeFormat('en-GB', {
+  timeZone: LJUBLJANA_TIME_ZONE,
+  timeZoneName: 'longOffset'
+});
+const getLjubljanaOffset = (instant: number) =>
+  ljubljanaOffset.formatToParts(instant).find((part) => part.type === 'timeZoneName')!.value.slice(3);
+
+// The public event-level field can hold just the first start of a multi-course event.
+export const getRaceCalendarStartTime = ({
+  startTime = '',
+  distances = '',
+  publicNotes = ''
+}: { startTime?: string; distances?: string; publicNotes?: string }) => {
+  // Some public rows use H:mm. Pad it before applying the strict HH:mm contract.
+  const normalizedTime = startTime.padStart(5, '0');
+  if (!START_TIME_PATTERN.test(normalizedTime)) return undefined;
+  if (distances.split(';').filter((distance) => distance.trim()).length > 1 ||
+      hasKidsRaceNote(publicNotes) || /\bveč\s+(?:štart|start)/iu.test(publicNotes)) return undefined;
+  return normalizedTime;
+};
+
+const getTimedStart = (date: string, startTime: string) => {
+  if (!START_TIME_PATTERN.test(startTime)) return null;
+
+  const local = `${date}T${startTime}:00`;
+  const approximate = Date.parse(`${local}Z`);
+  // Probe both sides of a possible DST transition. Zero or two matches mean
+  // the local clock time was skipped or repeated and is not unambiguous.
+  const offsets = new Set([
+    getLjubljanaOffset(approximate - DAY_MS),
+    getLjubljanaOffset(approximate + DAY_MS)
+  ]);
+  const matches = [...offsets]
+    .map((offset) => ({ offset, instant: Date.parse(local + offset) }))
+    .filter(({ offset, instant }) => Number.isFinite(instant) && getLjubljanaOffset(instant) === offset);
+
+  return matches.length === 1 ? matches[0].instant : null;
+};
+
+const getCalendarSchedule = ({ date, startTime = '' }: CalendarEventLinkInput) => {
+  const nextDate = getNextDate(date);
+  if (!nextDate) return null;
+
+  const start = getTimedStart(date, startTime);
+  if (start === null) return { allDay: true, start: date, end: nextDate };
+
+  const utcIso = (instant: number) => new Date(instant).toISOString().replace('.000Z', 'Z');
+  return { allDay: false, start: utcIso(start), end: utcIso(start + CALENDAR_BLOCK_MS) };
+};
+
 const EVENT_DETAILS = {
   sl: {
     intro: 'Dodano iz Slovenskega Tekaškega Koledarja. Pred prijavo preverite uradni razpis ali stran organizatorja.',
+    block: 'Konec teka ni znan. Koledar rezervira 60 minut.',
     notice: 'Razpis:',
     registration: 'Prijava:',
     combined: 'Razpis in prijava:'
   },
   en: {
     intro: 'Added from Slovenski Tekaški Koledar. Before registering, check the official race announcement or the organizer’s website.',
+    block: 'The race end time is unknown. This calendar entry blocks 60 minutes.',
     notice: 'Official info:',
     registration: 'Registration:',
     combined: 'Official info and registration:'
@@ -78,6 +136,11 @@ const getEventDetails = ({
   return [labels.intro, ...linkLines].filter(Boolean).join('\n');
 };
 
+const getCalendarDescription = (event: CalendarEventLinkInput, allDay: boolean) => {
+  const details = getEventDetails(event);
+  return allDay ? details : `${details}\n\n${(EVENT_DETAILS[event.language ?? 'sl'] ?? EVENT_DETAILS.sl).block}`;
+};
+
 const hasValidAllDayDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date);
 
 const formatIcsDateTime = (value: Date | string = new Date()) => {
@@ -85,31 +148,25 @@ const formatIcsDateTime = (value: Date | string = new Date()) => {
   return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
 };
 
-const buildIcsEventLines = ({
-  title,
-  date,
-  location = '',
-  noticeUrl = '',
-  registrationUrl = '',
-  language = 'sl',
-  uid,
-  dtstamp = new Date(),
-  descriptionOverride = ''
-}: CalendarEventLinkInput & { uid: string; dtstamp?: Date | string }) => {
-  if (!title || !hasValidAllDayDate(date) || !uid) return [];
+const buildIcsEventLines = (event: CalendarEventLinkInput & { uid: string; dtstamp?: Date | string }) => {
+  if (!event.title || !event.uid) return [];
 
-  const nextDate = getNextDate(date);
-  if (!nextDate) return [];
+  const schedule = getCalendarSchedule(event);
+  if (!schedule) return [];
 
   return [
     'BEGIN:VEVENT',
-    `UID:${escapeIcsText(uid)}`,
-    `DTSTAMP:${formatIcsDateTime(dtstamp)}`,
-    `DTSTART;VALUE=DATE:${formatGoogleCalendarDate(date)}`,
-    `DTEND;VALUE=DATE:${formatGoogleCalendarDate(nextDate)}`,
-    `SUMMARY:${escapeIcsText(title)}`,
-    location ? `LOCATION:${escapeIcsText(location)}` : '',
-    `DESCRIPTION:${escapeIcsText(getEventDetails({ noticeUrl, registrationUrl, language, descriptionOverride }))}`,
+    `UID:${escapeIcsText(event.uid)}`,
+    `DTSTAMP:${formatIcsDateTime(event.dtstamp)}`,
+    schedule.allDay
+      ? `DTSTART;VALUE=DATE:${formatGoogleCalendarDate(schedule.start)}`
+      : `DTSTART:${formatIcsDateTime(schedule.start)}`,
+    schedule.allDay
+      ? `DTEND;VALUE=DATE:${formatGoogleCalendarDate(schedule.end)}`
+      : `DTEND:${formatIcsDateTime(schedule.end)}`,
+    `SUMMARY:${escapeIcsText(event.title)}`,
+    event.location ? `LOCATION:${escapeIcsText(event.location)}` : '',
+    `DESCRIPTION:${escapeIcsText(getCalendarDescription(event, schedule.allDay))}`,
     'END:VEVENT'
   ].filter(Boolean);
 };
@@ -125,28 +182,22 @@ const buildIcsCalendarLines = (language: 'sl' | 'en', veventLines: string[]) => 
 ].map(foldIcsLine);
 
 
-export const buildGoogleCalendarEventUrl = ({
-  title,
-  date,
-  location = '',
-  noticeUrl = '',
-  registrationUrl = '',
-  language = 'sl',
-  descriptionOverride = ''
-}: CalendarEventLinkInput) => {
-  if (!title || !hasValidAllDayDate(date)) return '';
+export const buildGoogleCalendarEventUrl = (event: CalendarEventLinkInput) => {
+  const schedule = getCalendarSchedule(event);
+  if (!event.title || !schedule) return '';
 
-  const nextDate = getNextDate(date);
-  if (!nextDate) return '';
-
+  const dates = schedule.allDay
+    ? [formatGoogleCalendarDate(schedule.start), formatGoogleCalendarDate(schedule.end)]
+    : [formatIcsDateTime(schedule.start), formatIcsDateTime(schedule.end)];
   const params = new URLSearchParams({
     action: 'TEMPLATE',
-    text: title,
-    dates: `${formatGoogleCalendarDate(date)}/${formatGoogleCalendarDate(nextDate)}`,
-    details: getEventDetails({ noticeUrl, registrationUrl, language, descriptionOverride })
+    text: event.title,
+    dates: dates.join('/'),
+    details: getCalendarDescription(event, schedule.allDay)
   });
 
-  if (location) params.set('location', location);
+  if (!schedule.allDay) params.set('ctz', LJUBLJANA_TIME_ZONE);
+  if (event.location) params.set('location', event.location);
 
   return `${GOOGLE_CALENDAR_EVENT_URL}?${params.toString()}`;
 };
@@ -184,29 +235,15 @@ export const buildIcsFilename = ({ title, date }: Pick<CalendarEventLinkInput, '
   return `${date}-${slugifyFilenamePart(title)}.ics`;
 };
 
-export const buildIcsCalendarEvent = ({
-  title,
-  date,
-  location = '',
-  noticeUrl = '',
-  registrationUrl = '',
-  language = 'sl',
-  uid = '',
-  descriptionOverride = ''
-}: CalendarEventLinkInput) => {
+export const buildIcsCalendarEvent = (event: CalendarEventLinkInput) => {
+  if (!event.title) return '';
   const veventLines = buildIcsEventLines({
-    title,
-    date,
-    location,
-    noticeUrl,
-    registrationUrl,
-    language,
-    descriptionOverride,
-    uid: uid || `${date}-${slugifyFilenamePart(title)}@slovenski-tekaski-koledar`
+    ...event,
+    uid: event.uid || `${event.date}-${slugifyFilenamePart(event.title)}@slovenski-tekaski-koledar`
   });
   if (!veventLines.length) return '';
 
-  return `${buildIcsCalendarLines(language, veventLines).join('\r\n')}\r\n`;
+  return `${buildIcsCalendarLines(event.language ?? 'sl', veventLines).join('\r\n')}\r\n`;
 };
 
 export const buildIcsCalendar = ({ events, language = 'sl', dtstamp = new Date() }: MultiIcsCalendarInput) => {
@@ -233,30 +270,20 @@ export const buildIcsDataUrl = (event: CalendarEventLinkInput) => {
 
 const OUTLOOK_CALENDAR_EVENT_URL = 'https://outlook.live.com/calendar/0/action/compose';
 
-export const buildOutlookCalendarEventUrl = ({
-  title,
-  date,
-  location = '',
-  noticeUrl = '',
-  registrationUrl = '',
-  language = 'sl',
-  descriptionOverride = ''
-}: CalendarEventLinkInput) => {
-  if (!title || !hasValidAllDayDate(date)) return '';
-
-  const nextDate = getNextDate(date);
-  if (!nextDate) return '';
+export const buildOutlookCalendarEventUrl = (event: CalendarEventLinkInput) => {
+  const schedule = getCalendarSchedule(event);
+  if (!event.title || !schedule) return '';
 
   const params = new URLSearchParams({
     rru: 'addevent',
-    subject: title,
-    startdt: date,
-    enddt: nextDate,
-    allday: 'true',
-    body: getEventDetails({ noticeUrl, registrationUrl, language, descriptionOverride })
+    subject: event.title,
+    startdt: schedule.start,
+    enddt: schedule.end,
+    allday: String(schedule.allDay),
+    body: getCalendarDescription(event, schedule.allDay)
   });
 
-  if (location) params.set('location', location);
+  if (event.location) params.set('location', event.location);
 
   return `${OUTLOOK_CALENDAR_EVENT_URL}?${params.toString()}`;
 };

@@ -1145,3 +1145,44 @@ for (const locale of [
     await expect(page.locator('[data-my-races-app]').getByText(locale.empty)).toHaveCount(0);
   });
 }
+
+for (const [language, path] of [['sl', '/moji-teki/'], ['en', '/en/my-races/']]) {
+  test(`downloads individual and mixed bulk race calendars in ${language}`, async ({ page }) => {
+    await mockMyRacesApis(page, {
+      races2026: [
+        { ...races2026[0], datum: '2026-12-31', cas_zacetka: '14:00' },
+        { ...races2026[1], cas_zacetka: '09:00', razdalje_km: '10;15' }
+      ],
+      races2027: [{ ...races2026[0], datum: '2027-08-15', naziv_prireditve: byId.r000101_2027.title, cas_zacetka: '09:00' }]
+    });
+    await seedV2SavedRaces(page, [
+      { ...v2Race('r000101', 'planning'), date: '2026-12-31' },
+      v2Race('r000102', 'following'),
+      v2Race('r000101_2027', 'registered')
+    ]);
+    await openMyRaces(page, path);
+    const menu = card(page, '2026:r000101').locator('[data-race-calendar-menu]');
+    await menu.locator('summary').press('Enter');
+    await expect(menu).toHaveAttribute('open', '');
+    const params = async (host: string) => new URL((await menu.locator(`a[href*="${host}"]`).getAttribute('href'))!).searchParams;
+    expect((await params('calendar.google.com')).get('dates')).toBe('20261231T130000Z/20261231T140000Z');
+    expect((await params('outlook.live.com')).get('startdt')).toBe('2026-12-31T13:00:00Z');
+
+    const singleDownload = page.waitForEvent('download');
+    await menu.locator('a[download]').press('Enter');
+    const singleStream = await (await singleDownload).createReadStream();
+    const singleIcs = await new Response(singleStream).text();
+    expect(singleIcs).toContain('DTSTART:20261231T130000Z\r\nDTEND:20261231T140000Z');
+
+    await expect(card(page, '2027:r000101')).toBeVisible();
+    const bulkDownload = page.waitForEvent('download');
+    await page.locator('[data-download-upcoming-races-ics]').press('Enter');
+    const bulkStream = await (await bulkDownload).createReadStream();
+    const bulkIcs = await new Response(bulkStream).text();
+    expect(bulkIcs).toContain('DTSTART;VALUE=DATE:20260920\r\nDTEND;VALUE=DATE:20260921');
+    expect(bulkIcs).toContain('UID:2026-r000101-20261231@slovenski-tekaski-koledar');
+    expect(bulkIcs).toContain('DTSTART:20261231T130000Z\r\nDTEND:20261231T140000Z');
+    expect(bulkIcs).toContain('DTSTART:20270815T070000Z\r\nDTEND:20270815T080000Z');
+    expect(bulkIcs.match(/BEGIN:VEVENT/g)).toHaveLength(3);
+  });
+}

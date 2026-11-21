@@ -10,7 +10,7 @@ import RelatedRaceCards from '../../../../components/RelatedRaceCards.astro';
 import OrganizerConfirmationBadge from '../../../../components/OrganizerConfirmationBadge.astro';
 import BaseLayout from '../../../../layouts/BaseLayout.astro';
 import { type AdditionalEventData } from '../../../../utils-additional';
-import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput } from '../../../../utils-calendar';
+import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput, getRaceCalendarStartTime } from '../../../../utils-calendar';
 import { buildEnglishEventDetailPath, buildEventDetailPath, getStableEventId, slugMatchesEvent, type PublicRaceEvent } from '../../../../utils-event-detail';
 import { isAdditionalDataEnabledForYear, SUPPORTED_PUBLIC_YEARS, type PublicYear } from '../../../../utils-public-year';
 import { formatSloveneDistances } from '../../../../utils-slovenian';
@@ -67,11 +67,20 @@ const formatDateParts = (value: string) => {
     year: new Intl.DateTimeFormat('en-GB', { year: 'numeric' }).format(date)
   };
 };
-const calendarOptions = event ? {
-  googleUrl: buildGoogleCalendarEventUrl({ title: event.title, date: event.date, location: event.place, noticeUrl: event.noticeUrl, registrationUrl: event.registrationUrl, language: 'en' }),
-  icsUrl: buildIcsDataUrl({ title: event.title, date: event.date, location: event.place, noticeUrl: event.noticeUrl, registrationUrl: event.registrationUrl, language: 'en' }),
-  icsFilename: buildIcsFilename({ title: event.title, date: event.date }),
-  outlookUrl: buildOutlookCalendarEventUrl({ title: event.title, date: event.date, location: event.place, noticeUrl: event.noticeUrl, registrationUrl: event.registrationUrl, language: 'en' })
+const calendarEvent = event ? {
+  title: event.title,
+  date: event.date,
+  startTime: getRaceCalendarStartTime(event),
+  location: event.place,
+  noticeUrl: event.noticeUrl,
+  registrationUrl: event.registrationUrl,
+  language: 'en' as const,
+} : null;
+const calendarOptions = calendarEvent ? {
+  googleUrl: buildGoogleCalendarEventUrl(calendarEvent),
+  icsUrl: buildIcsDataUrl(calendarEvent),
+  icsFilename: buildIcsFilename(calendarEvent),
+  outlookUrl: buildOutlookCalendarEventUrl(calendarEvent)
 } : null;
 const voteUrl = event?.voteUrl && isVoteUrlSafeForEvent(event, event.voteUrl).safe ? event.voteUrl : '';
 const description = event

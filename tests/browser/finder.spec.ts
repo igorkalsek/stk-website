@@ -872,10 +872,23 @@ test('renders compact race facts and separates primary and secondary actions', a
   await expect(card.locator('.search-event-more-menu-options')).toContainText('Google Calendar');
   await expect(card.locator('.search-event-more-menu-options')).toContainText('Apple / iCal');
   await expect(card.locator('.search-event-more-menu-options')).toContainText('Outlook');
+  await expect(card.locator('[data-analytics-calendar-type="google"]')).toHaveAttribute('href', /dates=20260815%2F20260816/);
   await expect(card).toHaveAttribute('data-analytics-placement', 'finder_results');
   await expect(card.locator('a[href="https://example.com/register"]')).toHaveCount(1);
   await expect(card.locator('a[href="https://example.com/notice"]')).toHaveCount(1);
 });
+
+for (const [language, path] of [['sl', '/iskalnik-tekov/'], ['en', '/en/find-races/']] as const) {
+  test(`finder exports an unambiguous start in ${language}`, async ({ page }) => {
+    await openFinder(page, `${path}?q=Maribor`, language);
+    const card = page.locator('.search-event-card').filter({ hasText: 'Maribor Road 5K' });
+    await card.locator('.search-event-more-menu summary').press('Enter');
+    await expect(card.locator('[data-analytics-calendar-type="google"]')).toHaveAttribute('href', /dates=20260920T080000Z%2F20260920T090000Z/);
+    const ics = await card.locator('[data-analytics-calendar-type="ics"]').getAttribute('href');
+    expect(decodeURIComponent(ics!)).toContain('DTSTART:20260920T080000Z');
+    await expect(card.locator('[data-analytics-calendar-type="outlook"]')).toHaveAttribute('href', /allday=false/);
+  });
+}
 
 test('keeps compact finder labels localized in English', async ({ page }) => {
   await openFinder(page, '/en/find-races/', 'en');

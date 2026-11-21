@@ -1,9 +1,9 @@
 import { trackStkEvent, trackStkPageLoadEventOnce } from './lib/stkAnalytics.js';
-import { buildGoogleCalendarEventUrl, buildIcsCalendar, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput, type MultiIcsCalendarEventInput } from './utils-calendar.js';
+import { buildGoogleCalendarEventUrl, buildIcsCalendar, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput, getRaceCalendarStartTime, type MultiIcsCalendarEventInput } from './utils-calendar.js';
 import { countSavedRaceStatuses, filterSavedRaceResolutionsByStatus, getInitialMyRacesView, getSavedRaceDetailPath, getUpcomingSavedRaceDeadlines, resolveSavedRaces, sortResolvedSavedRaces, type MyRacesStatusFilter } from './utils-my-races.js';
 import { getSavedRaceKey, getSavedRaceStatus, isRaceSaved, isSavedRaceStatus, readSavedRaces, removeSavedRaceFromStorage, SAVED_RACE_STATUSES, SAVED_RACE_STATUS_COPY, SAVED_RACE_STATUS_LABELS, setSavedRaceStatusInStorage, type MinimalStorage, type SavedRace, type SavedRaceStatus } from './utils-saved-races.js';
 import { buildMasterApiPath, DEFAULT_PUBLIC_YEAR, isAdditionalDataEnabledForYear, SUPPORTED_PUBLIC_YEARS, type PublicYear } from './utils-public-year.js';
-import { getStableEventId, mapPublicRaceEvent, toApiRecords } from './utils-event-detail.js';
+import { getStableEventId, mapPublicRaceEvent, toApiRecords, type PublicRaceEvent } from './utils-event-detail.js';
 import { buildPrimaryActions } from './utils-race-detail-view.js';
 import { renderActionIcon } from './utils-action-icons.js';
 import { getTodayIsoInLjubljana, isCompletionAllowed } from './utils-date.js';
@@ -101,6 +101,7 @@ export const getExportableUpcomingRaceEvents = (items: ReturnType<typeof resolve
         uid: `${event.year}-${stableId}-${event.date.replace(/-/g, '')}@slovenski-tekaski-koledar`,
         title: event.title,
         date: event.date,
+        startTime: getRaceCalendarStartTime(event),
         location: [event.place, event.region].filter(Boolean).join(', '),
         noticeUrl: event.noticeUrl,
         registrationUrl: event.registrationUrl,
@@ -147,8 +148,8 @@ const renderRaceCardDeadlines = (event: { id: string; year: string; title: strin
   }).join('')}</section>`;
 };
 
-const renderRaceCalendarMenu = (event: { title: string; date: string; noticeUrl?: string; registrationUrl?: string }, location: string, labels: Labels, language: 'sl' | 'en') => {
-  const cal = { title: event.title, date: event.date, location, noticeUrl: event.noticeUrl, registrationUrl: event.registrationUrl, language };
+const renderRaceCalendarMenu = (event: PublicRaceEvent, location: string, labels: Labels, language: 'sl' | 'en') => {
+  const cal = { title: event.title, date: event.date, startTime: getRaceCalendarStartTime(event), location, noticeUrl: event.noticeUrl, registrationUrl: event.registrationUrl, language };
   const google = buildGoogleCalendarEventUrl(cal);
   const ics = buildIcsDataUrl(cal);
   const outlook = buildOutlookCalendarEventUrl(cal);

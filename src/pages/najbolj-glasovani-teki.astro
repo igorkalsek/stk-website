@@ -88,7 +88,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 <script>
   import { attachAdditionalDataByMasterRow, fetchAdditionalEventData, renderAdditionalDataBlock, type AdditionalEventData } from '../utils-additional';
-  import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl } from '../utils-calendar';
+  import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, getRaceCalendarStartTime } from '../utils-calendar';
   import { buildPrimaryActions } from '../utils-race-detail-view';
   import { renderActionIcon } from '../utils-action-icons';
   import { filtersToAnalyticsJson, trackStkEvent } from '../lib/stkAnalytics';
@@ -120,6 +120,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     surface: string;
     distances: string;
     startTime: string;
+    calendarStartTime?: string;
     voteLabel: string;
     voteCount: number | null;
     voteUrl: string;
@@ -428,6 +429,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       surface,
       distances,
       startTime,
+      calendarStartTime: match && getFieldValue(match, 'datum') === date ? getRaceCalendarStartTime({
+        startTime: pickFirst(match, ['cas_zacetka']),
+        distances: pickFirst(match, ['razdalje_km']),
+        publicNotes: pickFirst(match, ['opombe_javne'])
+      }) : undefined,
       voteLabel: formatVoteLabel(voteCount),
       voteCount,
       voteUrl,
@@ -442,14 +448,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   const renderPrimaryActionLink = (action: ReturnType<typeof buildPrimaryActions>[number]) =>
     `<a class="button button-small ${action.kind === 'registration' ? 'button-primary' : 'button-secondary-light'}" href="${escapeHtml(action.url)}" target="_blank" rel="noopener noreferrer" data-analytics-link-type="${escapeHtml(action.analyticsType)}"><span class="action-icon" aria-hidden="true">${renderActionIcon(action.kind === 'registration' ? 'registration' : 'notice')}</span><span>${escapeHtml(action.label)}</span></a>`;
 
-  const renderCalendarOptions = ({ title, date, location = '', noticeUrl = '', registrationUrl = '' }: {
+  const renderCalendarOptions = ({ title, date, startTime, location = '', noticeUrl = '', registrationUrl = '' }: {
     title: string;
     date: string;
+    startTime?: string;
     location?: string;
     noticeUrl?: string;
     registrationUrl?: string;
   }) => {
-    const event = { title, date, location, noticeUrl, registrationUrl };
+    const event = { title, date, startTime, location, noticeUrl, registrationUrl };
     const googleUrl = buildGoogleCalendarEventUrl(event);
     const icsUrl = buildIcsDataUrl(event);
     const icsFilename = buildIcsFilename(event);
@@ -545,6 +552,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     const calendarOptions = renderCalendarOptions({
       title: event.title,
       date: event.date,
+      startTime: event.calendarStartTime,
       location: event.place,
       noticeUrl: event.noticeUrl,
       registrationUrl: event.registrationUrl

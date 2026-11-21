@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildOutlookCalendarEventUrl } from '../.cache/dist-test/utils-calendar.js';
+import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildOutlookCalendarEventUrl, getRaceCalendarStartTime } from '../.cache/dist-test/utils-calendar.js';
 
 const event = { title: 'Test, tek', date: '2026-05-10', location: 'Ljubljana' };
 const detailsFromGoogle = (url) => new URL(url).searchParams.get('details') ?? '';
@@ -55,5 +55,72 @@ describe('registration deadline calendar entries', () => {
   });
   it('omits invalid registration URL from deadline description', () => {
     assert.doesNotMatch(buildRegistrationDeadlineCalendarInput({ ...input, deadlineKind: 'registration', registrationUrl: 'javascript:alert(1)' }).descriptionOverride, /javascript/);
+  });
+});
+
+describe('timed personal calendar entries', () => {
+  const cases = [
+    ['Silvestrski tek', '2026-12-31', '14:00', '2026-12-31T13:00:00Z', '2026-12-31T14:00:00Z'],
+    ['Summer race', '2027-07-03', '09:00', '2027-07-03T07:00:00Z', '2027-07-03T08:00:00Z'],
+    ['Year boundary', '2026-12-31', '23:30', '2026-12-31T22:30:00Z', '2026-12-31T23:30:00Z'],
+    ['UTC day boundary', '2027-07-03', '00:15', '2027-07-02T22:15:00Z', '2027-07-02T23:15:00Z'],
+    ['Spring forward during block', '2027-03-28', '01:30', '2027-03-28T00:30:00Z', '2027-03-28T01:30:00Z']
+  ];
+
+  for (const [title, date, startTime, start, end] of cases) {
+    it(`converts ${title} from Ljubljana to UTC in every export`, () => {
+      const compact = (iso) => iso.replace(/[-:]/g, '');
+      const input = { ...event, title, date, startTime };
+      for (const language of ['sl', 'en']) {
+        const google = new URL(buildGoogleCalendarEventUrl({ ...input, language })).searchParams;
+        const outlook = new URL(buildOutlookCalendarEventUrl({ ...input, language })).searchParams;
+        const ics = unfoldIcs(icsText(buildIcsDataUrl({ ...input, language })));
+        const note = language === 'sl' ? /Konec teka ni znan.*60 minut/ : /race end time is unknown.*60 minutes/;
+        assert.equal(google.get('dates'), `${compact(start)}/${compact(end)}`);
+        assert.equal(google.get('ctz'), 'Europe/Ljubljana');
+        assert.equal(outlook.get('allday'), 'false');
+        assert.equal(outlook.get('startdt'), start);
+        assert.equal(outlook.get('enddt'), end);
+        assert.ok(ics.includes(`DTSTART:${compact(start)}\r\nDTEND:${compact(end)}\r\n`));
+        assert.match(google.get('details'), note);
+        assert.match(outlook.get('body'), note);
+        assert.match(ics, note);
+      }
+    });
+  }
+
+  it('accepts a single published H:mm but withholds times on potentially multi-start races', () => {
+    assert.equal(getRaceCalendarStartTime({ startTime: '8:15' }), '08:15');
+    assert.equal(getRaceCalendarStartTime({ startTime: '14:00', distances: '5;10' }), undefined);
+    assert.equal(getRaceCalendarStartTime({ startTime: '14:00', publicNotes: 'Več štartov po skupinah.' }), undefined);
+    assert.equal(getRaceCalendarStartTime({ startTime: '14:00', distances: '8', publicNotes: 'Otroški teki ob 10:15.' }), undefined);
+  });
+
+  it('preserves the date-only export for missing, invalid and ambiguous starts', () => {
+    for (const [date, startTime] of [
+      ['2026-12-31', undefined], ['2026-12-31', '24:00'], ['2026-12-31', '14:60'],
+      ['2026-12-31', '14:00 / 15:00'], ['2026-12-31', '14:00 UTC'],
+      ['2027-03-28', '02:30'], ['2027-10-31', '02:30']
+    ]) {
+      const input = { ...event, date, startTime };
+      const untimed = { ...input, startTime: undefined };
+      assert.equal(buildGoogleCalendarEventUrl(input), buildGoogleCalendarEventUrl(untimed));
+      assert.equal(buildOutlookCalendarEventUrl(input), buildOutlookCalendarEventUrl(untimed));
+      assert.match(icsText(buildIcsDataUrl(input)), /DTSTART;VALUE=DATE:/);
+    }
+  });
+
+  it('keeps both kinds of registration deadlines all-day in SL and EN', () => {
+    for (const language of ['sl', 'en']) {
+      for (const deadlineKind of ['early', 'registration']) {
+        const deadline = buildRegistrationDeadlineCalendarInput({
+          eventId: 'r000274', eventYear: '2026', eventTitle: 'Silvestrski tek',
+          deadlineDate: '2026-12-30', language, deadlineKind
+        });
+        assert.equal(new URL(buildGoogleCalendarEventUrl(deadline)).searchParams.get('dates'), '20261230/20261231');
+        assert.equal(new URL(buildOutlookCalendarEventUrl(deadline)).searchParams.get('allday'), 'true');
+        assert.match(icsText(buildIcsDataUrl(deadline)), /DTSTART;VALUE=DATE:20261230\r\nDTEND;VALUE=DATE:20261231/);
+      }
+    }
   });
 });
