@@ -1,3 +1,4 @@
+import { getRaceCalendarStartTime } from './utils-calendar.js';
 import { buildEnglishEventDetailPath, buildEventDetailPath, getStableEventId } from './utils-event-detail.js';
 import type { PublicRaceEvent } from './utils-event-detail.js';
 
@@ -88,6 +89,7 @@ export const selectFeaturedUpcomingEvents = <T>(
 export const buildHomepageCalendarEventInput = (event: PublicRaceEvent, language: 'sl' | 'en') => ({
   title: event.displayTitle,
   date: event.date,
+  startTime: getRaceCalendarStartTime(event),
   location: event.place,
   noticeUrl: event.noticeUrl,
   registrationUrl: event.registrationUrl,

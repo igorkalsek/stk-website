@@ -2,7 +2,7 @@ import { getRegistrationFeeBounds } from '../utils-registration-fees.js';
 
   import { filtersToAnalyticsJson, trackStkEvent } from '../lib/stkAnalytics';
   import { attachAdditionalDataByMasterRow, fetchAdditionalEventData, hasRenderableAdditionalData, renderAdditionalDataChips, type AdditionalEventData } from '../utils-additional';
-  import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl } from '../utils-calendar';
+  import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, getRaceCalendarStartTime } from '../utils-calendar';
   import { getStableEventId, mapPublicRaceEvent, normalizeFinderSearchText, normalizeSloveneText, parsePublicDateValue, toApiRecords, type PublicRaceEvent } from '../utils-event-detail';
   import { getMaxRaceDistanceKm, matchesRaceDistanceFilter } from '../utils-distance-filter';
   import { hasExplicitFamilyOffer } from '../utils-home-stats';
@@ -376,14 +376,15 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     if (!trimmed || trimmed.startsWith('data:')) return trimmed;
     return trimmed.replace(/\/+$/, '');
   };
-  const renderCalendarOptions = ({ title, date, location = '', noticeUrl = '', registrationUrl = '' }: {
+  const renderCalendarOptions = ({ title, date, startTime, location = '', noticeUrl = '', registrationUrl = '' }: {
     title: string;
     date: string;
+    startTime?: string;
     location?: string;
     noticeUrl?: string;
     registrationUrl?: string;
   }): SecondaryMenuAction[] => {
-    const event = buildRaceFinderCalendarEventInput(locale, { title, date, location, noticeUrl, registrationUrl });
+    const event = buildRaceFinderCalendarEventInput(locale, { title, date, startTime, location, noticeUrl, registrationUrl });
     const googleUrl = buildGoogleCalendarEventUrl(event);
     const icsUrl = buildIcsDataUrl(event);
     const icsFilename = buildIcsFilename(event);
@@ -946,6 +947,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     const calendarOptions = event.isPast ? [] : renderCalendarOptions({
       title: event.title,
       date: event.date,
+      startTime: getRaceCalendarStartTime(event),
       location: event.place,
       noticeUrl: event.noticeUrl,
       registrationUrl: event.registrationUrl

@@ -499,6 +499,7 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const events = await mockHomepageApis(page, false, true);
     events[0].povezava_prijava = '';
+    Object.assign(events.find(event => event.row === '4')!, { cas_zacetka: '8:15', razdalje_km: '10' });
     await page.goto(home.path);
     const cards = page.locator('[data-nearest-events] .event-card');
     await expect(cards).toHaveCount(4);
@@ -519,6 +520,9 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await registered.locator('.race-card-details').focus();
     await page.keyboard.press('Tab');
-    await expect(registered.locator('.calendar-menu summary')).toBeFocused();
+    const menu = registered.locator('.calendar-menu');
+    await expect(menu.locator('summary')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(menu.locator('a[href*="calendar.google.com"]')).toHaveAttribute('href', /dates=20260914T061500Z%2F20260914T071500Z/);
   });
 }

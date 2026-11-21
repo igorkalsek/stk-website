@@ -76,3 +76,13 @@ describe('multi-event ICS calendar builder', () => {
     assert.match(en, /DTSTAMP:20260102T030405Z/);
   });
 });
+
+it('exports timed and all-day races together without changing their UIDs', () => {
+  const timed = race({ date: '2026-12-31', startTime: '14:00' });
+  const allDay = race({ uid: '2027-r2-20270703@slovenski-tekaski-koledar', date: '2027-07-03', startTime: '08:00;09:00' });
+  const [first, second] = eventBlocks(buildIcsCalendar({ language: 'en', events: [allDay, timed], dtstamp: fixedStamp }));
+  assert.match(first, /DTSTART:20261231T130000Z\r\nDTEND:20261231T140000Z/);
+  assert.ok(first.includes(`UID:${timed.uid}`));
+  assert.match(second, /DTSTART;VALUE=DATE:20270703\r\nDTEND;VALUE=DATE:20270704/);
+  assert.ok(second.includes(`UID:${allDay.uid}`));
+});
