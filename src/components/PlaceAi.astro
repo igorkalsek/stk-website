@@ -1,0 +1,31 @@
+---
+import type { ApprovedPlaceAi } from '../utils-place-photo';
+
+interface Props {
+  image: ApprovedPlaceAi | null;
+  lang: 'sl' | 'en';
+}
+
+const { image, lang } = Astro.props;
+const label = lang === 'sl' ? 'AI-upodobitev kraja' : 'AI depiction of the place';
+const explanation = lang === 'sl'
+  ? 'Ilustracija kraja, ne dejanski štart ali trasa teka.'
+  : 'Illustration of the place, not the actual race start or route.';
+---
+{image && (
+  <figure class="stk-place-ai" data-stk-place-ai>
+    <div class="stk-place-ai-frame">
+      <img src={image.src} alt={image.alt} loading="lazy" decoding="async" width="849" height="478" />
+    </div>
+    <figcaption><span class="stk-place-ai-label">{label}</span><span>{explanation}</span></figcaption>
+  </figure>
+)}
+
+<style>
+  .stk-place-ai { width: min(100%, 480px); margin: 1rem 0 0; min-width: 0; }
+  .stk-place-ai-frame { aspect-ratio: 16 / 9; overflow: hidden; border-radius: 0.85rem; background: #e8eef0; }
+  .stk-place-ai-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .stk-place-ai figcaption { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; margin-top: 0.4rem; font-size: 0.76rem; line-height: 1.45; color: #f2f8fa; }
+  .stk-place-ai-label { font-weight: 700; }
+  @media (max-width: 640px) { .stk-place-ai { width: 100%; } .stk-place-ai figcaption { font-size: 0.73rem; } }
+</style>

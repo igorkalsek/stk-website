@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('both language profiles resolve edition identity and render only approved photos', () => {
+test('both language profiles keep strict edition identity and select AI before preserved photos', () => {
   const cases = [
     ['../src/pages/tek/[year]/[slug].astro', 'sl'],
     ['../src/pages/en/races/[year]/[slug].astro', 'en']
@@ -18,9 +18,25 @@ test('both language profiles resolve edition identity and render only approved p
     assert.match(source, /binding\.expectedPlace === event\.place/);
     assert.match(source, /binding\.expectedRegion === event\.region/);
     assert.match(source, new RegExp(`selectPublicPlacePhoto\\(photoBinding\\?\\.placeId, placePhotoCatalogue\\.entries, '${lang}'\\)`));
-    assert.match(source, new RegExp(`<PlacePhoto photo=\\{placePhoto\\} lang="${lang}"`));
+    assert.match(source, new RegExp(`selectApprovedPlaceAi\\(photoBinding\\?\\.placeId, placeAiPilot\\.entries, '${lang}'\\)`));
+    assert.match(source, new RegExp(`<PlaceAi image=\\{placeAi\\} lang="${lang}"`));
+    assert.match(source, new RegExp(`<PlacePhoto photo=\\{placeAi \\? null : placePhoto\\} lang="${lang}"`));
+    assert.ok(source.indexOf('<PlaceAi') > source.indexOf('event-detail-primary-actions'), 'AI card must follow event actions');
     assert.ok(source.indexOf('<PlacePhoto') > source.indexOf('event-detail-primary-actions'), 'photo must follow event actions');
   }
+});
+
+test('AI card is 16:9, small, lazy-loaded, responsive and labelled in both languages', () => {
+  const source = read('../src/components/PlaceAi.astro');
+  assert.match(source, /\{image && \(/);
+  assert.match(source, /loading="lazy"/);
+  assert.match(source, /aspect-ratio: 16 \/ 9/);
+  assert.match(source, /width: min\(100%, 480px\)/);
+  assert.match(source, /@media \(max-width: 640px\)/);
+  assert.match(source, /AI-upodobitev kraja/);
+  assert.match(source, /AI depiction of the place/);
+  assert.match(source, /ne dejanski štart ali trasa teka/);
+  assert.match(source, /not the actual race start or route/);
 });
 
 test('photo component is lazy, responsive, attributed, and has no decorative fallback', () => {

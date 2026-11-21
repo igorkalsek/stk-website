@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "purpose": "DEV-061 four owner-approved ChatGPT Images place depictions; Draft PR preview only, not production publication",
+  "entries": [
+    {
+      "placeId": "Q1021",
+      "place": "Kranj",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_DRAFT_PILOT",
+      "reviewedOn": "2026-11-21",
+      "assetPath": "/images/places/ai/kranj-aerial.webp",
+      "altSl": "AI-upodobitev Kranja s pogledom iz zraka; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of Kranj from above; not the race start or route"
+    },
+    {
+      "placeId": "Q1012",
+      "place": "Celje",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_DRAFT_PILOT",
+      "reviewedOn": "2026-11-21",
+      "assetPath": "/images/places/ai/celje-aerial.webp",
+      "altSl": "AI-upodobitev Celja s pogledom iz zraka; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of Celje from above; not the race start or route"
+    },
+    {
+      "placeId": "Q392333",
+      "place": "Štanjel",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_DRAFT_PILOT",
+      "reviewedOn": "2026-11-21",
+      "assetPath": "/images/places/ai/stanjel-aerial.webp",
+      "altSl": "AI-upodobitev Štanjela s pogledom iz zraka; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of Štanjel from above; not the race start or route"
+    },
+    {
+      "placeId": "Q15930",
+      "place": "Zagorje ob Savi",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_DRAFT_PILOT",
+      "reviewedOn": "2026-11-21",
+      "assetPath": "/images/places/ai/zagorje-ob-savi-aerial.webp",
+      "altSl": "AI-upodobitev Zagorja ob Savi s pogledom iz zraka; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of Zagorje ob Savi from above; not the race start or route"
+    }
+  ]
+}

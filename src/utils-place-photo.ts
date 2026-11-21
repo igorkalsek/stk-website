@@ -54,3 +54,34 @@ export function selectPublicPlacePhoto(
     author: item.author, source: item.source, license: item.license, licenseUrl: item.licenseUrl
   };
 }
+
+/** DEV-061: AI imagery is a separate, owner-reviewed Draft pilot, not a Commons photograph. */
+export type PlaceAiRecord = {
+  placeId: string;
+  place: string;
+  origin: string;
+  status: string;
+  reviewedOn: string;
+  assetPath: string | null;
+  altSl: string;
+  altEn: string;
+};
+
+export type ApprovedPlaceAi = { src: string; alt: string };
+
+/** Fail closed on missing/duplicate IDs, unreviewed images and nonlocal assets. */
+export function selectApprovedPlaceAi(
+  placeId: string | null | undefined,
+  records: readonly PlaceAiRecord[],
+  language: 'sl' | 'en'
+): ApprovedPlaceAi | null {
+  if (!/^Q[1-9]\d*$/.test(placeId ?? '')) return null;
+  const matches = records.filter((record) => record.placeId === placeId);
+  if (matches.length !== 1) return null;
+  const item = matches[0];
+  if (item.origin !== 'CHATGPT_IMAGES' || item.status !== 'OWNER_APPROVED_DRAFT_PILOT') return null;
+  if (!/^20\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/.test(item.reviewedOn)) return null;
+  if (!/^\/images\/places\/ai\/[a-z0-9-]+\.webp$/.test(item.assetPath ?? '')) return null;
+  if (!item.place.trim() || !item.altSl.trim() || !item.altEn.trim()) return null;
+  return { src: item.assetPath!, alt: language === 'sl' ? item.altSl : item.altEn };
+}

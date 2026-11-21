@@ -1,12 +1,13 @@
 import { test, expect } from '@playwright/test';
 
 const places = [
-  { year: '2026', slug: 'r000266-25-stanjelski-tek', asset: 'stanjel-2020.webp', altSl: 'Pogled na Štanjel', altEn: 'View of Štanjel' },
-  { year: '2027', slug: 'r000010-8-trail-celje', asset: 'celje-old-castle-view.webp', altSl: 'Pogled na Celje s starega gradu', altEn: 'View of Celje from the old castle' }
+  { year: '2026', slug: 'r000266-25-stanjelski-tek', asset: 'stanjel-aerial.webp', altSl: 'AI-upodobitev Štanjela s pogledom iz zraka; ne prikazuje štarta ali trase teka', altEn: 'AI depiction of Štanjel from above; not the race start or route' },
+  { year: '2027', slug: 'r000010-8-trail-celje', asset: 'celje-aerial.webp', altSl: 'AI-upodobitev Celja s pogledom iz zraka; ne prikazuje štarta ali trase teka', altEn: 'AI depiction of Celje from above; not the race start or route' },
+  { year: '2027', slug: 'r000048-22-tek-in-pohod-po-zagorski-dolini', asset: 'zagorje-ob-savi-aerial.webp', altSl: 'AI-upodobitev Zagorja ob Savi s pogledom iz zraka; ne prikazuje štarta ali trase teka', altEn: 'AI depiction of Zagorje ob Savi from above; not the race start or route' }
 ];
 
 for (const place of places) for (const lang of ['sl', 'en'] as const) for (const width of [390, 768, 1440]) {
-  test(`DEV-061 approved photo: ${place.asset} ${lang} ${width}px`, async ({ page }) => {
+  test(`DEV-061 approved AI card: ${place.asset} ${lang} ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
     await page.route('**/*', route => {
@@ -16,31 +17,34 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     });
 
     await page.goto(`${lang === 'sl' ? '/tek' : '/en/races'}/${place.year}/${place.slug}/`);
-    const photo = page.locator('[data-stk-place-photo]');
-    const img = photo.locator('img');
-    await expect(photo).toHaveCount(1);
-    await expect(img).toHaveAttribute('src', `/images/places/${place.asset}`);
+    const card = page.locator('[data-stk-place-ai]');
+    const img = card.locator('img');
+    await expect(card).toHaveCount(1);
+    await expect(page.locator('[data-stk-place-photo]')).toHaveCount(0);
+    await expect(img).toHaveAttribute('src', `/images/places/ai/${place.asset}`);
     await expect(img).toHaveAttribute('alt', lang === 'sl' ? place.altSl : place.altEn);
     await expect(img).toHaveAttribute('loading', 'lazy');
     await img.scrollIntoViewIfNeeded();
     await expect.poll(() => img.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 
     const actions = await page.locator('.event-detail-primary-actions').boundingBox();
-    const imageBox = await photo.boundingBox();
-    const frame = await photo.locator('.stk-place-photo-frame').boundingBox();
+    const imageBox = await card.boundingBox();
+    const frame = await card.locator('.stk-place-ai-frame').boundingBox();
     expect(actions && imageBox && frame).toBeTruthy();
     expect(imageBox!.y).toBeGreaterThanOrEqual(actions!.y + actions!.height);
-    expect(frame!.height).toBeLessThanOrEqual(width <= 640 ? 160 : 220);
+    expect(frame!.width).toBeLessThanOrEqual(480);
+    expect(Math.abs(frame!.width / frame!.height - 16 / 9)).toBeLessThan(0.05);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
-    await expect(photo).toContainText(lang === 'sl' ? 'Fotografija kraja, ne nujno štarta teka' : 'Photo of the place, not necessarily the race start');
-    await expect(photo).toContainText(lang === 'sl' ? 'Izrez za prikaz' : 'Cropped for display');
-    await expect(photo.locator('figcaption a')).toHaveCount(2);
-    expect(await photo.locator('figcaption').evaluate(el => getComputedStyle(el).color)).toBe('rgb(242, 248, 250)');
+    await expect(card).toContainText(lang === 'sl' ? 'AI-upodobitev kraja' : 'AI depiction of the place');
+    await expect(card).toContainText(lang === 'sl' ? 'ne dejanski štart ali trasa teka' : 'not the actual race start or route');
+    await expect(card.locator('figcaption a')).toHaveCount(0);
+    expect(await card.locator('figcaption').evaluate(el => getComputedStyle(el).color)).toBe('rgb(242, 248, 250)');
   });
 }
 
-test('DEV-061 strict edition match keeps Kranj hidden until DEV-056 title is reconciled', async ({ page }) => {
+test('DEV-061 strict edition match keeps Kranj AI and photos hidden until DEV-056 is reconciled', async ({ page }) => {
   await page.goto('/tek/2026/r000261-kztl-2026-27-sv-jost-nad-kranjem-1-krog/');
   await expect(page.locator('[data-stk-place-photo]')).toHaveCount(0);
+  await expect(page.locator('[data-stk-place-ai]')).toHaveCount(0);
 });
