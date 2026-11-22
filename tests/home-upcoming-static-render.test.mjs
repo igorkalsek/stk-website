@@ -32,6 +32,7 @@ test('only upcoming cards add fail-closed AI thumbnails, with the same renderer 
   assert.match(component, /selectHomePlaceAiThumbnail\(/);
   assert.match(component, /renderHomePlaceAiThumbnail\(thumbnail, lang\)/);
   assert.match(component, /usedPlaceImages\.has\(candidate\.src\)/);
+  assert.match(component, /home-race-card-info/);
   for (const [lang, source] of Object.entries(pages)) {
     const nearestLoader = source.slice(source.indexOf('async function loadNearestEvents()'), source.indexOf('async function loadStats()'));
     assert.match(nearestLoader, /selectHomePlaceAiThumbnail\(/, `${lang} dynamic cards must check edition identity`);

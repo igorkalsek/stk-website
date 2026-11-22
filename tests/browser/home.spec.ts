@@ -520,8 +520,10 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
     await expect(first.locator('[data-home-place-ai] figcaption')).toHaveText('AI');
     await expect(cards.nth(1).locator('[data-home-place-ai]')).toHaveCount(0);
     const imageBox = (await image.boundingBox())!;
+    const titleBox = (await first.locator('h3').boundingBox())!;
     const actionsBox = (await first.locator('.event-actions').boundingBox())!;
     expect(imageBox.width).toBeLessThanOrEqual(width <= 520 ? 80 : width <= 1099 ? 88 : 112);
+    expect(titleBox.width).toBeGreaterThan(imageBox.width);
     expect(imageBox.y + imageBox.height).toBeLessThanOrEqual(actionsBox.y + 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });

@@ -4738,19 +4738,24 @@ main {
   font-size: 0.9rem;
 }
 
-/* DEV-061: small optional locality illustration, never a race-course photo. */
-.home-primary-section .event-card.has-place-thumb {
-  grid-template-columns: 74px minmax(0, 1fr) 112px;
+/* DEV-061: preserve full title width; keep optional illustration beside the place line. */
+.home-primary-section .home-race-card-info {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
 }
 
-.home-primary-section .event-card.has-place-thumb > p {
-  grid-column: 2;
+.home-primary-section .home-race-card-info > p {
+  margin: 0;
+  font-size: 0.9rem;
 }
 
 .home-primary-section .home-race-place-image {
   position: relative;
-  grid-column: 3;
-  grid-row: 1 / span 2;
+  flex: 0 0 auto;
   width: 112px;
   aspect-ratio: 16 / 9;
   margin: 0;
@@ -5003,10 +5008,6 @@ main {
 }
 
 @media (min-width: 521px) and (max-width: 1099px) {
-  .home-primary-section .event-card.has-place-thumb {
-    grid-template-columns: 74px minmax(0, 1fr) 88px;
-  }
-
   .home-primary-section .home-race-place-image {
     width: 88px;
   }
@@ -5048,10 +5049,6 @@ main {
     grid-template-columns: 54px minmax(0, 1fr);
     gap: 4px 10px;
     padding: 10px;
-  }
-
-  .home-primary-section .event-card.has-place-thumb {
-    grid-template-columns: 54px minmax(0, 1fr) 80px;
   }
 
   .home-primary-section .home-race-place-image {
