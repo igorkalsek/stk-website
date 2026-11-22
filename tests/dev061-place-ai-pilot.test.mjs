@@ -41,7 +41,7 @@ test('84 distinct owner-selected places have local WebP pairs and valid release 
 
 test('image-only bindings match full Master snapshots and fail closed without modifying DEV-056 locations', () => {
   const legacy = imageOnlyBindings.entries.slice(0, 19);
-  assert.equal(imageOnlyBindings.entries.length, 137);
+  assert.equal(imageOnlyBindings.entries.length, 132);
   const allowed = new Map([['Krvavec', 'Q1378440'], ['Trboje', 'Q3500293'], ['Trbovlje', 'Q8011202'], ['Tacen (Ljubljana)', 'Q12803854']]);
   const seen = new Set();
   for (const item of imageOnlyBindings.entries) {
@@ -62,7 +62,7 @@ test('image-only bindings match full Master snapshots and fail closed without mo
     const wrongCatalogue = catalogue.entries.map(entry => entry.placeId === item.placeId ? { ...entry, place: 'Drug kraj', masterPlaceAliases: [] } : entry);
     assert.equal(resolveExactPlaceAiEditionId(race, imageOnlyBindings.entries, wrongCatalogue), null);
   }
-  for (const [year, row] of [['2026', 80], ['2026', 106], ['2026', 141], ['2026', 155], ['2027', 35], ['2027', 43]]) {
+  for (const [year, row] of [['2026', 25], ['2026', 58], ['2026', 79], ['2026', 80], ['2026', 84], ['2026', 308], ['2026', 106], ['2026', 141], ['2026', 155], ['2027', 35], ['2027', 43]]) {
     assert.ok(!seen.has(`${year}!${row}`), `review-only edition ${year}!${row} must have no automatic illustration`);
   }
   assert.equal(resolveExactPlaceAiEditionId({ year: '2027', row: '4', date: '2027-03-06',

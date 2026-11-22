@@ -1027,7 +1027,10 @@
       "altEn": "AI-generated illustration of Solkan.",
       "selectedVersion": "V1",
       "profileWidth": 960,
-      "profileHeight": 540
+      "profileHeight": 540,
+      "masterPlaceAliases": [
+        "Nova Gorica"
+      ]
     },
     {
       "placeId": "Q2613333",

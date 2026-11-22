@@ -7,11 +7,11 @@ Stanje izbora je `OWNER_APPROVED_SELECTION`. Stanje pred izdajo je `PENDING_RELE
 - Vir identitet je javni STK Worker za [2026](https://stk-master-api.igor-kalsek.workers.dev/?year=2026) in [2027](https://stk-master-api.igor-kalsek.workers.dev/?year=2027). Vsak zapis v manifestu povezav je natančen posnetek leta, vrstice, datuma, izvirnega naziva, kraja in regije. ID izvira iz DEV-056, kjer je na voljo, oziroma iz [Wikidata](https://www.wikidata.org/) kot identifikator samostojnega kraja. Potrjene različice zapisov kraja so vezane na konkretne izdaje.
 - Pregled obsega vseh 73 uvoženih profilnih izrezov 16 : 9 in prav toliko sestav kartice 4 : 3. Posebej pregledani so Velenje, Stari trg pri Ložu, Ribčev Laz, Križe, Bovec, Piran, Postojna, Tržič in Cerknica. Pri Križah izrez odreže spodnji del cerkve. V miniaturi Šentjurja je zvonik na robu, trg pa ostane razpoznaven. Širši pogled na okolico pri Mačah je del izbrane V3. Primerjave z zasebnimi izvirniki so predmet ločenega uredniškega pregleda.
 - Jasno vidna oznaka na profilu je pod sliko. Na naslovnici je ena skupna razlaga pod seznamom. Pred morebitno objavo potrditi besedilo in postavitev razkritja ter preveriti pravice in atribucijo vsake izvorne fotografije. [Uredba (EU) 2024/1689, čl. 3 in 50](https://eur-lex.europa.eu/eli/reg/2024/1689)
-- Povrnitev celotnega predogleda je mogoča z `git revert` razširitvenega commita na veji #284. Za umik posamezne nove podobe zadošča odstranitev njenih povezav DEV-061. Tri prejšnje izpeljanke so v zgodovini veje.
+- Povrnitev celotnega predogleda je mogoča z `git revert` obeh commitov razširitve na veji #284, od novejšega proti starejšemu. Za umik posamezne nove podobe zadošča odstranitev njenih povezav DEV-061. Tri prejšnje izpeljanke so v zgodovini veje.
 
 ## Pregled povezav
 
-V izgradnji je 176 različnih izdaj z upodobitvijo oziroma 352 profilov SL/EN. Od tega je 118 novih izrecnih povezav, 19 predhodnih izrecnih povezav in 39 obstoječih povezav DEV-056. `Leto!vrstica` se nanaša na vrstico javnega pogleda Master.
+V izgradnji je 171 različnih izdaj z upodobitvijo oziroma 342 profilov SL/EN. Od tega je 113 novih izrecnih povezav, 19 predhodnih izrecnih povezav in 39 obstoječih povezav DEV-056. `Leto!vrstica` se nanaša na vrstico javnega pogleda Master.
 
 | Kraj | ID | Status | Izdaje / razlog |
 | --- | --- | --- | --- |
@@ -31,8 +31,8 @@ V izgradnji je 176 različnih izdaj z upodobitvijo oziroma 352 profilov SL/EN. O
 | Tacen (Ljubljana) | Q12803854 | PASS | 2026!230, 2026!231, 2027!71, 2027!72 |
 | Izlake | Q1753813 | PASS | 2026!264 |
 | Snovik | Q7548123 | PASS | 2026!265 |
-| Velenje | Q15928 | PASS | 2026!267, 2026!308 |
-| Nova Gorica | Q1018 | PASS | 2026!256, 2026!268 |
+| Velenje | Q15928 | PASS | 2026!267 |
+| Nova Gorica | Q1018 | PASS | 2026!268 |
 | Šmarjeta | Q2113343 | PASS | 2026!271 |
 | Ravne na Koroškem | Q15911 | PASS | 2026!111, 2026!274 |
 | Stari trg pri Ložu | Q3437450 | PASS | 2026!275 |
@@ -41,7 +41,7 @@ V izgradnji je 176 različnih izdaj z upodobitvijo oziroma 352 profilov SL/EN. O
 | Radenci | Q3434276 | PASS | 2026!92, 2027!11 |
 | Koper | Q1015 | PASS | 2026!50, 2026!63, 2027!57 |
 | Bohinj (Ribčev Laz) | Q2689294 | PASS | 2026!142, 2027!13 |
-| Portorož | Q564988 | PASS | 2026!25, 2026!237, 2027!58 |
+| Portorož | Q564988 | PASS | 2026!237, 2027!58 |
 | Kranjska Gora | Q2139428 | PASS | 2026!182, 2026!217, 2027!69 |
 | Tolmin | Q8011223 | PASS | 2026!166, 2027!68 |
 | Idrija | Q15875 | PASS | 2026!131, 2026!218, 2027!33 |
@@ -67,7 +67,7 @@ V izgradnji je 176 različnih izdaj z upodobitvijo oziroma 352 profilov SL/EN. O
 | Gače | Q4881790 | PASS | 2026!170, 2027!50 |
 | Markovci | Q8009642 | REVIEW | Razpisi umeščajo Markoton v Bukovce. V katalogu sta Markovci in Bukovci ločeni naselji. |
 | Slivnica (Cerknica) | Q6290738 | PASS | 2026!31, 2027!34 |
-| Kamnik | Q15883 | PASS | 2026!58, 2026!67, 2026!69, 2026!79, 2026!289 |
+| Kamnik | Q15883 | PASS | 2026!67, 2026!69, 2026!289 |
 | Škofja Loka | Q15922 | PASS | 2026!158 |
 | Ajdovščina | Q15854 | PASS | 2026!72, 2026!202 |
 | Bovec | Q15855 | PASS | 2026!200 |
@@ -85,11 +85,11 @@ V izgradnji je 176 različnih izdaj z upodobitvijo oziroma 352 profilov SL/EN. O
 | Jesenice | Q4165497 | PASS | 2026!45 |
 | Radlje ob Dravi | Q6565933 | PASS | 2026!82, 2026!220 |
 | Mirna Peč | Q3444661 | PASS | 2026!37, 2026!160 |
-| Sevnica | Q15915 | PASS | 2026!84 |
+| Sevnica | Q15915 | REVIEW | Razpis za 2026!84 navaja štart v samostojnem naselju Orehovo. |
 | Slovenske Konjice | Q15919 | PASS | 2026!232 |
 | Svečina | Q1883356 | PASS | 2026!116, 2026!253 |
 | Hotedršica | Q1964524 | PASS | 2026!105, 2026!210 |
-| Solkan | Q543631 | PASS | 2026!22 |
+| Solkan | Q543631 | PASS | 2026!22, 2026!256 |
 | Šentvid pri Stični | Q2613333 | PASS | 2026!219 |
 | Šmarje pri Jelšah | Q4489175 | PASS | 2026!149 |
 | Vojnik | Q16469 | PASS | 2026!221 |
@@ -102,6 +102,9 @@ V izgradnji je 176 različnih izdaj z upodobitvijo oziroma 352 profilov SL/EN. O
 
 ### Druge zadržane povezave
 
+- Go4Trail `2026!256` ima v Masterju navedeno Novo Gorico. Razpis navaja kajak center Solkan, zato je povezan s Solkanom. [Go4Trail](https://go4trail.si/sl)
+- Kamnik `2026!58` in `2026!79` ostajata brez slike mesta zaradi ločenih naselij Stahovica in Mekinje. [Tek k Sv. Primožu](https://kgtpapez.si/images/razpis_tek_na_sveti_primo_2026_OK.pdf) · [Mekinjski kros](https://mekinje.info/mekinjski-kros/)
+- Portorož `2026!25` ostaja brez mestne panorame, ker je cilj na polotoku Seča. Velenje `2026!308` ostaja brez panorame drugega jezera oziroma naselja ob njem. [Kamp Lucija na Seči](https://www.portoroz.si/sl/kje-ostati/kampi-in-glamping/obj/13246-kamp-lucija)
 - Kamnik `2026!59` in `2026!125–127` imata gorsko oziroma večkrajevno prizorišče. Neposredni izvedbi Trail Velika Planina sta povezani s planino.
 - Novo mesto `2026!203` ostaja brez slike. Organizator tek umešča v Stopiče. [ŠD Stopiče](https://stopicetrailtek.webflow.io/)
 - Bohinj `2026!41` ostaja brez samodejne slike Ribčevega Laza. Izdaji Teka štirih srčnih mož imata izrecno potrjen kraj. [Razpis 2026](https://www.tek4src.si/razpis-tek-stirih-srcnih-moz/) · [Razpis 2027](https://www.tek4src.si/razpis-tek-stirih-srcnih-moz-27/)
