@@ -33,9 +33,9 @@ test('AI card is 16:9, small, lazy-loaded, responsive and labelled in both langu
   assert.match(source, /aspect-ratio: 16 \/ 9/);
   assert.match(source, /width: min\(100%, 480px\)/);
   assert.match(source, /@media \(max-width: 640px\)/);
-  assert.match(source, /AI-upodobitev/);
-  assert.match(source, /AI depiction/);
-  assert.match(source, /ne dejanski štart ali trasa teka/);
+  assert.match(source, /Simbolna slika · AI/);
+  assert.match(source, /Illustrative image · AI/);
+  assert.match(source, /ne prikazuje dejanskega štarta ali trase teka/);
   assert.match(source, /not the actual race start or route/);
   assert.match(source, /title=\{explanation\}/);
   assert.match(source, /text-align: right/);

@@ -7,10 +7,10 @@ interface Props {
 }
 
 const { image, lang } = Astro.props;
-const label = lang === 'sl' ? 'AI-upodobitev' : 'AI depiction';
+const label = lang === 'sl' ? 'Simbolna slika · AI' : 'Illustrative image · AI';
 const explanation = lang === 'sl'
-  ? 'Ilustracija kraja, ne dejanski štart ali trasa teka.'
-  : 'Illustration of the place, not the actual race start or route.';
+  ? 'Simbolna slika kraja, ustvarjena z AI; ne prikazuje dejanskega štarta ali trase teka.'
+  : 'AI illustration of the place, not the actual race start or route.';
 ---
 {image && (
   <figure class="stk-place-ai" data-stk-place-ai>

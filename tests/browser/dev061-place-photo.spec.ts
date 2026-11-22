@@ -36,8 +36,8 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     expect(Math.abs(frame!.width / frame!.height - 16 / 9)).toBeLessThan(0.05);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
-    await expect(card).toContainText(lang === 'sl' ? 'AI-upodobitev' : 'AI depiction');
-    await expect(card.locator('figcaption')).toHaveAttribute('title', lang === 'sl' ? 'Ilustracija kraja, ne dejanski štart ali trasa teka.' : 'Illustration of the place, not the actual race start or route.');
+    await expect(card).toContainText(lang === 'sl' ? 'Simbolna slika · AI' : 'Illustrative image · AI');
+    await expect(card.locator('figcaption')).toHaveAttribute('title', lang === 'sl' ? 'Simbolna slika kraja, ustvarjena z AI; ne prikazuje dejanskega štarta ali trase teka.' : 'AI illustration of the place, not the actual race start or route.');
     await expect(card.locator('figcaption a')).toHaveCount(0);
     expect(await card.locator('figcaption').evaluate(el => getComputedStyle(el).color)).toBe('rgb(213, 230, 232)');
     const captionBox = await card.locator('figcaption').boundingBox();
