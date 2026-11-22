@@ -70,6 +70,20 @@ test('image-only bindings match full Master snapshots and fail closed without mo
     imageOnlyBindings.entries, catalogue.entries), null, 'multi-place trail must not inherit Trbovlje illustration');
 });
 
+test('all five places pending edition review remain unbound across both image paths', () => {
+  const heldPlaces = new Map([
+    ['Q15906', 'Ptuj'], ['Q2198804', 'Križe (Tržič)'], ['Q8009642', 'Markovci'],
+    ['Q15860', 'Cerknica'], ['Q15915', 'Sevnica']
+  ]);
+  for (const [placeId, place] of heldPlaces) {
+    assert.equal(catalogue.entries.find(entry => entry.placeId === placeId)?.place, place);
+    assert.ok(!imageOnlyBindings.entries.some(binding => binding.placeId === placeId), `${place} still requires edition review`);
+    for (const language of ['sl', 'en']) {
+      assert.equal(selectApprovedPlaceAi(placeId, catalogue.entries, language), null, `${place} must not render via DEV-056`);
+    }
+  }
+});
+
 test('AI selector fails closed; it does not relax the photographic licensing gate', () => {
   const item = catalogue.entries[0];
   assert.equal(selectApprovedPlaceAi(undefined, catalogue.entries, 'sl'), null);

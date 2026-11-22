@@ -5,7 +5,7 @@ Stanje izbora je `OWNER_APPROVED_SELECTION`. Stanje pred izdajo je `PENDING_RELE
 - Uvoz je preveril 146 kontrolnih vsot SHA-256 in 146 WebP mer. Uvoženi profili so 960 × 540, miniature pa 320 × 180. Največja uvožena datoteka profila ima 200.976 B, največja miniatura 22.524 B. Celoten katalog ima 168 datotek WebP.
 - Kranj V2, Trboje V3 in Mače pri Preddvoru V3 zamenjajo prejšnje datoteke. Drugih 11 parov datotek ohrani iste bajte. Od novih so Hotavlje, Slivnica (Cerknica), Šmarje pri Jelšah in Grosuplje v različici V2.
 - Vir identitet je javni STK Worker za [2026](https://stk-master-api.igor-kalsek.workers.dev/?year=2026) in [2027](https://stk-master-api.igor-kalsek.workers.dev/?year=2027). Vsak zapis v manifestu povezav je natančen posnetek leta, vrstice, datuma, izvirnega naziva, kraja in regije. ID izvira iz DEV-056, kjer je na voljo, oziroma iz [Wikidata](https://www.wikidata.org/) kot identifikator samostojnega kraja. Potrjene različice zapisov kraja so vezane na konkretne izdaje.
-- Pregled obsega vseh 73 uvoženih profilnih izrezov 16 : 9 in prav toliko sestav kartice 4 : 3. Posebej pregledani so Velenje, Stari trg pri Ložu, Ribčev Laz, Križe, Bovec, Piran, Postojna, Tržič in Cerknica. Pri Križah izrez odreže spodnji del cerkve. V miniaturi Šentjurja je zvonik na robu, trg pa ostane razpoznaven. Širši pogled na okolico pri Mačah je del izbrane V3. Primerjave z zasebnimi izvirniki so predmet ločenega uredniškega pregleda.
+- Pregled obsega vseh 73 uvoženih profilnih izrezov 16 : 9 in prav toliko sestav kartice 4 : 3. Posebej pregledani so Velenje, Stari trg pri Ložu, Ribčev Laz, Križe, Bovec, Piran, Postojna, Tržič in Cerknica. Pri Križah je končni izrez obstoječega potrjenega AI-izvirnika 1448 × 1086 pomaknjen nižje. Okno 1440 × 810 se začne pri x = 4 in y = 248. Obe izpeljanki iz istega okna ohranita zvonik in več spodnjega dela cerkve. Kartica 4 : 3 še vedno odreže del desnega roba. Profil 960 × 540 ima 119.290 B, miniatura 320 × 180 pa 10.114 B. V miniaturi Šentjurja je zvonik na robu, trg pa ostane razpoznaven. Širši pogled na okolico pri Mačah je del izbrane V3. Primerjave z zasebnimi izvirniki so predmet ločenega uredniškega pregleda.
 - Na profilu je upodobitev pod prijavnimi podatki in osebnimi orodji. Oznaka je pod sliko. Na naslovnici je ena skupna razlaga pod seznamom. Pred morebitno objavo potrditi besedilo in postavitev razkritja ter preveriti pravice in atribucijo vsake izvorne fotografije. [Uredba (EU) 2024/1689, čl. 3 in 50](https://eur-lex.europa.eu/eli/reg/2024/1689)
 - Povrnitev celotnega predogleda je mogoča z `git revert` commitov razširitve na veji #284, od novejšega proti starejšemu. Za umik posamezne nove podobe zadošča odstranitev njenih povezav DEV-061. Tri prejšnje izpeljanke so v zgodovini veje.
 
@@ -63,7 +63,7 @@ V izgradnji je 171 različnih izdaj z upodobitvijo oziroma 342 profilov SL/EN. O
 | Velika planina | Q19709766 | PASS | 2026!196, 2027!31 |
 | Spodnja Idrija | Q3023218 | PASS | 2026!179, 2027!25 |
 | Hotavlje | Q3437943 | PASS | 2026!94, 2027!27 |
-| Križe (Tržič) | Q2198804 | REVIEW | Razpis navaja Tržič in Zavetišče v Gozdu. Pri 16 : 9 je spodnji del cerkve odrezan. |
+| Križe (Tržič) | Q2198804 | REVIEW | Razpis navaja Tržič in Zavetišče v Gozdu. Tehnični izrez podobe je popravljen. |
 | Gače | Q4881790 | PASS | 2026!170, 2027!50 |
 | Markovci | Q8009642 | REVIEW | Razpisi umeščajo Markoton v Bukovce. V katalogu sta Markovci in Bukovci ločeni naselji. |
 | Slivnica (Cerknica) | Q6290738 | PASS | 2026!31, 2027!34 |
@@ -109,3 +109,9 @@ V izgradnji je 171 različnih izdaj z upodobitvijo oziroma 342 profilov SL/EN. O
 - Novo mesto `2026!203` ostaja brez slike. Organizator tek umešča v Stopiče. [ŠD Stopiče](https://stopicetrailtek.webflow.io/)
 - Bohinj `2026!41` ostaja brez samodejne slike Ribčevega Laza. Izdaji Teka štirih srčnih mož imata izrecno potrjen kraj. [Razpis 2026](https://www.tek4src.si/razpis-tek-stirih-srcnih-moz/) · [Razpis 2027](https://www.tek4src.si/razpis-tek-stirih-srcnih-moz-27/)
 - Otočec–Šmarjeta `2026!295`, Trbovlje–Hrastnik `2027!4` in Bukovci (Markovci) `2027!43` nimajo samodejne upodobitve bližnjega ali enega izmed naštetih krajev. Za Kriško goro ostajata zadržani izdaji `2026!106` in `2027!35`. [Razpis Kriška gora 2026](https://protime.si/wp-content/uploads/2025/11/5.-Kriska-gora-trail-razpis_V2.pdf) · [Razpis 2027](https://protime.si/dogodek/6-kriska-gora-trail-2027/) · [Markoton 2026](https://www.markovci.si/dogodek/1220835)
+
+## Priprava enotne izdaje
+
+- Preizkusno združeno drevo aktualnega `main` (`564ddd1`) in glave #284 vsebuje zaporedje #280 → #281 → #284. `git merge-tree` je ustvaril drevo brez konfliktov. Pregled razlik proti `main` vključuje vse tri plasti DEV-061 in tri obstoječe fotografske datoteke iz prejšnjega osnutka. Popravek izreza spreminja samo dva WebP-ja kraja Križe, dokumentacijo in regresijski test.
+- Po ločeni odobritvi lastnika osvežiti `main`, ponoviti preizkus združljivosti in vključiti `main` na vejo #284. Nato preusmeriti osnovo obstoječega osnutka #284 na `main` in na tej osnovi ponoviti pregled celotnega diff-a, CI ter predogled. Osnutka #280 in #281 lahko ostaneta odprta do zaključka tega pregleda.
+- Po odobritvi izdaje uporabiti en združitveni commit prek končnega PR-ja #284, da je povrnitev celotne izdaje mogoča z enim revertom tega commita. Preveriti produkcijski Cloudflare build in po objavi preizkusiti SL/EN, izrez, oznake, ustrezne povezave in primere brez slike. Nato uskladiti status #280 in #281 kot nadomeščenih osnutkov brez samostojne izdaje.
