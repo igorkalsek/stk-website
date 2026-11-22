@@ -68,6 +68,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         <div class="card-grid" data-nearest-events>
           <HomeUpcomingRaces events={initialUpcomingEvents} lang="en" />
         </div>
+        <p class="home-place-ai-note">Place thumbnails are illustrative AI depictions, not the actual race start or route.</p>
         <p class="data-note nearest-search-note">For entry fees, race-day registration, routes and elevation gain, open the <a href="/en/find-races/">race search</a>.</p>
       </section>
 
@@ -1155,10 +1156,11 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         return `
           <article class="event-card${thumbnail ? ' has-place-thumb' : ''}" data-analytics-placement="home_this_week" data-analytics-event-id="${escapeHtml(analyticsEventId)}" data-analytics-event-name="${escapeHtml(title)}" data-analytics-event-date="${escapeHtml(dateValue)}" data-analytics-event-year="${escapeHtml(getEventYear(event))}">
             <div class="event-card-heading">
+              ${imageHtml}
               <time class="event-card-date" datetime="${escapeHtml(dateValue)}" aria-label="${escapeHtml(date)}">${escapeHtml(formatDateBadge(dateValue))}</time>
               <h3><a href="${escapeHtml(eventDetailPath(event))}">${escapeHtml(title)}</a></h3>
             </div>
-            ${summary || imageHtml ? `<div class="home-race-card-info">${summary ? `<p>${escapeHtml(summary)}</p>` : ''}${imageHtml}</div>` : ''}
+            ${summary ? `<div class="home-race-card-info"><p>${escapeHtml(summary)}</p></div>` : ''}
             ${links ? `<div class="event-actions">${links}</div>` : ''}
           </article>
         `;

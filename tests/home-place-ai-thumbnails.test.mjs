@@ -20,8 +20,8 @@ test('only a verified exact edition with an explicitly approved thumbnail can re
     assert.match(html, /loading="lazy"/);
     assert.match(html, /decoding="async"/);
     assert.match(html, /width="320" height="180"/);
-    assert.match(html, /<figcaption[^>]*>AI<\/figcaption>/);
-    assert.match(html, /not the actual race start or route|ne dejanski štart ali trasa teka/);
+    assert.doesNotMatch(html, /<figcaption|>AI<\/figcaption>/, 'the image must remain visually clean');
+    assert.match(html, /alt="AI-upodobitev|alt="AI depiction/, 'assistive text still identifies the image');
   }
 });
 

@@ -72,10 +72,17 @@ const cardsHtml = events.map((event) => {
   const thumbnail = candidate && !usedPlaceImages.has(candidate.src) ? candidate : null;
   if (thumbnail) usedPlaceImages.add(thumbnail.src);
   const imageHtml = renderHomePlaceAiThumbnail(thumbnail, lang);
-  const infoHtml = summary || imageHtml
-    ? `<div class="home-race-card-info">${summary ? `<p>${escapeHtml(summary)}</p>` : ''}${imageHtml}</div>` : '';
+  const infoHtml = summary ? `<div class="home-race-card-info"><p>${escapeHtml(summary)}</p></div>` : '';
+  const dateHtml = `<time class="event-card-date" datetime="${escapeHtml(event.date)}" aria-label="${escapeHtml(formattedDate)}">${escapeHtml(formatDateBadge(event.date, event.year !== getTodayIsoInLjubljana().slice(0, 4)))}</time>`;
+  const headingHtml = `<div class="event-card-heading">${imageHtml + dateHtml}<h3><a href="${escapeHtml(detailPath(event))}">${escapeHtml(event.displayTitle)}</a></h3></div>`;
 
-  return `<article class="event-card${thumbnail ? ' has-place-thumb' : ''}" data-analytics-placement="home_this_week" data-analytics-event-id="${escapeHtml(getStableEventId(event))}" data-analytics-event-name="${escapeHtml(event.displayTitle)}" data-analytics-event-date="${escapeHtml(event.date)}" data-analytics-event-year="${escapeHtml(event.year)}"><div class="event-card-heading"><time class="event-card-date" datetime="${escapeHtml(event.date)}" aria-label="${escapeHtml(formattedDate)}">${escapeHtml(formatDateBadge(event.date, event.year !== getTodayIsoInLjubljana().slice(0, 4)))}</time><h3><a href="${escapeHtml(detailPath(event))}">${escapeHtml(event.displayTitle)}</a></h3></div>${infoHtml}${links ? `<div class="event-actions">${links}</div>` : ''}</article>`;
+  return [
+    `<article class="event-card${thumbnail ? ' has-place-thumb' : ''}" data-analytics-placement="home_this_week" data-analytics-event-id="${escapeHtml(getStableEventId(event))}" data-analytics-event-name="${escapeHtml(event.displayTitle)}" data-analytics-event-date="${escapeHtml(event.date)}" data-analytics-event-year="${escapeHtml(event.year)}">`,
+    headingHtml,
+    infoHtml,
+    links ? `<div class="event-actions">${links}</div>` : '',
+    '</article>'
+  ].join('');
 }).join('');
 ---
 

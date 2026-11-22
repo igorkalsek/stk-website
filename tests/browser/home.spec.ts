@@ -517,12 +517,19 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
     const image = first.locator('[data-home-place-ai] img');
     await expect(image).toHaveAttribute('src', '/images/places/ai/kranj-aerial-thumb.webp');
     await expect(image).toHaveAttribute('alt', /AI-upodobitev|AI depiction/);
-    await expect(first.locator('[data-home-place-ai] figcaption')).toHaveText('AI');
+    await expect(first.locator('[data-home-place-ai] figcaption')).toHaveCount(0);
+    const note = page.locator('.home-primary-section .home-place-ai-note');
+    await expect(note).toBeVisible();
+    await expect(note).toContainText(home.path === '/' ? 'AI-upodobitve' : 'AI depictions');
     await expect(cards.nth(1).locator('[data-home-place-ai]')).toHaveCount(0);
     const imageBox = (await image.boundingBox())!;
     const titleBox = (await first.locator('h3').boundingBox())!;
+    const dateBox = (await first.locator('time').boundingBox())!;
     const actionsBox = (await first.locator('.event-actions').boundingBox())!;
-    expect(imageBox.width).toBeLessThanOrEqual(width <= 520 ? 80 : width <= 1099 ? 88 : 112);
+    expect(imageBox.width).toBeLessThanOrEqual(width <= 520 ? 80 : width <= 1099 ? 88 : 96);
+    expect(imageBox.x + imageBox.width).toBeLessThanOrEqual(titleBox.x + 1);
+    expect(dateBox.y + dateBox.height).toBeLessThanOrEqual(titleBox.y + 1);
+    expect(dateBox.x).toBeGreaterThanOrEqual(titleBox.x - 1);
     expect(titleBox.width).toBeGreaterThan(imageBox.width);
     expect(imageBox.y + imageBox.height).toBeLessThanOrEqual(actionsBox.y + 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -535,6 +542,7 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
     await page.goto(home.path);
     const cards = page.locator('[data-nearest-events] .event-card');
     await expect(cards).toHaveCount(4);
+    await expect(page.locator('.home-primary-section .home-place-ai-note')).toBeHidden();
     const missing = cards.filter({ hasText: 'Fallback race' }).first();
     await expect(missing.locator('.button-primary')).toHaveCount(0);
     for (const card of await cards.all()) {

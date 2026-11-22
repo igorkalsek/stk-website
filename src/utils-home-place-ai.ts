@@ -45,7 +45,5 @@ export function renderHomePlaceAiThumbnail(image: HomePlaceAiThumbnail | null, l
   const escape = (value: string) => value.replace(/[&<>'"]/g, (char) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
   }[char] ?? char));
-  const hint = lang === 'sl' ? 'AI-upodobitev kraja, ne dejanski štart ali trasa teka.'
-    : 'AI depiction of the place, not the actual race start or route.';
-  return `<figure class="home-race-place-image" data-home-place-ai><img src="${escape(image.src)}" alt="${escape(image.alt)}" loading="lazy" decoding="async" width="320" height="180"><figcaption title="${escape(hint)}" aria-label="${escape(hint)}">AI</figcaption></figure>`;
+  return `<figure class="home-race-place-image" data-home-place-ai><img src="${escape(image.src)}" alt="${escape(image.alt)}" loading="lazy" decoding="async" width="320" height="180"></figure>`;
 }

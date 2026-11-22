@@ -33,7 +33,11 @@ test('only upcoming cards add fail-closed AI thumbnails, with the same renderer 
   assert.match(component, /renderHomePlaceAiThumbnail\(thumbnail, lang\)/);
   assert.match(component, /usedPlaceImages\.has\(candidate\.src\)/);
   assert.match(component, /home-race-card-info/);
+  assert.match(component, /const headingHtml = `<div class="event-card-heading">\$\{imageHtml \+ dateHtml\}/, 'static image must occupy the left card column');
   for (const [lang, source] of Object.entries(pages)) {
+    assert.match(source, /class="home-place-ai-note"/, `${lang} must disclose illustrated thumbnails`);
+    assert.match(source, /<div class="event-card-heading">\s*\$\{imageHtml\}\s*<time/, `${lang} refreshed image must occupy the left card column`);
+    assert.doesNotMatch(source, /home-race-card-info[^`]*\$\{imageHtml\}/, `${lang} image must not crowd the place line`);
     const nearestLoader = source.slice(source.indexOf('async function loadNearestEvents()'), source.indexOf('async function loadStats()'));
     assert.match(nearestLoader, /selectHomePlaceAiThumbnail\(/, `${lang} dynamic cards must check edition identity`);
     assert.match(nearestLoader, new RegExp(`renderHomePlaceAiThumbnail\\(thumbnail, '${lang}'\\)`));
