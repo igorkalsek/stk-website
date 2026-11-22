@@ -4761,6 +4761,15 @@ main {
   background: #e8eef0;
 }
 
+/* DEV-061 review-only aspect-ratio variants; without a preview parameter, B remains 16:9. */
+html[data-dev061-thumb-ratio="4x3"] .home-primary-section .home-race-place-image {
+  aspect-ratio: 4 / 3;
+}
+
+html[data-dev061-thumb-ratio="1x1"] .home-primary-section .home-race-place-image {
+  aspect-ratio: 1 / 1;
+}
+
 .home-primary-section .home-race-place-image img {
   display: block;
   width: 100%;
