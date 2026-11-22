@@ -3,6 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import { selectHomePlaceAiThumbnail, renderHomePlaceAiThumbnail } from '../.cache/dist-test/utils-home-place-ai.js';
 import { NEARBY_EDITION_LOCATIONS } from '../.cache/dist-test/finder/nearby-production-index.js';
+import { NEARBY_EDITION_BINDINGS } from '../.cache/dist-test/data/nearby-geography.js';
 
 const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.json', import.meta.url), 'utf8'));
 const kranj = { year: '2026', row: '261', date: '2026-11-22', rawTitle: 'KZTL 2026/27 – Sv. Jošt nad Kranjem (1. krog)', place: 'Kranj', region: 'Gorenjska' };
@@ -54,7 +55,7 @@ test('unapproved, ambiguous or missing thumbnail assets never appear', () => {
   assert.equal(renderHomePlaceAiThumbnail(null, 'sl'), '');
 });
 
-test('all four explicit 16:9 local WebP thumbnails are smaller than 25 KB', () => {
+test('all ten explicit 16:9 local WebP thumbnails are smaller than 25 KB', () => {
   for (const entry of catalogue.entries) {
     assert.match(entry.thumbnailPath, /^\/images\/places\/ai\/[a-z0-9-]+-thumb\.webp$/);
     const file = new URL(`../public${entry.thumbnailPath}`, import.meta.url);
@@ -62,5 +63,31 @@ test('all four explicit 16:9 local WebP thumbnails are smaller than 25 KB', () =
     assert.ok(statSync(file).size <= 25_000, `${entry.place} thumbnail is too large`);
     assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+  }
+});
+
+test('six new place images require existing exact DEV-056 edition bindings, with no Krvavec or unbound village alias', () => {
+  const newIds = ['Q631387', 'Q437', 'Q1010', 'Q903426', 'Q1944509', 'Q4779331'];
+  for (const placeId of newIds) {
+    const matches = NEARBY_EDITION_BINDINGS.filter(item => item.placeId === placeId);
+    assert.ok(matches.length > 0, `no verified binding for ${placeId}`);
+    const entry = catalogue.entries.find(item => item.placeId === placeId);
+    assert.ok(entry, `missing AI record for ${placeId}`);
+    const sample = matches[0];
+    const race = {
+      year: sample.year, row: String(sample.masterRow), date: sample.expectedDate,
+      rawTitle: sample.expectedTitle, place: sample.expectedPlace, region: sample.expectedRegion
+    };
+    assert.deepEqual(
+      selectHomePlaceAiThumbnail(race, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS, catalogue.entries, 'sl'),
+      { src: entry.thumbnailPath, alt: entry.altSl }, `verified edition image missing for ${placeId}`
+    );
+    assert.equal(
+      selectHomePlaceAiThumbnail({ ...race, row: '999999' }, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS, catalogue.entries, 'sl'),
+      null
+    );
+  }
+  for (const unlinked of ['Krvavec', 'Trboje', 'Trbovlje', 'Tacen']) {
+    assert.ok(!catalogue.entries.some(entry => entry.place === unlinked), `unverified place ${unlinked} was published`);
   }
 });

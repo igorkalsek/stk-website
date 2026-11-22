@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "purpose": "DEV-061 four owner-approved ChatGPT Images place depictions; Draft PR preview only, not production publication",
+  "purpose": "DEV-061 ten owner-approved ChatGPT Images place depictions with verified DEV-056 place IDs; Draft PR preview only, not production publication",
   "entries": [
     {
       "placeId": "Q1021",
@@ -45,6 +45,72 @@
       "thumbnailPath": "/images/places/ai/zagorje-ob-savi-aerial-thumb.webp",
       "altSl": "AI-upodobitev Zagorja ob Savi s pogledom iz zraka; ne prikazuje štarta ali trase teka",
       "altEn": "AI depiction of Zagorje ob Savi from above; not the race start or route"
+    },
+    {
+      "placeId": "Q631387",
+      "place": "Žalec",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_DRAFT_PILOT",
+      "reviewedOn": "2026-11-22",
+      "assetPath": "/images/places/ai/zalec-aerial.webp",
+      "thumbnailPath": "/images/places/ai/zalec-aerial-thumb.webp",
+      "altSl": "AI-upodobitev Žalca s pogledom iz zraka; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of Žalec from above; not the race start or route"
+    },
+    {
+      "placeId": "Q437",
+      "place": "Ljubljana",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_DRAFT_PILOT",
+      "reviewedOn": "2026-11-22",
+      "assetPath": "/images/places/ai/ljubljana-aerial.webp",
+      "thumbnailPath": "/images/places/ai/ljubljana-aerial-thumb.webp",
+      "altSl": "AI-upodobitev Ljubljane s pogledom iz zraka; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of Ljubljana from above; not the race start or route"
+    },
+    {
+      "placeId": "Q1010",
+      "place": "Maribor",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_DRAFT_PILOT",
+      "reviewedOn": "2026-11-22",
+      "assetPath": "/images/places/ai/maribor-aerial.webp",
+      "thumbnailPath": "/images/places/ai/maribor-aerial-thumb.webp",
+      "altSl": "AI-upodobitev Maribora s pogledom iz zraka; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of Maribor from above; not the race start or route"
+    },
+    {
+      "placeId": "Q903426",
+      "place": "Brdo pri Kranju",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_DRAFT_PILOT",
+      "reviewedOn": "2026-11-22",
+      "assetPath": "/images/places/ai/brdo-pri-kranju-aerial.webp",
+      "thumbnailPath": "/images/places/ai/brdo-pri-kranju-aerial-thumb.webp",
+      "altSl": "AI-upodobitev posestva Brdo pri Kranju s pogledom iz zraka; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of Brdo estate near Kranj from above; not the race start or route"
+    },
+    {
+      "placeId": "Q1944509",
+      "place": "Ormož",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_DRAFT_PILOT",
+      "reviewedOn": "2026-11-22",
+      "assetPath": "/images/places/ai/ormoz-aerial.webp",
+      "thumbnailPath": "/images/places/ai/ormoz-aerial-thumb.webp",
+      "altSl": "AI-upodobitev Ormoža s pogledom iz zraka; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of Ormož from above; not the race start or route"
+    },
+    {
+      "placeId": "Q4779331",
+      "place": "Mače pri Preddvoru",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_DRAFT_PILOT",
+      "reviewedOn": "2026-11-22",
+      "assetPath": "/images/places/ai/mace-pri-preddvoru-aerial.webp",
+      "thumbnailPath": "/images/places/ai/mace-pri-preddvoru-aerial-thumb.webp",
+      "altSl": "AI-upodobitev Mač pri Preddvoru s pogledom iz zraka; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of Mače near Preddvor from above; not the race start or route"
     }
   ]
 }

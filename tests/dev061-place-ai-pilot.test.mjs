@@ -4,9 +4,9 @@ import { readFileSync, statSync } from 'node:fs';
 import { selectApprovedPlaceAi } from '../.cache/dist-test/utils-place-photo.js';
 
 const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.json', import.meta.url), 'utf8'));
-const expected = ['Q1012', 'Q1021', 'Q15930', 'Q392333'];
+const expected = ['Q1010', 'Q1012', 'Q1021', 'Q15930', 'Q1944509', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q903426'];
 
-test('only four owner-approved, locally hosted AI pilot assets are eligible', () => {
+test('only ten owner-approved, locally hosted AI pilot assets are eligible', () => {
   assert.deepEqual(catalogue.entries.map(entry => entry.placeId).sort(), expected);
   for (const entry of catalogue.entries) {
     const sl = selectApprovedPlaceAi(entry.placeId, catalogue.entries, 'sl');
