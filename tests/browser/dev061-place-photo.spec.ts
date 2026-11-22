@@ -33,11 +33,11 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     await img.scrollIntoViewIfNeeded();
     await expect.poll(() => img.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 
-    const actions = await page.locator('.event-detail-primary-actions').boundingBox();
+    const personalTools = await page.locator('.event-detail-my-race-panel').boundingBox();
     const imageBox = await card.boundingBox();
     const frame = await card.locator('.stk-place-ai-frame').boundingBox();
-    expect(actions && imageBox && frame).toBeTruthy();
-    expect(imageBox!.y).toBeGreaterThanOrEqual(actions!.y + actions!.height);
+    expect(personalTools && imageBox && frame).toBeTruthy();
+    expect(imageBox!.y).toBeGreaterThanOrEqual(personalTools!.y + personalTools!.height);
     expect(frame!.width).toBeLessThanOrEqual(480);
     expect(Math.abs(frame!.width / frame!.height - 16 / 9)).toBeLessThan(0.05);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -45,7 +45,7 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     await expect(card).toContainText(lang === 'sl' ? 'Simbolna slika · AI' : 'Illustrative image · AI');
     await expect(card.locator('figcaption')).toHaveAttribute('title', lang === 'sl' ? 'Simbolna slika kraja, ustvarjena z AI; ne prikazuje dejanskega štarta ali trase teka.' : 'AI illustration of the place, not the actual race start or route.');
     await expect(card.locator('figcaption a')).toHaveCount(0);
-    expect(await card.locator('figcaption').evaluate(el => getComputedStyle(el).color)).toBe('rgb(213, 230, 232)');
+    expect(await card.locator('figcaption').evaluate(el => getComputedStyle(el).color)).toBe('rgb(54, 86, 90)');
     const captionBox = await card.locator('figcaption').boundingBox();
     expect(captionBox).toBeTruthy();
     expect(captionBox!.y).toBeGreaterThanOrEqual(frame!.y + frame!.height);

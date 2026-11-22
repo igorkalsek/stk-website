@@ -238,7 +238,6 @@ const jsonLd = event ? {
               </div>
               {affiliateDisclosure && <p class="event-detail-affiliate-disclosure" data-race-upcoming-only>{affiliateDisclosure}</p>}
             </div>
-            <PlaceAi image={placeAi} lang="en" />
             <PlacePhoto photo={placeAi ? null : placePhoto} lang="en" />
           </div>
         </section>
@@ -335,6 +334,8 @@ const jsonLd = event ? {
                   </div>
                 </div>
               </section>
+              <PlaceAi image={placeAi} lang="en" />
+
               {raceHighlights.length > 0 && (
                 <article class="info-card event-detail-panel event-detail-highlights" data-race-upcoming-only={raceHighlights.every((highlight) => highlight.key === 'free-fee') ? true : undefined} aria-labelledby="race-highlights-title">
                   <h2 id="race-highlights-title">What stands out about this race</h2>

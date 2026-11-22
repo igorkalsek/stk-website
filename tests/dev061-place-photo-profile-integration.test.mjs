@@ -21,7 +21,7 @@ test('both language profiles keep strict edition identity and select AI before p
     assert.match(source, new RegExp(`selectApprovedPlaceAi\\(photoBinding\\?\\.placeId, placeAiPilot\\.entries, '${lang}'\\)`));
     assert.match(source, new RegExp(`<PlaceAi image=\\{placeAi\\} lang="${lang}"`));
     assert.match(source, new RegExp(`<PlacePhoto photo=\\{placeAi \\? null : placePhoto\\} lang="${lang}"`));
-    assert.ok(source.indexOf('<PlaceAi') > source.indexOf('event-detail-primary-actions'), 'AI card must follow event actions');
+    assert.ok(source.indexOf('<PlaceAi') > source.indexOf('event-detail-my-race-panel'), 'AI card must follow registration details and personal tools');
     assert.ok(source.indexOf('<PlacePhoto') > source.indexOf('event-detail-primary-actions'), 'photo must follow event actions');
   }
 });
