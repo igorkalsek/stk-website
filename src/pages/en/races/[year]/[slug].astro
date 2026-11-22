@@ -100,7 +100,7 @@ const locationUrl = mapLink?.url ?? '';
 const locationForPhoto = event ? resolveNearbyEditionLocation(event, NEARBY_EDITION_LOCATIONS) : null;
 const photoBinding = event && locationForPhoto ? NEARBY_EDITION_BINDINGS.find(binding =>
   binding.year === event.year && binding.masterRow === Number(event.row) &&
-  binding.expectedDate === event.date && binding.expectedTitle === event.title &&
+  binding.expectedDate === event.date && binding.expectedTitle === event.naziv_prireditve &&
   binding.expectedPlace === event.place && binding.expectedRegion === event.region
 ) : null;
 const placePhoto = selectPublicPlacePhoto(photoBinding?.placeId, placePhotoCatalogue.entries, 'en');

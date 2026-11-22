@@ -14,7 +14,7 @@ test('both language profiles keep strict edition identity and select AI before p
     assert.match(source, /resolveNearbyEditionLocation\(event, NEARBY_EDITION_LOCATIONS\)/);
     assert.match(source, /NEARBY_EDITION_BINDINGS\.find/);
     assert.match(source, /binding\.expectedDate === event\.date/);
-    assert.match(source, /binding\.expectedTitle === event\.title/);
+    assert.match(source, /binding\.expectedTitle === event\.naziv_prireditve/);
     assert.match(source, /binding\.expectedPlace === event\.place/);
     assert.match(source, /binding\.expectedRegion === event\.region/);
     assert.match(source, new RegExp(`selectPublicPlacePhoto\\(photoBinding\\?\\.placeId, placePhotoCatalogue\\.entries, '${lang}'\\)`));
@@ -33,10 +33,12 @@ test('AI card is 16:9, small, lazy-loaded, responsive and labelled in both langu
   assert.match(source, /aspect-ratio: 16 \/ 9/);
   assert.match(source, /width: min\(100%, 480px\)/);
   assert.match(source, /@media \(max-width: 640px\)/);
-  assert.match(source, /AI-upodobitev kraja/);
-  assert.match(source, /AI depiction of the place/);
+  assert.match(source, /AI-upodobitev/);
+  assert.match(source, /AI depiction/);
   assert.match(source, /ne dejanski štart ali trasa teka/);
   assert.match(source, /not the actual race start or route/);
+  assert.match(source, /title=\{explanation\}/);
+  assert.match(source, /position: absolute/);
 });
 
 test('photo component is lazy, responsive, attributed, and has no decorative fallback', () => {

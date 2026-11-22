@@ -36,15 +36,15 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     expect(Math.abs(frame!.width / frame!.height - 16 / 9)).toBeLessThan(0.05);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
-    await expect(card).toContainText(lang === 'sl' ? 'AI-upodobitev kraja' : 'AI depiction of the place');
-    await expect(card).toContainText(lang === 'sl' ? 'ne dejanski štart ali trasa teka' : 'not the actual race start or route');
+    await expect(card).toContainText(lang === 'sl' ? 'AI-upodobitev' : 'AI depiction');
+    await expect(card.locator('figcaption')).toHaveAttribute('title', lang === 'sl' ? 'Ilustracija kraja, ne dejanski štart ali trasa teka.' : 'Illustration of the place, not the actual race start or route.');
     await expect(card.locator('figcaption a')).toHaveCount(0);
     expect(await card.locator('figcaption').evaluate(el => getComputedStyle(el).color)).toBe('rgb(242, 248, 250)');
   });
 }
 
-test('DEV-061 strict edition match keeps Kranj AI and photos hidden until DEV-056 is reconciled', async ({ page }) => {
+test('DEV-061 original Master title allows Kranj despite normalized display punctuation', async ({ page }) => {
   await page.goto('/tek/2026/r000261-kztl-2026-27-sv-jost-nad-kranjem-1-krog/');
   await expect(page.locator('[data-stk-place-photo]')).toHaveCount(0);
-  await expect(page.locator('[data-stk-place-ai]')).toHaveCount(0);
+  await expect(page.locator('[data-stk-place-ai] img')).toHaveAttribute('src', '/images/places/ai/kranj-aerial.webp');
 });
