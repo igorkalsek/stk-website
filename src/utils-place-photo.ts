@@ -63,6 +63,7 @@ export type PlaceAiRecord = {
   status: string;
   reviewedOn: string;
   assetPath: string | null;
+  thumbnailPath?: string | null;
   altSl: string;
   altEn: string;
 };

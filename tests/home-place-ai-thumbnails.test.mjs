@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { readFileSync, statSync } from 'node:fs';
+import { test } from 'node:test';
+import { selectHomePlaceAiThumbnail, renderHomePlaceAiThumbnail } from '../.cache/dist-test/utils-home-place-ai.js';
+import { NEARBY_EDITION_LOCATIONS } from '../.cache/dist-test/finder/nearby-production-index.js';
+
+const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.json', import.meta.url), 'utf8'));
+const kranj = { year: '2026', row: '261', date: '2026-11-22', rawTitle: 'KZTL 2026/27 – Sv. Jošt nad Kranjem (1. krog)', place: 'Kranj', region: 'Gorenjska' };
+const binding = { year: '2026', masterRow: 261, expectedDate: kranj.date, expectedTitle: kranj.rawTitle, expectedPlace: kranj.place, expectedRegion: kranj.region, placeId: 'Q1021' };
+
+test('only a verified exact edition with an explicitly approved thumbnail can render', () => {
+  for (const lang of ['sl', 'en']) {
+    const image = selectHomePlaceAiThumbnail(kranj, [binding], NEARBY_EDITION_LOCATIONS, catalogue.entries, lang);
+    assert.deepEqual(image, {
+      src: '/images/places/ai/kranj-aerial-thumb.webp',
+      alt: catalogue.entries[0][lang === 'sl' ? 'altSl' : 'altEn']
+    });
+    const html = renderHomePlaceAiThumbnail(image, lang);
+    assert.match(html, /data-home-place-ai/);
+    assert.match(html, /loading="lazy"/);
+    assert.match(html, /decoding="async"/);
+    assert.match(html, /width="320" height="180"/);
+    assert.match(html, /<figcaption[^>]*>AI<\/figcaption>/);
+    assert.match(html, /not the actual race start or route|ne dejanski štart ali trasa teka/);
+  }
+});
+
+test('fail closed on different year, row, date, raw title, place, region and ambiguous bindings', () => {
+  for (const change of [
+    { year: '2027' }, { row: '262' }, { row: '' }, { date: '2026-11-29' },
+    { rawTitle: 'KZTL 2026/27 - Sv. Jošt nad Kranjem (1. krog)' },
+    { place: 'Kranj okolica' }, { region: 'Osrednjeslovenska' }
+  ]) {
+    assert.equal(selectHomePlaceAiThumbnail({ ...kranj, ...change }, [binding], NEARBY_EDITION_LOCATIONS, catalogue.entries, 'sl'), null);
+  }
+  assert.equal(selectHomePlaceAiThumbnail(kranj, [binding, binding], NEARBY_EDITION_LOCATIONS, catalogue.entries, 'sl'), null);
+  assert.equal(selectHomePlaceAiThumbnail(kranj, [], NEARBY_EDITION_LOCATIONS, catalogue.entries, 'sl'), null);
+  assert.equal(selectHomePlaceAiThumbnail(kranj, [binding], [], catalogue.entries, 'sl'), null);
+});
+
+test('unapproved, ambiguous or missing thumbnail assets never appear', () => {
+  const original = catalogue.entries[0];
+  for (const altered of [
+    { ...original, status: 'REVIEW' },
+    { ...original, thumbnailPath: null },
+    { ...original, thumbnailPath: '/images/places/ai/celje-aerial-thumb.webp' },
+    { ...original, thumbnailPath: '/images/places/ai/../other.webp' },
+    { ...original, thumbnailPath: 'https://example.com/ai.webp' }
+  ]) {
+    const records = [altered, ...catalogue.entries.slice(1)];
+    assert.equal(selectHomePlaceAiThumbnail(kranj, [binding], NEARBY_EDITION_LOCATIONS, records, 'sl'), null);
+  }
+  assert.equal(selectHomePlaceAiThumbnail(kranj, [binding], NEARBY_EDITION_LOCATIONS, [original, original], 'sl'), null);
+  assert.equal(renderHomePlaceAiThumbnail(null, 'sl'), '');
+});
+
+test('all four explicit 16:9 local WebP thumbnails are smaller than 25 KB', () => {
+  for (const entry of catalogue.entries) {
+    assert.match(entry.thumbnailPath, /^\/images\/places\/ai\/[a-z0-9-]+-thumb\.webp$/);
+    const file = new URL(`../public${entry.thumbnailPath}`, import.meta.url);
+    const bytes = readFileSync(file);
+    assert.ok(statSync(file).size <= 25_000, `${entry.place} thumbnail is too large`);
+    assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+  }
+});

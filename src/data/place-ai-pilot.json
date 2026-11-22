@@ -9,6 +9,7 @@
       "status": "OWNER_APPROVED_DRAFT_PILOT",
       "reviewedOn": "2026-11-21",
       "assetPath": "/images/places/ai/kranj-aerial.webp",
+      "thumbnailPath": "/images/places/ai/kranj-aerial-thumb.webp",
       "altSl": "AI-upodobitev Kranja s pogledom iz zraka; ne prikazuje štarta ali trase teka",
       "altEn": "AI depiction of Kranj from above; not the race start or route"
     },
@@ -19,6 +20,7 @@
       "status": "OWNER_APPROVED_DRAFT_PILOT",
       "reviewedOn": "2026-11-21",
       "assetPath": "/images/places/ai/celje-aerial.webp",
+      "thumbnailPath": "/images/places/ai/celje-aerial-thumb.webp",
       "altSl": "AI-upodobitev Celja s pogledom iz zraka; ne prikazuje štarta ali trase teka",
       "altEn": "AI depiction of Celje from above; not the race start or route"
     },
@@ -29,6 +31,7 @@
       "status": "OWNER_APPROVED_DRAFT_PILOT",
       "reviewedOn": "2026-11-21",
       "assetPath": "/images/places/ai/stanjel-aerial.webp",
+      "thumbnailPath": "/images/places/ai/stanjel-aerial-thumb.webp",
       "altSl": "AI-upodobitev Štanjela s pogledom iz zraka; ne prikazuje štarta ali trase teka",
       "altEn": "AI depiction of Štanjel from above; not the race start or route"
     },
@@ -39,6 +42,7 @@
       "status": "OWNER_APPROVED_DRAFT_PILOT",
       "reviewedOn": "2026-11-21",
       "assetPath": "/images/places/ai/zagorje-ob-savi-aerial.webp",
+      "thumbnailPath": "/images/places/ai/zagorje-ob-savi-aerial-thumb.webp",
       "altSl": "AI-upodobitev Zagorja ob Savi s pogledom iz zraka; ne prikazuje štarta ali trase teka",
       "altEn": "AI depiction of Zagorje ob Savi from above; not the race start or route"
     }

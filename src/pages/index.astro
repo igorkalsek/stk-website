@@ -188,6 +188,10 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   import { getDisplayEventTitle } from '../utils-events';
   import { formatSloveneDateBadge, formatSloveneVoteCount } from '../utils-slovenian';
   import { buildHomepageMasterEventIndex, matchRecentUpdateToMasterEvent, buildHomepageEventDetailPath, selectCanonicalHomepageRecentUpdates, hasMultiYearRecentUpdatesContract, formatHomepageRecentUpdateMeta } from '../utils-home-events';
+  import { NEARBY_EDITION_BINDINGS } from '../data/nearby-geography';
+  import { NEARBY_EDITION_LOCATIONS } from '../finder/nearby-production-index';
+  import placeAiPilot from '../data/place-ai-pilot.json';
+  import { renderHomePlaceAiThumbnail, selectHomePlaceAiThumbnail } from '../utils-home-place-ai';
 
   type ApiRecord = Record<string, unknown>;
 
@@ -1113,6 +1117,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         return;
       }
 
+      const usedPlaceImages = new Set<string>();
       const eventCards = visibleEvents.map((event) => {
         const sourceTitle = getEventTitle(event);
         const title = getDisplayEventTitle(sourceTitle);
@@ -1125,6 +1130,14 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         const registrationUrl = safeUrl(getEventField(event, 'povezava_prijava', ['registration_url', 'prijava_url']));
         const calendarOptions = renderCalendarOptions({ title, date: dateValue, location, noticeUrl, registrationUrl });
         const summary = joinParts([location, region]);
+        const candidate = selectHomePlaceAiThumbnail({
+          year: getEventYear(event), row: getEventField(event, 'row', ['master_row']),
+          date: dateValue, rawTitle: getEventField(event, 'naziv_prireditve'),
+          place: location, region
+        }, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS, placeAiPilot.entries, 'sl');
+        const thumbnail = candidate && !usedPlaceImages.has(candidate.src) ? candidate : null;
+        if (thumbnail) usedPlaceImages.add(thumbnail.src);
+        const imageHtml = renderHomePlaceAiThumbnail(thumbnail, 'sl');
         const actions = buildPrimaryActions({ registrationUrl, noticeUrl }, 'sl');
         const links = [
           ...actions.filter((action) => action.kind === 'registration').map((action) => renderPrimaryActionLink(action)),
@@ -1135,12 +1148,13 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         ].filter(Boolean).join('');
 
         return `
-          <article class="event-card" data-analytics-placement="home_this_week" data-analytics-event-id="${escapeHtml(analyticsEventId)}" data-analytics-event-name="${escapeHtml(title)}" data-analytics-event-date="${escapeHtml(dateValue)}" data-analytics-event-year="2026">
+          <article class="event-card${thumbnail ? ' has-place-thumb' : ''}" data-analytics-placement="home_this_week" data-analytics-event-id="${escapeHtml(analyticsEventId)}" data-analytics-event-name="${escapeHtml(title)}" data-analytics-event-date="${escapeHtml(dateValue)}" data-analytics-event-year="2026">
             <div class="event-card-heading">
               <time class="event-card-date" datetime="${escapeHtml(dateValue)}" aria-label="${escapeHtml(date)}">${escapeHtml(formatDateBadge(dateValue))}</time>
               <h3><a href="${escapeHtml(eventDetailPath(event))}">${escapeHtml(title)}</a></h3>
             </div>
             ${summary ? `<p>${escapeHtml(summary)}</p>` : ''}
+            ${imageHtml}
             ${links ? `<div class="event-actions">${links}</div>` : ''}
           </article>
         `;

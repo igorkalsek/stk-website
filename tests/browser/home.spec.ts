@@ -495,6 +495,37 @@ for (const home of homes) for (const width of [390, 1440]) {
 }
 
 for (const home of homes) for (const width of [390, 768, 1440]) {
+  test(`${home.path} DEV-061 verified place thumbnail survives API refresh at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mockHomepageApis(page);
+    await page.clock.setFixedTime(new Date('2026-11-22T12:00:00Z'));
+    const original = {
+      row: '261', datum: '2026-11-22', naziv_prireditve: 'KZTL 2026/27 – Sv. Jošt nad Kranjem (1. krog)',
+      kraj: 'Kranj', regija: 'Gorenjska', status_dogodka: 'potrjeno', vidno_v_javnem_koledarju: 'DA'
+    };
+    const changed = { ...original, row: '999', datum: '2026-11-23', naziv_prireditve: 'Drug tek v Kranju' };
+    await page.route(`${API_HOST}/**`, (route) => {
+      if (new URL(route.request().url()).pathname === '/') return route.fulfill({ json: { data: [original, changed] } });
+      return route.fallback();
+    });
+    await page.goto(home.path);
+    const cards = page.locator('[data-nearest-events] .event-card');
+    await expect(cards.locator('h3')).toHaveText([
+      'KZTL 2026/27 - Sv. Jošt nad Kranjem (1. krog)', 'Drug tek v Kranju'
+    ]);
+    const first = cards.first();
+    const image = first.locator('[data-home-place-ai] img');
+    await expect(image).toHaveAttribute('src', '/images/places/ai/kranj-aerial-thumb.webp');
+    await expect(image).toHaveAttribute('alt', /AI-upodobitev|AI depiction/);
+    await expect(first.locator('[data-home-place-ai] figcaption')).toHaveText('AI');
+    await expect(cards.nth(1).locator('[data-home-place-ai]')).toHaveCount(0);
+    const imageBox = (await image.boundingBox())!;
+    const actionsBox = (await first.locator('.event-actions').boundingBox())!;
+    expect(imageBox.width).toBeLessThanOrEqual(width <= 520 ? 80 : width <= 1099 ? 88 : 112);
+    expect(imageBox.y + imageBox.height).toBeLessThanOrEqual(actionsBox.y + 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+
   test(`U14 ${home.path} upcoming card actions at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const events = await mockHomepageApis(page, false, true);
