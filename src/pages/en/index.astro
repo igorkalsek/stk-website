@@ -212,11 +212,6 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   const TITLE_CONTAINERS = ['event', 'race', 'data', 'item', 'row', 'fields'];
   const isPreviewHost = window.location.hostname.endsWith('.pages.dev');
   const enableApiDebug = import.meta.env.DEV || isPreviewHost;
-  // DEV-061 comparison only in non-production Pages previews; default stays 16:9.
-  const dev061Ratio = new URLSearchParams(window.location.search).get('dev061_ratio');
-  if (isPreviewHost && (dev061Ratio === '4x3' || dev061Ratio === '1x1')) {
-    document.documentElement.dataset.dev061ThumbRatio = dev061Ratio;
-  }
   const debugEnabled = enableApiDebug && new URLSearchParams(window.location.search).get('debug') === '1';
 
   const setStatus = (name: string, message: string) => {

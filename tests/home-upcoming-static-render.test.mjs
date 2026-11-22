@@ -47,14 +47,12 @@ test('only upcoming cards add fail-closed AI thumbnails, with the same renderer 
   }
 });
 
-test('DEV-061 crop experiment is restricted to preview hosts and preserves the 16:9 default', () => {
+test('DEV-061 selected 4:3 crop is the only homepage thumbnail aspect ratio', () => {
   const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
-  assert.match(css, /home-race-place-image\s*\{[\s\S]*?aspect-ratio:\s*16\s*\/\s*9/);
-  assert.match(css, /html\[data-dev061-thumb-ratio="4x3"\][^{]*\{\s*aspect-ratio:\s*4\s*\/\s*3/);
-  assert.match(css, /html\[data-dev061-thumb-ratio="1x1"\][^{]*\{\s*aspect-ratio:\s*1\s*\/\s*1/);
+  assert.match(css, /home-race-place-image\s*\{[\s\S]*?aspect-ratio:\s*4\s*\/\s*3/);
+  assert.doesNotMatch(css, /dev061-thumb-ratio/);
   for (const [lang, source] of Object.entries(pages)) {
-    assert.match(source, /if \(isPreviewHost && \(dev061Ratio === '4x3' \|\| dev061Ratio === '1x1'\)\)/, `${lang} preview guard`);
-    assert.match(source, /document\.documentElement\.dataset\.dev061ThumbRatio = dev061Ratio/, `${lang} preview setting`);
+    assert.doesNotMatch(source, /dev061_ratio|dev061ThumbRatio|dev061Ratio/, `${lang} should no longer toggle crop ratios`);
   }
 });
 

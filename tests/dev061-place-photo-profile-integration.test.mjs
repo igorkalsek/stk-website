@@ -38,7 +38,8 @@ test('AI card is 16:9, small, lazy-loaded, responsive and labelled in both langu
   assert.match(source, /ne dejanski štart ali trasa teka/);
   assert.match(source, /not the actual race start or route/);
   assert.match(source, /title=\{explanation\}/);
-  assert.match(source, /position: absolute/);
+  assert.match(source, /text-align: right/);
+  assert.doesNotMatch(source, /position: absolute|background: rgba\(/, 'subtle caption belongs below, not over the image');
 });
 
 test('photo component is lazy, responsive, attributed, and has no decorative fallback', () => {
