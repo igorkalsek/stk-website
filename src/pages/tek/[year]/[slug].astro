@@ -5,10 +5,11 @@ import { NEARBY_EDITION_LOCATIONS } from '../../../finder/nearby-production-inde
 import { NEARBY_EDITION_BINDINGS } from '../../../data/nearby-geography';
 import placePhotoCatalogue from '../../../data/place-photo-candidates.json';
 import placeAiPilot from '../../../data/place-ai-pilot.json';
+import placeAiEditionBindings from '../../../data/place-ai-edition-bindings.json';
 import PlacePhoto from '../../../components/PlacePhoto.astro';
 import PlaceAi from '../../../components/PlaceAi.astro';
 import { resolveNearbyEditionLocation } from '../../../utils-nearby-races';
-import { selectApprovedPlaceAi, selectPublicPlacePhoto } from '../../../utils-place-photo';
+import { resolveExactPlaceAiEditionId, selectApprovedPlaceAi, selectPublicPlacePhoto } from '../../../utils-place-photo';
 import { formatRaceDateStatus, getEventDatePhase } from '../../../utils-date';
 import { getRegistrationFeeBounds } from '../../../utils-registration-fees';
 import GpxLinks from '../../../components/GpxLinks.astro';
@@ -103,7 +104,12 @@ const photoBinding = event && locationForPhoto ? NEARBY_EDITION_BINDINGS.find(bi
   binding.expectedPlace === event.place && binding.expectedRegion === event.region
 ) : null;
 const placePhoto = selectPublicPlacePhoto(photoBinding?.placeId, placePhotoCatalogue.entries, 'sl');
-const placeAi = selectApprovedPlaceAi(photoBinding?.placeId, placeAiPilot.entries, 'sl');
+const explicitAiPlaceId = event ? resolveExactPlaceAiEditionId({
+  year: event.year, row: event.row, date: event.date, rawTitle: event.naziv_prireditve,
+  place: event.place, region: event.region
+}, placeAiEditionBindings.entries, placeAiPilot.entries) : null;
+const placeAi = selectApprovedPlaceAi(photoBinding?.placeId, placeAiPilot.entries, 'sl') ??
+  selectApprovedPlaceAi(explicitAiPlaceId, placeAiPilot.entries, 'sl');
 const isPastRace = event && getEventDatePhase(event.date) === 'past';
 const { actions: primaryActions, affiliateDisclosure } = event
   ? buildProfileActions(event, 'sl')

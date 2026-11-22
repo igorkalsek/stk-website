@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "purpose": "DEV-061 image-only exact edition associations for four places absent from DEV-056; no location or route inference",
+  "verifiedOn": "2026-11-22",
+  "sources": [
+    "https://stk-master-api.igor-kalsek.workers.dev/?year=2026",
+    "https://stk-master-api.igor-kalsek.workers.dev/?year=2027"
+  ],
+  "entries": [
+    { "year": "2026", "masterRow": 4, "expectedDate": "2026-01-04", "expectedTitle": "KZTL - Krvavec 2025/26 2. krog", "expectedPlace": "Krvavec", "expectedRegion": "Gorenjska", "placeId": "Q1378440" },
+    { "year": "2026", "masterRow": 7, "expectedDate": "2026-01-10", "expectedTitle": "Knap trail 2026 (Slovenski zimski trail)", "expectedPlace": "Trbovlje", "expectedRegion": "Zasavska", "placeId": "Q8011202" },
+    { "year": "2026", "masterRow": 23, "expectedDate": "2026-02-08", "expectedTitle": "KZTL - Krvavec 2025/26 3. krog", "expectedPlace": "Krvavec", "expectedRegion": "Gorenjska", "placeId": "Q1378440" },
+    { "year": "2026", "masterRow": 95, "expectedDate": "2026-05-16", "expectedTitle": "Spartan Trifecta Krvavec 2026", "expectedPlace": "Krvavec", "expectedRegion": "Gorenjska", "placeId": "Q1378440" },
+    { "year": "2026", "masterRow": 151, "expectedDate": "2026-06-13", "expectedTitle": "Poletni jamatlon", "expectedPlace": "Trbovlje", "expectedRegion": "Zasavska", "placeId": "Q8011202" },
+    { "year": "2026", "masterRow": 190, "expectedDate": "2026-08-23", "expectedTitle": "Tek po ulicah Trbovelj", "expectedPlace": "Trbovlje", "expectedRegion": "Zasavska", "placeId": "Q8011202" },
+    { "year": "2026", "masterRow": 223, "expectedDate": "2026-09-10", "expectedTitle": "15. Zasavski humanitarni tek", "expectedPlace": "Trbovlje", "expectedRegion": "Zasavska", "placeId": "Q8011202" },
+    { "year": "2026", "masterRow": 230, "expectedDate": "2026-09-26", "expectedTitle": "30. Rekord Šmarne gore", "expectedPlace": "Tacen (Ljubljana)", "expectedRegion": "Osrednjeslovenska", "placeId": "Q12803854" },
+    { "year": "2026", "masterRow": 231, "expectedDate": "2026-09-27", "expectedTitle": "47. Tek na Šmarno goro", "expectedPlace": "Tacen (Ljubljana)", "expectedRegion": "Osrednjeslovenska", "placeId": "Q12803854" },
+    { "year": "2026", "masterRow": 263, "expectedDate": "2026-11-28", "expectedTitle": "Zimski jamatlon", "expectedPlace": "Trbovlje", "expectedRegion": "Zasavska", "placeId": "Q8011202" },
+    { "year": "2026", "masterRow": 312, "expectedDate": "2026-11-29", "expectedTitle": "KZTL 2026/27 – Krvavec (1. krog)", "expectedPlace": "Krvavec", "expectedRegion": "Gorenjska", "placeId": "Q1378440" },
+    { "year": "2026", "masterRow": 316, "expectedDate": "2026-11-22", "expectedTitle": "Zimska tekaška runda – Trboje", "expectedPlace": "Trboje", "expectedRegion": "Gorenjska", "placeId": "Q3500293" },
+    { "year": "2026", "masterRow": 319, "expectedDate": "2026-12-13", "expectedTitle": "Zimska tekaška runda – Trboje", "expectedPlace": "Trboje", "expectedRegion": "Gorenjska", "placeId": "Q3500293" },
+    { "year": "2027", "masterRow": 2, "expectedDate": "2027-01-09", "expectedTitle": "Knap Trail 2027 – Slovenski zimski trail", "expectedPlace": "Trbovlje", "expectedRegion": "Zasavska", "placeId": "Q8011202" },
+    { "year": "2027", "masterRow": 60, "expectedDate": "2027-01-03", "expectedTitle": "KZTL 2026/27 – Krvavec (2. krog)", "expectedPlace": "Krvavec", "expectedRegion": "Gorenjska", "placeId": "Q1378440" },
+    { "year": "2027", "masterRow": 65, "expectedDate": "2027-02-07", "expectedTitle": "KZTL 2026/27 – Krvavec (3. krog)", "expectedPlace": "Krvavec", "expectedRegion": "Gorenjska", "placeId": "Q1378440" },
+    { "year": "2027", "masterRow": 71, "expectedDate": "2027-09-25", "expectedTitle": "31. Rekord Šmarne gore 2027", "expectedPlace": "Tacen (Ljubljana)", "expectedRegion": "Osrednjeslovenska", "placeId": "Q12803854" },
+    { "year": "2027", "masterRow": 72, "expectedDate": "2027-09-26", "expectedTitle": "48. Tek na Šmarno goro 2027", "expectedPlace": "Tacen (Ljubljana)", "expectedRegion": "Osrednjeslovenska", "placeId": "Q12803854" },
+    { "year": "2027", "masterRow": 74, "expectedDate": "2027-01-03", "expectedTitle": "Zimska tekaška runda – Trboje", "expectedPlace": "Trboje", "expectedRegion": "Gorenjska", "placeId": "Q3500293" }
+  ]
+}

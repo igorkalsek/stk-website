@@ -6,6 +6,7 @@ import { NEARBY_EDITION_LOCATIONS } from '../.cache/dist-test/finder/nearby-prod
 import { NEARBY_EDITION_BINDINGS } from '../.cache/dist-test/data/nearby-geography.js';
 
 const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.json', import.meta.url), 'utf8'));
+const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
 const kranj = { year: '2026', row: '261', date: '2026-11-22', rawTitle: 'KZTL 2026/27 – Sv. Jošt nad Kranjem (1. krog)', place: 'Kranj', region: 'Gorenjska' };
 const binding = { year: '2026', masterRow: 261, expectedDate: kranj.date, expectedTitle: kranj.rawTitle, expectedPlace: kranj.place, expectedRegion: kranj.region, placeId: 'Q1021' };
 
@@ -55,7 +56,7 @@ test('unapproved, ambiguous or missing thumbnail assets never appear', () => {
   assert.equal(renderHomePlaceAiThumbnail(null, 'sl'), '');
 });
 
-test('all ten explicit 16:9 local WebP thumbnails are smaller than 25 KB', () => {
+test('all fourteen explicit 16:9 local WebP thumbnails are smaller than 25 KB', () => {
   for (const entry of catalogue.entries) {
     assert.match(entry.thumbnailPath, /^\/images\/places\/ai\/[a-z0-9-]+-thumb\.webp$/);
     const file = new URL(`../public${entry.thumbnailPath}`, import.meta.url);
@@ -66,7 +67,7 @@ test('all ten explicit 16:9 local WebP thumbnails are smaller than 25 KB', () =>
   }
 });
 
-test('six new place images require existing exact DEV-056 edition bindings, with no Krvavec or unbound village alias', () => {
+test('six new place images require existing exact DEV-056 edition bindings', () => {
   const newIds = ['Q631387', 'Q437', 'Q1010', 'Q903426', 'Q1944509', 'Q4779331'];
   for (const placeId of newIds) {
     const matches = NEARBY_EDITION_BINDINGS.filter(item => item.placeId === placeId);
@@ -87,7 +88,30 @@ test('six new place images require existing exact DEV-056 edition bindings, with
       null
     );
   }
-  for (const unlinked of ['Krvavec', 'Trboje', 'Trbovlje', 'Tacen']) {
-    assert.ok(!catalogue.entries.some(entry => entry.place === unlinked), `unverified place ${unlinked} was published`);
+});
+
+test('image-only edition bindings give the four remaining places a thumbnail, never by alias or approximate location', () => {
+  const newIds = ['Q1378440', 'Q3500293', 'Q8011202', 'Q12803854'];
+  for (const placeId of newIds) {
+    const entry = catalogue.entries.find(item => item.placeId === placeId);
+    const match = imageOnlyBindings.entries.find(item => item.placeId === placeId);
+    assert.ok(entry && match, `missing image-only reference for ${placeId}`);
+    const race = { year: match.year, row: String(match.masterRow), date: match.expectedDate,
+      rawTitle: match.expectedTitle, place: match.expectedPlace, region: match.expectedRegion };
+    assert.deepEqual(selectHomePlaceAiThumbnail(race, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS,
+      catalogue.entries, 'sl', imageOnlyBindings.entries), { src: entry.thumbnailPath, alt: entry.altSl });
+    assert.equal(selectHomePlaceAiThumbnail({ ...race, row: '999999' }, NEARBY_EDITION_BINDINGS,
+      NEARBY_EDITION_LOCATIONS, catalogue.entries, 'sl', imageOnlyBindings.entries), null);
+    assert.equal(selectHomePlaceAiThumbnail(race, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS,
+      catalogue.entries, 'sl'), null, `must never infer an image from the DEV-056 location alone for ${placeId}`);
   }
+  const krvavec = imageOnlyBindings.entries.find(item => item.year === '2026' && item.masterRow === 312);
+  assert.equal(NEARBY_EDITION_BINDINGS.find(item => item.year === '2026' && item.masterRow === 312)?.placeId,
+    'Q3660743', 'DEV-056 location must remain Grad for the lower cable-car station');
+  const race = { year: krvavec.year, row: String(krvavec.masterRow), date: krvavec.expectedDate,
+    rawTitle: krvavec.expectedTitle, place: krvavec.expectedPlace, region: krvavec.expectedRegion };
+  assert.equal(selectHomePlaceAiThumbnail(race, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS,
+    catalogue.entries, 'en', imageOnlyBindings.entries)?.src, '/images/places/ai/krvavec-aerial-thumb.webp');
+  assert.equal(selectHomePlaceAiThumbnail({ ...race, rawTitle: 'Spremenjeno ime' }, NEARBY_EDITION_BINDINGS,
+    NEARBY_EDITION_LOCATIONS, catalogue.entries, 'en', imageOnlyBindings.entries), null);
 });

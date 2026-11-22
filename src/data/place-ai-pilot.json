@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "purpose": "DEV-061 ten owner-approved ChatGPT Images place depictions with verified DEV-056 place IDs; Draft PR preview only, not production publication",
+  "purpose": "DEV-061 fourteen owner-approved ChatGPT Images place depictions; DEV-056 or exact AI-only edition bindings; Draft PR preview only, not production publication",
   "entries": [
     {
       "placeId": "Q1021",
@@ -111,6 +111,50 @@
       "thumbnailPath": "/images/places/ai/mace-pri-preddvoru-aerial-thumb.webp",
       "altSl": "AI-upodobitev Mač pri Preddvoru s pogledom iz zraka; ne prikazuje štarta ali trase teka",
       "altEn": "AI depiction of Mače near Preddvor from above; not the race start or route"
+    },
+    {
+      "placeId": "Q1378440",
+      "place": "Krvavec",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_DRAFT_PILOT",
+      "reviewedOn": "2026-11-22",
+      "assetPath": "/images/places/ai/krvavec-aerial.webp",
+      "thumbnailPath": "/images/places/ai/krvavec-aerial-thumb.webp",
+      "altSl": "AI-upodobitev gorskega območja Krvavca iz zraka; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of the Krvavec mountain area from above; not the race start or route"
+    },
+    {
+      "placeId": "Q3500293",
+      "place": "Trboje",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_DRAFT_PILOT",
+      "reviewedOn": "2026-11-22",
+      "assetPath": "/images/places/ai/trboje-aerial.webp",
+      "thumbnailPath": "/images/places/ai/trboje-aerial-thumb.webp",
+      "altSl": "AI-upodobitev vasi Trboje in Trbojskega jezera iz zraka; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of Trboje village and Lake Trboje from above; not the race start or route"
+    },
+    {
+      "placeId": "Q8011202",
+      "place": "Trbovlje",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_DRAFT_PILOT",
+      "reviewedOn": "2026-11-22",
+      "assetPath": "/images/places/ai/trbovlje-aerial.webp",
+      "thumbnailPath": "/images/places/ai/trbovlje-aerial-thumb.webp",
+      "altSl": "AI-upodobitev mesta Trbovlje v zasavski dolini iz zraka; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of Trbovlje in the Zasavje valley from above; not the race start or route"
+    },
+    {
+      "placeId": "Q12803854",
+      "place": "Tacen (Ljubljana)",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_DRAFT_PILOT",
+      "reviewedOn": "2026-11-22",
+      "assetPath": "/images/places/ai/tacen-aerial.webp",
+      "thumbnailPath": "/images/places/ai/tacen-aerial-thumb.webp",
+      "altSl": "AI-upodobitev Tacna, Save in Šmarne gore iz zraka; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of Tacen, the Sava River and Šmarna gora from above; not the race start or route"
     }
   ]
 }

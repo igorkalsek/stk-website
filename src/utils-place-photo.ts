@@ -70,6 +70,33 @@ export type PlaceAiRecord = {
 
 export type ApprovedPlaceAi = { src: string; alt: string };
 
+/** DEV-061 image-only bindings use a complete Master snapshot, never coordinates or place-name guesses. */
+export type PlaceAiEditionIdentity = {
+  year: string; row: string; date: string; rawTitle: string; place: string; region: string;
+};
+
+export type PlaceAiEditionBinding = {
+  year: string; masterRow: number; expectedDate: string; expectedTitle: string;
+  expectedPlace: string; expectedRegion: string; placeId: string;
+};
+
+/** A separate, fail-closed AI illustration association; does not validate or assign a race location. */
+export function resolveExactPlaceAiEditionId(
+  race: PlaceAiEditionIdentity,
+  bindings: readonly PlaceAiEditionBinding[],
+  catalogue: readonly PlaceAiRecord[]
+): string | null {
+  if (!/^20\d{2}$/.test(race.year) || Number(race.year) < 2026 || !/^[1-9]\d*$/.test(race.row)) return null;
+  const matches = bindings.filter(item => item.year === race.year && item.masterRow === Number(race.row));
+  if (matches.length !== 1) return null;
+  const item = matches[0];
+  if (item.expectedDate !== race.date || item.expectedTitle !== race.rawTitle ||
+    item.expectedPlace !== race.place || item.expectedRegion !== race.region) return null;
+  const records = catalogue.filter(record => record.placeId === item.placeId);
+  if (records.length !== 1 || records[0].place !== item.expectedPlace) return null;
+  return item.placeId;
+}
+
 /** Fail closed on missing/duplicate IDs, unreviewed images and nonlocal assets. */
 export function selectApprovedPlaceAi(
   placeId: string | null | undefined,

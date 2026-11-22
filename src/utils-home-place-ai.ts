@@ -1,6 +1,6 @@
 import type { NearbyEditionBinding } from './utils-nearby-index.js';
 import { resolveNearbyEditionLocation, type NearbyEditionLocation } from './utils-nearby-races.js';
-import { selectApprovedPlaceAi, type PlaceAiRecord } from './utils-place-photo.js';
+import { resolveExactPlaceAiEditionId, selectApprovedPlaceAi, type PlaceAiEditionBinding, type PlaceAiRecord } from './utils-place-photo.js';
 
 type HomeRaceIdentity = {
   year: string;
@@ -19,21 +19,29 @@ export function selectHomePlaceAiThumbnail(
   bindings: readonly NearbyEditionBinding[],
   locations: readonly NearbyEditionLocation[],
   catalogue: readonly PlaceAiRecord[],
-  lang: 'sl' | 'en'
+  lang: 'sl' | 'en',
+  aiEditionBindings: readonly PlaceAiEditionBinding[] = []
 ): HomePlaceAiThumbnail | null {
   if (!/^20\d{2}$/.test(race.year) || !/^[1-9]\d*$/.test(race.row)) return null;
   const matches = bindings.filter((item) => item.year === race.year && item.masterRow === Number(race.row));
-  if (matches.length !== 1) return null;
-  const binding = matches[0];
-  if (binding.expectedDate !== race.date || binding.expectedTitle !== race.rawTitle ||
-    binding.expectedPlace !== race.place || binding.expectedRegion !== race.region) return null;
-  if (!resolveNearbyEditionLocation({
-    year: race.year, row: race.row, date: race.date, naziv_prireditve: race.rawTitle,
-    place: race.place, region: race.region
-  }, locations)) return null;
+  if (matches.length > 1) return null;
+  let nearbyPlaceId: string | null = null;
+  if (matches.length === 1) {
+    const binding = matches[0];
+    if (binding.expectedDate !== race.date || binding.expectedTitle !== race.rawTitle ||
+      binding.expectedPlace !== race.place || binding.expectedRegion !== race.region) return null;
+    if (!resolveNearbyEditionLocation({
+      year: race.year, row: race.row, date: race.date, naziv_prireditve: race.rawTitle,
+      place: race.place, region: race.region
+    }, locations)) return null;
+    nearbyPlaceId = binding.placeId;
+  }
 
-  const approved = selectApprovedPlaceAi(binding.placeId, catalogue, lang);
-  const thumbnailPath = catalogue.find((item) => item.placeId === binding.placeId)?.thumbnailPath;
+  // The separate DEV-061 map assigns only an illustration, never coordinates or a verified start.
+  const placeId = nearbyPlaceId && selectApprovedPlaceAi(nearbyPlaceId, catalogue, lang)
+    ? nearbyPlaceId : resolveExactPlaceAiEditionId(race, aiEditionBindings, catalogue);
+  const approved = selectApprovedPlaceAi(placeId, catalogue, lang);
+  const thumbnailPath = catalogue.find((item) => item.placeId === placeId)?.thumbnailPath;
   if (!approved || !/^\/images\/places\/ai\/[a-z0-9-]+-thumb\.webp$/.test(thumbnailPath ?? '') ||
     thumbnailPath !== approved.src.replace(/\.webp$/, '-thumb.webp')) return null;
   return { src: thumbnailPath!, alt: approved.alt };
