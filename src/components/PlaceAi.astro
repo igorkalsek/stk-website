@@ -15,7 +15,16 @@ const explanation = lang === 'sl'
 {image && (
   <figure class="stk-place-ai" data-stk-place-ai>
     <div class="stk-place-ai-frame">
-      <img src={image.src} alt={image.alt} loading="lazy" decoding="async" width="849" height="478" />
+      <img
+        src={image.src}
+        srcset={image.responsive && `${image.responsive.thumbnail} 320w, ${image.src} ${image.responsive.width}w`}
+        sizes={image.responsive && '(max-width: 520px) calc(100vw - 40px), 480px'}
+        alt={image.alt}
+        loading="lazy"
+        decoding="async"
+        width={image.responsive?.width ?? 849}
+        height={image.responsive?.height ?? 478}
+      />
     </div>
     <figcaption title={explanation} aria-label={`${label}. ${explanation}`}>{label}</figcaption>
   </figure>

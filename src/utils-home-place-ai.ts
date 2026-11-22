@@ -38,9 +38,9 @@ export function selectHomePlaceAiThumbnail(
   }
 
   // The separate DEV-061 map assigns only an illustration, never coordinates or a verified start.
-  const placeId = nearbyPlaceId && selectApprovedPlaceAi(nearbyPlaceId, catalogue, lang)
-    ? nearbyPlaceId : resolveExactPlaceAiEditionId(race, aiEditionBindings, catalogue);
-  const approved = selectApprovedPlaceAi(placeId, catalogue, lang);
+  const nearbyImage = selectApprovedPlaceAi(nearbyPlaceId, catalogue, lang);
+  const placeId = nearbyImage ? nearbyPlaceId : resolveExactPlaceAiEditionId(race, aiEditionBindings, catalogue);
+  const approved = nearbyImage ?? selectApprovedPlaceAi(placeId, catalogue, lang, 'edition');
   const thumbnailPath = catalogue.find((item) => item.placeId === placeId)?.thumbnailPath;
   if (!approved || !/^\/images\/places\/ai\/[a-z0-9-]+-thumb\.webp$/.test(thumbnailPath ?? '') ||
     thumbnailPath !== approved.src.replace(/\.webp$/, '-thumb.webp')) return null;

@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 
 const places = [
+  { year: '2026', slug: 'r000264-tek-na-kalanov-hrib', asset: 'izlake-aerial.webp', altSl: 'Simbolna upodobitev kraja Izlake, ustvarjena z AI.', altEn: 'AI-generated illustration of Izlake.', responsive: true },
+  { year: '2027', slug: 'r000013-tek-stirih-srcnih-moz-2027', asset: 'bohinj-ribcev-laz-aerial.webp', altSl: 'Simbolna upodobitev kraja Bohinj (Ribčev Laz), ustvarjena z AI.', altEn: 'AI-generated illustration of Bohinj (Ribčev Laz).', responsive: true },
   { year: '2026', slug: 'r000266-25-stanjelski-tek', asset: 'stanjel-aerial.webp', altSl: 'AI-upodobitev Štanjela s pogledom iz zraka; ne prikazuje štarta ali trase teka', altEn: 'AI depiction of Štanjel from above; not the race start or route' },
   { year: '2027', slug: 'r000010-8-trail-celje', asset: 'celje-aerial.webp', altSl: 'AI-upodobitev Celja s pogledom iz zraka; ne prikazuje štarta ali trase teka', altEn: 'AI depiction of Celje from above; not the race start or route' },
   { year: '2027', slug: 'r000048-22-tek-in-pohod-po-zagorski-dolini', asset: 'zagorje-ob-savi-aerial.webp', altSl: 'AI-upodobitev Zagorja ob Savi s pogledom iz zraka; ne prikazuje štarta ali trase teka', altEn: 'AI depiction of Zagorje ob Savi from above; not the race start or route' }
@@ -24,6 +26,10 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     await expect(img).toHaveAttribute('src', `/images/places/ai/${place.asset}`);
     await expect(img).toHaveAttribute('alt', lang === 'sl' ? place.altSl : place.altEn);
     await expect(img).toHaveAttribute('loading', 'lazy');
+    if (place.responsive) {
+      await expect(img).toHaveAttribute('srcset', `/images/places/ai/${place.asset.replace('.webp', '-thumb.webp')} 320w, /images/places/ai/${place.asset} 960w`);
+      await expect(img).toHaveAttribute('height', '540');
+    }
     await img.scrollIntoViewIfNeeded();
     await expect.poll(() => img.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 
@@ -51,3 +57,11 @@ test('DEV-061 original Master title allows Kranj despite normalized display punc
   await expect(page.locator('[data-stk-place-photo]')).toHaveCount(0);
   await expect(page.locator('[data-stk-place-ai] img')).toHaveAttribute('src', '/images/places/ai/kranj-aerial.webp');
 });
+
+for (const base of ['/tek', '/en/races']) {
+  test(`DEV-061 review-only Križe uses the profile fallback on ${base}`, async ({ page }) => {
+    await page.goto(`${base}/2027/r000035-kriska-gora-trail-2027/`);
+    await expect(page.locator('h1')).toContainText('Kriška gora Trail');
+    await expect(page.locator('[data-stk-place-ai]')).toHaveCount(0);
+  });
+}

@@ -7,42 +7,63 @@ const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.js
 const expected = ['Q1010', 'Q1012', 'Q1021', 'Q12803854', 'Q1378440', 'Q15930', 'Q1944509', 'Q3500293', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q8011202', 'Q903426'];
 const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
 
-test('only fourteen owner-approved, locally hosted AI pilot assets are eligible', () => {
-  assert.deepEqual(catalogue.entries.map(entry => entry.placeId).sort(), expected);
+test('84 distinct owner-selected places have local WebP pairs and valid release status', () => {
+  assert.equal(catalogue.releaseStatus, 'PENDING_RELEASE_REVIEW');
+  assert.equal(catalogue.entries.length, 84);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 84);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 84);
+  const legacy = catalogue.entries.filter(entry => entry.status === 'OWNER_APPROVED_DRAFT_PILOT');
+  assert.deepEqual(legacy.map(entry => entry.placeId).sort(), expected);
+  const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'],
+    ['Q3437943', 'V2'], ['Q6290738', 'V2'], ['Q4489175', 'V2'], ['Q15870', 'V2']]);
   for (const entry of catalogue.entries) {
-    const sl = selectApprovedPlaceAi(entry.placeId, catalogue.entries, 'sl');
-    const en = selectApprovedPlaceAi(entry.placeId, catalogue.entries, 'en');
-    assert.deepEqual(sl, { src: entry.assetPath, alt: entry.altSl });
-    assert.deepEqual(en, { src: entry.assetPath, alt: entry.altEn });
-    const asset = new URL(`../public${entry.assetPath}`, import.meta.url);
-    const bytes = readFileSync(asset);
-    assert.equal(bytes.subarray(0, 4).toString(), 'RIFF');
-    assert.equal(bytes.subarray(8, 12).toString(), 'WEBP');
-    assert.ok(statSync(asset).size < 130_000, `${entry.place} exceeds pilot asset budget`);
+    const sl = selectApprovedPlaceAi(entry.placeId, catalogue.entries, 'sl', 'edition');
+    const en = selectApprovedPlaceAi(entry.placeId, catalogue.entries, 'en', 'edition');
+    assert.equal(sl?.src, entry.assetPath);
+    assert.equal(sl?.alt, entry.altSl);
+    assert.equal(en?.alt, entry.altEn);
+    if (entry.status === 'OWNER_APPROVED_SELECTION') {
+      assert.equal(selectApprovedPlaceAi(entry.placeId, catalogue.entries, 'sl'), null);
+    }
+    if (revised.has(entry.placeId)) assert.equal(entry.selectedVersion, revised.get(entry.placeId));
+    if (entry.selectedVersion) {
+      assert.deepEqual(sl.responsive, { thumbnail: entry.thumbnailPath, width: 960, height: 540 });
+    }
+    for (const [path, maxBytes] of [[entry.assetPath, 210_000], [entry.thumbnailPath, 24_000]]) {
+      const asset = new URL(`../public${path}`, import.meta.url);
+      const bytes = readFileSync(asset);
+      assert.equal(bytes.subarray(0, 4).toString(), 'RIFF');
+      assert.equal(bytes.subarray(8, 12).toString(), 'WEBP');
+      assert.ok(statSync(asset).size < maxBytes, `${entry.place} exceeds asset budget`);
+    }
   }
 });
 
 test('image-only bindings match full Master snapshots and fail closed without modifying DEV-056 locations', () => {
-  assert.equal(imageOnlyBindings.entries.length, 19);
+  const legacy = imageOnlyBindings.entries.slice(0, 19);
+  assert.equal(imageOnlyBindings.entries.length, 137);
   const allowed = new Map([['Krvavec', 'Q1378440'], ['Trboje', 'Q3500293'], ['Trbovlje', 'Q8011202'], ['Tacen (Ljubljana)', 'Q12803854']]);
   const seen = new Set();
   for (const item of imageOnlyBindings.entries) {
     const key = `${item.year}!${item.masterRow}`;
     assert.ok(!seen.has(key), `duplicate image-only binding ${key}`);
     seen.add(key);
-    assert.equal(item.placeId, allowed.get(item.expectedPlace), `unexpected place association in ${key}`);
+    if (legacy.includes(item)) assert.equal(item.placeId, allowed.get(item.expectedPlace), `unexpected pilot association in ${key}`);
     const race = { year: item.year, row: String(item.masterRow), date: item.expectedDate,
       rawTitle: item.expectedTitle, place: item.expectedPlace, region: item.expectedRegion };
     assert.equal(resolveExactPlaceAiEditionId(race, imageOnlyBindings.entries, catalogue.entries), item.placeId);
     for (const change of [
       { year: '2028' }, { row: '999' }, { date: '2026-01-01' },
-      { rawTitle: `${race.rawTitle} (druga prireditev)` }, { place: 'Trbovlje–Hrastnik' }, { region: 'Druga regija' }
+      { rawTitle: `${race.rawTitle} (druga prireditev)` }, { place: `${race.place} / drug kraj` }, { region: 'Druga regija' }
     ]) {
       assert.equal(resolveExactPlaceAiEditionId({ ...race, ...change }, imageOnlyBindings.entries, catalogue.entries), null);
     }
     assert.equal(resolveExactPlaceAiEditionId(race, [...imageOnlyBindings.entries, item], catalogue.entries), null);
-    const wrongCatalogue = catalogue.entries.map(entry => entry.placeId === item.placeId ? { ...entry, place: 'Drug kraj' } : entry);
+    const wrongCatalogue = catalogue.entries.map(entry => entry.placeId === item.placeId ? { ...entry, place: 'Drug kraj', masterPlaceAliases: [] } : entry);
     assert.equal(resolveExactPlaceAiEditionId(race, imageOnlyBindings.entries, wrongCatalogue), null);
+  }
+  for (const [year, row] of [['2026', 80], ['2026', 106], ['2026', 141], ['2026', 155], ['2027', 35], ['2027', 43]]) {
+    assert.ok(!seen.has(`${year}!${row}`), `review-only edition ${year}!${row} must have no automatic illustration`);
   }
   assert.equal(resolveExactPlaceAiEditionId({ year: '2027', row: '4', date: '2027-03-06',
     rawTitle: 'Punce v jami 2027', place: 'Trbovlje–Hrastnik', region: 'Zasavska' },

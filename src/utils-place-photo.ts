@@ -64,11 +64,18 @@ export type PlaceAiRecord = {
   reviewedOn: string;
   assetPath: string | null;
   thumbnailPath?: string | null;
+  masterPlaceAliases?: readonly string[];
+  profileWidth?: number;
+  profileHeight?: number;
   altSl: string;
   altEn: string;
 };
 
-export type ApprovedPlaceAi = { src: string; alt: string };
+export type ApprovedPlaceAi = {
+  src: string;
+  alt: string;
+  responsive?: { thumbnail: string; width: number; height: number };
+};
 
 /** DEV-061 image-only bindings use a complete Master snapshot, never coordinates or place-name guesses. */
 export type PlaceAiEditionIdentity = {
@@ -86,14 +93,16 @@ export function resolveExactPlaceAiEditionId(
   bindings: readonly PlaceAiEditionBinding[],
   catalogue: readonly PlaceAiRecord[]
 ): string | null {
-  if (!/^20\d{2}$/.test(race.year) || Number(race.year) < 2026 || !/^[1-9]\d*$/.test(race.row)) return null;
+  if (!/^202[67]$/.test(race.year) || !/^[1-9]\d*$/.test(race.row)) return null;
   const matches = bindings.filter(item => item.year === race.year && item.masterRow === Number(race.row));
   if (matches.length !== 1) return null;
   const item = matches[0];
   if (item.expectedDate !== race.date || item.expectedTitle !== race.rawTitle ||
     item.expectedPlace !== race.place || item.expectedRegion !== race.region) return null;
   const records = catalogue.filter(record => record.placeId === item.placeId);
-  if (records.length !== 1 || records[0].place !== item.expectedPlace) return null;
+  if (records.length !== 1) return null;
+  const record = records[0];
+  if (record.place !== item.expectedPlace && !record.masterPlaceAliases?.includes(item.expectedPlace)) return null;
   return item.placeId;
 }
 
@@ -101,15 +110,22 @@ export function resolveExactPlaceAiEditionId(
 export function selectApprovedPlaceAi(
   placeId: string | null | undefined,
   records: readonly PlaceAiRecord[],
-  language: 'sl' | 'en'
+  language: 'sl' | 'en',
+  association: 'nearby' | 'edition' = 'nearby'
 ): ApprovedPlaceAi | null {
   if (!/^Q[1-9]\d*$/.test(placeId ?? '')) return null;
   const matches = records.filter((record) => record.placeId === placeId);
   if (matches.length !== 1) return null;
   const item = matches[0];
-  if (item.origin !== 'CHATGPT_IMAGES' || item.status !== 'OWNER_APPROVED_DRAFT_PILOT') return null;
+  const approvedForEdition = association === 'edition' && item.status === 'OWNER_APPROVED_SELECTION';
+  if (item.origin !== 'CHATGPT_IMAGES' || (!approvedForEdition && item.status !== 'OWNER_APPROVED_DRAFT_PILOT')) return null;
   if (!/^20\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/.test(item.reviewedOn)) return null;
   if (!/^\/images\/places\/ai\/[a-z0-9-]+\.webp$/.test(item.assetPath ?? '')) return null;
   if (!item.place.trim() || !item.altSl.trim() || !item.altEn.trim()) return null;
-  return { src: item.assetPath!, alt: language === 'sl' ? item.altSl : item.altEn };
+  const image: ApprovedPlaceAi = { src: item.assetPath!, alt: language === 'sl' ? item.altSl : item.altEn };
+  if (item.profileWidth === 960 && item.profileHeight === 540 &&
+    item.thumbnailPath === image.src.replace(/\.webp$/, '-thumb.webp')) {
+    image.responsive = { thumbnail: item.thumbnailPath, width: item.profileWidth, height: item.profileHeight };
+  }
+  return image;
 }

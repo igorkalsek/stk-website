@@ -110,7 +110,7 @@ const explicitAiPlaceId = event ? resolveExactPlaceAiEditionId({
   place: event.place, region: event.region
 }, placeAiEditionBindings.entries, placeAiPilot.entries) : null;
 const placeAi = selectApprovedPlaceAi(photoBinding?.placeId, placeAiPilot.entries, 'en') ??
-  selectApprovedPlaceAi(explicitAiPlaceId, placeAiPilot.entries, 'en');
+  selectApprovedPlaceAi(explicitAiPlaceId, placeAiPilot.entries, 'en', 'edition');
 const isPastRace = event && getEventDatePhase(event.date) === 'past';
 const { actions: primaryActions, affiliateDisclosure } = event
   ? buildProfileActions(event, 'en')
