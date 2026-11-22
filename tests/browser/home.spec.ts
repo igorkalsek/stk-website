@@ -520,7 +520,7 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
     await expect(first.locator('[data-home-place-ai] figcaption')).toHaveCount(0);
     const note = page.locator('.home-primary-section .home-place-ai-note');
     await expect(note).toBeVisible();
-    await expect(note).toContainText(home.path === '/' ? 'simbolične slike (AI)' : 'illustrative images (AI)');
+    await expect(note).toContainText(home.path === '/' ? 'simbolične (AI)' : 'illustrative images (AI)');
     await expect(cards.nth(1).locator('[data-home-place-ai]')).toHaveCount(0);
     const imageBox = (await image.boundingBox())!;
     const titleBox = (await first.locator('h3').boundingBox())!;
