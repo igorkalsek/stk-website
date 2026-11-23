@@ -4,6 +4,7 @@ import HomeScreenInvite from '../../components/HomeScreenInvite.astro';
 import SocialLinks from '../../components/SocialLinks.astro';
 import HomeYearStats from '../../components/HomeYearStats.astro';
 import HomeUpcomingRaces from '../../components/HomeUpcomingRaces.astro';
+import PlaceAiNotice from '../../components/PlaceAiNotice.astro';
 import HomeSpotlightRace from '../../components/HomeSpotlightRace.astro';
 import { getPublicYearData } from '../../utils-build-data';
 import { DEFAULT_PUBLIC_YEAR } from '../../utils-public-year';
@@ -65,10 +66,10 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
           </div>
           <a class="button button-secondary-light" href="/en/find-races/">All races</a>
         </div>
+        <PlaceAiNotice lang="en" class="home-place-ai-note" />
         <div class="card-grid" data-nearest-events>
           <HomeUpcomingRaces events={initialUpcomingEvents} lang="en" />
         </div>
-        <p class="home-place-ai-note">Place thumbnails are illustrative images (AI), not the actual race start or route.</p>
         <p class="data-note nearest-search-note">For entry fees, race-day registration, routes and elevation gain, open the <a href="/en/find-races/">race search</a>.</p>
       </section>
 

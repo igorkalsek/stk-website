@@ -520,9 +520,12 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
     await expect(first.locator('[data-home-place-ai] figcaption')).toHaveCount(0);
     const note = page.locator('.home-primary-section .home-place-ai-note');
     await expect(note).toBeVisible();
-    await expect(note).toContainText(home.path === '/' ? 'simbolične (AI)' : 'illustrative images (AI)');
+    await expect(note).toContainText(home.path === '/' ? 'Podobe krajev so ustvarjene z AI.' : 'Place images are AI-generated.');
+    await expect(note.getByRole('link')).toHaveAccessibleName(home.path === '/' ? 'Viri podob' : 'Image credits');
+    const noteBox = (await note.boundingBox())!;
     await expect(cards.nth(1).locator('[data-home-place-ai]')).toHaveCount(0);
     const imageBox = (await image.boundingBox())!;
+    expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(imageBox.y);
     const titleBox = (await first.locator('h3').boundingBox())!;
     const dateBox = (await first.locator('time').boundingBox())!;
     const actionsBox = (await first.locator('.event-actions').boundingBox())!;

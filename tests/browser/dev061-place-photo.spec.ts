@@ -42,13 +42,14 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     expect(Math.abs(frame!.width / frame!.height - 16 / 9)).toBeLessThan(0.05);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
-    await expect(card).toContainText(lang === 'sl' ? 'Simbolna slika · AI' : 'Illustrative image · AI');
-    await expect(card.locator('figcaption')).toHaveAttribute('title', lang === 'sl' ? 'Simbolna slika kraja, ustvarjena z AI; ne prikazuje dejanskega štarta ali trase teka.' : 'AI illustration of the place, not the actual race start or route.');
-    await expect(card.locator('figcaption a')).toHaveCount(0);
-    expect(await card.locator('figcaption').evaluate(el => getComputedStyle(el).color)).toBe('rgb(54, 86, 90)');
-    const captionBox = await card.locator('figcaption').boundingBox();
-    expect(captionBox).toBeTruthy();
-    expect(captionBox!.y).toBeGreaterThanOrEqual(frame!.y + frame!.height);
+    await expect(card.locator('figcaption')).toHaveCount(0);
+    const notice = page.locator('.event-detail-place-ai-note');
+    await expect(notice).toHaveCount(1);
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText(lang === 'sl' ? 'Podobe krajev so ustvarjene z AI.' : 'Place images are AI-generated.');
+    await expect(notice.getByRole('link')).toHaveAccessibleName(lang === 'sl' ? 'Viri podob' : 'Image credits');
+    const noticeBox = await notice.boundingBox();
+    expect(noticeBox!.y + noticeBox!.height).toBeLessThanOrEqual(imageBox!.y);
   });
 }
 
@@ -63,5 +64,37 @@ for (const base of ['/tek', '/en/races']) {
     await page.goto(`${base}/2027/r000035-kriska-gora-trail-2027/`);
     await expect(page.locator('h1')).toContainText('Kriška gora Trail');
     await expect(page.locator('[data-stk-place-ai]')).toHaveCount(0);
+    await expect(page.locator('.event-detail-place-ai-note')).toHaveCount(0);
+  });
+}
+
+for (const lang of ['sl', 'en'] as const) {
+  test(`DEV-061 ${lang} image credits open by keyboard on the existing page`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    const base = lang === 'sl' ? '/tek' : '/en/races';
+    await page.goto(`${base}/2026/r000264-tek-na-kalanov-hrib/`);
+    const creditLink = page.locator('.event-detail-place-ai-note').getByRole('link');
+    await creditLink.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/o-projektu-in-zasebnost\/#viri-in-nastanek-podob$/);
+
+    const credits = page.locator('details.image-credits');
+    const summary = credits.locator('summary');
+    await expect(summary).toBeInViewport();
+    await expect(credits.locator('ul')).toBeHidden();
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    await expect(credits.getByRole('listitem')).toHaveCount(23);
+    const izlake = credits.getByRole('listitem').filter({ hasText: 'Izlake' });
+    await expect(izlake).toContainText('Z.K.');
+    await expect(izlake.getByRole('link', { name: 'Izlake' })).toHaveAttribute('href', 'https://commons.wikimedia.org/wiki/File:Izlake_panorama.jpg');
+    await expect(izlake.getByRole('link', { name: 'CC BY 3.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/3.0/');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await page.keyboard.press('Tab');
+    await expect(credits.getByRole('link').first()).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(summary).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(credits.locator('ul')).toBeHidden();
   });
 }

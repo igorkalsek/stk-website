@@ -1,6 +1,33 @@
 ---
 import SocialLinks from './SocialLinks.astro';
 
+// Public attribution for the original photographs used in the DEV-061 reconstructions.
+const imageCredits = [
+  ['Bled', 'Thomas Dahlstrøm Nielsen', 'View_of_Bled_Island_from_Bled_Castle%2C_2026.jpg', 'by/4.0'],
+  ['Bohinj – Ribčev Laz', 'Tiia Monto', 'Stara_Fu%C5%BEina_-_Rib%C4%8Dev_Laz_-_Lake_Bohinj.jpg', 'by-sa/3.0'],
+  ['Brezovica pri Ljubljani', 'Yerpo', 'Brezovica_pri_Ljubljani_parish_church_-_aerial.jpg', 'by-sa/4.0'],
+  ['Idrija', 'Eleassar', 'Idrija_-_panorama_-_2019-04-21.jpg', 'by-sa/4.0'],
+  ['Izlake', 'Z.K.', 'Izlake_panorama.jpg', 'by/3.0'],
+  ['Izola', 'Petar Milošević', 'Izola,_mestno_jedro_z_marino.jpg', 'by-sa/4.0'],
+  ['Kamnik', 'Husond', 'Kamnik_from_castle.JPG', 'by-sa/4.0'],
+  ['Koper', 'Ubald Trnkoczy / TICKoper', 'BEAUTIFUL_PANORAMIC_KOPER%2C_avtor_Ubald_Trnkoczy_-_Copy.jpg', 'by-sa/4.0'],
+  ['Kranjska Gora', 'Tiia Monto', 'Kranjska_Gora_-_panorama.jpg', 'by-sa/3.0'],
+  ['Litija', 'Peter Jovanovič', 'Litija_2021.jpg', 'by-sa/4.0'],
+  ['Moravče', 'Doremo', 'Moravce_Moravce_Slovenia_2.jpg', 'by-sa/4.0'],
+  ['Nova Gorica', 'Eleassar', 'Nova_Gorica.jpg', 'by-sa/4.0'],
+  ['Portorož', 'Dieter Karner', 'Portoroz_view.jpg', 'by/2.0'],
+  ['Ptuj', 'Petar Milošević', 'Ptuj_panorama%2C_Slovenia_(2024).jpg', 'by-sa/4.0'],
+  ['Radenci', 'Aleks Gomboc', 'Radenci.jpg', 'by-sa/4.0'],
+  ['Škofja Loka', 'Yerpo', '%C5%A0kofja_Loka_-_aerial.jpg', 'by-sa/4.0'],
+  ['Šmarjeta', 'Andrejj', '%C5%A0marjeta.jpg', 'by-sa/4.0'],
+  ['Snovik', 'Doremo', 'Snovik_Slovenia_1.jpg', 'by/4.0'],
+  ['Spodnja Idrija', 'Paul Asman in Jill Lenoble', 'Spodnja_Idrija_in_a_light_rain_(8942254445).jpg', 'by/2.0'],
+  ['Stari trg pri Ložu', 'Doremo', 'Stari_Trg_pri_Lozu_Slovenia_1.jpg', 'by-sa/4.0'],
+  ['Tolmin', 'Krzysztof Golik', 'View_of_Tolmin_(2).jpg', 'by-sa/4.0'],
+  ['Trboje', 'Doremo', 'Lake_Trboje_Slovenia_2.jpg', 'by/4.0'],
+  ['Velika planina', 'MPhernambucq', 'Velika_Planina.jpg', 'by-sa/3.0'],
+] as const;
+
 const sections = [
   {
     heading: 'O projektu',
@@ -70,6 +97,24 @@ const sections = [
       <p>STK teh preferenc ne prejme, jih ne uporablja za analitiko in jih ne sinhronizira kot uporabniški račun. Izbrišete jih lahko z gumbom Ponastavi preference v iskalniku tekov ali z brisanjem podatkov spletnega mesta v brskalniku.</p>
     </article>
 
+    <details class="about-privacy-section image-credits">
+      <summary id="viri-in-nastanek-podob">
+        Viri in nastanek podob <span class="image-credits-translation" lang="en">· Image credits</span>
+      </summary>
+      <p>Upodobitve so rekonstrukcije z AI. Navedene licence veljajo za izvorne fotografije.</p>
+      <p lang="en">The illustrations are AI reconstructions. The listed licences apply to the source photos.</p>
+      <ul>
+        {imageCredits.map(([place, author, file, licence]) => (
+          <li>
+            <a href={`https://commons.wikimedia.org/wiki/File:${file}`}>{place}</a> · {author} ·
+            <a href={`https://creativecommons.org/licenses/${licence}/`}>
+              CC {licence.toUpperCase().replace('/', ' ')}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+
     <article class="about-privacy-section contact-section">
       <h2>Kontakt</h2>
       <p>Za vprašanja o projektu, popravke podatkov ali vprašanja glede zasebnosti lahko pišete na:</p>
@@ -126,6 +171,31 @@ const sections = [
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 3px;
+  }
+
+  .image-credits summary {
+    color: var(--deep-teal);
+    cursor: pointer;
+    font-size: 1.125rem;
+    font-weight: 750;
+    scroll-margin-top: 7rem;
+  }
+
+  .image-credits summary:focus-visible {
+    outline: 2px solid var(--deep-teal);
+    outline-offset: 4px;
+  }
+
+  .image-credits-translation {
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .image-credits ul {
+    padding-inline-start: 1.25rem;
+    margin-bottom: 0;
+    line-height: 1.65;
   }
 
   .contact-section {

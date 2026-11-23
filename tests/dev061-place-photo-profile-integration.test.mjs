@@ -19,27 +19,23 @@ test('both language profiles keep strict edition identity and select AI before p
     assert.match(source, /binding\.expectedRegion === event\.region/);
     assert.match(source, new RegExp(`selectPublicPlacePhoto\\(photoBinding\\?\\.placeId, placePhotoCatalogue\\.entries, '${lang}'\\)`));
     assert.match(source, new RegExp(`selectApprovedPlaceAi\\(photoBinding\\?\\.placeId, placeAiPilot\\.entries, '${lang}'\\)`));
-    assert.match(source, new RegExp(`<PlaceAi image=\\{placeAi\\} lang="${lang}"`));
+    assert.match(source, /<PlaceAi image=\{placeAi\} \/>/);
+    assert.ok(source.indexOf('<PlaceAiNotice') < source.indexOf('<PlaceAi image'), 'visible notice must precede the AI illustration');
     assert.match(source, new RegExp(`<PlacePhoto photo=\\{placeAi \\? null : placePhoto\\} lang="${lang}"`));
-    assert.ok(source.indexOf('<PlaceAi') > source.indexOf('event-detail-my-race-panel'), 'AI card must follow registration details and personal tools');
+    assert.ok(source.indexOf('<PlaceAi image') > source.indexOf('event-detail-my-race-panel'), 'AI card must follow registration details and personal tools');
     assert.ok(source.indexOf('<PlacePhoto') > source.indexOf('event-detail-primary-actions'), 'photo must follow event actions');
   }
 });
 
-test('AI card is 16:9, small, lazy-loaded, responsive and labelled in both languages', () => {
+test('AI card is 16:9, small, lazy-loaded, responsive and has localized alt text', () => {
   const source = read('../src/components/PlaceAi.astro');
   assert.match(source, /\{image && \(/);
   assert.match(source, /loading="lazy"/);
   assert.match(source, /aspect-ratio: 16 \/ 9/);
   assert.match(source, /width: min\(100%, 480px\)/);
   assert.match(source, /@media \(max-width: 640px\)/);
-  assert.match(source, /Simbolna slika · AI/);
-  assert.match(source, /Illustrative image · AI/);
-  assert.match(source, /ne prikazuje dejanskega štarta ali trase teka/);
-  assert.match(source, /not the actual race start or route/);
-  assert.match(source, /title=\{explanation\}/);
-  assert.match(source, /text-align: right/);
-  assert.doesNotMatch(source, /position: absolute|background: rgba\(/, 'subtle caption belongs below, not over the image');
+  assert.match(source, /alt=\{image\.alt\}/);
+  assert.doesNotMatch(source, /figcaption|position: absolute/);
 });
 
 test('photo component is lazy, responsive, attributed, and has no decorative fallback', () => {

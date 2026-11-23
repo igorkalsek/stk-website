@@ -9,6 +9,7 @@ import placeAiPilot from '../../../../data/place-ai-pilot.json';
 import placeAiEditionBindings from '../../../../data/place-ai-edition-bindings.json';
 import PlacePhoto from '../../../../components/PlacePhoto.astro';
 import PlaceAi from '../../../../components/PlaceAi.astro';
+import PlaceAiNotice from '../../../../components/PlaceAiNotice.astro';
 import { resolveNearbyEditionLocation } from '../../../../utils-nearby-races';
 import { resolveExactPlaceAiEditionId, selectApprovedPlaceAi, selectPublicPlacePhoto } from '../../../../utils-place-photo';
 import { formatRaceDateStatus, getEventDatePhase } from '../../../../utils-date';
@@ -225,6 +226,7 @@ const jsonLd = event ? {
             <div class="event-detail-status-row">
               <span class="pill event-detail-status-pill" data-race-date-status data-event-date={event.date} data-language="en" hidden={!isPastRace}>{isPastRace ? formatRaceDateStatus(event.date, 'en') : ''}</span>
             </div>
+            {placeAi && <PlaceAiNotice lang="en" class="event-detail-place-ai-note" />}
             <div class="event-detail-primary-actions" aria-label="Main links">
               <div class="event-detail-official-actions event-detail-action-list">
                 {primaryActions.map((action) => (
@@ -334,7 +336,7 @@ const jsonLd = event ? {
                   </div>
                 </div>
               </section>
-              <PlaceAi image={placeAi} lang="en" />
+              <PlaceAi image={placeAi} />
 
               {raceHighlights.length > 0 && (
                 <article class="info-card event-detail-panel event-detail-highlights" data-race-upcoming-only={raceHighlights.every((highlight) => highlight.key === 'free-fee') ? true : undefined} aria-labelledby="race-highlights-title">
