@@ -6628,3 +6628,30 @@ main {
 .finder-nearby-unlocated ul { padding-left: 1.2rem; margin-block: 0.5rem; }
 .finder-nearby-unlocated li { margin-block: 0.5rem; overflow-wrap: anywhere; }
 .event-detail-map-note { margin-block: 0.5rem 0; }
+
+/* Place thumbnails sit beside the title and leave dates and actions at full width. */
+.race-place-heading:has(.race-place-thumbnail) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.race-place-heading:has(.race-place-thumbnail) h3,
+.race-place-heading:has(.race-place-thumbnail) h3 a {
+  overflow-wrap: anywhere;
+}
+
+.race-place-thumbnail {
+  display: block;
+  width: clamp(64px, 11vw, 112px);
+  height: clamp(36px, 6.1875vw, 63px);
+  object-fit: cover;
+  border-radius: 0.45rem;
+  background: #e8eef0;
+}
+
+.finder-results-column:not(:has(.race-place-thumbnail)) > .race-card-place-ai-notice,
+[data-my-races-panel="plan"]:not(:has(.race-place-thumbnail)) > .race-card-place-ai-notice {
+  visibility: hidden;
+}

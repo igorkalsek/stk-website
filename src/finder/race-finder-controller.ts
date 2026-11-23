@@ -21,6 +21,7 @@ import { editionKey, prepareNearbyFinderView, type NearbyEditionLocation } from 
 import { buildPreferenceRegionInputId, buildRaceFinderCalendarEventInput } from './race-finder-locales';
 import type { RaceFinderLocale } from './race-finder-types';
 import { buildRegistrationDeadlineViews } from '../utils-registration-deadlines';
+import { findAmbiguousRaceRows, observeRacePlaceThumbnails, readRacePlaceThumbnails, renderRacePlaceThumbnail } from '../race-place-thumbnails';
 
   type ApiRecord = Record<string, unknown>;
   type RaceEvent = PublicRaceEvent & {
@@ -39,6 +40,8 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const API_URL = `${API_BASE}${buildMasterApiPath(activeYear)}`;
   const TOP_API_URL = `${API_BASE}/top?scope=upcoming&limit=1000`;
   const PAGE_SIZE = 30;
+  const placeThumbnails = readRacePlaceThumbnails(document);
+  let ambiguousRows = new Set<string>();
   const dateFormatter = new Intl.DateTimeFormat(locale.dateLocale, { day: 'numeric', month: 'short', year: 'numeric' });
   
   type AdditionalLoadStatus = 'disabled' | 'loading' | 'ready' | 'failed';
@@ -928,6 +931,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   };
 
   const renderEvent = (event: RaceEvent, analyticsPlacement: 'finder_results' | 'personalized_results') => {
+    const thumbnail = ambiguousRows.has(event.row) ? '' : renderRacePlaceThumbnail(placeThumbnails, event, escapeHtml);
     const preferenceMatch = preferenceMatches.get(event.id);
     const formattedSurface = formatSurface(event.surface);
     const nearby = nearbyDistances.get(editionKey(event) ?? '');
@@ -1008,8 +1012,13 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
           ${event.familyFriendly ? `<span class="pill pill-family">${locale.familyFriendlyLabel}</span>` : ''}
         </div>
         <div class="search-event-row-main">
+        <div class="race-place-heading">
+        <div>
         <h3 class="search-event-title"><a class="search-event-title-link" href="${escapeHtml(detailPath)}">${escapeHtml(event.title)}</a></h3>
         ${[event.place, event.region].filter(Boolean).length ? `<p class="search-event-location">${[event.place, event.region].filter(Boolean).map(escapeHtml).join(' · ')}</p>` : ''}
+        </div>
+        ${thumbnail}
+        </div>
         ${metaItems ? `<div class="search-event-facts">${metaItems}</div>` : ''}
         ${additionalDataChips}
         ${preferenceReasons}
@@ -1158,6 +1167,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     if (resultsElement) {
       const analyticsPlacement = personalizedRankingUsed ? 'personalized_results' : 'finder_results';
       resultsElement.innerHTML = visibleEvents.map((event) => renderEvent(event, analyticsPlacement)).join('');
+      observeRacePlaceThumbnails(resultsElement);
       initSavedRaceButtons(resultsElement);
     }
     if (moreElement) moreElement.hidden = visibleCount >= count;
@@ -1206,7 +1216,9 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
 
       const payload = await response.json();
       if (generation !== loadGeneration) return;
-      state.events = getPublicFinderEvents(toArray(payload));
+      const records = toArray(payload);
+      ambiguousRows = findAmbiguousRaceRows(records);
+      state.events = getPublicFinderEvents(records);
       state.apiAvailable = true;
       populateFilters();
       applyFinderUrlStateToControls(stateForYear(initialUrlState, activeYear));
