@@ -26,6 +26,12 @@ const imageCredits = [
   ['Tolmin', 'Krzysztof Golik', 'View_of_Tolmin_(2).jpg', 'by-sa/4.0'],
   ['Trboje', 'Doremo', 'Lake_Trboje_Slovenia_2.jpg', 'by/4.0'],
   ['Velika planina', 'MPhernambucq', 'Velika_Planina.jpg', 'by-sa/3.0'],
+  ['Križ pri Sežani', 'Bojan Marušič', 'Kri%C5%BE_pri_Se%C5%BEani.jpg', 'by-sa/4.0'],
+  ['Spodnje Gameljne', 'A09', 'Cerkev_sv._Lenarta%2C_Spodnje_Gameljne%2C_februar_2026.jpg', 'by-sa/4.0'],
+  ['Senožeče', 'Sl-Ziga', 'Senozece1.JPG', null],
+  ['Bohinjska Bistrica', 'David Edgar', '3140bohinjskaBistricaFromAbove.jpg', 'by-sa/3.0'],
+  ['Preddvor', 'Mich973', 'Preddvor.JPG', 'by-sa/3.0'],
+  ['Cerkno', 'Bojan Marušič', 'Pogled_na_Cerkno_iz_poti_na_Zakri%C5%BE.jpg', 'by-sa/4.0'],
 ] as const;
 
 const sections = [
@@ -107,9 +113,11 @@ const sections = [
         {imageCredits.map(([place, author, file, licence]) => (
           <li>
             <a href={`https://commons.wikimedia.org/wiki/File:${file}`}>{place}</a> · {author} ·
-            <a href={`https://creativecommons.org/licenses/${licence}/`}>
-              CC {licence.toUpperCase().replace('/', ' ')}
-            </a>
+            {licence ? (
+              <a href={`https://creativecommons.org/licenses/${licence}/`}>
+                CC {licence.toUpperCase().replace('/', ' ')}
+              </a>
+            ) : 'Javna domena / Public domain'}
           </li>
         ))}
       </ul>

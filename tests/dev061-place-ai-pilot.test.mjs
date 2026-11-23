@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync, statSync } from 'node:fs';
-import { resolveExactPlaceAiEditionId, selectApprovedPlaceAi } from '../.cache/dist-test/utils-place-photo.js';
+import { resolveAutomaticPlaceAiId, resolveExactPlaceAiEditionId, selectApprovedPlaceAi } from '../.cache/dist-test/utils-place-photo.js';
 
 const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.json', import.meta.url), 'utf8'));
 const expected = ['Q1010', 'Q1012', 'Q1021', 'Q12803854', 'Q1378440', 'Q15930', 'Q1944509', 'Q3500293', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q8011202', 'Q903426'];
 const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
 
-test('84 distinct owner-selected places have local WebP pairs and valid release status', () => {
+test('90 distinct owner-selected places have local WebP pairs and valid release status', () => {
   assert.equal(catalogue.releaseStatus, 'PENDING_RELEASE_REVIEW');
-  assert.equal(catalogue.entries.length, 84);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 84);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 84);
+  assert.equal(catalogue.entries.length, 90);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 90);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 90);
   const legacy = catalogue.entries.filter(entry => entry.status === 'OWNER_APPROVED_DRAFT_PILOT');
   assert.deepEqual(legacy.map(entry => entry.placeId).sort(), expected);
   const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'],
@@ -36,6 +36,44 @@ test('84 distinct owner-selected places have local WebP pairs and valid release 
       assert.equal(bytes.subarray(8, 12).toString(), 'WEBP');
       assert.ok(statSync(asset).size < maxBytes, `${entry.place} exceeds asset budget`);
     }
+  }
+});
+
+test('six new DEV-061 places inherit only by exact locality and region, also for future years', () => {
+  const newPlaces = [
+    ['Križ pri Sežani', 'Obalno-kraška', 'Q554106'],
+    ['Spodnje Gameljne', 'Osrednjeslovenska', 'Q2137130'],
+    ['Senožeče', 'Obalno-kraška', 'Q1005169'],
+    ['Bohinjska Bistrica', 'Gorenjska', 'Q684125'],
+    ['Preddvor', 'Gorenjska', 'Q1970070'],
+    ['Cerkno', 'Goriška', 'Q143742'],
+  ];
+  const added = catalogue.entries.filter(item => item.reviewedOn === '2026-11-23');
+  assert.equal(added.length, 6);
+  for (const [place, region, placeId] of newPlaces) {
+    const matches = added.filter(entry => entry.placeId === placeId && entry.place === place);
+    assert.equal(matches.length, 1, `${place} must be a unique real settlement`);
+    assert.equal(matches[0].masterRegion, region);
+    assert.equal(matches[0].status, 'OWNER_APPROVED_SELECTION');
+    assert.equal(resolveAutomaticPlaceAiId({ place, region }, catalogue.entries), placeId);
+    assert.equal(resolveAutomaticPlaceAiId({ place, region: 'Napačna regija' }, catalogue.entries), null);
+    assert.equal(selectApprovedPlaceAi(placeId, catalogue.entries, 'sl'), null, 'new place is not an implicit DEV-056 location');
+    for (const lang of ['sl', 'en']) {
+      const image = selectApprovedPlaceAi(placeId, catalogue.entries, lang, 'edition');
+      assert.ok(image?.src.endsWith('.webp'));
+      assert.deepEqual(image?.responsive, {
+        thumbnail: image.src.replace(/\.webp$/, '-thumb.webp'), width: 960, height: 540
+      });
+    }
+  }
+  for (const [place, region] of [
+    ['Križe', 'Obalno-kraška'], ['Križ pri Sežani', 'Gorenjska'],
+    ['Srednje Gameljne', 'Osrednjeslovenska'], ['Zgornje Gameljne', 'Osrednjeslovenska'],
+    ['Senožeti', 'Obalno-kraška'], ['Bohinj', 'Gorenjska'],
+    ['Mače pri Preddvoru', 'Osrednjeslovenska'], ['Porezen', 'Goriška']
+  ]) {
+    assert.ok(!newPlaces.some(([, , id]) => id === resolveAutomaticPlaceAiId({ place, region }, catalogue.entries)),
+      `${place}/${region} must not inherit a newly added image`);
   }
 });
 

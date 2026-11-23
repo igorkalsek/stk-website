@@ -91,7 +91,7 @@ for (const lang of ['sl', 'en'] as const) {
     await expect(credits.locator('ul')).toBeHidden();
     await summary.focus();
     await page.keyboard.press('Enter');
-    await expect(credits.getByRole('listitem')).toHaveCount(23);
+    await expect(credits.getByRole('listitem')).toHaveCount(29);
     const izlake = credits.getByRole('listitem').filter({ hasText: 'Izlake' });
     await expect(izlake).toContainText('Z.K.');
     await expect(izlake.getByRole('link', { name: 'Izlake' })).toHaveAttribute('href', 'https://commons.wikimedia.org/wiki/File:Izlake_panorama.jpg');
