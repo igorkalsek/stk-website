@@ -6566,6 +6566,7 @@ main {
 }
 @media (max-width: 520px) {
   .home-page .home-current-sections { margin-top: 12px; }
+  .home-current-sections:has([data-home-place-ai]) { padding-block-start: 4px; }
   .home-current-sections .home-primary-section:has([data-home-place-ai]) > .section-heading-with-action {
     margin-bottom: 0;
   }

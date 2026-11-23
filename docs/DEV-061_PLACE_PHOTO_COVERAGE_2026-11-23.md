@@ -69,7 +69,7 @@ Solkan `2026!256` ostane potrjena izjema kljub zapisu Nova Gorica. Ohranjene so 
 
 ## Stabilizacija PR #288
 
-- Trije preizkusi `home-spotlight` pri 390 px so v GitHub CI izmerili vrh prve kartice pri 900,609375 px ob meji 900 px. Primerjava z vključenim in izključenim odmikom je lokalno pri obeh jezikih in obeh načinih izbire izmerila razliko natanko 8 px. Odstranjen je bil dodatni odmik nad seznamom z miniaturami. Obstoječi razmik naslovnice in meja preizkusa ostajata enaka. [Dnevnik CI](https://github.com/igorkalsek/stk-website/actions/runs/45152966176/job/137618700578)
+- Trije preizkusi `home-spotlight` pri 390 px so v GitHub CI izmerili vrh prve kartice pri 900,609375 px ob meji 900 px. Lokalna primerjava odmikov 8 px in 0 px je pri obeh jezikih in obeh načinih izbire izmerila razliko natanko 8 px. Odstranitev pravila bi ponovno uveljavila osnovni odmik 12 px. Zato je odmik nad seznamom z miniaturami zmanjšan z 8 na 4 px, meja preizkusa pa ostaja pri 900 px. V 12 končnih lokalnih meritvah je bil največji odčitek 894,609375 px. [Dnevnik CI](https://github.com/igorkalsek/stk-website/actions/runs/45152966176/job/137618700578)
 - Angleški preizkus `home-stats` pri 320 px je na nespremenjenem `main` (`accded1`) pri 23 od 100 ponovitev s štirimi vzporednimi delavci izmeril dva začetna zahtevka za podatke 2027. Števci so bili `[2, 1, 1]` namesto `[1, 1, 1]`, enako kot na glavi osnutka pred popravkom. DEV-037 ostaja zunaj obsega tega popravka. [Dnevnik CI](https://github.com/igorkalsek/stk-website/actions/runs/45152965999/job/137618699442)
 
 ## Ponovitev pregleda in povrnitev
