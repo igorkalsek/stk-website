@@ -429,3 +429,32 @@ export const buildPublicNotes = (event: DetailEvent, language: DetailLanguage, f
     .trim();
   return remaining === formattedNotes && familyInfo.some((family) => normalizeNote(family) === normalizeNote(formattedNotes)) ? '' : remaining;
 };
+
+// This profile pilot only applies to these two editions.
+export const buildProfileNotes = (event: DetailEvent | undefined, language: DetailLanguage) => {
+  const familyInfo = event ? buildFamilyInfo(event, language) : [];
+  const publicNotes = event ? buildPublicNotes(event, language, familyInfo) : '';
+  const original = { familyInfo, publicNotes, startNotes: [] as string[], hideStartTime: false };
+  if (event?.year !== '2026') return original;
+
+  const { row, date, naziv_prireditve, place } = event;
+  const isCaven = row === '251' && date === '2026-11-21' && naziv_prireditve === 'Čaven Vertikal & Trail' && place === 'Lokavec';
+  const isVelenje = row === '267' && date === '2026-12-05' && naziv_prireditve === 'Velenje Trail 2026' && place === 'Velenje';
+  if (!isCaven && !isVelenje) return original;
+
+  const startNotes: string[] = [];
+  const withoutStarts = (notes: string) => splitNoteSentences(notes)
+    .flatMap((sentence) => sentence.split(/(?<=\bob \d{1,2}:\d{2}[;,])\s+/u))
+    .filter((part) => {
+      if (!/\bkm\b.*\bob (?:[01]?\d|2[0-3]):[0-5]\d[.;,]?$/u.test(part)) return true;
+      startNotes.push(part.replace(/[.;,]$/, ''));
+      return false;
+    })
+    .join(' ');
+  const remainingFamily = familyInfo.map(withoutStarts).filter(Boolean);
+  const remainingNotes = withoutStarts(publicNotes);
+
+  // Keep the original notes together if their wording no longer fits the pilot.
+  if (startNotes.length !== (isCaven ? 3 : 4)) return { ...original, hideStartTime: true };
+  return { familyInfo: remainingFamily, publicNotes: remainingNotes, startNotes, hideStartTime: true };
+};

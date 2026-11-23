@@ -2688,6 +2688,40 @@ main {
   overflow-wrap: anywhere;
 }
 
+.event-detail-start-times {
+  grid-column: 1 / -1;
+}
+
+.event-detail-start-times dd {
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+@media (max-width: 520px) {
+  .event-detail-hero-facts:has(.event-detail-start-times) {
+    gap: 3px 8px;
+    grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+  }
+
+  .event-detail-hero-facts .event-detail-start-times {
+    align-self: start;
+    grid-column: 1;
+    grid-row: span 3;
+  }
+
+  .event-detail-start-times ~ .event-detail-hero-fact {
+    padding-block: 0;
+  }
+
+  .event-detail-start-times ~ .event-detail-hero-fact dt {
+    margin-bottom: 0;
+  }
+
+  .event-detail-start-times ~ .event-detail-hero-fact dd {
+    font-size: 0.9rem;
+  }
+}
+
 .event-detail-hero-badges {
   display: flex;
   flex-wrap: wrap;

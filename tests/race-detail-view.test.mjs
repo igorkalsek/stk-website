@@ -12,6 +12,7 @@ import {
   buildRaceHighlights,
   buildRaceHighlightCards,
   buildProfileHighlights,
+  buildProfileNotes,
   buildPublicNotes,
   buildRegistrationRows,
   formatDetailMoneyRange,
@@ -67,6 +68,33 @@ describe('race detail view model', () => {
   it('omits registration and course sections when optional data is absent', () => {
     assert.deepEqual(buildRegistrationRows(baseEvent, 'sl', fmt), []);
     assert.deepEqual(buildCourseRows(baseEvent, 'sl'), []);
+  });
+
+  it('promotes only the timed clauses for the exact Čaven edition', () => {
+    const event = {
+      ...baseEvent, row: '251', date: '2026-11-21', naziv_prireditve: 'Čaven Vertikal & Trail', place: 'Lokavec',
+      publicNotes: 'PRESTAVLJENO NA 21. 11. 2026 (s 24. 10., zaradi vremena). Čaven Vrh: 23 km / 1535 m+ ob 09:00; Čaven Trail: 18 km / 1354 m+ ob 09:30; Čaven Vertikal: 4,3 km / 1081 m+ ob 11:00. Štart v Lokavcu.'
+    };
+    assert.deepEqual(buildProfileNotes(event, 'sl'), {
+      startNotes: [
+        'Čaven Vrh: 23 km / 1535 m+ ob 09:00',
+        'Čaven Trail: 18 km / 1354 m+ ob 09:30',
+        'Čaven Vertikal: 4,3 km / 1081 m+ ob 11:00'
+      ],
+      familyInfo: [],
+      publicNotes: 'PRESTAVLJENO NA 21. 11. 2026 (s 24. 10., zaradi vremena). Štart v Lokavcu.',
+      hideStartTime: true
+    });
+    for (const mismatch of [{ year: '2027' }, { row: '250' }, { date: '2026-11-22' }, { naziv_prireditve: 'Čaven Run' }, { place: 'Ajdovščina' }]) {
+      const notes = buildProfileNotes({ ...event, ...mismatch }, 'sl');
+      assert.equal(notes.hideStartTime, false);
+      assert.deepEqual(notes.startNotes, []);
+      assert.equal(notes.publicNotes, event.publicNotes);
+    }
+    const publicNotes = event.publicNotes.replace('Čaven Trail: 18 km / 1354 m+ ob 09:30', 'Prijave ob 09:30');
+    assert.deepEqual(buildProfileNotes({ ...event, publicNotes }, 'sl'), {
+      startNotes: [], familyInfo: [], publicNotes, hideStartTime: true
+    });
   });
 
   it('omits blank public notes', () => {

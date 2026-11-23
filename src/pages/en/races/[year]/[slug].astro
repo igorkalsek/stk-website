@@ -32,7 +32,7 @@ import { buildRaceConfirmationContextUrl, buildRaceCorrectionContextUrl } from '
 import { getProfileDeadlineEdition } from '../../../../profile-deadline-v2';
 import { buildRegistrationDeadlineViews, formatRegistrationDeadlineRelative, getRegistrationDeadlineCssState } from '../../../../utils-registration-deadlines';
 import { renderActionIcon } from '../../../../utils-action-icons';
-import { buildCourseHeading, buildCourseRows, buildFamilyInfo, buildKeyFacts, buildOrganizerView, buildProfileActions, buildProfileHighlights, buildPublicNotes, buildRegistrationRows, formatDetailSurface } from '../../../../utils-race-detail-view';
+import { buildCourseHeading, buildCourseRows, buildKeyFacts, buildOrganizerView, buildProfileActions, buildProfileHighlights, buildProfileNotes, buildRegistrationRows, formatDetailSurface } from '../../../../utils-race-detail-view';
 
 type DetailEvent = PublicRaceEvent & { additionalData?: AdditionalEventData | null };
 type HeroFact = { label: string; value: string; datetime?: string; isDate?: boolean };
@@ -125,8 +125,12 @@ const { actions: primaryActions, affiliateDisclosure } = event
   : { actions: [], affiliateDisclosure: '' };
 const savedRaceEventId = event ? getStableEventId(event) : '';
 const heroDateParts = event ? formatDateParts(event.date) : null;
+// Keep Slovenian source conditions together, without partial word-by-word translation.
+const detectedNotesLanguage = getSlovenianSourceLanguage(event?.publicNotes ?? '');
+const { familyInfo, publicNotes, startNotes, hideStartTime } = buildProfileNotes(event, detectedNotesLanguage ?? 'en');
+const sourceNotesLanguage = detectedNotesLanguage ?? (startNotes.length ? 'sl' : undefined);
 const heroFacts: HeroFact[] = event ? [
-  ...(event.startTime ? [{ label: 'Time', value: event.startTime }] : []),
+  ...(event.startTime && !hideStartTime ? [{ label: 'Time', value: event.startTime }] : []),
   ...(event.place || event.region ? [{ label: event.place ? 'Location / region' : 'Region', value: [event.place, event.region !== event.place ? event.region : ''].filter(Boolean).join(' · ') }] : []),
   ...(event.distances ? [{ label: 'Distances', value: formatSloveneDistances(event.distances) }] : []),
   ...(event.surface ? [{ label: 'Surface', value: formatDetailSurface(event.surface, 'en') }] : [])
@@ -147,11 +151,6 @@ const deadlineCalendarOptions = event ? registrationDeadlineViews.toSorted((a, b
 
 const routeItems = event ? buildCourseRows(event, 'en') : [];
 const courseHeading = event ? buildCourseHeading(event, 'en') : '';
-// Keep Slovenian source conditions together, without partial word-by-word translation.
-const sourceNotesLanguage = getSlovenianSourceLanguage(event?.publicNotes ?? '');
-const notesLanguage = sourceNotesLanguage ?? 'en';
-const familyInfo = event ? buildFamilyInfo(event, notesLanguage) : [];
-const publicNotes = event ? buildPublicNotes(event, notesLanguage, familyInfo) : '';
 const organizer = event ? buildOrganizerView(event) : null;
 const { registrationMinEur, registrationMaxEur, registrationDescription } = event?.additionalData ?? {};
 const feeBounds = getRegistrationFeeBounds(registrationMinEur, registrationMaxEur, registrationDescription);
@@ -214,6 +213,12 @@ const jsonLd = event ? {
                 <h1 id="event-detail-title">{event.title}</h1>
                 <OrganizerConfirmationBadge year={event.year} eventId={getStableEventId(event)} lang="en" />
                 <dl class="event-detail-hero-facts" aria-label="Key race facts">
+                  {startNotes.length > 0 && (
+                    <div class="event-detail-hero-fact event-detail-start-times">
+                      <dt>Start times{sourceNotesLanguage && ' (Slovenian)'}</dt>
+                      {startNotes.map((note) => <dd lang={sourceNotesLanguage}>{note}</dd>)}
+                    </div>
+                  )}
                   {heroFacts.map((fact) => (
                     <div class="event-detail-hero-fact">
                       <dt>{fact.label}</dt>
