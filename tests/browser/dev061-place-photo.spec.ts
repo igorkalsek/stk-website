@@ -3,6 +3,11 @@ import { readFileSync, statSync } from 'node:fs';
 import type { PlaceAiEditionBinding } from '../../src/utils-place-photo';
 
 const places = [
+  ...['317', '320'].map(row => ({
+    year: '2026', slug: `r000${row}-zimska-tekaska-runda-kanjon-kokre`, asset: 'kranj-aerial.webp',
+    altSl: 'AI-upodobitev Kranja s pogledom iz zraka; ne prikazuje štarta ali trase teka',
+    altEn: 'AI depiction of Kranj from above; not the race start or route', responsive: true
+  })),
   { year: '2026', slug: 'r000264-tek-na-kalanov-hrib', asset: 'izlake-aerial.webp', altSl: 'Simbolna upodobitev kraja Izlake, ustvarjena z AI.', altEn: 'AI-generated illustration of Izlake.', responsive: true },
   { year: '2027', slug: 'r000013-tek-stirih-srcnih-moz-2027', asset: 'bohinj-ribcev-laz-aerial.webp', altSl: 'Simbolna upodobitev kraja Bohinj (Ribčev Laz), ustvarjena z AI.', altEn: 'AI-generated illustration of Bohinj (Ribčev Laz).', responsive: true },
   { year: '2026', slug: 'r000266-25-stanjelski-tek', asset: 'stanjel-aerial.webp', altSl: 'AI-upodobitev Štanjela s pogledom iz zraka; ne prikazuje štarta ali trase teka', altEn: 'AI depiction of Štanjel from above; not the race start or route' },
@@ -11,7 +16,7 @@ const places = [
 ];
 
 for (const place of places) for (const lang of ['sl', 'en'] as const) for (const width of [390, 768, 1440]) {
-  test(`DEV-061 approved AI card: ${place.asset} ${lang} ${width}px`, async ({ page }) => {
+  test(`DEV-061 approved AI card: ${place.slug} ${lang} ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
     await page.route('**/*', route => {
@@ -112,6 +117,7 @@ const masterRace = (row: number, datum: string, naziv_prireditve: string, kraj: 
   vidno_v_javnem_koledarju: 'DA', tip_podlage: 'trail', razdalje_km: '10'
 });
 const kranj = masterRace(317, '2026-11-29', kranjTitle, 'Kranj');
+const decemberKranj = { ...kranj, row: 320, datum: '2026-12-20' };
 const trboje = masterRace(316, '2026-11-22', 'Zimska tekaška runda – Trboje', 'Trboje');
 const krvavec = masterRace(312, '2026-11-29', 'KZTL 2026/27 – Krvavec (1. krog)', 'Krvavec');
 const celje = masterRace(10, '2027-05-15', '8. Trail Celje', 'Celje – Savinjsko nabrežje', 'Savinjska');
@@ -129,14 +135,14 @@ for (const lang of ['sl', 'en'] as const) {
   const finder = lang === 'sl' ? '/iskalnik-tekov/' : '/en/find-races/';
   const plan = lang === 'sl' ? '/moji-teki/' : '/en/my-races/';
   test(`DEV-061 Kranj home and profile ${lang}`, async ({ page }) => {
-    await page.clock.setFixedTime(new Date('2026-11-23T09:00:00Z'));
-    await mockPhotoApis(page, [kranj, { ...kranj, row: 320, datum: '2026-12-20' }]);
+    await page.clock.setFixedTime(new Date('2026-12-14T09:00:00Z'));
+    await mockPhotoApis(page, [decemberKranj]);
     await page.goto(lang === 'sl' ? '/' : '/en/');
-    const card = page.locator('[data-analytics-placement="home_this_week"][data-analytics-event-id="r000317"]');
+    const card = page.locator('[data-analytics-placement="home_this_week"][data-analytics-event-id="r000320"]');
     await expect(card.locator('[data-home-place-ai] img')).toHaveAttribute('src', kranjAsset);
-    await expect(card.locator('time')).toHaveAttribute('datetime', kranj.datum);
+    await expect(card.locator('time')).toHaveAttribute('datetime', decemberKranj.datum);
     await card.getByRole('heading').getByRole('link').click();
-    await expect(page).toHaveURL(/\/2026\/r000317-zimska-tekaska-runda-kanjon-kokre\/$/);
+    await expect(page).toHaveURL(/\/2026\/r000320-zimska-tekaska-runda-kanjon-kokre\/$/);
     await expect(page.locator('[data-stk-place-ai] img')).toHaveAttribute('src', kranjAsset.replace('-thumb', ''));
     await expect(page.locator('.event-detail-place-ai-note')).toHaveCount(1);
   });
@@ -146,28 +152,35 @@ for (const lang of ['sl', 'en'] as const) {
       test(`DEV-061 Finder ${lang} ${year} ${width}px pages and defers thumbnails`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
         await page.clock.setFixedTime(new Date('2026-01-01T12:00:00Z'));
-        const fillers = Array.from({ length: 30 }, (_, index) =>
-          masterRace(500 + index, `${year}-01-02`, `Test ${index + 1}`, 'Kranj'));
-        await mockPhotoApis(page, [...fillers, kranj], [...fillers, celje]);
+        const fillers = Array.from({ length: 59 }, (_, index) =>
+          masterRace(500 + index, `${year}-01-02`, `Test ${index + 1}`, 'Kranj', 'Podravska'));
+        const automatic = year === '2026' ? decemberKranj : masterRace(700, '2027-05-15', 'Kanjon Kokre', 'Kranj');
+        const masterRequests: string[] = [];
+        page.on('request', request => {
+          if (request.url().startsWith(masterHost)) masterRequests.push(request.url());
+        });
+        await mockPhotoApis(page, [...fillers, automatic], [...fillers, automatic]);
         await page.goto(`${finder}?year=${year}`);
         const cards = page.locator('[data-search-results] .search-event-card');
         await expect(cards).toHaveCount(30);
         await expect(cards.locator(thumbnail)).toHaveCount(0);
+        const requestsBeforeMore = [...masterRequests];
         const more = page.locator('[data-show-more]');
         await more.focus();
         await page.keyboard.press('Enter');
-        await expect(cards).toHaveCount(31);
+        await expect(cards).toHaveCount(60);
         const image = cards.last().locator(thumbnail);
-        await expect(image).toHaveCount(1);
+        await expect(image).toHaveAttribute('data-place-thumbnail-src', kranjAsset);
         await page.evaluate(() => window.scrollTo(0, 0));
         await image.scrollIntoViewIfNeeded();
         await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(320);
         await expect(image).toHaveAttribute('loading', 'lazy');
         await expect(image).toHaveAttribute('decoding', 'async');
         await expect(image).toHaveAttribute('height', '180');
+        expect(masterRequests).toEqual(requestsBeforeMore);
         await expect(image).toHaveAttribute('alt', lang === 'sl' ? /upodobitev/i : /depiction/i);
         await expect(page.locator(notice)).toBeVisible();
-        await page.locator('[data-filter="search"]').fill(year === '2026' ? 'Kanjon Kokre' : 'Trail Celje');
+        await page.locator('[data-filter="search"]').fill('Kanjon Kokre');
         await expect(cards).toHaveCount(1);
         await expect(cards.locator(thumbnail)).toHaveCount(1);
         await page.locator('[data-filter="search"]').fill('zzzzzzzzz');
@@ -180,8 +193,9 @@ for (const lang of ['sl', 'en'] as const) {
     test(`DEV-061 Plan ${lang} ${width}px only illustrates current unambiguous saved editions`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.clock.setFixedTime(new Date('2026-11-23T09:00:00Z'));
-      await mockPhotoApis(page, [kranj, trboje, { ...krvavec, datum: '2026-12-01' }, krvavec]);
+      await mockPhotoApis(page, [kranj, decemberKranj, trboje, { ...krvavec, datum: '2026-12-01' }, krvavec]);
       await page.addInitScript(races => localStorage.setItem('stkSavedRacesV2', JSON.stringify({ version: 2, races })), [
+        { eventId: 'r000320', year: '2026', date: decemberKranj.datum, title: kranjTitle.replace('–', '-'), status: 'planning' },
         { eventId: 'r000317', year: '2026', date: kranj.datum, title: kranjTitle.replace('–', '-'), status: 'planning' },
         { eventId: 'r000316', year: '2026', date: trboje.datum, title: trboje.naziv_prireditve.replace('–', '-'), status: 'completed' },
         { eventId: 'r000312', year: '2026', date: krvavec.datum, title: krvavec.naziv_prireditve.replace('–', '-'), status: 'planning' },
@@ -190,9 +204,10 @@ for (const lang of ['sl', 'en'] as const) {
       ].map(race => ({ version: 2, ...race })));
       await page.goto(plan);
       const cards = page.locator('[data-my-races-app] .my-race-card');
-      await expect(cards).toHaveCount(5);
-      const image = cards.locator(thumbnail);
-      await expect(image).toHaveCount(1);
+      await expect(cards).toHaveCount(6);
+      await expect(cards.locator(thumbnail)).toHaveCount(2);
+      const image = page.locator('[data-key="2026:r000320"]').locator(thumbnail);
+      await expect(image).toHaveAttribute('data-place-thumbnail-src', kranjAsset);
       await expect(page.locator('[data-key="2026:r000317"]').locator(thumbnail)).toHaveAttribute('data-place-thumbnail-src', kranjAsset);
       await image.scrollIntoViewIfNeeded();
       await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(320);
@@ -213,7 +228,7 @@ test('DEV-061 Finder requests only nearby thumbnails in a full mobile page of el
   await page.setViewportSize({ width: 390, height: 900 });
   await page.clock.setFixedTime(new Date('2026-01-01T12:00:00Z'));
   const { entries } = JSON.parse(readFileSync(new URL('../../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8')) as { entries: PlaceAiEditionBinding[] };
-  const rows = entries.filter(binding => binding.year === '2027').map(binding =>
+  const rows = entries.filter(binding => binding.year === '2027' && binding.placeId).map(binding =>
     masterRace(binding.masterRow, binding.expectedDate, binding.expectedTitle, binding.expectedPlace, binding.expectedRegion));
   const requested = new Set<string>();
   page.on('request', request => {

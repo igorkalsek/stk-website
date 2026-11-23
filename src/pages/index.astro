@@ -1121,7 +1121,6 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         return;
       }
 
-      const usedPlaceImages = new Set<string>();
       const eventCards = visibleEvents.map((event) => {
         const sourceTitle = getEventTitle(event);
         const title = getDisplayEventTitle(sourceTitle);
@@ -1139,13 +1138,11 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         });
         const calendarOptions = renderCalendarOptions({ title, date: dateValue, startTime, location, noticeUrl, registrationUrl });
         const summary = joinParts([location, region]);
-        const candidate = selectHomePlaceAiThumbnail({
+        const thumbnail = selectHomePlaceAiThumbnail({
           year: getEventYear(event), row: getEventField(event, 'row', ['master_row']),
           date: dateValue, rawTitle: getEventField(event, 'naziv_prireditve'),
           place: location, region
         }, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS, placeAiPilot.entries, 'sl', placeAiEditionBindings.entries);
-        const thumbnail = candidate && !usedPlaceImages.has(candidate.src) ? candidate : null;
-        if (thumbnail) usedPlaceImages.add(thumbnail.src);
         const imageHtml = renderHomePlaceAiThumbnail(thumbnail, 'sl');
         const actions = buildPrimaryActions({ registrationUrl, noticeUrl }, 'sl');
         const links = [

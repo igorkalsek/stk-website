@@ -53,7 +53,6 @@ const renderCalendarOptions = (event: PublicRaceEvent) => {
   return `<details class="calendar-menu"><summary class="button button-small button-secondary-light"><span class="action-icon">${renderActionIcon('calendar')}</span><span>${label}</span></summary><div class="calendar-menu-options">${options}</div></details>`;
 };
 
-const usedPlaceImages = new Set<string>();
 const cardsHtml = events.map((event) => {
   const formattedDate = dateFormatter.format(new Date(event.date));
   const summary = [event.place, event.region].filter(Boolean).join(' · ');
@@ -66,12 +65,10 @@ const cardsHtml = events.map((event) => {
     renderSavedRaceButton(event)
   ].filter(Boolean).join('');
 
-  const candidate = selectHomePlaceAiThumbnail({
+  const thumbnail = selectHomePlaceAiThumbnail({
     year: event.year, row: event.row, date: event.date, rawTitle: event.naziv_prireditve,
     place: event.place, region: event.region
   }, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS, placeAiPilot.entries, lang, placeAiEditionBindings.entries);
-  const thumbnail = candidate && !usedPlaceImages.has(candidate.src) ? candidate : null;
-  if (thumbnail) usedPlaceImages.add(thumbnail.src);
   const imageHtml = renderHomePlaceAiThumbnail(thumbnail, lang);
   const infoHtml = summary ? `<div class="home-race-card-info"><p>${escapeHtml(summary)}</p></div>` : '';
   const dateHtml = `<time class="event-card-date" datetime="${escapeHtml(event.date)}" aria-label="${escapeHtml(formattedDate)}">${escapeHtml(formatDateBadge(event.date, event.year !== getTodayIsoInLjubljana().slice(0, 4)))}</time>`;

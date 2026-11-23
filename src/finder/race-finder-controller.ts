@@ -21,7 +21,7 @@ import { editionKey, prepareNearbyFinderView, type NearbyEditionLocation } from 
 import { buildPreferenceRegionInputId, buildRaceFinderCalendarEventInput } from './race-finder-locales';
 import type { RaceFinderLocale } from './race-finder-types';
 import { buildRegistrationDeadlineViews } from '../utils-registration-deadlines';
-import { findAmbiguousRaceRows, observeRacePlaceThumbnails, readRacePlaceThumbnails, renderRacePlaceThumbnail } from '../race-place-thumbnails';
+import { findAmbiguousRaceRows, observeRacePlaceThumbnails, renderRacePlaceThumbnail } from '../race-place-thumbnails';
 
   type ApiRecord = Record<string, unknown>;
   type RaceEvent = PublicRaceEvent & {
@@ -40,7 +40,6 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const API_URL = `${API_BASE}${buildMasterApiPath(activeYear)}`;
   const TOP_API_URL = `${API_BASE}/top?scope=upcoming&limit=1000`;
   const PAGE_SIZE = 30;
-  const placeThumbnails = readRacePlaceThumbnails(document);
   let ambiguousRows = new Set<string>();
   const dateFormatter = new Intl.DateTimeFormat(locale.dateLocale, { day: 'numeric', month: 'short', year: 'numeric' });
   
@@ -931,7 +930,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   };
 
   const renderEvent = (event: RaceEvent, analyticsPlacement: 'finder_results' | 'personalized_results') => {
-    const thumbnail = ambiguousRows.has(event.row) ? '' : renderRacePlaceThumbnail(placeThumbnails, event, escapeHtml);
+    const thumbnail = ambiguousRows.has(event.row) ? '' : renderRacePlaceThumbnail(event, locale.language, escapeHtml);
     const preferenceMatch = preferenceMatches.get(event.id);
     const formattedSurface = formatSurface(event.surface);
     const nearby = nearbyDistances.get(editionKey(event) ?? '');

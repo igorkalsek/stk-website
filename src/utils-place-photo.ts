@@ -1,3 +1,6 @@
+import type { NearbyEditionBinding } from './utils-nearby-index.js';
+import { resolveNearbyEditionLocation, type NearbyEditionLocation } from './utils-nearby-races.js';
+
 /** DEV-061: fail-closed selection. A licence is NOT permission to auto-publish. */
 export type PlacePhotoRecord = {
   placeId: string;
@@ -55,7 +58,7 @@ export function selectPublicPlacePhoto(
   };
 }
 
-/** DEV-061: AI imagery is a separate, owner-reviewed Draft pilot, not a Commons photograph. */
+/** DEV-061 owner-reviewed AI illustrations. */
 export type PlaceAiRecord = {
   placeId: string;
   place: string;
@@ -64,6 +67,8 @@ export type PlaceAiRecord = {
   reviewedOn: string;
   assetPath: string | null;
   thumbnailPath?: string | null;
+  masterRegion?: string;
+  masterLocalityAliases?: readonly string[];
   masterPlaceAliases?: readonly string[];
   profileWidth?: number;
   profileHeight?: number;
@@ -77,15 +82,21 @@ export type ApprovedPlaceAi = {
   responsive?: { thumbnail: string; width: number; height: number };
 };
 
-/** DEV-061 image-only bindings use a complete Master snapshot, never coordinates or place-name guesses. */
+/** DEV-061 image overrides use a complete Master snapshot. */
 export type PlaceAiEditionIdentity = {
   year: string; row: string; date: string; rawTitle: string; place: string; region: string;
 };
 
 export type PlaceAiEditionBinding = {
   year: string; masterRow: number; expectedDate: string; expectedTitle: string;
-  expectedPlace: string; expectedRegion: string; placeId: string;
+  expectedPlace: string; expectedRegion: string; placeId: string | null;
+  reason?: string;
 };
+
+export function matchesPlaceAiEdition(race: PlaceAiEditionIdentity, binding: PlaceAiEditionBinding): boolean {
+  return binding.expectedDate === race.date && binding.expectedTitle === race.rawTitle &&
+    binding.expectedPlace === race.place && binding.expectedRegion === race.region;
+}
 
 /** A separate, fail-closed AI illustration association; does not validate or assign a race location. */
 export function resolveExactPlaceAiEditionId(
@@ -97,13 +108,31 @@ export function resolveExactPlaceAiEditionId(
   const matches = bindings.filter(item => item.year === race.year && item.masterRow === Number(race.row));
   if (matches.length !== 1) return null;
   const item = matches[0];
-  if (item.expectedDate !== race.date || item.expectedTitle !== race.rawTitle ||
-    item.expectedPlace !== race.place || item.expectedRegion !== race.region) return null;
+  if (!item.placeId || !matchesPlaceAiEdition(race, item)) return null;
   const records = catalogue.filter(record => record.placeId === item.placeId);
   if (records.length !== 1) return null;
   const record = records[0];
   if (record.place !== item.expectedPlace && !record.masterPlaceAliases?.includes(item.expectedPlace)) return null;
   return item.placeId;
+}
+
+const localityKey = (value: string) => value.trim().normalize('NFC').toLocaleLowerCase('sl-SI');
+const regionKey = (value: string) => {
+  const region = localityKey(value);
+  return region === 'jugovzhodna slovenija' ? 'jugovzhodna' : region;
+};
+
+/** A catalogue entry opts in with its verified Master region and exact, reviewed locality aliases. */
+export function resolveAutomaticPlaceAiId(
+  race: Pick<PlaceAiEditionIdentity, 'place' | 'region'>,
+  catalogue: readonly PlaceAiRecord[]
+): string | null {
+  const place = localityKey(race.place);
+  const region = regionKey(race.region);
+  if (!place || !region) return null;
+  const matches = catalogue.filter(item => item.masterRegion && regionKey(item.masterRegion) === region &&
+    (localityKey(item.place) === place || item.masterLocalityAliases?.some(alias => localityKey(alias) === place)));
+  return matches.length === 1 ? matches[0].placeId : null;
 }
 
 /** Fail closed on missing/duplicate IDs, unreviewed images and nonlocal assets. */
@@ -128,4 +157,39 @@ export function selectApprovedPlaceAi(
     image.responsive = { thumbnail: item.thumbnailPath, width: item.profileWidth, height: item.profileHeight };
   }
   return image;
+}
+
+/** Resolve the same illustration for profiles and cards. A stale or conflicting override requires review. */
+export function selectRacePlaceAi(
+  race: PlaceAiEditionIdentity,
+  bindings: readonly NearbyEditionBinding[],
+  locations: readonly NearbyEditionLocation[],
+  catalogue: readonly PlaceAiRecord[],
+  lang: 'sl' | 'en',
+  aiEditionBindings: readonly PlaceAiEditionBinding[]
+) {
+  if (!/^202[67]$/.test(race.year) || !/^[1-9]\d*$/.test(race.row)) return null;
+  const isEdition = (item: PlaceAiEditionBinding) => item.year === race.year && item.masterRow === Number(race.row);
+  if (aiEditionBindings.some(isEdition)) {
+    const placeId = resolveExactPlaceAiEditionId(race, aiEditionBindings, catalogue);
+    const image = selectApprovedPlaceAi(placeId, catalogue, lang, 'edition');
+    return image ? { image, placeId, match: 'edition' as const } : null;
+  }
+
+  const matches = bindings.filter(isEdition);
+  if (matches.length > 1) return null;
+  const binding = matches[0];
+  if (binding) {
+    if (!matchesPlaceAiEdition(race, binding) || !resolveNearbyEditionLocation({
+      year: race.year, row: race.row, date: race.date, naziv_prireditve: race.rawTitle,
+      place: race.place, region: race.region
+    }, locations)) return null;
+    const image = selectApprovedPlaceAi(binding.placeId, catalogue, lang);
+    if (image) return { image, placeId: binding.placeId, match: 'nearby' as const };
+  }
+
+  const placeId = resolveAutomaticPlaceAiId(race, catalogue);
+  if (binding && binding.placeId !== placeId) return null;
+  const image = selectApprovedPlaceAi(placeId, catalogue, lang, 'edition');
+  return image ? { image, placeId, match: 'place' as const } : null;
 }

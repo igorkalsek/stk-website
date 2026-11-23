@@ -1,4 +1,4 @@
-import { findAmbiguousRaceRows, observeRacePlaceThumbnails, readRacePlaceThumbnails, renderRacePlaceThumbnail } from './race-place-thumbnails.js';
+import { findAmbiguousRaceRows, observeRacePlaceThumbnails, renderRacePlaceThumbnail } from './race-place-thumbnails.js';
 import { trackStkEvent, trackStkPageLoadEventOnce } from './lib/stkAnalytics.js';
 import { buildGoogleCalendarEventUrl, buildIcsCalendar, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput, getRaceCalendarStartTime, type MultiIcsCalendarEventInput } from './utils-calendar.js';
 import { countSavedRaceStatuses, filterSavedRaceResolutionsByStatus, getInitialMyRacesView, getSavedRaceDetailPath, getUpcomingSavedRaceDeadlines, resolveSavedRaces, sortResolvedSavedRaces, type MyRacesStatusFilter } from './utils-my-races.js';
@@ -370,7 +370,6 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
   if (!mount) return;
   const isCurrentRender = beginMyRacesRender(mount);
   const language = mount.dataset.language === 'en' ? 'en' : 'sl';
-  const placeThumbnails = readRacePlaceThumbnails(root);
   const labels = LABELS[language];
   const storage = getStorage();
   if (!storage) {
@@ -495,7 +494,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
       // A reused Master row must not lend its image to an older saved reference.
       if (!event || savedRace.date !== event.date || savedRace.title !== event.title ||
         ambiguousRows.get(event.year as PublicYear)?.has(event.row)) return item;
-      return { ...item, thumbnail: renderRacePlaceThumbnail(placeThumbnails, event, escapeHtml) };
+      return { ...item, thumbnail: renderRacePlaceThumbnail(event, language, escapeHtml) };
     });
     const exportableUpcoming = getExportableUpcomingRaceEvents(resolved, language);
     const other = filtered.filter((item) => item.status !== 'upcoming');

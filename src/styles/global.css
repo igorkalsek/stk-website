@@ -6566,6 +6566,13 @@ main {
 }
 @media (max-width: 520px) {
   .home-page .home-current-sections { margin-top: 12px; }
+  .home-current-sections:has([data-home-place-ai]) { padding-block-start: 8px; }
+  .home-current-sections .home-primary-section:has([data-home-place-ai]) > .section-heading-with-action {
+    margin-bottom: 0;
+  }
+  .home-primary-section:has([data-home-place-ai]) .home-place-ai-note {
+    margin-block: 0 2px;
+  }
 }
 
 /* DEV-059 U06: compact nearby controls, with native advanced disclosure. */

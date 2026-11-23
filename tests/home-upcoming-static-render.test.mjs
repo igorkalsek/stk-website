@@ -31,7 +31,6 @@ test('static cards preserve localized detail paths and the client analytics cont
 test('only upcoming cards add fail-closed AI thumbnails, with the same renderer after API refresh', () => {
   assert.match(component, /selectHomePlaceAiThumbnail\(/);
   assert.match(component, /renderHomePlaceAiThumbnail\(thumbnail, lang\)/);
-  assert.match(component, /usedPlaceImages\.has\(candidate\.src\)/);
   assert.match(component, /home-race-card-info/);
   assert.match(component, /const headingHtml = `<div class="event-card-heading">\$\{imageHtml \+ dateHtml\}/, 'static image must occupy the left card column');
   for (const [lang, source] of Object.entries(pages)) {
@@ -41,7 +40,6 @@ test('only upcoming cards add fail-closed AI thumbnails, with the same renderer 
     const nearestLoader = source.slice(source.indexOf('async function loadNearestEvents()'), source.indexOf('async function loadStats()'));
     assert.match(nearestLoader, /selectHomePlaceAiThumbnail\(/, `${lang} dynamic cards must check edition identity`);
     assert.match(nearestLoader, new RegExp(`renderHomePlaceAiThumbnail\\(thumbnail, '${lang}'\\)`));
-    assert.match(nearestLoader, /usedPlaceImages\.has\(candidate\.src\)/);
     const topLoader = source.slice(source.indexOf('async function loadTopEvents()'), source.indexOf('async function loadRecentUpdates()'));
     assert.doesNotMatch(topLoader, /renderHomePlaceAiThumbnail/);
   }

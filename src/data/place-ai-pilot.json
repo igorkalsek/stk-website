@@ -5,6 +5,7 @@
     {
       "placeId": "Q1021",
       "place": "Kranj",
+      "masterRegion": "Gorenjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_DRAFT_PILOT",
       "reviewedOn": "2026-11-21",
@@ -19,6 +20,10 @@
     {
       "placeId": "Q1012",
       "place": "Celje",
+      "masterLocalityAliases": [
+        "Celje – Savinjsko nabrežje"
+      ],
+      "masterRegion": "Savinjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_DRAFT_PILOT",
       "reviewedOn": "2026-11-21",
@@ -30,6 +35,7 @@
     {
       "placeId": "Q392333",
       "place": "Štanjel",
+      "masterRegion": "Obalno-kraška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_DRAFT_PILOT",
       "reviewedOn": "2026-11-21",
@@ -41,6 +47,7 @@
     {
       "placeId": "Q15930",
       "place": "Zagorje ob Savi",
+      "masterRegion": "Zasavska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_DRAFT_PILOT",
       "reviewedOn": "2026-11-21",
@@ -52,6 +59,7 @@
     {
       "placeId": "Q631387",
       "place": "Žalec",
+      "masterRegion": "Savinjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_DRAFT_PILOT",
       "reviewedOn": "2026-11-22",
@@ -63,6 +71,11 @@
     {
       "placeId": "Q437",
       "place": "Ljubljana",
+      "masterLocalityAliases": [
+        "Ljubljana (Koseški bajer)",
+        "Park Tivoli, Ljubljana"
+      ],
+      "masterRegion": "Osrednjeslovenska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_DRAFT_PILOT",
       "reviewedOn": "2026-11-22",
@@ -74,6 +87,10 @@
     {
       "placeId": "Q1010",
       "place": "Maribor",
+      "masterLocalityAliases": [
+        "Kalvarija, Maribor"
+      ],
+      "masterRegion": "Podravska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_DRAFT_PILOT",
       "reviewedOn": "2026-11-22",
@@ -85,6 +102,7 @@
     {
       "placeId": "Q903426",
       "place": "Brdo pri Kranju",
+      "masterRegion": "Gorenjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_DRAFT_PILOT",
       "reviewedOn": "2026-11-22",
@@ -96,6 +114,7 @@
     {
       "placeId": "Q1944509",
       "place": "Ormož",
+      "masterRegion": "Podravska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_DRAFT_PILOT",
       "reviewedOn": "2026-11-22",
@@ -107,6 +126,7 @@
     {
       "placeId": "Q4779331",
       "place": "Mače pri Preddvoru",
+      "masterRegion": "Gorenjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_DRAFT_PILOT",
       "reviewedOn": "2026-11-22",
@@ -132,6 +152,7 @@
     {
       "placeId": "Q3500293",
       "place": "Trboje",
+      "masterRegion": "Gorenjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_DRAFT_PILOT",
       "reviewedOn": "2026-11-22",
@@ -146,6 +167,7 @@
     {
       "placeId": "Q8011202",
       "place": "Trbovlje",
+      "masterRegion": "Zasavska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_DRAFT_PILOT",
       "reviewedOn": "2026-11-22",
@@ -157,6 +179,7 @@
     {
       "placeId": "Q12803854",
       "place": "Tacen (Ljubljana)",
+      "masterRegion": "Osrednjeslovenska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_DRAFT_PILOT",
       "reviewedOn": "2026-11-22",
@@ -168,6 +191,7 @@
     {
       "placeId": "Q1753813",
       "place": "Izlake",
+      "masterRegion": "Zasavska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -182,6 +206,7 @@
     {
       "placeId": "Q7548123",
       "place": "Snovik",
+      "masterRegion": "Osrednjeslovenska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -196,6 +221,10 @@
     {
       "placeId": "Q15928",
       "place": "Velenje",
+      "masterLocalityAliases": [
+        "Velenje – Vista Park"
+      ],
+      "masterRegion": "Savinjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -210,6 +239,7 @@
     {
       "placeId": "Q1018",
       "place": "Nova Gorica",
+      "masterRegion": "Goriška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -224,6 +254,7 @@
     {
       "placeId": "Q2113343",
       "place": "Šmarjeta",
+      "masterRegion": "Jugovzhodna",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -238,6 +269,7 @@
     {
       "placeId": "Q15911",
       "place": "Ravne na Koroškem",
+      "masterRegion": "Koroška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -252,6 +284,7 @@
     {
       "placeId": "Q3437450",
       "place": "Stari trg pri Ložu",
+      "masterRegion": "Primorsko-notranjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -266,6 +299,7 @@
     {
       "placeId": "Q2127005",
       "place": "Brezovica pri Ljubljani",
+      "masterRegion": "Osrednjeslovenska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -280,6 +314,7 @@
     {
       "placeId": "Q15877",
       "place": "Izola",
+      "masterRegion": "Obalno-kraška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -294,6 +329,7 @@
     {
       "placeId": "Q3434276",
       "place": "Radenci",
+      "masterRegion": "Pomurska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -308,6 +344,7 @@
     {
       "placeId": "Q1015",
       "place": "Koper",
+      "masterRegion": "Obalno-kraška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -322,6 +359,10 @@
     {
       "placeId": "Q2689294",
       "place": "Bohinj (Ribčev Laz)",
+      "masterLocalityAliases": [
+        "Bohinj – Ribčev Laz"
+      ],
+      "masterRegion": "Gorenjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -340,6 +381,7 @@
     {
       "placeId": "Q564988",
       "place": "Portorož",
+      "masterRegion": "Obalno-kraška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -354,6 +396,7 @@
     {
       "placeId": "Q2139428",
       "place": "Kranjska Gora",
+      "masterRegion": "Gorenjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -368,6 +411,7 @@
     {
       "placeId": "Q8011223",
       "place": "Tolmin",
+      "masterRegion": "Goriška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -382,6 +426,7 @@
     {
       "placeId": "Q15875",
       "place": "Idrija",
+      "masterRegion": "Goriška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -396,6 +441,7 @@
     {
       "placeId": "Q15871",
       "place": "Hrastnik",
+      "masterRegion": "Zasavska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -410,6 +456,7 @@
     {
       "placeId": "Q5266",
       "place": "Novo mesto",
+      "masterRegion": "Jugovzhodna",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -424,6 +471,7 @@
     {
       "placeId": "Q202852",
       "place": "Bled",
+      "masterRegion": "Gorenjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -438,6 +486,7 @@
     {
       "placeId": "Q15906",
       "place": "Ptuj",
+      "masterRegion": "Podravska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -452,6 +501,10 @@
     {
       "placeId": "Q12958961",
       "place": "Kočevje",
+      "masterLocalityAliases": [
+        "Kočevje – Rudniško jezero"
+      ],
+      "masterRegion": "Jugovzhodna",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -466,6 +519,7 @@
     {
       "placeId": "Q15916",
       "place": "Sežana",
+      "masterRegion": "Obalno-kraška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -480,6 +534,7 @@
     {
       "placeId": "Q1090849",
       "place": "Podbrdo",
+      "masterRegion": "Goriška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -494,6 +549,7 @@
     {
       "placeId": "Q2573748",
       "place": "Črna na Koroškem",
+      "masterRegion": "Koroška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -508,6 +564,7 @@
     {
       "placeId": "Q2094435",
       "place": "Medvode",
+      "masterRegion": "Osrednjeslovenska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -522,6 +579,7 @@
     {
       "placeId": "Q2201568",
       "place": "Mojstrana",
+      "masterRegion": "Gorenjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -550,6 +608,7 @@
     {
       "placeId": "Q12793311",
       "place": "Kamniška Bistrica",
+      "masterRegion": "Osrednjeslovenska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -564,6 +623,7 @@
     {
       "placeId": "Q2265297",
       "place": "Podčetrtek",
+      "masterRegion": "Savinjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -578,6 +638,7 @@
     {
       "placeId": "Q323375",
       "place": "Šmarješke Toplice",
+      "masterRegion": "Jugovzhodna",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -592,6 +653,7 @@
     {
       "placeId": "Q2596325",
       "place": "Ribnica",
+      "masterRegion": "Jugovzhodna",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -606,6 +668,7 @@
     {
       "placeId": "Q19709766",
       "place": "Velika planina",
+      "masterRegion": "Gorenjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -623,6 +686,7 @@
     {
       "placeId": "Q3023218",
       "place": "Spodnja Idrija",
+      "masterRegion": "Goriška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -637,6 +701,7 @@
     {
       "placeId": "Q3437943",
       "place": "Hotavlje",
+      "masterRegion": "Gorenjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -651,6 +716,7 @@
     {
       "placeId": "Q2198804",
       "place": "Križe (Tržič)",
+      "masterRegion": "Gorenjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -665,6 +731,10 @@
     {
       "placeId": "Q4881790",
       "place": "Gače",
+      "masterLocalityAliases": [
+        "Smučišče Gače"
+      ],
+      "masterRegion": "Jugovzhodna",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -696,6 +766,7 @@
     {
       "placeId": "Q6290738",
       "place": "Slivnica (Cerknica)",
+      "masterRegion": "Primorsko-notranjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -710,6 +781,7 @@
     {
       "placeId": "Q15883",
       "place": "Kamnik",
+      "masterRegion": "Osrednjeslovenska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -724,6 +796,7 @@
     {
       "placeId": "Q15922",
       "place": "Škofja Loka",
+      "masterRegion": "Gorenjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -738,6 +811,7 @@
     {
       "placeId": "Q15854",
       "place": "Ajdovščina",
+      "masterRegion": "Goriška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -752,6 +826,7 @@
     {
       "placeId": "Q15855",
       "place": "Bovec",
+      "masterRegion": "Goriška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -766,6 +841,7 @@
     {
       "placeId": "Q2115226",
       "place": "Litija",
+      "masterRegion": "Zasavska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -780,6 +856,7 @@
     {
       "placeId": "Q1382",
       "place": "Piran",
+      "masterRegion": "Obalno-kraška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -794,6 +871,7 @@
     {
       "placeId": "Q15901",
       "place": "Postojna",
+      "masterRegion": "Primorsko-notranjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -808,6 +886,7 @@
     {
       "placeId": "Q604194",
       "place": "Radovljica",
+      "masterRegion": "Gorenjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -822,6 +901,7 @@
     {
       "placeId": "Q15918",
       "place": "Slovenj Gradec",
+      "masterRegion": "Koroška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -836,6 +916,7 @@
     {
       "placeId": "Q2638131",
       "place": "Tržič",
+      "masterRegion": "Gorenjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -850,6 +931,7 @@
     {
       "placeId": "Q15896",
       "place": "Metlika",
+      "masterRegion": "Jugovzhodna",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -864,6 +946,7 @@
     {
       "placeId": "Q3502521",
       "place": "Rogaška Slatina",
+      "masterRegion": "Savinjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -878,6 +961,7 @@
     {
       "placeId": "Q15860",
       "place": "Cerknica",
+      "masterRegion": "Primorsko-notranjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -892,6 +976,7 @@
     {
       "placeId": "Q15921",
       "place": "Šentjur",
+      "masterRegion": "Savinjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -906,6 +991,7 @@
     {
       "placeId": "Q15917",
       "place": "Slovenska Bistrica",
+      "masterRegion": "Podravska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -920,6 +1006,7 @@
     {
       "placeId": "Q4165497",
       "place": "Jesenice",
+      "masterRegion": "Gorenjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -934,6 +1021,7 @@
     {
       "placeId": "Q6565933",
       "place": "Radlje ob Dravi",
+      "masterRegion": "Koroška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -948,6 +1036,7 @@
     {
       "placeId": "Q3444661",
       "place": "Mirna Peč",
+      "masterRegion": "Jugovzhodna",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -962,6 +1051,7 @@
     {
       "placeId": "Q15915",
       "place": "Sevnica",
+      "masterRegion": "Posavska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -976,6 +1066,7 @@
     {
       "placeId": "Q15919",
       "place": "Slovenske Konjice",
+      "masterRegion": "Savinjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -990,6 +1081,7 @@
     {
       "placeId": "Q1883356",
       "place": "Svečina",
+      "masterRegion": "Podravska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -1004,6 +1096,7 @@
     {
       "placeId": "Q1964524",
       "place": "Hotedršica",
+      "masterRegion": "Osrednjeslovenska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -1018,6 +1111,7 @@
     {
       "placeId": "Q543631",
       "place": "Solkan",
+      "masterRegion": "Goriška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -1035,6 +1129,7 @@
     {
       "placeId": "Q2613333",
       "place": "Šentvid pri Stični",
+      "masterRegion": "Osrednjeslovenska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -1049,6 +1144,7 @@
     {
       "placeId": "Q4489175",
       "place": "Šmarje pri Jelšah",
+      "masterRegion": "Savinjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -1063,6 +1159,7 @@
     {
       "placeId": "Q16469",
       "place": "Vojnik",
+      "masterRegion": "Savinjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -1077,6 +1174,7 @@
     {
       "placeId": "Q3440936",
       "place": "Železniki",
+      "masterRegion": "Gorenjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -1091,6 +1189,7 @@
     {
       "placeId": "Q15870",
       "place": "Grosuplje",
+      "masterRegion": "Osrednjeslovenska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -1105,6 +1204,7 @@
     {
       "placeId": "Q2797858",
       "place": "Zgornje Jezersko",
+      "masterRegion": "Gorenjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -1119,6 +1219,7 @@
     {
       "placeId": "Q565188",
       "place": "Sečovlje",
+      "masterRegion": "Obalno-kraška",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",
@@ -1147,6 +1248,7 @@
     {
       "placeId": "Q644115",
       "place": "Moravče",
+      "masterRegion": "Osrednjeslovenska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
       "reviewedOn": "2026-11-22",

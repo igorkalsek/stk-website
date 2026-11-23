@@ -1,21 +1,9 @@
 import { pickString, type PublicRaceEvent } from './utils-event-detail.js';
-import type { HomePlaceAiThumbnail } from './utils-home-place-ai.js';
-
-export type RaceThumbnailEntry = {
-  year: string;
-  row: string;
-  date: string;
-  rawTitle: string;
-  place: string;
-  region: string;
-  image: HomePlaceAiThumbnail;
-};
-
-export function readRacePlaceThumbnails(root: ParentNode) {
-  const data = root.querySelector('[data-race-place-thumbnails]')?.textContent;
-  const entries: RaceThumbnailEntry[] = data ? JSON.parse(data) : [];
-  return new Map(entries.map(entry => [`${entry.year}:${entry.row}`, entry]));
-}
+import { selectHomePlaceAiThumbnail } from './utils-home-place-ai.js';
+import { NEARBY_EDITION_BINDINGS } from './data/nearby-geography.js';
+import { NEARBY_EDITION_LOCATIONS } from './finder/nearby-production-index.js';
+import placeAiPilot from './data/place-ai-pilot.json' with { type: 'json' };
+import placeAiEditionBindings from './data/place-ai-edition-bindings.json' with { type: 'json' };
 
 export function findAmbiguousRaceRows(records: readonly Record<string, unknown>[]) {
   const seen = new Set<string>();
@@ -29,14 +17,14 @@ export function findAmbiguousRaceRows(records: readonly Record<string, unknown>[
 }
 
 export function renderRacePlaceThumbnail(
-  entries: ReturnType<typeof readRacePlaceThumbnails>,
   event: PublicRaceEvent,
+  lang: 'sl' | 'en',
   escapeHtml: (value: string) => string
 ): string {
-  const entry = entries.get(`${event.year}:${event.row}`);
-  if (!entry || entry.date !== event.date || entry.rawTitle !== event.naziv_prireditve ||
-    entry.place !== event.place || entry.region !== event.region) return '';
-  return `<img class="race-place-thumbnail" data-place-thumbnail-src="${escapeHtml(entry.image.src)}" alt="${escapeHtml(entry.image.alt)}" width="320" height="180" loading="lazy" decoding="async">`;
+  const image = selectHomePlaceAiThumbnail({ ...event, rawTitle: event.naziv_prireditve },
+    NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS, placeAiPilot.entries, lang, placeAiEditionBindings.entries);
+  if (!image) return '';
+  return `<img class="race-place-thumbnail" data-place-thumbnail-src="${escapeHtml(image.src)}" alt="${escapeHtml(image.alt)}" width="320" height="180" loading="lazy" decoding="async">`;
 }
 
 const observers = new WeakMap<HTMLElement, IntersectionObserver>();

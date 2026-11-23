@@ -523,7 +523,7 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
     await expect(note).toContainText(home.path === '/' ? 'Podobe krajev so ustvarjene z AI.' : 'Place images are AI-generated.');
     await expect(note.getByRole('link')).toHaveAccessibleName(home.path === '/' ? 'Viri podob' : 'Image credits');
     const noteBox = (await note.boundingBox())!;
-    await expect(cards.nth(1).locator('[data-home-place-ai]')).toHaveCount(0);
+    await expect(cards.nth(1).locator('[data-home-place-ai] img')).toHaveAttribute('src', '/images/places/ai/kranj-aerial-thumb.webp');
     const imageBox = (await image.boundingBox())!;
     expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(imageBox.y);
     const titleBox = (await first.locator('h3').boundingBox())!;
@@ -542,7 +542,8 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const events = await mockHomepageApis(page, false, true);
     events[0].povezava_prijava = '';
-    Object.assign(events.find(event => event.row === '4')!, { cas_zacetka: '8:15', razdalje_km: '10' });
+    events[1].kraj = 'Štore';
+    Object.assign(events.find(event => event.row === '4')!, { kraj: 'Vransko', cas_zacetka: '8:15', razdalje_km: '10' });
     await page.goto(home.path);
     const cards = page.locator('[data-nearest-events] .event-card');
     await expect(cards).toHaveCount(4);
