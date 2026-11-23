@@ -14,10 +14,12 @@ for (const lang of ['sl', 'en']) {
       let yearRequests = 0;
       let statsRequests = 0;
       let groupRequests = 0;
-      await page.route(`${api}/**`, (route) => {
+      await page.route(`${api}/**`, async (route) => {
         const url = new URL(route.request().url());
         if (url.searchParams.get('year') === '2027') {
           yearRequests++;
+          // Keep the Master read pending until both homepage modules have started.
+          await page.waitForLoadState('domcontentloaded');
           return route.fulfill({ json: { data: [race({ opombe_javne: 'Družinska prijava s popustom' }), race({ naziv_prireditve: 'Otroški tek', razdalje_km: '1' }), race({ opombe_javne: 'Otroški teki 200 m' }), race({ opombe_javne: 'Brezplačna prijava. Tek samo za polnoletne osebe (18+).' }), race({ status_dogodka: 'neuradno', opombe_javne: 'Družinam prijazno' }), race({ vidno_v_javnem_koledarju: 'NE' })] } });
         }
         if (url.pathname === '/stats') { statsRequests++; return route.fulfill({ json: { stats: { confirmed_public_events_total: 281, family_friendly_total: 138 } } }); }
