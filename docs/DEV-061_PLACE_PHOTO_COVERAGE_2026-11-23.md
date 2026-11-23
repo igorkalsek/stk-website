@@ -81,3 +81,22 @@ node scripts/dev061-place-photo-coverage.mjs BASELINE_DIST PREVIEW_DIST MASTER_2
 ```
 
 Popravek je mogoče v celoti povrniti z revertom commita tega PR-ja. Posamezno samodejno povezavo se zadrži z izrecno izključitvijo izdaje. Lastnik lahko za vse prihodnje izdaje nekega kraja odstrani možnost dedovanja z umikom polja `masterRegion`. Evidenca licenčne triaže za obstoječe podobe velja tudi za razširjeno uporabo.
+
+## Nadaljevanje po #288: šest odobrenih novih krajev (23. 11. 2026)
+
+**Status nove serije: DRAFT PR, ne merge in ne produkcija.** Ta razdelek je novejši od zgornjega poročila, ki opisuje predzdružitveno stanje #288. Lastnik je po pregledu izvirnik/AI izrecno odobril šest kandidatov za tehnično pripravo. Griže in Stahovica ostaneta izključena iz te serije. Katalog se iz 84 razširi na 90 krajev, če bo ta PR pozneje odobren in objavljen.
+
+| Kraj / ID | Master regija | Javne izdaje, ki bi podedovale sliko | Izvirna fotografija, avtor in licenca |
+| --- | --- | --- | --- |
+| Križ pri Sežani / Q554106 | Obalno-kraška | `2026!36`, `2027!19` | [Križ pri Sežani.jpg](https://commons.wikimedia.org/wiki/File:Kri%C5%BE_pri_Se%C5%BEani.jpg), Bojan Marušič, CC BY-SA 4.0 |
+| Spodnje Gameljne / Q2137130 | Osrednjeslovenska | `2026!240`, `2027!37` | [Cerkev sv. Lenarta, februar 2026](https://commons.wikimedia.org/wiki/File:Cerkev_sv._Lenarta,_Spodnje_Gameljne,_februar_2026.jpg), A09, CC BY-SA 4.0; cerkev je lokalna znamenitost, ne aerial |
+| Senožeče / Q1005169 | Obalno-kraška | `2027!12` | [Senozece1.JPG](https://commons.wikimedia.org/wiki/File:Senozece1.JPG), Sl-Ziga, javna domena |
+| Bohinjska Bistrica / Q684125 | Gorenjska | `2026!38` | [3140bohinjskaBistricaFromAbove.jpg](https://commons.wikimedia.org/wiki/File:3140bohinjskaBistricaFromAbove.jpg), David Edgar, CC BY-SA 3.0; ID naselja, ne istoimenske železniške postaje |
+| Preddvor / Q1970070 | Gorenjska | `2026!98` | [Preddvor.JPG](https://commons.wikimedia.org/wiki/File:Preddvor.JPG), Mich973, CC BY-SA 3.0; izbrana panorama namesto meglene zimske fotografije |
+| Cerkno / Q143742 | Goriška | `2026!176` | [Pogled na Cerkno iz poti na Zakriž.jpg](https://commons.wikimedia.org/wiki/File:Pogled_na_Cerkno_iz_poti_na_Zakri%C5%BE.jpg), Bojan Marušič, CC BY-SA 4.0; ID naselja, ne občine |
+
+Vseh šest novih podob izhaja iz AI-rekonstrukcij konkretnih realnih fotografij. Za izvorne fotografije veljajo pripisane licence in zahteve glede priredb. V `AboutPrivacyContent.astro` so navedene v obstoječem skupnem razdelku virov; nobene nove oznake ali ponavljajočega se besedila pod posamezno podobo ni. Interna primerjava izvirnik/AI je na voljo v zasebnem DEV-061 uredniškem poročilu z dne 23. 11. 2026.
+
+**Obseg kode:** šest novih kataloških zapisov z natanko eno regijo, 12 lokalnih datotek WebP in razširjena atribucija; obstoječa implementacija avtomatskega ujemanja ostane nespremenjena. Profilne datoteke: 960 × 540 in največ 160.264 B. Miniature: 320 × 180 in največ 16.396 B. Brez dodatnih zunanjih zahtevkov, novih storitev ali vpisov v `place-ai-edition-bindings.json`. Za nove izdaje z istim natančnim krajem/regijo (tudi v 2028+) ni potreben nov ročni zapis. Obstoječe izključitve in 35 nerešenih izdaj ostanejo nedotaknjene.
+
+**Predviden merljiv učinek:** dodatnih 8 javnih izdaj (5 × 2026 in 3 × 2027). Ob enakih Master posnetkih bi bila pokritost 247/378 (65,3 %) oziroma v letu 2027 68/77 (88,3 %). To ni dejanska trenutna produkcijska pokritost. Pred odobritvijo mergea še preveri izris SL/EN na profilih in v karticah, 390/768/1440 px, CLS/LCP in korektnost virov. Revert ene integracijske spremembe povrne vseh šest novih vnosov brez posega v potrjenih 84.
