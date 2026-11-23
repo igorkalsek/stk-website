@@ -93,6 +93,11 @@ export type PlaceAiEditionBinding = {
   reason?: string;
 };
 
+// Public routes decide which years are available. Image bindings only need a canonical edition key.
+function hasValidPlaceAiEditionKey(race: PlaceAiEditionIdentity): boolean {
+  return /^[1-9]\d{3}$/.test(race.year) && /^[1-9]\d*$/.test(race.row);
+}
+
 export function matchesPlaceAiEdition(race: PlaceAiEditionIdentity, binding: PlaceAiEditionBinding): boolean {
   return binding.expectedDate === race.date && binding.expectedTitle === race.rawTitle &&
     binding.expectedPlace === race.place && binding.expectedRegion === race.region;
@@ -104,7 +109,7 @@ export function resolveExactPlaceAiEditionId(
   bindings: readonly PlaceAiEditionBinding[],
   catalogue: readonly PlaceAiRecord[]
 ): string | null {
-  if (!/^202[67]$/.test(race.year) || !/^[1-9]\d*$/.test(race.row)) return null;
+  if (!hasValidPlaceAiEditionKey(race)) return null;
   const matches = bindings.filter(item => item.year === race.year && item.masterRow === Number(race.row));
   if (matches.length !== 1) return null;
   const item = matches[0];
@@ -168,7 +173,7 @@ export function selectRacePlaceAi(
   lang: 'sl' | 'en',
   aiEditionBindings: readonly PlaceAiEditionBinding[]
 ) {
-  if (!/^202[67]$/.test(race.year) || !/^[1-9]\d*$/.test(race.row)) return null;
+  if (!hasValidPlaceAiEditionKey(race)) return null;
   const isEdition = (item: PlaceAiEditionBinding) => item.year === race.year && item.masterRow === Number(race.row);
   if (aiEditionBindings.some(isEdition)) {
     const placeId = resolveExactPlaceAiEditionId(race, aiEditionBindings, catalogue);

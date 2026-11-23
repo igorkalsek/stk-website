@@ -57,7 +57,7 @@ Solkan `2026!256` ostane potrjena izjema kljub zapisu Nova Gorica. Ohranjene so 
 1. Prednost ima natančna vez DEV-061 po letu, vrstici, datumu, izvirnem nazivu, kraju in regiji. `placeId: null` z razlogom izključi izdajo. Neusklajen posnetek zahteva pregled.
 2. Sledi potrjena obstoječa vez DEV-056. Konflikt med preverjenim krajem in samodejnim kandidatom zahteva pregled.
 3. Preostale izvedbe uporabijo enolično kombinacijo preverjenega kraja ali kvalificiranega zapisa z njegovo regijo. Primerjava upošteva velikost črk, robne presledke, kanonični Unicode in znano različico zapisa regije »Jugovzhodna Slovenija«. Izvorni naziv teka ne sodeluje pri iskanju kraja.
-4. Profil, naslovnica, Iskalnik in Načrt uporabljajo isti izbirnik. Pri samodejni povezavi nova javna izdaja v 2026 ali 2027 podeduje podobo brez dodatne vrstice. Uporabljajo se lokalne datoteke WebP in obstoječa pojasnila. Iskalnik in Načrt nalagata miniature ob približanju vidnemu delu strani.
+4. Profil, naslovnica, Iskalnik in Načrt uporabljajo isti izbirnik. Pri samodejni povezavi nova javna izdaja podeduje podobo brez dodatne vrstice. To velja tudi za 2028 in pozneje, ko spletna stran omogoči posamezno leto. Uporabljajo se lokalne datoteke WebP in obstoječa pojasnila. Iskalnik in Načrt nalagata miniature ob približanju vidnemu delu strani.
 
 ## Preverjanje prikaza in hitrosti
 
@@ -66,6 +66,11 @@ Solkan `2026!256` ostane potrjena izjema kljub zapisu Nova Gorica. Ohranjene so 
 - Pet lokalnih ponovitev na kombinacijo strani in širine (390 in 1440 px) z istima posnetkoma Workerja je dalo razlike median časa do pripravljenega prikaza od −10 do +12 ms. Mobilni Iskalnik je prešel s 75 na 79 ms. Primerjava stisnjenega HTML in modulov doda približno 3,5 kB na Iskalniku in 12,3 kB v Načrtu pred slikami. Profil nove izdaje je zahteval eno obstoječo WebP (115.638 B), Načrt eno miniaturo (14.560 B). Iskalnik je v prvem zaslonu zahteval enako število slik kot `main`.
 - Pri zakasnjenem dekodiranju WebP je rezerviran okvir ohranil mere. Največji seštevek zabeleženih premikov v kratkem mobilnem vzorcu je bil na profilu 0,000 → 0,015, v Iskalniku 0,296 → 0,296, v Načrtu 0,796 → 0,779 in na naslovnici 0,192 → 0,192. Meritev vključuje začetni izris vsebine po API-ju, ki v Iskalniku in Načrtu povzroča premike že na `main`. Gre za lokalne laboratorijske meritve.
 - Širši brskalniški nabor je na obeh gradnjah pokazal občasno podvojen začetni klic statistike naslovnice in občutljiv odčitek širine pri prehodu s profila v Iskalnik. Izolirana ponovitev s končno gradnjo na angleškem profilu pri 390 px je uspela. Ločeni sintetični preizkus DEV-056 je na obeh gradnjah odčital devet kontrol namesto deset.
+
+## Stabilizacija PR #288
+
+- Trije preizkusi `home-spotlight` pri 390 px so v GitHub CI izmerili vrh prve kartice pri 900,609375 px ob meji 900 px. Primerjava z vključenim in izključenim odmikom je lokalno pri obeh jezikih in obeh načinih izbire izmerila razliko natanko 8 px. Odstranjen je bil dodatni odmik nad seznamom z miniaturami. Obstoječi razmik naslovnice in meja preizkusa ostajata enaka. [Dnevnik CI](https://github.com/igorkalsek/stk-website/actions/runs/45152966176/job/137618700578)
+- Angleški preizkus `home-stats` pri 320 px je na nespremenjenem `main` (`accded1`) pri 23 od 100 ponovitev s štirimi vzporednimi delavci izmeril dva začetna zahtevka za podatke 2027. Števci so bili `[2, 1, 1]` namesto `[1, 1, 1]`, enako kot na glavi osnutka pred popravkom. DEV-037 ostaja zunaj obsega tega popravka. [Dnevnik CI](https://github.com/igorkalsek/stk-website/actions/runs/45152965999/job/137618699442)
 
 ## Ponovitev pregleda in povrnitev
 

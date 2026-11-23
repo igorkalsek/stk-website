@@ -28,9 +28,9 @@ test('a verified exact edition renders its approved thumbnail', () => {
   }
 });
 
-test('fail closed on different year, row, date, raw title, place, region and ambiguous bindings', () => {
+test('fail closed on invalid edition keys, stale snapshots and ambiguous bindings', () => {
   for (const change of [
-    { year: '2028' }, { row: '' }, { date: '2026-11-29' },
+    { year: '28' }, { row: '' }, { date: '2026-11-29' },
     { rawTitle: 'KZTL 2026/27 - Sv. Jošt nad Kranjem (1. krog)' },
     { place: 'Kranj okolica' }, { region: 'Osrednjeslovenska' }
   ]) {
@@ -150,4 +150,27 @@ test('Kranj editions and new rows use one selector with explicit overrides first
   assert.equal(resolve(kranj, [catalogue.entries[0], reviewed], [
     { ...binding, placeId: celje.placeId }
   ])?.image.src, celje.assetPath);
+});
+
+test('a 2028 public edition inherits an approved image unless explicitly excluded', () => {
+  const race = { ...kranj, year: '2028', row: '9999', date: '2028-11-19' };
+  const resolve = (lang, overrides = imageOnlyBindings.entries) =>
+    selectRacePlaceAi(race, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS, catalogue.entries, lang, overrides);
+  const image = catalogue.entries.find(item => item.placeId === 'Q1021');
+
+  for (const lang of ['sl', 'en']) {
+    const selection = resolve(lang);
+    assert.equal(selection?.match, 'place');
+    assert.equal(selection.placeId, image.placeId);
+    assert.equal(selection.image.src, image.assetPath);
+    assert.equal(selection.image.alt, lang === 'sl' ? image.altSl : image.altEn);
+  }
+
+  const override = {
+    year: race.year, masterRow: Number(race.row), expectedDate: race.date,
+    expectedTitle: race.rawTitle, expectedPlace: race.place, expectedRegion: race.region,
+    placeId: image.placeId
+  };
+  assert.equal(resolve('sl', [override])?.match, 'edition');
+  assert.equal(resolve('sl', [{ ...override, placeId: null }]), null);
 });
