@@ -4,6 +4,7 @@ import HomeScreenInvite from '../../components/HomeScreenInvite.astro';
 import SocialLinks from '../../components/SocialLinks.astro';
 import HomeYearStats from '../../components/HomeYearStats.astro';
 import HomeUpcomingRaces from '../../components/HomeUpcomingRaces.astro';
+import PlaceAiNotice from '../../components/PlaceAiNotice.astro';
 import HomeSpotlightRace from '../../components/HomeSpotlightRace.astro';
 import { getPublicYearData } from '../../utils-build-data';
 import { DEFAULT_PUBLIC_YEAR } from '../../utils-public-year';
@@ -65,6 +66,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
           </div>
           <a class="button button-secondary-light" href="/en/find-races/">All races</a>
         </div>
+        <PlaceAiNotice lang="en" class="home-place-ai-note" />
         <div class="card-grid" data-nearest-events>
           <HomeUpcomingRaces events={initialUpcomingEvents} lang="en" />
         </div>
@@ -189,6 +191,11 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   import { getDisplayEventTitle } from '../../utils-events';
   import { getStableEventId } from '../../utils-event-detail';
   import { buildEnglishHomepageEventDetailPath, getCanonicalHomepageEvent, buildHomepageMasterEventIndex, matchRecentUpdateToMasterEvent, selectCanonicalHomepageRecentUpdates, hasMultiYearRecentUpdatesContract, formatHomepageRecentUpdateMeta } from '../../utils-home-events';
+  import { NEARBY_EDITION_BINDINGS } from '../../data/nearby-geography';
+  import { NEARBY_EDITION_LOCATIONS } from '../../finder/nearby-production-index';
+  import placeAiPilot from '../../data/place-ai-pilot.json';
+  import placeAiEditionBindings from '../../data/place-ai-edition-bindings.json';
+  import { renderHomePlaceAiThumbnail, selectHomePlaceAiThumbnail } from '../../utils-home-place-ai';
   import { initSavedRaceButtons } from '../../saved-races-client';
   import { fetchPublicMaster } from '../../utils-public-master';
   import { DEFAULT_PUBLIC_YEAR, buildMasterApiPath } from '../../utils-public-year';
@@ -1119,6 +1126,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         return;
       }
 
+      const usedPlaceImages = new Set<string>();
       const eventCards = visibleEvents.map((event) => {
         const sourceTitle = getEventTitle(event);
         const title = getDisplayEventTitle(sourceTitle);
@@ -1136,6 +1144,14 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         });
         const calendarOptions = renderCalendarOptions({ title, date: dateValue, startTime, location, noticeUrl, registrationUrl });
         const summary = joinParts([location, region]);
+        const candidate = selectHomePlaceAiThumbnail({
+          year: getEventYear(event), row: getEventField(event, 'row', ['master_row']),
+          date: dateValue, rawTitle: getEventField(event, 'naziv_prireditve'),
+          place: location, region
+        }, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS, placeAiPilot.entries, 'en', placeAiEditionBindings.entries);
+        const thumbnail = candidate && !usedPlaceImages.has(candidate.src) ? candidate : null;
+        if (thumbnail) usedPlaceImages.add(thumbnail.src);
+        const imageHtml = renderHomePlaceAiThumbnail(thumbnail, 'en');
         const actions = buildPrimaryActions({ registrationUrl, noticeUrl }, 'en');
         const links = [
           ...actions.filter((action) => action.kind === 'registration').map((action) => renderPrimaryActionLink(action)),
@@ -1146,12 +1162,13 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         ].filter(Boolean).join('');
 
         return `
-          <article class="event-card" data-analytics-placement="home_this_week" data-analytics-event-id="${escapeHtml(analyticsEventId)}" data-analytics-event-name="${escapeHtml(title)}" data-analytics-event-date="${escapeHtml(dateValue)}" data-analytics-event-year="${escapeHtml(getEventYear(event))}">
+          <article class="event-card${thumbnail ? ' has-place-thumb' : ''}" data-analytics-placement="home_this_week" data-analytics-event-id="${escapeHtml(analyticsEventId)}" data-analytics-event-name="${escapeHtml(title)}" data-analytics-event-date="${escapeHtml(dateValue)}" data-analytics-event-year="${escapeHtml(getEventYear(event))}">
             <div class="event-card-heading">
+              ${imageHtml}
               <time class="event-card-date" datetime="${escapeHtml(dateValue)}" aria-label="${escapeHtml(date)}">${escapeHtml(formatDateBadge(dateValue))}</time>
               <h3><a href="${escapeHtml(eventDetailPath(event))}">${escapeHtml(title)}</a></h3>
             </div>
-            ${summary ? `<p>${escapeHtml(summary)}</p>` : ''}
+            ${summary ? `<div class="home-race-card-info"><p>${escapeHtml(summary)}</p></div>` : ''}
             ${links ? `<div class="event-actions">${links}</div>` : ''}
           </article>
         `;

@@ -28,6 +28,34 @@ test('static cards preserve localized detail paths and the client analytics cont
   assert.match(component, /data-analytics-link-type/);
 });
 
+test('only upcoming cards add fail-closed AI thumbnails, with the same renderer after API refresh', () => {
+  assert.match(component, /selectHomePlaceAiThumbnail\(/);
+  assert.match(component, /renderHomePlaceAiThumbnail\(thumbnail, lang\)/);
+  assert.match(component, /usedPlaceImages\.has\(candidate\.src\)/);
+  assert.match(component, /home-race-card-info/);
+  assert.match(component, /const headingHtml = `<div class="event-card-heading">\$\{imageHtml \+ dateHtml\}/, 'static image must occupy the left card column');
+  for (const [lang, source] of Object.entries(pages)) {
+    assert.match(source, /<PlaceAiNotice[^>]*class="home-place-ai-note"[\s\S]*?data-nearest-events/, `${lang} must disclose AI before the first thumbnail`);
+    assert.match(source, /<div class="event-card-heading">\s*\$\{imageHtml\}\s*<time/, `${lang} refreshed image must occupy the left card column`);
+    assert.doesNotMatch(source, /home-race-card-info[^`]*\$\{imageHtml\}/, `${lang} image must not crowd the place line`);
+    const nearestLoader = source.slice(source.indexOf('async function loadNearestEvents()'), source.indexOf('async function loadStats()'));
+    assert.match(nearestLoader, /selectHomePlaceAiThumbnail\(/, `${lang} dynamic cards must check edition identity`);
+    assert.match(nearestLoader, new RegExp(`renderHomePlaceAiThumbnail\\(thumbnail, '${lang}'\\)`));
+    assert.match(nearestLoader, /usedPlaceImages\.has\(candidate\.src\)/);
+    const topLoader = source.slice(source.indexOf('async function loadTopEvents()'), source.indexOf('async function loadRecentUpdates()'));
+    assert.doesNotMatch(topLoader, /renderHomePlaceAiThumbnail/);
+  }
+});
+
+test('DEV-061 selected 4:3 crop is the only homepage thumbnail aspect ratio', () => {
+  const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
+  assert.match(css, /home-race-place-image\s*\{[\s\S]*?aspect-ratio:\s*4\s*\/\s*3/);
+  assert.doesNotMatch(css, /dev061-thumb-ratio/);
+  for (const [lang, source] of Object.entries(pages)) {
+    assert.doesNotMatch(source, /dev061_ratio|dev061ThumbRatio|dev061Ratio/, `${lang} should no longer toggle crop ratios`);
+  }
+});
+
 test('static calendar links explicitly use the card language for SL and EN descriptions', () => {
   assert.match(component, /buildHomepageCalendarEventInput\(event, lang\)/);
   assert.match(component, /buildGoogleCalendarEventUrl\(calendarEvent\)/);

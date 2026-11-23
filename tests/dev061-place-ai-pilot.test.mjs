@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFileSync, statSync } from 'node:fs';
+import { resolveExactPlaceAiEditionId, selectApprovedPlaceAi } from '../.cache/dist-test/utils-place-photo.js';
+
+const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.json', import.meta.url), 'utf8'));
+const expected = ['Q1010', 'Q1012', 'Q1021', 'Q12803854', 'Q1378440', 'Q15930', 'Q1944509', 'Q3500293', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q8011202', 'Q903426'];
+const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
+
+test('84 distinct owner-selected places have local WebP pairs and valid release status', () => {
+  assert.equal(catalogue.releaseStatus, 'PENDING_RELEASE_REVIEW');
+  assert.equal(catalogue.entries.length, 84);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 84);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 84);
+  const legacy = catalogue.entries.filter(entry => entry.status === 'OWNER_APPROVED_DRAFT_PILOT');
+  assert.deepEqual(legacy.map(entry => entry.placeId).sort(), expected);
+  const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'],
+    ['Q3437943', 'V2'], ['Q6290738', 'V2'], ['Q4489175', 'V2'], ['Q15870', 'V2']]);
+  for (const entry of catalogue.entries) {
+    const sl = selectApprovedPlaceAi(entry.placeId, catalogue.entries, 'sl', 'edition');
+    const en = selectApprovedPlaceAi(entry.placeId, catalogue.entries, 'en', 'edition');
+    assert.equal(sl?.src, entry.assetPath);
+    assert.equal(sl?.alt, entry.altSl);
+    assert.equal(en?.alt, entry.altEn);
+    if (entry.status === 'OWNER_APPROVED_SELECTION') {
+      assert.equal(selectApprovedPlaceAi(entry.placeId, catalogue.entries, 'sl'), null);
+    }
+    if (revised.has(entry.placeId)) assert.equal(entry.selectedVersion, revised.get(entry.placeId));
+    if (entry.selectedVersion) {
+      assert.deepEqual(sl.responsive, { thumbnail: entry.thumbnailPath, width: 960, height: 540 });
+    }
+    for (const [path, maxBytes] of [[entry.assetPath, 210_000], [entry.thumbnailPath, 24_000]]) {
+      const asset = new URL(`../public${path}`, import.meta.url);
+      const bytes = readFileSync(asset);
+      assert.equal(bytes.subarray(0, 4).toString(), 'RIFF');
+      assert.equal(bytes.subarray(8, 12).toString(), 'WEBP');
+      assert.ok(statSync(asset).size < maxBytes, `${entry.place} exceeds asset budget`);
+    }
+  }
+});
+
+test('image-only bindings match full Master snapshots and fail closed without modifying DEV-056 locations', () => {
+  const legacy = imageOnlyBindings.entries.slice(0, 19);
+  assert.equal(imageOnlyBindings.entries.length, 132);
+  const allowed = new Map([['Krvavec', 'Q1378440'], ['Trboje', 'Q3500293'], ['Trbovlje', 'Q8011202'], ['Tacen (Ljubljana)', 'Q12803854']]);
+  const seen = new Set();
+  for (const item of imageOnlyBindings.entries) {
+    const key = `${item.year}!${item.masterRow}`;
+    assert.ok(!seen.has(key), `duplicate image-only binding ${key}`);
+    seen.add(key);
+    if (legacy.includes(item)) assert.equal(item.placeId, allowed.get(item.expectedPlace), `unexpected pilot association in ${key}`);
+    const race = { year: item.year, row: String(item.masterRow), date: item.expectedDate,
+      rawTitle: item.expectedTitle, place: item.expectedPlace, region: item.expectedRegion };
+    assert.equal(resolveExactPlaceAiEditionId(race, imageOnlyBindings.entries, catalogue.entries), item.placeId);
+    for (const change of [
+      { year: '2028' }, { row: '999' }, { date: '2026-01-01' },
+      { rawTitle: `${race.rawTitle} (druga prireditev)` }, { place: `${race.place} / drug kraj` }, { region: 'Druga regija' }
+    ]) {
+      assert.equal(resolveExactPlaceAiEditionId({ ...race, ...change }, imageOnlyBindings.entries, catalogue.entries), null);
+    }
+    assert.equal(resolveExactPlaceAiEditionId(race, [...imageOnlyBindings.entries, item], catalogue.entries), null);
+    const wrongCatalogue = catalogue.entries.map(entry => entry.placeId === item.placeId ? { ...entry, place: 'Drug kraj', masterPlaceAliases: [] } : entry);
+    assert.equal(resolveExactPlaceAiEditionId(race, imageOnlyBindings.entries, wrongCatalogue), null);
+  }
+  for (const [year, row] of [['2026', 25], ['2026', 58], ['2026', 79], ['2026', 80], ['2026', 84], ['2026', 308], ['2026', 106], ['2026', 141], ['2026', 155], ['2027', 35], ['2027', 43]]) {
+    assert.ok(!seen.has(`${year}!${row}`), `review-only edition ${year}!${row} must have no automatic illustration`);
+  }
+  assert.equal(resolveExactPlaceAiEditionId({ year: '2027', row: '4', date: '2027-03-06',
+    rawTitle: 'Punce v jami 2027', place: 'Trbovlje–Hrastnik', region: 'Zasavska' },
+    imageOnlyBindings.entries, catalogue.entries), null, 'multi-place trail must not inherit Trbovlje illustration');
+});
+
+test('all five places pending edition review remain unbound across both image paths', () => {
+  const heldPlaces = new Map([
+    ['Q15906', 'Ptuj'], ['Q2198804', 'Križe (Tržič)'], ['Q8009642', 'Markovci'],
+    ['Q15860', 'Cerknica'], ['Q15915', 'Sevnica']
+  ]);
+  for (const [placeId, place] of heldPlaces) {
+    assert.equal(catalogue.entries.find(entry => entry.placeId === placeId)?.place, place);
+    assert.ok(!imageOnlyBindings.entries.some(binding => binding.placeId === placeId), `${place} still requires edition review`);
+    for (const language of ['sl', 'en']) {
+      assert.equal(selectApprovedPlaceAi(placeId, catalogue.entries, language), null, `${place} must not render via DEV-056`);
+    }
+  }
+});
+
+test('AI selector fails closed; it does not relax the photographic licensing gate', () => {
+  const item = catalogue.entries[0];
+  assert.equal(selectApprovedPlaceAi(undefined, catalogue.entries, 'sl'), null);
+  assert.equal(selectApprovedPlaceAi('Q999999', catalogue.entries, 'sl'), null);
+  assert.equal(selectApprovedPlaceAi(item.placeId, [item, item], 'sl'), null);
+  for (const invalid of [
+    { status: 'CANDIDATE' }, { status: 'PUBLISHED' }, { origin: 'WIKIMEDIA_COMMONS' },
+    { reviewedOn: '' }, { assetPath: null }, { assetPath: 'https://example.org/image.webp' },
+    { assetPath: '/images/places/ai/../../hidden.webp' }, { assetPath: '/images/places/photo.webp' },
+    { altEn: '  ' }, { altSl: '' }
+  ]) {
+    assert.equal(selectApprovedPlaceAi(item.placeId, [{ ...item, ...invalid }], 'sl'), null);
+  }
+});

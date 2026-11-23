@@ -1,0 +1,33 @@
+---
+interface Props {
+  lang: 'sl' | 'en';
+  class?: string;
+}
+
+const { lang, class: className } = Astro.props;
+const isSl = lang === 'sl';
+---
+
+<p class:list={['place-ai-notice', className]}>
+  {isSl ? 'Podobe krajev so ustvarjene z AI.' : 'Place images are AI-generated.'}
+  <a href="/o-projektu-in-zasebnost/#viri-in-nastanek-podob">{isSl ? 'Viri podob' : 'Image credits'}</a>
+</p>
+
+<style>
+  .place-ai-notice {
+    margin: 0.5rem 0;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  .event-detail-place-ai-note {
+    margin: 0;
+  }
+
+  .place-ai-notice a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+</style>

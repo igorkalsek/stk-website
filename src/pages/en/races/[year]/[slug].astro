@@ -3,6 +3,15 @@ import { getSlovenianSourceLanguage } from '../../../../utils-english';
 import RegistrationFeeValue from '../../../../components/RegistrationFeeValue.astro';
 import { buildNearbyMapLink } from '../../../../utils-nearby-index';
 import { NEARBY_EDITION_LOCATIONS } from '../../../../finder/nearby-production-index';
+import { NEARBY_EDITION_BINDINGS } from '../../../../data/nearby-geography';
+import placePhotoCatalogue from '../../../../data/place-photo-candidates.json';
+import placeAiPilot from '../../../../data/place-ai-pilot.json';
+import placeAiEditionBindings from '../../../../data/place-ai-edition-bindings.json';
+import PlacePhoto from '../../../../components/PlacePhoto.astro';
+import PlaceAi from '../../../../components/PlaceAi.astro';
+import PlaceAiNotice from '../../../../components/PlaceAiNotice.astro';
+import { resolveNearbyEditionLocation } from '../../../../utils-nearby-races';
+import { resolveExactPlaceAiEditionId, selectApprovedPlaceAi, selectPublicPlacePhoto } from '../../../../utils-place-photo';
 import { formatRaceDateStatus, getEventDatePhase } from '../../../../utils-date';
 import { getRegistrationFeeBounds } from '../../../../utils-registration-fees';
 import GpxLinks from '../../../../components/GpxLinks.astro';
@@ -98,6 +107,20 @@ const slovenePath = event ? buildEventDetailPath(event) : searchPath;
 
 const mapLink = event ? buildNearbyMapLink(event, NEARBY_EDITION_LOCATIONS, 'en') : null;
 const locationUrl = mapLink?.url ?? '';
+// Reuse DEV-056's current-edition identity guard before resolving illustrative place imagery.
+const locationForPhoto = event ? resolveNearbyEditionLocation(event, NEARBY_EDITION_LOCATIONS) : null;
+const photoBinding = event && locationForPhoto ? NEARBY_EDITION_BINDINGS.find(binding =>
+  binding.year === event.year && binding.masterRow === Number(event.row) &&
+  binding.expectedDate === event.date && binding.expectedTitle === event.naziv_prireditve &&
+  binding.expectedPlace === event.place && binding.expectedRegion === event.region
+) : null;
+const placePhoto = selectPublicPlacePhoto(photoBinding?.placeId, placePhotoCatalogue.entries, 'en');
+const explicitAiPlaceId = event ? resolveExactPlaceAiEditionId({
+  year: event.year, row: event.row, date: event.date, rawTitle: event.naziv_prireditve,
+  place: event.place, region: event.region
+}, placeAiEditionBindings.entries, placeAiPilot.entries) : null;
+const placeAi = selectApprovedPlaceAi(photoBinding?.placeId, placeAiPilot.entries, 'en') ??
+  selectApprovedPlaceAi(explicitAiPlaceId, placeAiPilot.entries, 'en', 'edition');
 const isPastRace = event && getEventDatePhase(event.date) === 'past';
 const { actions: primaryActions, affiliateDisclosure } = event
   ? buildProfileActions(event, 'en')
@@ -225,6 +248,7 @@ const jsonLd = event ? {
               </div>
               {affiliateDisclosure && <p class="event-detail-affiliate-disclosure" data-race-upcoming-only>{affiliateDisclosure}</p>}
             </div>
+            <PlacePhoto photo={placeAi ? null : placePhoto} lang="en" />
           </div>
         </section>
 
@@ -299,6 +323,7 @@ const jsonLd = event ? {
                 </div>
               )}
 
+              {placeAi && <PlaceAiNotice lang="en" class="event-detail-place-ai-note" />}
               <section class="event-detail-my-race-panel" aria-labelledby="race-my-tools-title">
                 <div class="event-detail-my-race-heading">
                   <h2 id="race-my-tools-title">My race</h2>
@@ -320,6 +345,8 @@ const jsonLd = event ? {
                   </div>
                 </div>
               </section>
+              <PlaceAi image={placeAi} />
+
               {raceHighlights.length > 0 && (
                 <article class="info-card event-detail-panel event-detail-highlights" data-race-upcoming-only={raceHighlights.every((highlight) => highlight.key === 'free-fee') ? true : undefined} aria-labelledby="race-highlights-title">
                   <h2 id="race-highlights-title">What stands out about this race</h2>
