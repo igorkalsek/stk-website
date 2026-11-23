@@ -21,9 +21,11 @@ test('both language profiles keep strict edition identity and select AI before p
     assert.match(source, /selectRacePlaceAi\(/);
     assert.match(source, /<PlaceAi image=\{placeAi\} \/>/);
     assert.ok(source.indexOf('<PlaceAiNotice') < source.indexOf('<PlaceAi image'), 'visible notice must precede the AI illustration');
-    assert.match(source, new RegExp(`<PlacePhoto photo=\\{placeAi \\? null : placePhoto\\} lang="${lang}"`));
-    assert.ok(source.indexOf('<PlaceAi image') > source.indexOf('event-detail-my-race-panel'), 'AI card must follow registration details and personal tools');
-    assert.ok(source.indexOf('<PlacePhoto') > source.indexOf('event-detail-primary-actions'), 'photo must follow event actions');
+    assert.match(source, new RegExp(`<PlacePhoto photo=\\{placePhoto\\} lang="${lang}"`));
+    const imagePosition = source.indexOf('class="event-detail-place-image"');
+    assert.ok(imagePosition > source.indexOf('event-detail-info-card-grid'), 'place image must follow registration and route details');
+    assert.ok(imagePosition < source.indexOf('event-detail-my-race-panel'), 'place image must precede personal tools');
+    assert.ok(imagePosition > source.indexOf('event-detail-primary-actions'), 'place image must follow event actions');
   }
 });
 
@@ -32,8 +34,7 @@ test('AI card is 16:9, small, lazy-loaded, responsive and has localized alt text
   assert.match(source, /\{image && \(/);
   assert.match(source, /loading="lazy"/);
   assert.match(source, /aspect-ratio: 16 \/ 9/);
-  assert.match(source, /width: min\(100%, 480px\)/);
-  assert.match(source, /@media \(max-width: 640px\)/);
+  assert.match(source, /sizes=\{image\.responsive && /);
   assert.match(source, /alt=\{image\.alt\}/);
   assert.doesNotMatch(source, /figcaption|position: absolute/);
 });
@@ -50,6 +51,5 @@ test('photo component is lazy, responsive, attributed, and has no decorative fal
   assert.match(source, /Izrez za prikaz/);
   assert.match(source, /Cropped for display/);
   assert.match(source, /\{cropLabel\}/);
-  assert.match(source, /color:\s*#f2f8fa;/);
   assert.match(source, /text-decoration:\s*underline;/);
 });

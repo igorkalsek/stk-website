@@ -15,7 +15,7 @@ const places = [
   { year: '2027', slug: 'r000048-22-tek-in-pohod-po-zagorski-dolini', asset: 'zagorje-ob-savi-aerial.webp', altSl: 'AI-upodobitev Zagorja ob Savi s pogledom iz zraka; ne prikazuje štarta ali trase teka', altEn: 'AI depiction of Zagorje ob Savi from above; not the race start or route' }
 ];
 
-for (const place of places) for (const lang of ['sl', 'en'] as const) for (const width of [390, 768, 1440]) {
+for (const place of places) for (const lang of ['sl', 'en'] as const) for (const width of [320, 390, 768, 1440]) {
   test(`DEV-061 approved AI card: ${place.slug} ${lang} ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
@@ -44,8 +44,15 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     const imageBox = await card.boundingBox();
     const frame = await card.locator('.stk-place-ai-frame').boundingBox();
     expect(personalTools && imageBox && frame).toBeTruthy();
-    expect(imageBox!.y).toBeGreaterThanOrEqual(personalTools!.y + personalTools!.height);
-    expect(frame!.width).toBeLessThanOrEqual(480);
+    expect(imageBox!.y + imageBox!.height).toBeLessThanOrEqual(personalTools!.y);
+    const actions = await page.locator('.event-detail-primary-actions').boundingBox();
+    expect(imageBox!.y).toBeGreaterThanOrEqual(actions!.y + actions!.height);
+    const registration = page.locator('.event-detail-info-card-grid');
+    if (await registration.count()) {
+      const registrationBox = await registration.boundingBox();
+      expect(imageBox!.y).toBeGreaterThanOrEqual(registrationBox!.y + registrationBox!.height);
+    }
+    expect(frame!.width).toBeCloseTo(Math.min(width * 0.82, 360), 1);
     expect(Math.abs(frame!.width / frame!.height - 16 / 9)).toBeLessThan(0.05);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
@@ -56,7 +63,7 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     await expect(notice).toContainText(lang === 'sl' ? 'Podobe krajev so ustvarjene z AI.' : 'Place images are AI-generated.');
     await expect(notice.getByRole('link')).toHaveAccessibleName(lang === 'sl' ? 'Viri podob' : 'Image credits');
     const noticeBox = await notice.boundingBox();
-    expect(noticeBox!.y + noticeBox!.height).toBeLessThanOrEqual(personalTools!.y);
+    expect(noticeBox!.y + noticeBox!.height).toBeLessThanOrEqual(imageBox!.y);
   });
 }
 
@@ -109,6 +116,13 @@ for (const lang of ['sl', 'en'] as const) {
 const masterHost = 'https://stk-master-api.igor-kalsek.workers.dev';
 const thumbnail = '.race-place-thumbnail';
 const notice = '.race-card-place-ai-notice';
+const thumbnailWidths: Record<number, number> = { 320: 64, 390: 96, 768: 115.2, 1440: 144 };
+
+async function expectThumbnailSize(image: ReturnType<Page['locator']>, viewportWidth: number) {
+  const box = await image.boundingBox();
+  expect(box!.width).toBeCloseTo(thumbnailWidths[viewportWidth], 1);
+  expect(box!.height).toBeCloseTo(box!.width * 9 / 16, 1);
+}
 const kranjTitle = 'Zimska tekaška runda – Kanjon Kokre';
 const kranjAsset = '/images/places/ai/kranj-aerial-thumb.webp';
 
@@ -147,7 +161,7 @@ for (const lang of ['sl', 'en'] as const) {
     await expect(page.locator('.event-detail-place-ai-note')).toHaveCount(1);
   });
 
-  for (const width of [390, 768, 1440]) {
+  for (const width of [320, 390, 768, 1440]) {
     for (const year of ['2026', '2027']) {
       test(`DEV-061 Finder ${lang} ${year} ${width}px pages and defers thumbnails`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
@@ -174,6 +188,7 @@ for (const lang of ['sl', 'en'] as const) {
         await page.evaluate(() => window.scrollTo(0, 0));
         await image.scrollIntoViewIfNeeded();
         await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(320);
+        await expectThumbnailSize(image, width);
         await expect(image).toHaveAttribute('loading', 'lazy');
         await expect(image).toHaveAttribute('decoding', 'async');
         await expect(image).toHaveAttribute('height', '180');
@@ -211,6 +226,7 @@ for (const lang of ['sl', 'en'] as const) {
       await expect(page.locator('[data-key="2026:r000317"]').locator(thumbnail)).toHaveAttribute('data-place-thumbnail-src', kranjAsset);
       await image.scrollIntoViewIfNeeded();
       await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(320);
+      await expectThumbnailSize(image, width);
       await expect(page.locator(notice)).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
@@ -240,6 +256,7 @@ test('DEV-061 Finder requests only nearby thumbnails in a full mobile page of el
   const images = page.locator(`[data-search-results] ${thumbnail}`);
   await expect(images).toHaveCount(30);
   await expect(images.last()).not.toHaveAttribute('src');
+  await expectThumbnailSize(images.last(), 390);
   expect(requested.size).toBeLessThanOrEqual(6);
   const bytes = [...requested].reduce((total, path) => total + statSync(new URL(`../../public${path}`, import.meta.url)).size, 0);
   expect(bytes).toBeLessThanOrEqual(135_000);
