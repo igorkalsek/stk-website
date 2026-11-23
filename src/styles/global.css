@@ -2578,11 +2578,6 @@ main {
   padding: clamp(1.5rem, 4vw, 2.5rem);
 }
 
-.event-detail-profile-hero .event-detail-place-ai-note {
-  margin: 0.65rem 0 0;
-  color: #f2f8fa;
-}
-
 .event-detail-profile-hero .eyebrow,
 .event-detail-profile-hero .event-detail-date-line,
 .event-detail-profile-hero .event-detail-summary-line {
@@ -4800,7 +4795,6 @@ main {
 
 .home-primary-section .home-place-ai-note {
   display: none;
-  color: var(--muted);
 }
 
 .home-primary-section:has([data-home-place-ai]) .home-place-ai-note {

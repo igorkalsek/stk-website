@@ -222,7 +222,6 @@ const jsonLd = event ? {
             <div class="event-detail-status-row">
               <span class="pill event-detail-status-pill" data-race-date-status data-event-date={event.date} data-language="sl" hidden={!isPastRace}>{isPastRace ? formatRaceDateStatus(event.date, 'sl') : ''}</span>
             </div>
-            {placeAi && <PlaceAiNotice lang="sl" class="event-detail-place-ai-note" />}
             <div class="event-detail-primary-actions" aria-label="Glavne povezave">
               <div class="event-detail-official-actions event-detail-action-list">
                 {primaryActions.map((action) => (
@@ -311,6 +310,7 @@ const jsonLd = event ? {
                 </div>
               )}
 
+              {placeAi && <PlaceAiNotice lang="sl" class="event-detail-place-ai-note" />}
               <section class="event-detail-my-race-panel" aria-labelledby="race-my-tools-title">
                 <div class="event-detail-my-race-heading">
                   <h2 id="race-my-tools-title">Moj tek</h2>

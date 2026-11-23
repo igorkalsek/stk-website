@@ -49,7 +49,7 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     await expect(notice).toContainText(lang === 'sl' ? 'Podobe krajev so ustvarjene z AI.' : 'Place images are AI-generated.');
     await expect(notice.getByRole('link')).toHaveAccessibleName(lang === 'sl' ? 'Viri podob' : 'Image credits');
     const noticeBox = await notice.boundingBox();
-    expect(noticeBox!.y + noticeBox!.height).toBeLessThanOrEqual(imageBox!.y);
+    expect(noticeBox!.y + noticeBox!.height).toBeLessThanOrEqual(personalTools!.y);
   });
 }
 
