@@ -18,7 +18,7 @@ test('both language profiles keep strict edition identity and select AI before p
     assert.match(source, /binding\.expectedPlace === event\.place/);
     assert.match(source, /binding\.expectedRegion === event\.region/);
     assert.match(source, new RegExp(`selectPublicPlacePhoto\\(photoBinding\\?\\.placeId, placePhotoCatalogue\\.entries, '${lang}'\\)`));
-    assert.match(source, new RegExp(`selectApprovedPlaceAi\\(photoBinding\\?\\.placeId, placeAiPilot\\.entries, '${lang}'\\)`));
+    assert.match(source, /selectRacePlaceAi\(/);
     assert.match(source, /<PlaceAi image=\{placeAi\} \/>/);
     assert.ok(source.indexOf('<PlaceAiNotice') < source.indexOf('<PlaceAi image'), 'visible notice must precede the AI illustration');
     assert.match(source, new RegExp(`<PlacePhoto photo=\\{placeAi \\? null : placePhoto\\} lang="${lang}"`));

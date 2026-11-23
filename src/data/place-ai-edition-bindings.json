@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "purpose": "DEV-061 image-only associations using exact public edition snapshots for 2026 and 2027.",
+  "purpose": "DEV-061 image-only inclusions and exclusions using exact public edition snapshots for 2026 and 2027.",
   "verifiedOn": "2026-11-23",
   "sources": [
     "https://stk-master-api.igor-kalsek.workers.dev/?year=2026",
@@ -139,6 +139,18 @@
     { "year": "2027", "masterRow": 68, "expectedDate": "2027-06-25", "expectedTitle": "I feel Slovenia Soča Outdoor Festival 2027", "expectedPlace": "Tolmin", "expectedRegion": "Goriška", "placeId": "Q8011223" },
     { "year": "2027", "masterRow": 69, "expectedDate": "2027-09-17", "expectedTitle": "Julian Alps Trail Run by UTMB 2027", "expectedPlace": "Kranjska Gora", "expectedRegion": "Gorenjska", "placeId": "Q2139428" },
     { "year": "2026", "masterRow": 317, "expectedDate": "2026-11-29", "expectedTitle": "Zimska tekaška runda – Kanjon Kokre", "expectedPlace": "Kranj", "expectedRegion": "Gorenjska", "placeId": "Q1021" },
-    { "year": "2027", "masterRow": 76, "expectedDate": "2027-01-17", "expectedTitle": "Zimska tekaška runda – Ribnica", "expectedPlace": "Ribnica", "expectedRegion": "Jugovzhodna Slovenija", "placeId": "Q2596325" }
+    { "year": "2027", "masterRow": 76, "expectedDate": "2027-01-17", "expectedTitle": "Zimska tekaška runda – Ribnica", "expectedPlace": "Ribnica", "expectedRegion": "Jugovzhodna Slovenija", "placeId": "Q2596325" },
+    { "year": "2026", "masterRow": 25, "expectedDate": "2026-02-14", "expectedTitle": "Parenzana Ultra Trail", "expectedPlace": "Portorož", "expectedRegion": "Obalno-kraška", "placeId": null, "reason": "Cilj v Seči, trasa iz hrvaških krajev." },
+    { "year": "2026", "masterRow": 58, "expectedDate": "2026-04-11", "expectedTitle": "Tek k Sv. Primožu 2026", "expectedPlace": "Kamnik", "expectedRegion": "Osrednjeslovenska", "placeId": null, "reason": "Prizorišče je Stahovica." },
+    { "year": "2026", "masterRow": 59, "expectedDate": "2026-04-11", "expectedTitle": "Velika planina 2026", "expectedPlace": "Kamnik", "expectedRegion": "Osrednjeslovenska", "placeId": null, "reason": "Gorsko prizorišče na Veliki planini." },
+    { "year": "2026", "masterRow": 78, "expectedDate": "2026-04-26", "expectedTitle": "Backyard ultra – Markoton 2026", "expectedPlace": "Markovci", "expectedRegion": "Podravska", "placeId": null, "reason": "Prizorišče je Športni park Bukovci." },
+    { "year": "2026", "masterRow": 79, "expectedDate": "2026-04-27", "expectedTitle": "36. mekinjski kros - Memorial Mira Petka 2026", "expectedPlace": "Kamnik", "expectedRegion": "Osrednjeslovenska", "placeId": null, "reason": "Prizorišče so Mekinje." },
+    { "year": "2026", "masterRow": 80, "expectedDate": "2026-04-27", "expectedTitle": "10. Markoton", "expectedPlace": "Markovci", "expectedRegion": "Podravska", "placeId": null, "reason": "Prizorišče je Športni park Bukovci." },
+    { "year": "2026", "masterRow": 84, "expectedDate": "2026-05-02", "expectedTitle": "35. Gorski tek na Lisco", "expectedPlace": "Sevnica", "expectedRegion": "Posavska", "placeId": null, "reason": "Prizorišče je Orehovo in Lisca." },
+    { "year": "2026", "masterRow": 155, "expectedDate": "2026-06-07", "expectedTitle": "28. Tek ob Cerkniškem jezeru", "expectedPlace": "Cerknica", "expectedRegion": "Primorsko-notranjska", "placeId": null, "reason": "Prizorišče je Cerkniško jezero." },
+    { "year": "2026", "masterRow": 203, "expectedDate": "2026-09-05", "expectedTitle": "4. Sršenji Trail tek", "expectedPlace": "Novo mesto", "expectedRegion": "Jugovzhodna", "placeId": null, "reason": "Prizorišče so Stopiče." },
+    { "year": "2026", "masterRow": 224, "expectedDate": "2026-09-23", "expectedTitle": "Tek ob ribniku Vrbje", "expectedPlace": "Žalec", "expectedRegion": "Savinjska", "placeId": null, "reason": "Prizorišče je ribnik Vrbje." },
+    { "year": "2026", "masterRow": 308, "expectedDate": "2026-11-29", "expectedTitle": "20. Štafetni tek Sv. Barbare", "expectedPlace": "Velenje", "expectedRegion": "Savinjska", "placeId": null, "reason": "Prizorišče je Škalsko jezero." },
+    { "year": "2027", "masterRow": 45, "expectedDate": "2027-04-24", "expectedTitle": "Markoton 2027", "expectedPlace": "Markovci", "expectedRegion": "Podravska", "placeId": null, "reason": "Širša občinska navedba, Markoton je vezan na Bukovce." }
   ]
 }
