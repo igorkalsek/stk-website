@@ -13,7 +13,7 @@ const { image } = Astro.props;
       <img
         src={image.src}
         srcset={image.responsive && `${image.responsive.thumbnail} 320w, ${image.src} ${image.responsive.width}w`}
-        sizes={image.responsive && '(max-width: 520px) calc(100vw - 40px), 480px'}
+        sizes={image.responsive && '(max-width: 439px) 82vw, 360px'}
         alt={image.alt}
         loading="lazy"
         decoding="async"
@@ -25,8 +25,7 @@ const { image } = Astro.props;
 )}
 
 <style>
-  .stk-place-ai { width: min(100%, 480px); margin: 1rem 0 0; min-width: 0; }
+  .stk-place-ai { margin: 0; }
   .stk-place-ai-frame { aspect-ratio: 16 / 9; overflow: hidden; border-radius: 0.85rem; background: #e8eef0; }
   .stk-place-ai-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  @media (max-width: 640px) { .stk-place-ai { width: 100%; } }
 </style>

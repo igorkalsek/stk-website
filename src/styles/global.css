@@ -2734,6 +2734,10 @@ main {
   gap: 1rem;
 }
 
+.event-detail-place-image {
+  width: min(100%, 82vw, 360px);
+}
+
 .event-detail-action-panel {
   position: sticky;
   top: 1rem;
@@ -6651,11 +6655,16 @@ main {
 
 .race-place-thumbnail {
   display: block;
-  width: clamp(64px, 11vw, 112px);
-  height: clamp(36px, 6.1875vw, 63px);
+  --race-place-thumbnail-width: clamp(64px, calc(50vw - 99px), 96px);
+  width: var(--race-place-thumbnail-width);
+  height: calc(var(--race-place-thumbnail-width) * 0.5625);
   object-fit: cover;
   border-radius: 0.45rem;
   background: #e8eef0;
+}
+
+@media (min-width: 640px) {
+  .race-place-thumbnail { --race-place-thumbnail-width: clamp(96px, 15vw, 144px); }
 }
 
 .finder-results-column:not(:has(.race-place-thumbnail)) > .race-card-place-ai-notice,

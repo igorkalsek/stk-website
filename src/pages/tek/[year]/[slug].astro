@@ -241,7 +241,6 @@ const jsonLd = event ? {
               </div>
               {affiliateDisclosure && <p class="event-detail-affiliate-disclosure" data-race-upcoming-only>{affiliateDisclosure}</p>}
             </div>
-            <PlacePhoto photo={placeAi ? null : placePhoto} lang="sl" />
           </div>
         </section>
 
@@ -316,7 +315,16 @@ const jsonLd = event ? {
                 </div>
               )}
 
-              {placeAi && <PlaceAiNotice lang="sl" class="event-detail-place-ai-note" />}
+              {(placeAi || placePhoto) && (
+                <div class="event-detail-place-image">
+                  {placeAi ? (
+                    <>
+                      <PlaceAiNotice lang="sl" class="event-detail-place-ai-note" />
+                      <PlaceAi image={placeAi} />
+                    </>
+                  ) : <PlacePhoto photo={placePhoto} lang="sl" />}
+                </div>
+              )}
               <section class="event-detail-my-race-panel" aria-labelledby="race-my-tools-title">
                 <div class="event-detail-my-race-heading">
                   <h2 id="race-my-tools-title">Moj tek</h2>
@@ -338,7 +346,6 @@ const jsonLd = event ? {
                   </div>
                 </div>
               </section>
-              <PlaceAi image={placeAi} />
 
               {raceHighlights.length > 0 && (
                 <article class="info-card event-detail-panel event-detail-highlights" data-race-upcoming-only={raceHighlights.every((highlight) => highlight.key === 'free-fee') ? true : undefined} aria-labelledby="race-highlights-title">
