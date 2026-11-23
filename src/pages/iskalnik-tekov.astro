@@ -1,4 +1,5 @@
 ---
+import RacePlaceThumbnails from '../components/RacePlaceThumbnails.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
@@ -158,6 +159,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <div class="active-filters" data-active-filters hidden><div class="active-filters-heading"><strong data-active-filters-title>Aktivni filtri</strong><span data-active-filters-count></span><button class="button button-small button-secondary-light" type="button" data-clear-filters>Počistite vse</button></div><div class="active-filter-list" data-active-filter-list></div></div>
         </div>
         <p class="additional-data-note" data-additional-note hidden>Pri nekaterih tekih so dodane tudi startnine, roki prijav, trase ali višinski metri.</p>
+        <RacePlaceThumbnails lang="sl" />
         <div class="search-results" data-search-results aria-live="polite"><article class="event-card"><h3>Podatke še nalagamo</h3><p>Seznam prihajajočih tekov bo prikazan tukaj.</p><div class="event-meta"><span class="pill">Koledar</span></div></article></div>
         <div class="search-more" data-search-more hidden><button class="button button-primary" type="button" data-show-more>Prikažite več</button></div>
       </section>

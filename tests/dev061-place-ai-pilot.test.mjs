@@ -41,7 +41,7 @@ test('84 distinct owner-selected places have local WebP pairs and valid release 
 
 test('image-only bindings match full Master snapshots and fail closed without modifying DEV-056 locations', () => {
   const legacy = imageOnlyBindings.entries.slice(0, 19);
-  assert.equal(imageOnlyBindings.entries.length, 132);
+  assert.equal(imageOnlyBindings.entries.length, 133);
   const allowed = new Map([['Krvavec', 'Q1378440'], ['Trboje', 'Q3500293'], ['Trbovlje', 'Q8011202'], ['Tacen (Ljubljana)', 'Q12803854']]);
   const seen = new Set();
   for (const item of imageOnlyBindings.entries) {
@@ -65,6 +65,10 @@ test('image-only bindings match full Master snapshots and fail closed without mo
   for (const [year, row] of [['2026', 25], ['2026', 58], ['2026', 79], ['2026', 80], ['2026', 84], ['2026', 308], ['2026', 106], ['2026', 141], ['2026', 155], ['2027', 35], ['2027', 43]]) {
     assert.ok(!seen.has(`${year}!${row}`), `review-only edition ${year}!${row} must have no automatic illustration`);
   }
+  assert.equal(resolveExactPlaceAiEditionId({ year: '2026', row: '317', date: '2026-11-29',
+    rawTitle: 'Zimska tekaška runda – Kanjon Kokre', place: 'Kranj', region: 'Gorenjska' },
+    imageOnlyBindings.entries, catalogue.entries), 'Q1021');
+  assert.ok(!seen.has('2026!320'), 'December edition is outside this Kranj association');
   assert.equal(resolveExactPlaceAiEditionId({ year: '2027', row: '4', date: '2027-03-06',
     rawTitle: 'Punce v jami 2027', place: 'Trbovlje–Hrastnik', region: 'Zasavska' },
     imageOnlyBindings.entries, catalogue.entries), null, 'multi-place trail must not inherit Trbovlje illustration');

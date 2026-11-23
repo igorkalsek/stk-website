@@ -1,4 +1,6 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+import { readFileSync, statSync } from 'node:fs';
+import type { PlaceAiEditionBinding } from '../../src/utils-place-photo';
 
 const places = [
   { year: '2026', slug: 'r000264-tek-na-kalanov-hrib', asset: 'izlake-aerial.webp', altSl: 'Simbolna upodobitev kraja Izlake, ustvarjena z AI.', altEn: 'AI-generated illustration of Izlake.', responsive: true },
@@ -98,3 +100,134 @@ for (const lang of ['sl', 'en'] as const) {
     await expect(credits.locator('ul')).toBeHidden();
   });
 }
+
+const masterHost = 'https://stk-master-api.igor-kalsek.workers.dev';
+const thumbnail = '.race-place-thumbnail';
+const notice = '.race-card-place-ai-notice';
+const kranjTitle = 'Zimska tekaška runda – Kanjon Kokre';
+const kranjAsset = '/images/places/ai/kranj-aerial-thumb.webp';
+
+const masterRace = (row: number, datum: string, naziv_prireditve: string, kraj: string, regija = 'Gorenjska') => ({
+  row, datum, naziv_prireditve, kraj, regija, status_dogodka: 'potrjeno',
+  vidno_v_javnem_koledarju: 'DA', tip_podlage: 'trail', razdalje_km: '10'
+});
+const kranj = masterRace(317, '2026-11-29', kranjTitle, 'Kranj');
+const trboje = masterRace(316, '2026-11-22', 'Zimska tekaška runda – Trboje', 'Trboje');
+const krvavec = masterRace(312, '2026-11-29', 'KZTL 2026/27 – Krvavec (1. krog)', 'Krvavec');
+const celje = masterRace(10, '2027-05-15', '8. Trail Celje', 'Celje – Savinjsko nabrežje', 'Savinjska');
+
+async function mockPhotoApis(page: Page, races2026 = [kranj], races2027 = [celje]) {
+  await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
+  await page.route(`${masterHost}/**`, route => {
+    const url = new URL(route.request().url());
+    const data = url.pathname === '/' ? (url.searchParams.get('year') === '2027' ? races2027 : races2026) : [];
+    return route.fulfill({ json: { data } });
+  });
+}
+
+for (const lang of ['sl', 'en'] as const) {
+  const finder = lang === 'sl' ? '/iskalnik-tekov/' : '/en/find-races/';
+  const plan = lang === 'sl' ? '/moji-teki/' : '/en/my-races/';
+  test(`DEV-061 Kranj home and profile ${lang}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-11-23T09:00:00Z'));
+    await mockPhotoApis(page, [kranj, { ...kranj, row: 320, datum: '2026-12-20' }]);
+    await page.goto(lang === 'sl' ? '/' : '/en/');
+    const card = page.locator('[data-analytics-placement="home_this_week"][data-analytics-event-id="r000317"]');
+    await expect(card.locator('[data-home-place-ai] img')).toHaveAttribute('src', kranjAsset);
+    await expect(card.locator('time')).toHaveAttribute('datetime', kranj.datum);
+    await card.getByRole('heading').getByRole('link').click();
+    await expect(page).toHaveURL(/\/2026\/r000317-zimska-tekaska-runda-kanjon-kokre\/$/);
+    await expect(page.locator('[data-stk-place-ai] img')).toHaveAttribute('src', kranjAsset.replace('-thumb', ''));
+    await expect(page.locator('.event-detail-place-ai-note')).toHaveCount(1);
+  });
+
+  for (const width of [390, 768, 1440]) {
+    for (const year of ['2026', '2027']) {
+      test(`DEV-061 Finder ${lang} ${year} ${width}px pages and defers thumbnails`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.clock.setFixedTime(new Date('2026-01-01T12:00:00Z'));
+        const fillers = Array.from({ length: 30 }, (_, index) =>
+          masterRace(500 + index, `${year}-01-02`, `Test ${index + 1}`, 'Kranj'));
+        await mockPhotoApis(page, [...fillers, kranj], [...fillers, celje]);
+        await page.goto(`${finder}?year=${year}`);
+        const cards = page.locator('[data-search-results] .search-event-card');
+        await expect(cards).toHaveCount(30);
+        await expect(cards.locator(thumbnail)).toHaveCount(0);
+        const more = page.locator('[data-show-more]');
+        await more.focus();
+        await page.keyboard.press('Enter');
+        await expect(cards).toHaveCount(31);
+        const image = cards.last().locator(thumbnail);
+        await expect(image).toHaveCount(1);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await image.scrollIntoViewIfNeeded();
+        await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(320);
+        await expect(image).toHaveAttribute('loading', 'lazy');
+        await expect(image).toHaveAttribute('decoding', 'async');
+        await expect(image).toHaveAttribute('height', '180');
+        await expect(image).toHaveAttribute('alt', lang === 'sl' ? /upodobitev/i : /depiction/i);
+        await expect(page.locator(notice)).toBeVisible();
+        await page.locator('[data-filter="search"]').fill(year === '2026' ? 'Kanjon Kokre' : 'Trail Celje');
+        await expect(cards).toHaveCount(1);
+        await expect(cards.locator(thumbnail)).toHaveCount(1);
+        await page.locator('[data-filter="search"]').fill('zzzzzzzzz');
+        await expect(cards).toHaveCount(0);
+        await expect(page.locator(notice)).toBeHidden();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      });
+    }
+
+    test(`DEV-061 Plan ${lang} ${width}px only illustrates current unambiguous saved editions`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.clock.setFixedTime(new Date('2026-11-23T09:00:00Z'));
+      await mockPhotoApis(page, [kranj, trboje, { ...krvavec, datum: '2026-12-01' }, krvavec]);
+      await page.addInitScript(races => localStorage.setItem('stkSavedRacesV2', JSON.stringify({ version: 2, races })), [
+        { eventId: 'r000317', year: '2026', date: kranj.datum, title: kranjTitle.replace('–', '-'), status: 'planning' },
+        { eventId: 'r000316', year: '2026', date: trboje.datum, title: trboje.naziv_prireditve.replace('–', '-'), status: 'completed' },
+        { eventId: 'r000312', year: '2026', date: krvavec.datum, title: krvavec.naziv_prireditve.replace('–', '-'), status: 'planning' },
+        { eventId: 'r000010', year: '2027', date: celje.datum, title: 'Stale name from a reused row', status: 'registered' },
+        { eventId: 'r999999', year: '2027', date: '2027-08-01', title: 'Unresolved saved race', status: 'following' }
+      ].map(race => ({ version: 2, ...race })));
+      await page.goto(plan);
+      const cards = page.locator('[data-my-races-app] .my-race-card');
+      await expect(cards).toHaveCount(5);
+      const image = cards.locator(thumbnail);
+      await expect(image).toHaveCount(1);
+      await expect(page.locator('[data-key="2026:r000317"]').locator(thumbnail)).toHaveAttribute('data-place-thumbnail-src', kranjAsset);
+      await image.scrollIntoViewIfNeeded();
+      await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(320);
+      await expect(page.locator(notice)).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+      await page.locator('[data-my-races-tab="plan"]').focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(page.locator('[data-my-races-tab="season"]')).toBeFocused();
+      await expect(page.locator(notice)).toBeHidden();
+      await expect(page.locator('[data-my-races-panel="season"]').locator(thumbnail)).toHaveCount(0);
+    });
+  }
+}
+
+
+test('DEV-061 Finder requests only nearby thumbnails in a full mobile page of eligible cards', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.clock.setFixedTime(new Date('2026-01-01T12:00:00Z'));
+  const { entries } = JSON.parse(readFileSync(new URL('../../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8')) as { entries: PlaceAiEditionBinding[] };
+  const rows = entries.filter(binding => binding.year === '2027').map(binding =>
+    masterRace(binding.masterRow, binding.expectedDate, binding.expectedTitle, binding.expectedPlace, binding.expectedRegion));
+  const requested = new Set<string>();
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('-thumb.webp')) requested.add(path);
+  });
+  await mockPhotoApis(page, [], rows);
+  await page.goto('/iskalnik-tekov/?year=2027');
+  const images = page.locator(`[data-search-results] ${thumbnail}`);
+  await expect(images).toHaveCount(30);
+  await expect(images.last()).not.toHaveAttribute('src');
+  expect(requested.size).toBeLessThanOrEqual(6);
+  const bytes = [...requested].reduce((total, path) => total + statSync(new URL(`../../public${path}`, import.meta.url)).size, 0);
+  expect(bytes).toBeLessThanOrEqual(135_000);
+  await images.last().scrollIntoViewIfNeeded();
+  await expect.poll(() => images.last().evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(320);
+});

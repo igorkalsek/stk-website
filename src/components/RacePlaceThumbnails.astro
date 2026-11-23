@@ -1,0 +1,25 @@
+---
+import PlaceAiNotice from './PlaceAiNotice.astro';
+import placeAiPilot from '../data/place-ai-pilot.json';
+import placeAiEditionBindings from '../data/place-ai-edition-bindings.json';
+import { NEARBY_EDITION_BINDINGS } from '../data/nearby-geography';
+import { NEARBY_EDITION_LOCATIONS } from '../finder/nearby-production-index';
+import { selectHomePlaceAiThumbnail } from '../utils-home-place-ai';
+import type { RaceThumbnailEntry } from '../race-place-thumbnails';
+
+const { lang } = Astro.props as { lang: 'sl' | 'en' };
+const entries = new Map<string, RaceThumbnailEntry>();
+for (const binding of [...NEARBY_EDITION_BINDINGS, ...placeAiEditionBindings.entries]) {
+  const race = {
+    year: binding.year, row: String(binding.masterRow), date: binding.expectedDate,
+    rawTitle: binding.expectedTitle, place: binding.expectedPlace, region: binding.expectedRegion
+  };
+  const image = selectHomePlaceAiThumbnail(race, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS,
+    placeAiPilot.entries, lang, placeAiEditionBindings.entries);
+  if (image) entries.set(`${race.year}:${race.row}`, { ...race, image });
+}
+const data = JSON.stringify([...entries.values()]).replace(/</g, '\\u003c');
+---
+
+<PlaceAiNotice lang={lang} class="race-card-place-ai-notice" />
+<script is:inline type="application/json" data-race-place-thumbnails set:html={data}></script>
