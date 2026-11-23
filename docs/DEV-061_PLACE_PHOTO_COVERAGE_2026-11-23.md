@@ -82,11 +82,11 @@ node scripts/dev061-place-photo-coverage.mjs BASELINE_DIST PREVIEW_DIST MASTER_2
 
 Popravek je mogoče v celoti povrniti z revertom commita tega PR-ja. Posamezno samodejno povezavo se zadrži z izrecno izključitvijo izdaje. Lastnik lahko za vse prihodnje izdaje nekega kraja odstrani možnost dedovanja z umikom polja `masterRegion`. Evidenca licenčne triaže za obstoječe podobe velja tudi za razširjeno uporabo.
 
-## Nadaljevanje po #288: šest odobrenih novih krajev (23. 11. 2026)
+## Nadaljevanje po #288: šest objavljenih novih krajev prek #289 (23. 11. 2026)
 
-**Status nove serije: DRAFT PR, ne merge in ne produkcija.** Ta razdelek je novejši od zgornjega poročila, ki opisuje predzdružitveno stanje #288. Lastnik je po pregledu izvirnik/AI izrecno odobril šest kandidatov za tehnično pripravo. Griže in Stahovica ostaneta izključena iz te serije. Katalog se iz 84 razširi na 90 krajev, če bo ta PR pozneje odobren in objavljen.
+**Status nove serije: MERGED / PRODUCTION_VERIFIED.** Lastnik je po pregledu izvirnik/AI izrecno odobril šest fotografij in nato objavo. [PR #289](https://github.com/igorkalsek/stk-website/pull/289) je bil 23. 11. 2026 združen v `main` kot `3c1421ba6f5bb402719256238f6e7f43e02db9b9`; samodejni Cloudflare Pages deploy je uspel. Katalog je razširjen s 84 na **90 objavljenih krajev**. Ta razdelek dopolnjuje zgornje zgodovinsko poročilo po #288; Griže in Stahovica ostaneta izključena iz te serije.
 
-| Kraj / ID | Master regija | Javne izdaje, ki bi podedovale sliko | Izvirna fotografija, avtor in licenca |
+| Kraj / ID | Master regija | Javne izdaje s povezano sliko | Izvirna fotografija, avtor in licenca |
 | --- | --- | --- | --- |
 | Križ pri Sežani / Q554106 | Obalno-kraška | `2026!36`, `2027!19` | [Križ pri Sežani.jpg](https://commons.wikimedia.org/wiki/File:Kri%C5%BE_pri_Se%C5%BEani.jpg), Bojan Marušič, CC BY-SA 4.0 |
 | Spodnje Gameljne / Q2137130 | Osrednjeslovenska | `2026!240`, `2027!37` | [Cerkev sv. Lenarta, februar 2026](https://commons.wikimedia.org/wiki/File:Cerkev_sv._Lenarta,_Spodnje_Gameljne,_februar_2026.jpg), A09, CC BY-SA 4.0; cerkev je lokalna znamenitost, ne aerial |
@@ -99,4 +99,4 @@ Vseh šest novih podob izhaja iz AI-rekonstrukcij konkretnih realnih fotografij.
 
 **Obseg kode:** šest novih kataloških zapisov z natanko eno regijo, 12 lokalnih datotek WebP in razširjena atribucija; obstoječa implementacija avtomatskega ujemanja ostane nespremenjena. Profilne datoteke: 960 × 540 in največ 160.264 B. Miniature: 320 × 180 in največ 16.396 B. Brez dodatnih zunanjih zahtevkov, novih storitev ali vpisov v `place-ai-edition-bindings.json`. Za nove izdaje z istim natančnim krajem/regijo (tudi v 2028+) ni potreben nov ročni zapis. Obstoječe izključitve in 35 nerešenih izdaj ostanejo nedotaknjene.
 
-**Predviden merljiv učinek:** dodatnih 8 javnih izdaj (5 × 2026 in 3 × 2027). Ob enakih Master posnetkih bi bila pokritost 247/378 (65,3 %) oziroma v letu 2027 68/77 (88,3 %). To ni dejanska trenutna produkcijska pokritost. Pred odobritvijo mergea še preveri izris SL/EN na profilih in v karticah, 390/768/1440 px, CLS/LCP in korektnost virov. Revert ene integracijske spremembe povrne vseh šest novih vnosov brez posega v potrjenih 84.
+**Preverjen učinek objave:** na produkciji vseh osem ciljnih javnih izdaj (5 × 2026 in 3 × 2027) prikazuje ustrezno novo fotografijo; vseh 16 profilov SL/EN vrne HTTP 200. Preverjena sta tudi ohranitev fotografije Kranja pri `2026!320` in dopolnitev skupnega seznama virov. GitHub Actions za #289: Cloudflare Pages, regresija in brskalniški testi **PASS** (enkratni nestabilni test števila začetnih zahtevkov je pri ponovitvi prestal); lokalno `npm test` **1017/1017 PASS** in `npm run build` **PASS**. Po enakih dokumentiranih Master posnetkih bi bila pokritost 247/378 (65,3 %) oziroma v 2027 68/77 (88,3 %); to ni nov neodvisen popis vseh produkcijskih izdaj. Terenskih metrik CLS/LCP po objavi še ni. Sprememba ne posega v Master/API, GPX, lokacije, identitete ali 35 zadržanih primerov. V primeru dokazljive regresije je integracijo #289 mogoče povrniti brez spreminjanja predhodno potrjenih 84 podob.
