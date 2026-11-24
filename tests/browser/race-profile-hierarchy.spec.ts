@@ -15,9 +15,15 @@ for (const language of ['sl', 'en']) for (const width of [390, 768, 1440]) {
     const feeBox = (await fee.boundingBox())!;
     const deadlineBox = (await deadline.boundingBox())!;
     console.log(JSON.stringify({ language, width, feeY: feeBox.y, deadlineY: deadlineBox.y, deadlineBottom: deadlineBox.y + deadlineBox.height }));
-    // Audit coordinates refer to the top of the visible value, as in the before/after evidence.
+    // DEV-061: the approved place image now precedes the registration panel.
+    // Keep an explicit bound for the newly chosen photo-first hierarchy instead
+    // of retaining the old fee-first viewport thresholds from DEV-059.
+    const imageBox = (await page.locator('.event-detail-place-image').boundingBox())!;
+    const heroBox = (await page.locator('.event-detail-profile-hero').boundingBox())!;
+    expect(imageBox.y).toBeGreaterThanOrEqual(heroBox.y + heroBox.height);
+    expect(imageBox.y + imageBox.height).toBeLessThanOrEqual(feeBox.y);
     if (width < 900) {
-      const limit = width === 390 ? 800 : 950;
+      const limit = width === 390 ? 1100 : 1250;
       expect(feeBox.y).toBeLessThanOrEqual(limit);
       expect(deadlineBox.y).toBeLessThanOrEqual(limit);
     }
@@ -31,9 +37,14 @@ for (const language of ['sl', 'en']) for (const width of [390, 768, 1440]) {
     await expect(page.getByRole('heading', { name: language === 'sl' ? 'Družine in otroci' : 'Families and children' })).toBeVisible();
     await expect(page.locator('.event-detail-highlights')).toContainText(language === 'sl' ? 'Brezplačna možnost' : 'Free option');
 
-    // Traverse real DOM order from official actions through fee details to the moved tools.
+    // Keyboard order follows the visible photo-first hierarchy: image credits,
+    // then fee details, then the saved-race tools.
     const lastOfficial = page.locator('.event-detail-official-actions a:visible').last();
     await lastOfficial.focus();
+    for (const imageCredit of await page.locator('.event-detail-place-image a:visible').all()) {
+      await page.keyboard.press('Tab');
+      await expect(imageCredit).toBeFocused();
+    }
     await page.keyboard.press('Tab');
     const summary = page.locator('.registration-fee-details summary');
     await expect(summary).toBeFocused();
