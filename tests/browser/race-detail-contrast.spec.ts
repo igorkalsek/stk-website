@@ -139,7 +139,14 @@ for (const lang of ['sl', 'en']) for (const width of [390, 1440]) {
         await expect(badge).toHaveCount(1);
         await expect(badge).toHaveText(lang === 'sl' ? '✓ Podatke potrdil organizator' : '✓ Data confirmed by organizer');
         expect(await badge.evaluate(e => e.previousElementSibling?.id)).toBe('event-detail-title');
-        expect(await badge.evaluate(e => e.nextElementSibling?.classList.contains('event-detail-hero-facts'))).toBe(true);
+        // Profiles with structured starts legitimately place their start-times section
+        // between the confirmation badge and the remaining hero facts.
+        expect(await badge.evaluate(e => {
+          const next = e.nextElementSibling;
+          return next?.classList.contains('event-detail-hero-facts') ||
+            (next?.classList.contains('event-detail-start-times') &&
+              next.nextElementSibling?.classList.contains('event-detail-hero-facts'));
+        })).toBe(true);
         await expect(page.locator('.event-detail-organizer-panel [data-organizer-confirmation-badge]')).toHaveCount(0);
         const cta = page.locator('[data-organizer-confirmation-cta]');
         if (mode === 'confirmed') {
