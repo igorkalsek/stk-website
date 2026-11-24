@@ -1,8 +1,22 @@
 # DEV-061 · samodejne podobe krajev pri tekih
 
-**Status:** `PENDING_OWNER_REVIEW` · **Datum pregleda:** 23. 11. 2026
+## Zaključna evidenca po objavi – 24. 11. 2026
 
-Katalog 84 upodobitev je objavljen prek #284. [PR #286](https://github.com/igorkalsek/stk-website/pull/286) je v `main` (`accded1`) dodal miniature v Iskalnik in Načrt ter izrecno povezavo za `2026!317`. Na produkcijskem profilu je podoba prisotna 29. novembra in manjka 20. decembra, čeprav imata oba teka zapis Kranj, Gorenjska. [29. november](https://tekaski-koledar.si/tek/2026/r000317-zimska-tekaska-runda-kanjon-kokre/) · [20. december](https://tekaski-koledar.si/tek/2026/r000320-zimska-tekaska-runda-kanjon-kokre/)
+**Tehnično stanje:** `MERGED / PRODUCTION_VERIFIED`. Spodaj ohranjeno poročilo za #288 je zgodovinski posnetek priprave na objavo 23. 11. 2026. Takratni status `PENDING_OWNER_REVIEW`, opis manjkajoče slike pri Kranju in meritve pred združitvijo **niso opis aktualne produkcije**.
+
+- [#288](https://github.com/igorkalsek/stk-website/pull/288) je vzpostavil enotno dedovanje po nedvoumnem ujemanju kraja in regije. Izrecne vezave in izključitve imajo prednost. Tedaj je bilo ohranjenih vseh 172 predhodnih povezav in dodanih 67 (skupaj 239 od 378 javnih izdaj v posnetku).
+- [#289](https://github.com/igorkalsek/stk-website/pull/289) je dodal šest potrjenih krajev k začetnim 84: v katalogu je **90 krajev**, po istih izvornih posnetkih pa je ocena pokritosti **247/378 izdaj (65,3 %)**. To **ni** nov popoln popis javnega koledarja na dan 24. 11. 2026. Osem novih izdaj in vseh 16 jezikovnih profilov je bilo preverjenih na produkciji.
+- Kranj `2026!317` ohranja izrecno vezavo, `2026!320` pa podeduje **isto** fotografijo kraja; prikaz je bil preverjen v SL in EN. Prihodnje javne izdaje, tudi 2028+, sliko podedujejo ob enoličnem ujemanju, ko spletna stran podpira to leto.
+- [#291](https://github.com/igorkalsek/stk-website/pull/291) je izboljšal prikaz fotografij, [#296](https://github.com/igorkalsek/stk-website/pull/296) pa jih je na profilih prestavil neposredno pod vrhnji sklop podatkov; sprememb Master/API, GPX, lokacij ali identitet tekov ni bilo. Skupno obvestilo o AI-upodobitvah in virih ostaja na skupnem mestu brez ponavljajočih se oznak pri posameznih slikah.
+- **Preostanek:** ob zaključku #289 je ostalo dokumentiranih 35 zadržanih/dvoumnih izdaj iz izhodiščnega posnetka. Selektivno dodajanje manjkajočih fotografij je lahko ločena uredniška odločitev **znotraj DEV-061**, ni pa potrebno za zaključek sistemskega popravka. Odprta licenčna vprašanja ostajajo predmet zasebne evidence; objava ni avtomatična potrditev licenčne presoje.
+
+**Administrativno:** tehnični del DEV-061 je zaključen. Formalna oznaka v razvojnem backlogu mora biti usklajena ločeno; ta dokument je ne nadomešča. Za to dokumentacijsko uskladitev niso potrebne spremembe kode, WebP ali ponovna produkcijska gradnja.
+
+## Izvorni pregled sistemskega popravka #288 (23. 11. 2026)
+
+**Status ob pripravi:** `PENDING_OWNER_REVIEW` · **Datum pregleda:** 23. 11. 2026
+
+Katalog 84 upodobitev je objavljen prek #284. [PR #286](https://github.com/igorkalsek/stk-website/pull/286) je v `main` (`accded1`) dodal miniature v Iskalnik in Načrt ter izrecno povezavo za `2026!317`. Pred popravkom je bila na produkcijskem profilu podoba prisotna za 29. november, za 20. december pa je manjkala, čeprav imata oba teka zapis Kranj, Gorenjska. [29. november](https://tekaski-koledar.si/tek/2026/r000317-zimska-tekaska-runda-kanjon-kokre/) · [20. december](https://tekaski-koledar.si/tek/2026/r000320-zimska-tekaska-runda-kanjon-kokre/)
 
 Med odprtimi PR-ji je [#287](https://github.com/igorkalsek/stk-website/pull/287) dokumentacijski zaključek objave #284 in #286. Pregledane so bile tudi odprte veje #237, #247, #266 in #279. Ta zapis dopolnjuje [evidenco predogleda 84 krajev](DEV-061_84_PLACE_PREVIEW_2026-11-22.md).
 
