@@ -59,17 +59,28 @@ describe('registration deadline calendar entries', () => {
 });
 
 describe('timed personal calendar entries', () => {
-  it('keeps event-level exports when a presentation-only start programme is added', () => {
-    const programme = 'Štarti: Glavni tek | 10 km | 2026-05-10 09:00; Otroški tek | 0,4 km | 2026-05-10 08:30';
-    for (const publicNotes of ['', 'Otroški tek je pred glavnim tekom.', 'Pri organizatorju je več štartov.']) {
-      const input = { ...event, startTime: '09:00', distances: '10', publicNotes };
-      const before = { ...input, startTime: getRaceCalendarStartTime(input) };
-      const after = { ...input, startTime: getRaceCalendarStartTime({ ...input, publicNotes: `${publicNotes}\n${programme}` }) };
-      assert.equal(after.startTime, before.startTime);
-      assert.equal(buildGoogleCalendarEventUrl(after), buildGoogleCalendarEventUrl(before));
-      assert.equal(buildOutlookCalendarEventUrl(after), buildOutlookCalendarEventUrl(before));
-      const schedule = (value) => unfoldIcs(icsText(buildIcsDataUrl(value))).match(/^DT(?:START|END).*$/gm);
-      assert.deepEqual(schedule(after), schedule(before));
+  it('keeps event-level exports all-day when a discipline programme is present', () => {
+    const main = 'Glavni tek | 10 km | 2026-05-10 09:00';
+    const child = 'Otroški tek | 0,4 km | 2026-05-10 08:30 | otroški tek';
+    for (const publicNotes of [
+      `Štarti: ${child}; ${main}`,
+      `Prijava je odprta.\r\nŠtarti: ${child}; ${main}`,
+      `Štarti: ${child.replace('08:30', '25:30')}; ${main}`,
+      `Štarti: ${main};`,
+      '  Štarti:'
+    ]) {
+      for (const language of ['sl', 'en']) {
+        const startTime = getRaceCalendarStartTime({ startTime: '09:00', distances: '10', publicNotes });
+        assert.equal(startTime, undefined, publicNotes);
+        const input = { ...event, startTime, language };
+        const google = new URL(buildGoogleCalendarEventUrl(input)).searchParams;
+        const outlook = new URL(buildOutlookCalendarEventUrl(input)).searchParams;
+        assert.equal(google.get('dates'), '20260510/20260511');
+        assert.equal(outlook.get('allday'), 'true');
+        assert.equal(outlook.get('startdt'), '2026-05-10');
+        assert.equal(outlook.get('enddt'), '2026-05-11');
+        assert.match(unfoldIcs(icsText(buildIcsDataUrl(input))), /DTSTART;VALUE=DATE:20260510\r\nDTEND;VALUE=DATE:20260511/);
+      }
     }
   });
 

@@ -19,6 +19,7 @@ import {
   formatFamilyPublicNote,
   formatHighlightDistanceWithUnit
 } from '../.cache/dist-test/utils-race-detail-view.js';
+import { getSlovenianSourceLanguage } from '../.cache/dist-test/utils-english.js';
 import { buildEnglishEventDetailPath } from '../.cache/dist-test/utils-event-detail.js';
 import { mapAdditionalRow, renderAdditionalDataChips } from '../.cache/dist-test/utils-additional.js';
 
@@ -60,13 +61,13 @@ describe('structured public start times', () => {
   it('keeps distinct disciplines at the same distance and time, and orders by day first', () => {
     const input = {
       ...event, distances: '16;30',
-      publicNotes: 'Štarti: Srednja | 30 km | 2027-03-08 00:00; Kratka | 16 km | 2027-03-07 23:00; Kratka – dvojice | 16 km | 2027-03-07 23:00 | 990 m+ | dvojice'
+      publicNotes: 'Štarti: Srednja | 30 km | 2027-03-09 00:00; Kratka | 16 km | 2027-03-07 23:00; Kratka – dvojice | 16 km | 2027-03-07 23:00 | 990 m+ | dvojice'
     };
     const { starts } = buildProfileNotes(input, 'sl');
     assert.deepEqual(starts.map(({ name, distance, date, time, kind }) => [name, distance, date, time, kind]), [
       ['Kratka', '16', '2027-03-07', '23:00', undefined],
       ['Kratka – dvojice', '16', '2027-03-07', '23:00', 'pairs'],
-      ['Srednja', '30', '2027-03-08', '00:00', undefined]
+      ['Srednja', '30', '2027-03-09', '00:00', undefined]
     ]);
   });
 
@@ -76,7 +77,7 @@ describe('structured public start times', () => {
     assert.equal(input.startTime, '10:00');
   });
 
-  it('retains every public note and the original facts on rejected or single-entry schedules', () => {
+  it('keeps original notes and distances but hides the time for rejected or single-entry schedules', () => {
     const malformed = [
       entryA, // No list for a single start.
       `${entryA}; ${kids}`, // Missing a Master distance.
@@ -88,6 +89,8 @@ describe('structured public start times', () => {
       `${entryA}; ${entryB.replace('10:30', '10:00–11:00')}`,
       `${entryA}; ${entryB.replace('10:30', '')}`,
       `${entryA}; ${entryB.replace('2027-03-07', '2027-02-29')}`,
+      `${entryA}; ${entryB.replace('2027-03-07', '2027-03-10')}`,
+      `${entryA}; ${entryB.replace('2027-03-07', '2028-03-07')}`,
       `${entryA}; ${entryB.replace('174 m+', 'okoli 174 m+')}`,
       `${entryA}; ${entryB} | neznano`,
       `${entryA}; ${entryB};`,
@@ -99,9 +102,24 @@ describe('structured public start times', () => {
       const publicNotes = `Prijava je odprta.\nŠtarti: ${programme}`;
       for (const language of ['sl', 'en']) {
         assert.deepEqual(buildProfileNotes({ ...event, publicNotes }, language), {
-          familyInfo: [], publicNotes, starts: [], hideStartTime: false, hideDistances: false
+          familyInfo: [], publicNotes, starts: [], hideStartTime: true, hideDistances: false
         }, programme);
       }
+    }
+  });
+
+  it('keeps the original family details once alongside a rejected programme', () => {
+    const info = 'Otroška proga je dolga 400 metrov. Otroški tek se začne po ogrevanju.';
+    const brokenProgramme = `Štarti: ${entryA}; Otroški tek | 0,4 km |`;
+    const publicNotes = `Prijava je odprta. ${info}\r\n${brokenProgramme}`;
+    const sourceLanguage = getSlovenianSourceLanguage(publicNotes);
+    assert.equal(sourceLanguage, 'sl');
+    for (const language of ['en', 'sl']) {
+      assert.deepEqual(buildProfileNotes({ ...event, kidsRaces: true, publicNotes }, sourceLanguage ?? language), {
+        familyInfo: ['Otroška proga je dolga 400 metrov.', 'Otroški tek se začne po ogrevanju.'],
+        publicNotes: `Prijava je odprta.\n${brokenProgramme}`,
+        starts: [], hideStartTime: true, hideDistances: false
+      });
     }
   });
 

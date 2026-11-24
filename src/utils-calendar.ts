@@ -64,10 +64,10 @@ export const getRaceCalendarStartTime = ({
   // Some public rows use H:mm. Pad it before applying the strict HH:mm contract.
   const normalizedTime = startTime.padStart(5, '0');
   if (!START_TIME_PATTERN.test(normalizedTime)) return undefined;
-  // Profile start rows are display data. Only ordinary notes inform the existing calendar heuristic.
-  const calendarNotes = publicNotes.split(/\r?\n/).filter((line) => !isStructuredStartLine(line)).join('\n');
+  // Even a rejected programme makes the event-level time ambiguous.
   if (distances.split(';').filter((distance) => distance.trim()).length > 1 ||
-      hasKidsRaceNote(calendarNotes) || /\bveč\s+(?:štart|start)/iu.test(calendarNotes)) return undefined;
+      publicNotes.split(/\r?\n/).some(isStructuredStartLine) ||
+      hasKidsRaceNote(publicNotes) || /\bveč\s+(?:štart|start)/iu.test(publicNotes)) return undefined;
   return normalizedTime;
 };
 

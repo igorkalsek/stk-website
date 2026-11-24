@@ -445,7 +445,10 @@ const structuredStartKinds = new Map<string, ProfileStart['kind']>([
   ['pohod', 'hike'], ['družinski tek', 'family'], ['otroški tek', 'kids'], ['dvojice', 'pairs']
 ]);
 
-const parseStructuredStart = (entry: string): ProfileStart | null => {
+const maxStructuredStartDayOffset = 2;
+const millisecondsPerDay = 86_400_000;
+
+const parseStructuredStart = (entry: string): (ProfileStart & { date: string }) | null => {
   const parts = entry.split('|').map((part) => part.trim());
   const [name, distanceLabel, dateTime, ...details] = parts;
   if (parts.length < 3 || parts.length > 5 || !/\p{L}/u.test(name) || /\p{C}/u.test(name)) return null;
@@ -484,8 +487,11 @@ const parseStructuredStarts = (line: string, event: DetailEvent): ProfileStart[]
   }
   if (!officialDistances.size || covered.size !== officialDistances.size) return [];
 
-  starts.sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.time.localeCompare(b.time));
-  return starts[0].date === event.date ? starts : [];
+  starts.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+  if (starts[0].date !== event.date) return [];
+  const lastDate = starts[starts.length - 1].date;
+  const elapsedDays = (Date.parse(lastDate) - Date.parse(event.date)) / millisecondsPerDay;
+  return elapsedDays <= maxStructuredStartDayOffset ? starts : [];
 };
 
 const parsePilotStart = (part: string, isCaven: boolean): ProfileStart | null => {
@@ -505,6 +511,26 @@ const parsePilotStart = (part: string, isCaven: boolean): ProfileStart | null =>
   return course ? { name: course[2], distance: course[3], kind: course[1] ? 'hike' : undefined, time } : null;
 };
 
+const buildRejectedProgrammeNotes = (event: DetailEvent, language: DetailLanguage) => {
+  if (!event.familyFriendly && !event.kidsRaces) return { familyInfo: [], publicNotes: event.publicNotes };
+
+  const familyInfo = new Map<string, string>();
+  const remaining = event.publicNotes.split(/\r?\n/).flatMap((line) => {
+    // Keep the rejected source line intact and extract family details only from ordinary prose.
+    if (isStructuredStartLine(line) || !hasFamilyNoteContext(line)) return [line];
+    const sentences = splitNoteSentences(line).filter((sentence) => {
+      if (!hasFamilyNoteContext(sentence)) return true;
+      familyInfo.set(normalizeNote(sentence), sentence);
+      return false;
+    });
+    return sentences.length ? [sentences.join(' ')] : [];
+  });
+
+  return familyInfo.size
+    ? { familyInfo: [...familyInfo.values()], publicNotes: remaining.join('\n') }
+    : { familyInfo: buildFamilyInfo({ ...event, publicNotes: '' }, language), publicNotes: event.publicNotes };
+};
+
 export const buildProfileNotes = (event: DetailEvent | undefined, language: DetailLanguage) => {
   const original = { familyInfo: [] as string[], publicNotes: '', starts: [] as ProfileStart[], hideStartTime: false, hideDistances: false };
   if (!event) return original;
@@ -522,9 +548,8 @@ export const buildProfileNotes = (event: DetailEvent | undefined, language: Deta
     if (!starts.length) {
       return {
         ...original,
-        familyInfo: buildFamilyInfo({ ...event, publicNotes: '' }, language),
-        publicNotes: event.publicNotes,
-        hideStartTime: isCaven || isVelenje
+        ...buildRejectedProgrammeNotes(event, language),
+        hideStartTime: true
       };
     }
 
