@@ -253,6 +253,16 @@ const jsonLd = event ? {
         <section class="section container event-detail-section" aria-label="Race details">
           <div class="event-detail-page-grid" data-event-row={event.row} data-stk-event-id={event.row ? 'R' + event.row.padStart(6, '0') : ''} data-analytics-event-id={event.id} data-analytics-event-name={event.title} data-analytics-event-date={event.date} data-analytics-event-year={event.year} data-analytics-placement="race_detail" data-event-detail-view>
             <div class="event-detail-main-column">
+              {(placeAi || placePhoto) && (
+                <div class="event-detail-place-image">
+                  {placeAi ? (
+                    <>
+                      <PlaceAiNotice lang="en" class="event-detail-place-ai-note" />
+                      <PlaceAi image={placeAi} />
+                    </>
+                  ) : <PlacePhoto photo={placePhoto} lang="en" />}
+                </div>
+              )}
               {detailItems.length > 0 && (
                 <article class="info-card event-detail-panel">
                   <h2><span class="action-icon" set:html={renderActionIcon('facts')}></span> Quick facts</h2>
@@ -321,16 +331,6 @@ const jsonLd = event ? {
                 </div>
               )}
 
-              {(placeAi || placePhoto) && (
-                <div class="event-detail-place-image">
-                  {placeAi ? (
-                    <>
-                      <PlaceAiNotice lang="en" class="event-detail-place-ai-note" />
-                      <PlaceAi image={placeAi} />
-                    </>
-                  ) : <PlacePhoto photo={placePhoto} lang="en" />}
-                </div>
-              )}
               <section class="event-detail-my-race-panel" aria-labelledby="race-my-tools-title">
                 <div class="event-detail-my-race-heading">
                   <h2 id="race-my-tools-title">My race</h2>

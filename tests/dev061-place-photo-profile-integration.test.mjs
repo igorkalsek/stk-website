@@ -23,7 +23,9 @@ test('both language profiles keep strict edition identity and select AI before p
     assert.ok(source.indexOf('<PlaceAiNotice') < source.indexOf('<PlaceAi image'), 'visible notice must precede the AI illustration');
     assert.match(source, new RegExp(`<PlacePhoto photo=\\{placePhoto\\} lang="${lang}"`));
     const imagePosition = source.indexOf('class="event-detail-place-image"');
-    assert.ok(imagePosition > source.indexOf('event-detail-info-card-grid'), 'place image must follow registration and route details');
+    assert.ok(imagePosition > source.indexOf('class="event-detail-main-column"'), 'place image must follow the profile hero and primary actions');
+    assert.ok(imagePosition < source.indexOf('event-detail-summary-grid'), 'place image must precede optional quick facts');
+    assert.ok(imagePosition < source.indexOf('event-detail-info-card-grid'), 'place image must precede registration and route details');
     assert.ok(imagePosition < source.indexOf('event-detail-my-race-panel'), 'place image must precede personal tools');
     assert.ok(imagePosition > source.indexOf('event-detail-primary-actions'), 'place image must follow event actions');
   }

@@ -12,6 +12,7 @@ const places = [
   { year: '2027', slug: 'r000013-tek-stirih-srcnih-moz-2027', asset: 'bohinj-ribcev-laz-aerial.webp', altSl: 'Simbolna upodobitev kraja Bohinj (Ribčev Laz), ustvarjena z AI.', altEn: 'AI-generated illustration of Bohinj (Ribčev Laz).', responsive: true },
   { year: '2026', slug: 'r000266-25-stanjelski-tek', asset: 'stanjel-aerial.webp', altSl: 'AI-upodobitev Štanjela s pogledom iz zraka; ne prikazuje štarta ali trase teka', altEn: 'AI depiction of Štanjel from above; not the race start or route' },
   { year: '2027', slug: 'r000010-8-trail-celje', asset: 'celje-aerial.webp', altSl: 'AI-upodobitev Celja s pogledom iz zraka; ne prikazuje štarta ali trase teka', altEn: 'AI depiction of Celje from above; not the race start or route' },
+  { year: '2027', slug: 'r000006-ac-frimobil-16-velikonocni-tek-okrog-smartinskega-jezera', asset: 'celje-aerial.webp', altSl: 'AI-upodobitev Celja s pogledom iz zraka; ne prikazuje štarta ali trase teka', altEn: 'AI depiction of Celje from above; not the race start or route' },
   { year: '2027', slug: 'r000048-22-tek-in-pohod-po-zagorski-dolini', asset: 'zagorje-ob-savi-aerial.webp', altSl: 'AI-upodobitev Zagorja ob Savi s pogledom iz zraka; ne prikazuje štarta ali trase teka', altEn: 'AI depiction of Zagorje ob Savi from above; not the race start or route' }
 ];
 
@@ -47,10 +48,15 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     expect(imageBox!.y + imageBox!.height).toBeLessThanOrEqual(personalTools!.y);
     const actions = await page.locator('.event-detail-primary-actions').boundingBox();
     expect(imageBox!.y).toBeGreaterThanOrEqual(actions!.y + actions!.height);
+    const summary = page.locator('.event-detail-main-column > .event-detail-panel');
+    if (await summary.count()) {
+      const summaryBox = await summary.first().boundingBox();
+      expect(imageBox!.y + imageBox!.height).toBeLessThanOrEqual(summaryBox!.y);
+    }
     const registration = page.locator('.event-detail-info-card-grid');
     if (await registration.count()) {
       const registrationBox = await registration.boundingBox();
-      expect(imageBox!.y).toBeGreaterThanOrEqual(registrationBox!.y + registrationBox!.height);
+      expect(imageBox!.y + imageBox!.height).toBeLessThanOrEqual(registrationBox!.y);
     }
     expect(frame!.width).toBeCloseTo(Math.min(width * 0.82, 360), 1);
     expect(Math.abs(frame!.width / frame!.height - 16 / 9)).toBeLessThan(0.05);
