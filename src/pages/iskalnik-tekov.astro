@@ -1,4 +1,5 @@
 ---
+import FinderRaceSnapshot from '../components/FinderRaceSnapshot.astro';
 import RacePlaceThumbnails from '../components/RacePlaceThumbnails.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
@@ -13,15 +14,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <span class="finder-intro-details">Izbor lahko zožite po mesecu, regiji, podlagi, razdalji in družinski prijaznosti.</span>
       </p>
       <div class="year-switcher" aria-label="Izbira leta koledarja">
-        <a class="year-switcher-link" href="/iskalnik-tekov/" data-year-link="2026">Koledar 2026</a>
-        <a class="year-switcher-link" href="/iskalnik-tekov/?year=2027" data-year-link="2027">Koledar 2027</a>
+        <a class="year-switcher-link" href="/iskalnik-tekov/#finder-snapshot-2026" data-year-link="2026">Koledar 2026</a>
+        <a class="year-switcher-link" href="/iskalnik-tekov/?year=2027#finder-snapshot-2027" data-year-link="2027">Koledar 2027</a>
       </div>
       <p class="calendar-year-notice" data-year-notice hidden>Koledar 2027 se dopolnjuje.</p>
     </section>
 
 
     <form class="finder-workspace container" data-search-form>
-      <aside class="finder-sidebar" aria-labelledby="filters-title">
+      <aside class="finder-sidebar" data-finder-controls aria-labelledby="filters-title" inert>
         <h2 class="finder-sidebar-title" id="filters-title">Filtri</h2>
 
         <label class="field finder-search-field">
@@ -31,7 +32,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
         <label class="checkbox-field finder-past-toggle"><input type="checkbox" name="past" data-filter="past" disabled /><span>Prikaži tudi pretekle teke</span></label>
 
-        <details class="finder-filter-panel" data-mobile-filter-panel open>
+        <details class="finder-filter-panel" data-mobile-filter-panel>
           <summary><span>Filtri</span><span data-mobile-filter-count hidden></span></summary>
           <div class="finder-filter-panel-content">
 
@@ -152,15 +153,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <section class="finder-results-column" aria-labelledby="results-title">
         <div class="finder-results-toolbar">
           <div class="finder-results-heading">
-            <div><h2 id="results-title">Rezultati</h2><p class="result-count" data-result-count>Dogodke nalagamo …</p></div>
-            <label class="field finder-sort-field"><span>Razvrsti po</span><select name="sort" data-filter="sort"><option value="date">Datumu</option><option value="my-races" disabled>Teki zame</option><option value="registration-deadline">Roki prijav najprej</option><option value="registration-min">Najcenejši najprej</option><option value="registration-max">Najdražji najprej</option></select></label>
+            <div><h2 id="results-title" data-live-results-title="Rezultati">Izbor tekov</h2><p class="result-count" data-result-count>Posnetek ob zadnji gradnji</p></div>
+            <label class="field finder-sort-field"><span>Razvrsti po</span><select name="sort" data-filter="sort" disabled><option value="date">Datumu</option><option value="my-races" disabled>Teki zame</option><option value="registration-deadline">Roki prijav najprej</option><option value="registration-min">Najcenejši najprej</option><option value="registration-max">Najdražji najprej</option></select></label>
           </div>
-          <p data-search-status>Nalagamo potrjene javne dogodke …</p>
+          <p data-search-status role="status">Za iskanje in filtre potrebujete JavaScript.</p>
           <div class="active-filters" data-active-filters hidden><div class="active-filters-heading"><strong data-active-filters-title>Aktivni filtri</strong><span data-active-filters-count></span><button class="button button-small button-secondary-light" type="button" data-clear-filters>Počistite vse</button></div><div class="active-filter-list" data-active-filter-list></div></div>
         </div>
         <p class="additional-data-note" data-additional-note hidden>Pri nekaterih tekih so dodane tudi startnine, roki prijav, trase ali višinski metri.</p>
         <RacePlaceThumbnails lang="sl" />
-        <div class="search-results" data-search-results aria-live="polite"><article class="event-card"><h3>Podatke še nalagamo</h3><p>Seznam prihajajočih tekov bo prikazan tukaj.</p><div class="event-meta"><span class="pill">Koledar</span></div></article></div>
+        <div class="search-results" data-search-results aria-live="polite"><FinderRaceSnapshot lang="sl" /></div>
         <div class="search-more" data-search-more hidden><button class="button button-primary" type="button" data-show-more>Prikažite več</button></div>
       </section>
     </form>

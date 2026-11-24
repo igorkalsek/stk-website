@@ -1,4 +1,5 @@
 ---
+import FinderRaceSnapshot from '../../components/FinderRaceSnapshot.astro';
 import RacePlaceThumbnails from '../../components/RacePlaceThumbnails.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
@@ -26,15 +27,15 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         Search confirmed public running events in Slovenia for the selected year. <span class="finder-intro-details">Narrow the list by month, region, surface, distance and family-friendly information.</span>
       </p>
       <div class="year-switcher" aria-label="Calendar year selection">
-        <a class="year-switcher-link" href="/en/find-races/" data-year-link="2026">2026 calendar</a>
-        <a class="year-switcher-link" href="/en/find-races/?year=2027" data-year-link="2027">2027 calendar</a>
+        <a class="year-switcher-link" href="/en/find-races/#finder-snapshot-2026" data-year-link="2026">2026 calendar</a>
+        <a class="year-switcher-link" href="/en/find-races/?year=2027#finder-snapshot-2027" data-year-link="2027">2027 calendar</a>
       </div>
       <p class="calendar-year-notice" data-year-notice hidden>The 2027 calendar is being updated.</p>
     </section>
 
 
     <form class="finder-workspace container" data-search-form>
-      <aside class="finder-sidebar" aria-labelledby="filters-title">
+      <aside class="finder-sidebar" data-finder-controls aria-labelledby="filters-title" inert>
         <h2 class="finder-sidebar-title" id="filters-title">Filters</h2>
 
         <label class="field finder-search-field">
@@ -44,7 +45,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
         <label class="checkbox-field finder-past-toggle"><input type="checkbox" name="past" data-filter="past" disabled /><span>Include past races</span></label>
 
-        <details class="finder-filter-panel" data-mobile-filter-panel open>
+        <details class="finder-filter-panel" data-mobile-filter-panel>
           <summary><span>Filters</span><span data-mobile-filter-count hidden></span></summary>
           <div class="finder-filter-panel-content">
 
@@ -165,15 +166,15 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       <section class="finder-results-column" aria-labelledby="results-title">
         <div class="finder-results-toolbar">
           <div class="finder-results-heading">
-            <div><h2 id="results-title">Results</h2><p class="result-count" data-result-count>Loading races …</p></div>
-            <label class="field finder-sort-field"><span>Sort by</span><select name="sort" data-filter="sort"><option value="date">Date</option><option value="my-races" disabled>Races for me</option><option value="registration-deadline">Registration deadlines first</option><option value="registration-min">Cheapest first</option><option value="registration-max">Most expensive first</option></select></label>
+            <div><h2 id="results-title" data-live-results-title="Results">Race selection</h2><p class="result-count" data-result-count>Last build snapshot</p></div>
+            <label class="field finder-sort-field"><span>Sort by</span><select name="sort" data-filter="sort" disabled><option value="date">Date</option><option value="my-races" disabled>Races for me</option><option value="registration-deadline">Registration deadlines first</option><option value="registration-min">Cheapest first</option><option value="registration-max">Most expensive first</option></select></label>
           </div>
-          <p data-search-status>Loading confirmed public races …</p>
+          <p data-search-status role="status">Search and filters require JavaScript.</p>
           <div class="active-filters" data-active-filters hidden><div class="active-filters-heading"><strong data-active-filters-title>Active filters</strong><span data-active-filters-count></span><button class="button button-small button-secondary-light" type="button" data-clear-filters>Clear all</button></div><div class="active-filter-list" data-active-filter-list></div></div>
         </div>
         <p class="additional-data-note" data-additional-note hidden>Some races also include entry fees, registration deadlines, routes or elevation gain.</p>
         <RacePlaceThumbnails lang="en" />
-        <div class="search-results" data-search-results aria-live="polite"><article class="event-card"><h3>Loading data</h3><p>The list of upcoming races will appear here.</p><div class="event-meta"><span class="pill">Calendar</span></div></article></div>
+        <div class="search-results" data-search-results aria-live="polite"><FinderRaceSnapshot lang="en" /></div>
         <div class="search-more" data-search-more hidden><button class="button button-primary" type="button" data-show-more>Show more</button></div>
       </section>
     </form>
