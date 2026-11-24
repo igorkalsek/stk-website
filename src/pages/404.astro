@@ -1,0 +1,34 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="404 – Strani ni mogoče najti" description="Strani ni mogoče najti. Page not found.">
+  <main>
+    <div class="container page-hero">
+      <h1>Strani ni mogoče najti.</h1>
+      <div class="cta-row">
+        <a class="button button-secondary-light" href="/">Domov</a>
+        <a class="button button-primary" href="/iskalnik-tekov/">Iskalnik tekov</a>
+      </div>
+
+      <section class="english-recovery" lang="en" aria-labelledby="english-title">
+        <h2 id="english-title">Page not found.</h2>
+        <div class="cta-row">
+          <a class="button button-secondary-light" href="/en/">English home</a>
+          <a class="button button-primary" href="/en/find-races/">Find races</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .english-recovery {
+    margin-top: 16px;
+  }
+
+  .english-recovery h2 {
+    margin: 0 0 12px;
+    color: var(--deep-teal);
+  }
+</style>
