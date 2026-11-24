@@ -1,6 +1,23 @@
-# DEV-061 · predogled 84 krajev
+# DEV-061 · prva objava 84 krajev in zgodovinski predogled
 
-Stanje izbora je `OWNER_APPROVED_SELECTION`. Stanje pred izdajo je `PENDING_RELEASE_REVIEW`.
+Ta dokument beleži **prvo izdajo kataloga z 84 podobami** (23. 11. 2026). Poznejši objavi [#288](https://github.com/igorkalsek/stk-website/pull/288) in [#289](https://github.com/igorkalsek/stk-website/pull/289) sta razširili samodejne povezave in katalog na **90 krajev**; nadaljnji spremembi [#291](https://github.com/igorkalsek/stk-website/pull/291) in [#296](https://github.com/igorkalsek/stk-website/pull/296) sta izboljšali postavitev fotografij na profilih. **Aktualni zaključni zapis** je v [poročilu DEV-061 o pokritosti](DEV-061_PLACE_PHOTO_COVERAGE_2026-11-23.md). Spodaj navedeni zgodovinski izostanek slike za Kranj `2026!320` je bil s #288 že odpravljen.
+
+## Zgodovinska produkcijska evidenca prve izdaje — 23. 11. 2026
+
+**PUBLISHED / PRODUCTION_VERIFIED** za tedanji objavljeni fazi #284 in #286. Zapis `IN_PROGRESS` se je nanašal na takrat odprta nadaljnja dela; za stanje po #288, #289, #291 in #296 glej zgornjo povezavo.
+
+- **[PR #284](https://github.com/igorkalsek/stk-website/pull/284):** po lastnikovi ločeni odobritvi združen in objavljen v `main` (`a30817a` po tej izdaji). Katalog vsebuje 84 izbranih krajev in 168 lokalno optimiziranih WebP (84 profilov 960 × 540 in 84 miniatur 320 × 180). Ob izdaji je bilo natančno povezanih 171 izdaj oziroma 342 profilov SL/EN. Izvorne fotografije in prejšnje različice ostajajo ohranjene. Javne posamezne podobe nimajo ponavljajočega se napisa AI; kratko skupno obvestilo vodi v privzeto zložen razdelek »Viri in nastanek podob«.
+- **[PR #286](https://github.com/igorkalsek/stk-website/pull/286):** lastnik je po uspešnih testih in zaključnem `@codex review` brez pomembnih ugotovitev odobril objavo. Združitev v `main`: [`accded1cb749079e86c7d8ff40e3888ef539308f`](https://github.com/igorkalsek/stk-website/commit/accded1cb749079e86c7d8ff40e3888ef539308f). Dodana je potrjena vezava **Kranj Q1021 ↔ Master 2026!317, 29. 11. 2026** ter ponovna uporaba obstoječih WebP 320 × 180 v Iskalniku in razrešenem Načrtu. Druga izdaja 2026!320 je bila **ob tej prvi objavi** še brez samodejne slike zaradi strogega ujemanja identitete; #288 je to pozneje odpravil.
+- **Produkcijski pregled (23. 11. 2026):** [naslovnica](https://tekaski-koledar.si/) pravilno nalaga Kranj mini; [profil Kranj](https://tekaski-koledar.si/tek/2026/r000317-zimska-tekaska-runda-kanjon-kokre/) pravilno nalaga 960 × 540; [Iskalnik SL](https://tekaski-koledar.si/iskalnik-tekov/?q=Kanjon+Kokre) in [EN](https://tekaski-koledar.si/en/find-races/?q=Kanjon+Kokre) nalagata mini šele blizu vidnega območja; [Načrt SL](https://tekaski-koledar.si/moji-teki/) in [EN](https://tekaski-koledar.si/en/my-races/) prikazujeta miniature preverjenih razrešenih nastopov. Nobene dodatne zahteve Workerju zaradi miniatur.
+- **Testi #286:** 1.014 enotskih, 283 namenskih brskalniških, build 783 strani in `git diff --check` PASS. Laboratorijski mobilni LCP ni poslabšan. CLS Iskalnika je že na izhodišču nad 0,10 (SL 0,227 → 0,235; EN 0,339 → 0,339; največji prirast 0,0083); terenske meritve še niso na voljo. Načrt ostaja pri CLS 0,029.
+- **Zadržki:** zaradi natančne geografske identitete Ptuj, Križe (Tržič), Markovci, Cerknica in Sevnica ostajajo brez samodejne povezave. Zasebna licenčna evidenca DEV-061 z dne 23. 11. 2026 ohranja odprte primere Radovljica, Solkan, Sv. Andrej, štiri nepotrjene datotečne zapise Commons in presojo pogojev BY-SA. Objava ni samodejna potrditev pravic. Master/API, GPX, lokacije, identitete tekov in Ahotu niso bili spremenjeni.
+- **Povrnitev:** objavo #286 je mogoče povrniti z ločenim revertom enega squash commita `accded1`; katalog #284 ima svoj izdani commit. Nadaljnji posegi zahtevajo nov pregled znotraj DEV-061, ne nove DEV naloge.
+
+## Zgodovinski predogled in priprava izdaje (22.–23. 11. 2026)
+
+*Naslednji odstavki o statusih `PENDING_RELEASE_REVIEW`, Draft in prihodnji združitvi so izvorni predobjavni QA-zapis, ohranjen zaradi sledljivosti. Aktualni status je naveden zgoraj.*
+
+Stanje izbora je `OWNER_APPROVED_SELECTION`. Stanje pred izdajo je bilo `PENDING_RELEASE_REVIEW`.
 
 - Uvoz je preveril 146 kontrolnih vsot SHA-256 in 146 WebP mer. Uvoženi profili so 960 × 540, miniature pa 320 × 180. Največja uvožena datoteka profila ima 200.976 B, največja miniatura 22.524 B. Celoten katalog ima 168 datotek WebP.
 - Kranj V2, Trboje V3 in Mače pri Preddvoru V3 zamenjajo prejšnje datoteke. Drugih 11 parov datotek ohrani iste bajte. Od novih so Hotavlje, Slivnica (Cerknica), Šmarje pri Jelšah in Grosuplje v različici V2.
