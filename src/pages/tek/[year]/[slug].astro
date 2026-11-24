@@ -6,6 +6,7 @@ import { NEARBY_EDITION_BINDINGS } from '../../../data/nearby-geography';
 import placePhotoCatalogue from '../../../data/place-photo-candidates.json';
 import placeAiPilot from '../../../data/place-ai-pilot.json';
 import placeAiEditionBindings from '../../../data/place-ai-edition-bindings.json';
+import RaceStartTimes from '../../../components/RaceStartTimes.astro';
 import PlacePhoto from '../../../components/PlacePhoto.astro';
 import PlaceAi from '../../../components/PlaceAi.astro';
 import PlaceAiNotice from '../../../components/PlaceAiNotice.astro';
@@ -123,11 +124,11 @@ const { actions: primaryActions, affiliateDisclosure } = event
   : { actions: [], affiliateDisclosure: '' };
 const savedRaceEventId = event ? getStableEventId(event) : '';
 const heroDateParts = event ? formatDateParts(event.date) : null;
-const { familyInfo, publicNotes, startNotes, hideStartTime } = buildProfileNotes(event, 'sl');
+const { familyInfo, publicNotes, starts, hideStartTime, hideDistances } = buildProfileNotes(event, 'sl');
 const heroFacts: HeroFact[] = event ? [
   ...(event.startTime && !hideStartTime ? [{ label: 'Ura', value: event.startTime }] : []),
   ...(event.place || event.region ? [{ label: event.place ? 'Kraj / regija' : 'Regija', value: [event.place, event.region !== event.place ? event.region : ''].filter(Boolean).join(' · ') }] : []),
-  ...(event.distances ? [{ label: 'Razdalje', value: formatSloveneDistances(event.distances) }] : []),
+  ...(event.distances && !hideDistances ? [{ label: 'Razdalje', value: formatSloveneDistances(event.distances) }] : []),
   ...(event.surface ? [{ label: 'Podlaga', value: formatDetailSurface(event.surface, 'sl') }] : [])
 ] : [];
 const heroBadges = event ? [
@@ -207,13 +208,8 @@ const jsonLd = event ? {
               <div class="event-detail-hero-copy">
                 <h1 id="event-detail-title">{event.title}</h1>
                 <OrganizerConfirmationBadge year={event.year} eventId={getStableEventId(event)} lang="sl" />
-                <dl class="event-detail-hero-facts" aria-label="Najpomembnejši podatki">
-                  {startNotes.length > 0 && (
-                    <div class="event-detail-hero-fact event-detail-start-times">
-                      <dt>Štarti po disciplinah</dt>
-                      {startNotes.map((note) => <dd>{note}</dd>)}
-                    </div>
-                  )}
+                {starts.length > 0 && <RaceStartTimes starts={starts} language="sl" />}
+                <dl class:list={['event-detail-hero-facts', { 'event-detail-hero-facts-secondary': starts.length > 0 }]} aria-label="Najpomembnejši podatki">
                   {heroFacts.map((fact) => (
                     <div class="event-detail-hero-fact">
                       <dt>{fact.label}</dt>

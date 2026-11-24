@@ -430,11 +430,36 @@ export const buildPublicNotes = (event: DetailEvent, language: DetailLanguage, f
   return remaining === formattedNotes && familyInfo.some((family) => normalizeNote(family) === normalizeNote(formattedNotes)) ? '' : remaining;
 };
 
-// This profile pilot only applies to these two editions.
+export type ProfileStart = {
+  name: string;
+  distance: string;
+  elevation?: string;
+  kind?: 'hike' | 'family';
+  time: string;
+};
+
+const parsePilotStart = (part: string, isCaven: boolean): ProfileStart | null => {
+  const timed = /^(.*?) ob ((?:[01]?\d|2[0-3]):[0-5]\d)[.;,]?$/.exec(part);
+  if (!timed) return null;
+  const [, description, rawTime] = timed;
+  const time = rawTime.padStart(5, '0');
+
+  if (isCaven) {
+    const course = /^([\p{L}][\p{L} -]*): (\d+(?:[,.]\d+)?) km \/ (\d+) m\+$/u.exec(description);
+    return course ? { name: course[1], distance: course[2], elevation: course[3], time } : null;
+  }
+
+  const family = /^Družinam prijazno: (\d+)-km (družinski trail)$/iu.exec(description);
+  if (family) return { name: family[2][0].toUpperCase() + family[2].slice(1), distance: family[1], kind: 'family', time };
+  const course = /^(pohod )?([\p{Lu}][\p{L} -]*) (\d+(?:[,.]\d+)?) km$/u.exec(description);
+  return course ? { name: course[2], distance: course[3], kind: course[1] ? 'hike' : undefined, time } : null;
+};
+
+// Only the two confirmed pilot editions use the line formats above.
 export const buildProfileNotes = (event: DetailEvent | undefined, language: DetailLanguage) => {
   const familyInfo = event ? buildFamilyInfo(event, language) : [];
   const publicNotes = event ? buildPublicNotes(event, language, familyInfo) : '';
-  const original = { familyInfo, publicNotes, startNotes: [] as string[], hideStartTime: false };
+  const original = { familyInfo, publicNotes, starts: [] as ProfileStart[], hideStartTime: false, hideDistances: false };
   if (event?.year !== '2026') return original;
 
   const { row, date, naziv_prireditve, place } = event;
@@ -442,19 +467,37 @@ export const buildProfileNotes = (event: DetailEvent | undefined, language: Deta
   const isVelenje = row === '267' && date === '2026-12-05' && naziv_prireditve === 'Velenje Trail 2026' && place === 'Velenje';
   if (!isCaven && !isVelenje) return original;
 
-  const startNotes: string[] = [];
+  const starts: ProfileStart[] = [];
+  let ambiguous = false;
   const withoutStarts = (notes: string) => splitNoteSentences(notes)
     .flatMap((sentence) => sentence.split(/(?<=\bob \d{1,2}:\d{2}[;,])\s+/u))
     .filter((part) => {
-      if (!/\bkm\b.*\bob (?:[01]?\d|2[0-3]):[0-5]\d[.;,]?$/u.test(part)) return true;
-      startNotes.push(part.replace(/[.;,]$/, ''));
+      if (!/\bkm\b.*\bob \d{1,2}:\d{2}/u.test(part)) return true;
+      const start = parsePilotStart(part, isCaven);
+      if (!start) {
+        ambiguous = true;
+        return true;
+      }
+      starts.push(start);
       return false;
     })
     .join(' ');
   const remainingFamily = familyInfo.map(withoutStarts).filter(Boolean);
   const remainingNotes = withoutStarts(publicNotes);
 
-  // Keep the original notes together if their wording no longer fits the pilot.
-  if (startNotes.length !== (isCaven ? 3 : 4)) return { ...original, hideStartTime: true };
-  return { familyInfo: remainingFamily, publicNotes: remainingNotes, startNotes, hideStartTime: true };
+  const uniqueNames = new Set(starts.map(({ name }) => name.toLowerCase()));
+  const kinds = starts.filter(({ kind }) => kind).map(({ kind }) => kind);
+  if (ambiguous || starts.length !== (isCaven ? 3 : 4) || uniqueNames.size !== starts.length ||
+      (isVelenje && (kinds.length !== 2 || !kinds.includes('family') || !kinds.includes('hike')))) {
+    return { ...original, hideStartTime: true };
+  }
+
+  const eventDistances = uniqueDistances(event.distances);
+  const startDistances = new Set(starts.map(({ distance }) => Number(distance.replace(',', '.'))));
+  return {
+    familyInfo: remainingFamily, publicNotes: remainingNotes,
+    starts: starts.sort((a, b) => a.time.localeCompare(b.time)),
+    hideStartTime: true,
+    hideDistances: eventDistances.length > 0 && eventDistances.every((distance) => startDistances.has(distance))
+  };
 };

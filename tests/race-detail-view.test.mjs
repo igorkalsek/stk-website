@@ -72,15 +72,16 @@ describe('race detail view model', () => {
 
   it('promotes only the timed clauses for the exact Čaven edition', () => {
     const event = {
-      ...baseEvent, row: '251', date: '2026-11-21', naziv_prireditve: 'Čaven Vertikal & Trail', place: 'Lokavec',
+      ...baseEvent, row: '251', date: '2026-11-21', naziv_prireditve: 'Čaven Vertikal & Trail', place: 'Lokavec', distances: '23;18;4.3',
       publicNotes: 'PRESTAVLJENO NA 21. 11. 2026 (s 24. 10., zaradi vremena). Čaven Vrh: 23 km / 1535 m+ ob 09:00; Čaven Trail: 18 km / 1354 m+ ob 09:30; Čaven Vertikal: 4,3 km / 1081 m+ ob 11:00. Štart v Lokavcu.'
     };
     assert.deepEqual(buildProfileNotes(event, 'sl'), {
-      startNotes: [
-        'Čaven Vrh: 23 km / 1535 m+ ob 09:00',
-        'Čaven Trail: 18 km / 1354 m+ ob 09:30',
-        'Čaven Vertikal: 4,3 km / 1081 m+ ob 11:00'
+      starts: [
+        { name: 'Čaven Vrh', distance: '23', elevation: '1535', time: '09:00' },
+        { name: 'Čaven Trail', distance: '18', elevation: '1354', time: '09:30' },
+        { name: 'Čaven Vertikal', distance: '4,3', elevation: '1081', time: '11:00' }
       ],
+      hideDistances: true,
       familyInfo: [],
       publicNotes: 'PRESTAVLJENO NA 21. 11. 2026 (s 24. 10., zaradi vremena). Štart v Lokavcu.',
       hideStartTime: true
@@ -88,12 +89,38 @@ describe('race detail view model', () => {
     for (const mismatch of [{ year: '2027' }, { row: '250' }, { date: '2026-11-22' }, { naziv_prireditve: 'Čaven Run' }, { place: 'Ajdovščina' }]) {
       const notes = buildProfileNotes({ ...event, ...mismatch }, 'sl');
       assert.equal(notes.hideStartTime, false);
-      assert.deepEqual(notes.startNotes, []);
+      assert.deepEqual(notes.starts, []);
       assert.equal(notes.publicNotes, event.publicNotes);
     }
-    const publicNotes = event.publicNotes.replace('Čaven Trail: 18 km / 1354 m+ ob 09:30', 'Prijave ob 09:30');
-    assert.deepEqual(buildProfileNotes({ ...event, publicNotes }, 'sl'), {
-      startNotes: [], familyInfo: [], publicNotes, hideStartTime: true
+    assert.equal(buildProfileNotes({ ...event, distances: '23;18;4.3;6' }, 'sl').hideDistances, false);
+    for (const changed of ['Prijave ob 09:30', 'Čaven Trail: 18 km ob 09:30 (okvirno)', 'Čaven Vrh: 18 km / 1354 m+ ob 09:30']) {
+      const publicNotes = event.publicNotes.replace('Čaven Trail: 18 km / 1354 m+ ob 09:30', changed);
+      assert.deepEqual(buildProfileNotes({ ...event, publicNotes }, 'sl'), {
+        starts: [], familyInfo: [], publicNotes, hideStartTime: true, hideDistances: false
+      });
+    }
+  });
+
+  it('keeps the Velenje hike and trail separate and restores all notes on ambiguity', () => {
+    const [source] = JSON.parse(readFileSync('tests/fixtures/u09-source-notes.json', 'utf8'));
+    const event = {
+      ...baseEvent, row: '267', date: source.datum, naziv_prireditve: source.naziv_prireditve,
+      place: 'Velenje', distances: '10;18;36', familyFriendly: true, publicNotes: source.opombe_javne
+    };
+    const { starts, hideDistances } = buildProfileNotes(event, 'sl');
+    assert.deepEqual(starts.map(({ name, distance, kind, time }) => [name, distance, kind, time]), [
+      ['Mastodont', '36', undefined, '07:30'],
+      ['Poskok', '18', 'hike', '08:00'],
+      ['Družinski trail', '10', 'family', '09:00'],
+      ['Pozoj', '18', undefined, '09:30']
+    ]);
+    assert.equal(hideDistances, true);
+
+    const changed = { ...event, publicNotes: event.publicNotes.replace('pohod Poskok', 'Poskok') };
+    const familyInfo = buildFamilyInfo(changed, 'sl');
+    assert.deepEqual(buildProfileNotes(changed, 'sl'), {
+      familyInfo, publicNotes: buildPublicNotes(changed, 'sl', familyInfo),
+      starts: [], hideStartTime: true, hideDistances: false
     });
   });
 

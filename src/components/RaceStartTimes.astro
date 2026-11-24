@@ -1,0 +1,90 @@
+---
+import type { ProfileStart } from '../utils-race-detail-view';
+
+interface Props {
+  starts: ProfileStart[];
+  language: 'sl' | 'en';
+}
+
+const { starts, language } = Astro.props;
+const isEnglish = language === 'en';
+const elevationLabel = (value: string) =>
+  value.replace(/\B(?=(\d{3})+(?!\d))/g, isEnglish ? ',' : '.') + ' m+';
+---
+<section class="event-detail-start-times" aria-labelledby="race-start-times-title">
+  <h2 id="race-start-times-title">{isEnglish ? 'Start times' : 'Štarti po disciplinah'}</h2>
+  <ol role="list" aria-labelledby="race-start-times-title">
+    {starts.map(({ name, distance, elevation, kind, time }) => (
+      <li>
+        <div>
+          <strong lang={isEnglish ? 'sl' : undefined}>{name}</strong>
+          <span class="start-details">
+            {isEnglish ? distance.replace(',', '.') : distance.replace('.', ',')} km{elevation && ` · ${elevationLabel(elevation)}`}{kind === 'hike' && (isEnglish ? ' · hike' : ' · pohod')}
+          </span>
+        </div>
+        <time datetime={time}>{time}</time>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .event-detail-start-times {
+    margin-top: 0.75rem;
+    max-width: 29rem;
+  }
+
+  h2 {
+    color: #fff;
+    font-size: 0.8rem;
+    letter-spacing: 0.05em;
+    line-height: 1.25;
+    margin: 0 0 0.25rem;
+    text-transform: uppercase;
+  }
+
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li {
+    align-items: center;
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0.25rem 0;
+  }
+
+  li + li {
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+  }
+
+  strong,
+  .start-details {
+    display: block;
+    line-height: 1.2;
+  }
+
+  strong {
+    color: #fff;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .start-details {
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 0.8rem;
+  }
+
+  time {
+    color: #fff8e6;
+    font-size: 1.4rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 900;
+    line-height: 1;
+    text-align: right;
+    white-space: nowrap;
+  }
+</style>
