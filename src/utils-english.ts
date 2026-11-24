@@ -81,4 +81,5 @@ export const formatEnglishRegion = (value: string) => {
 // Conservative language hint for public source text; numbers and names alone are not evidence.
 // Unrecognised text keeps the page language rather than receiving a guessed language tag.
 export const getSlovenianSourceLanguage = (value: string): 'sl' | undefined =>
+  /^[ \t]*Štarti\s*:/imu.test(value) ||
   /(?:^|[^\p{L}])(?:družinam|družinski|družinska|otroški|otroške|otroci|brezplačno|brezplačni|prijave|predprijave|štarta|štartna|tekače|najmanj|udeležba)(?=$|[^\p{L}])/iu.test(value) ? 'sl' : undefined;

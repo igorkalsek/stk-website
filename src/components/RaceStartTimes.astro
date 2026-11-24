@@ -8,21 +8,32 @@ interface Props {
 
 const { starts, language } = Astro.props;
 const isEnglish = language === 'en';
+const showDate = new Set(starts.map(({ date }) => date)).size > 1;
+const dateFormatter = new Intl.DateTimeFormat(isEnglish ? 'en-GB' : 'sl-SI', {
+  day: 'numeric', month: 'short', timeZone: 'UTC'
+});
+const kindLabels = isEnglish
+  ? { hike: 'hike', kids: 'children’s race', family: 'family race', pairs: 'pairs' }
+  : { hike: 'pohod', kids: 'otroški tek', family: 'družinski tek', pairs: 'dvojice' };
 const elevationLabel = (value: string) =>
   value.replace(/\B(?=(\d{3})+(?!\d))/g, isEnglish ? ',' : '.') + ' m+';
 ---
 <section class="event-detail-start-times" aria-labelledby="race-start-times-title">
   <h2 id="race-start-times-title">{isEnglish ? 'Start times' : 'Štarti po disciplinah'}</h2>
   <ol role="list" aria-labelledby="race-start-times-title">
-    {starts.map(({ name, distance, elevation, kind, time }) => (
+    {starts.map(({ name, distance, elevation, kind, date, time }) => (
       <li>
         <div>
           <strong lang={isEnglish ? 'sl' : undefined}>{name}</strong>
           <span class="start-details">
-            {isEnglish ? distance.replace(',', '.') : distance.replace('.', ',')} km{elevation && ` · ${elevationLabel(elevation)}`}{kind === 'hike' && (isEnglish ? ' · hike' : ' · pohod')}
+            {isEnglish ? distance.replace(',', '.') : distance.replace('.', ',')} km{elevation && ` · ${elevationLabel(elevation)}`}{kind && (date || kind === 'hike') &&
+              (isEnglish || name.toLocaleLowerCase('sl-SI') !== kindLabels[kind]) && ` · ${kindLabels[kind]}`}
           </span>
         </div>
-        <time datetime={time}>{time}</time>
+        <time datetime={date ? `${date}T${time}` : time}>
+          {showDate && date && <span class="start-date">{dateFormatter.format(new Date(`${date}T00:00:00Z`))}</span>}
+          {time}
+        </time>
       </li>
     ))}
   </ol>
@@ -76,6 +87,13 @@ const elevationLabel = (value: string) =>
   .start-details {
     color: rgba(255, 255, 255, 0.88);
     font-size: 0.8rem;
+  }
+
+  .start-date {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 0.15rem;
   }
 
   time {

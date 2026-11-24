@@ -1,5 +1,5 @@
 import { hasKidsRaceNote } from './utils-event-detail.js';
-import { areEquivalentPublicActionUrls, normalizeDetailUrl } from './utils-race-detail-view.js';
+import { areEquivalentPublicActionUrls, isStructuredStartLine, normalizeDetailUrl } from './utils-race-detail-view.js';
 export const GOOGLE_CALENDAR_SUBSCRIPTION_URL = 'https://calendar.google.com/calendar/u/0/r?cid=ebc83d7c094e5c61db2b0682a4da13734af4f2f381bafec7ccb37df56bdb1c92@group.calendar.google.com';
 export const ICAL_SUBSCRIPTION_URL = 'https://calendar.google.com/calendar/ical/ebc83d7c094e5c61db2b0682a4da13734af4f2f381bafec7ccb37df56bdb1c92%40group.calendar.google.com/public/basic.ics';
 export const WEBCAL_SUBSCRIPTION_URL = 'webcal://calendar.google.com/calendar/ical/ebc83d7c094e5c61db2b0682a4da13734af4f2f381bafec7ccb37df56bdb1c92%40group.calendar.google.com/public/basic.ics';
@@ -64,7 +64,9 @@ export const getRaceCalendarStartTime = ({
   // Some public rows use H:mm. Pad it before applying the strict HH:mm contract.
   const normalizedTime = startTime.padStart(5, '0');
   if (!START_TIME_PATTERN.test(normalizedTime)) return undefined;
+  // Even a rejected programme makes the event-level time ambiguous.
   if (distances.split(';').filter((distance) => distance.trim()).length > 1 ||
+      publicNotes.split(/\r?\n/).some(isStructuredStartLine) ||
       hasKidsRaceNote(publicNotes) || /\bveč\s+(?:štart|start)/iu.test(publicNotes)) return undefined;
   return normalizedTime;
 };

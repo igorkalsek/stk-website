@@ -59,6 +59,31 @@ describe('registration deadline calendar entries', () => {
 });
 
 describe('timed personal calendar entries', () => {
+  it('keeps event-level exports all-day when a discipline programme is present', () => {
+    const main = 'Glavni tek | 10 km | 2026-05-10 09:00';
+    const child = 'Otroški tek | 0,4 km | 2026-05-10 08:30 | otroški tek';
+    for (const publicNotes of [
+      `Štarti: ${child}; ${main}`,
+      `Prijava je odprta.\r\nŠtarti: ${child}; ${main}`,
+      `Štarti: ${child.replace('08:30', '25:30')}; ${main}`,
+      `Štarti: ${main};`,
+      '  Štarti:'
+    ]) {
+      for (const language of ['sl', 'en']) {
+        const startTime = getRaceCalendarStartTime({ startTime: '09:00', distances: '10', publicNotes });
+        assert.equal(startTime, undefined, publicNotes);
+        const input = { ...event, startTime, language };
+        const google = new URL(buildGoogleCalendarEventUrl(input)).searchParams;
+        const outlook = new URL(buildOutlookCalendarEventUrl(input)).searchParams;
+        assert.equal(google.get('dates'), '20260510/20260511');
+        assert.equal(outlook.get('allday'), 'true');
+        assert.equal(outlook.get('startdt'), '2026-05-10');
+        assert.equal(outlook.get('enddt'), '2026-05-11');
+        assert.match(unfoldIcs(icsText(buildIcsDataUrl(input))), /DTSTART;VALUE=DATE:20260510\r\nDTEND;VALUE=DATE:20260511/);
+      }
+    }
+  });
+
   const cases = [
     ['Silvestrski tek', '2026-12-31', '14:00', '2026-12-31T13:00:00Z', '2026-12-31T14:00:00Z'],
     ['Summer race', '2027-07-03', '09:00', '2027-07-03T07:00:00Z', '2027-07-03T08:00:00Z'],
