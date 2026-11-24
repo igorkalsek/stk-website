@@ -48,7 +48,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     activeYear,
     events: [],
     filtered: [],
-    apiAvailable: true,
+    apiAvailable: false,
     additionalStatus: additionalDataEnabled ? 'loading' : 'disabled',
     visibleCount: PAGE_SIZE,
     userInteracted: false,
@@ -56,9 +56,11 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   };
 
   const resultsElement = document.querySelector<HTMLElement>('[data-search-results]');
+  const resultsTitle = document.querySelector<HTMLElement>('[data-live-results-title]');
   const statusElement = document.querySelector<HTMLElement>('[data-search-status]');
   const countElement = document.querySelector<HTMLElement>('[data-result-count]');
   const formElement = document.querySelector<HTMLFormElement>('[data-search-form]');
+  const finderControls = formElement?.querySelector<HTMLElement>('[data-finder-controls]');
   const moreElement = document.querySelector<HTMLElement>('[data-search-more]');
   const showMoreButton = document.querySelector<HTMLButtonElement>('[data-show-more]');
   const searchInput = document.querySelector<HTMLInputElement>('[data-filter="search"]');
@@ -594,6 +596,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const applyFinderUrlStateToControls = rebuildControlsFromFinderState;
 
   const restoreFromCurrentUrl = () => {
+    if (!state.apiAvailable) return;
     state.userInteracted = false;
     state.lastLoggedSearchSignature = '';
     if (searchUrlTimer) window.clearTimeout(searchUrlTimer);
@@ -1032,19 +1035,11 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   };
 
   const renderResults = () => {
+    if (!state.apiAvailable) return;
     const filters = getFilters();
-    if (!nearbySelection || !state.apiAvailable || !getEventsInScope(filters.past).length) nearbyUi?.updateUnlocated([]);
+    if (!nearbySelection || !getEventsInScope(filters.past).length) nearbyUi?.updateUnlocated([]);
     const deferAdditionalSelection = additionalDataEnabled && state.additionalStatus !== 'ready' && usesAdditionalData(filters);
     updateAdvancedFiltersSummary(filters);
-
-    if (!state.apiAvailable) {
-      setStatus(String(locale.messages.dataUnavailableStatus));
-      setCount(String(locale.messages.dataUnavailableCount));
-      renderEmptyState(String(locale.messages.dataUnavailableTitle), String(locale.messages.dataUnavailableMessage), String(locale.messages.calendarPill));
-      if (moreElement) moreElement.hidden = true;
-      updateQuickPickStates();
-      return;
-    }
 
     if (!state.events.some((event) => filters.past || !event.isPast)) {
       setStatus(String(filters.past ? locale.messages.noEventsTitle : locale.messages.noEventsStatus));
@@ -1207,6 +1202,9 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const loadEvents = async () => {
     const generation = ++loadGeneration;
     state.additionalStatus = additionalDataEnabled ? 'loading' : 'disabled';
+    resultsElement?.querySelectorAll<HTMLElement>('[data-finder-snapshot-year]').forEach((snapshot) => {
+      snapshot.hidden = snapshot.dataset.finderSnapshotYear !== activeYear;
+    });
     setStatus(String(locale.messages.loading));
 
     try {
@@ -1225,6 +1223,9 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       if (pastInput) pastInput.disabled = false;
       renderResults();
       syncUrlFromControls();
+      if (resultsTitle?.dataset.liveResultsTitle) resultsTitle.textContent = resultsTitle.dataset.liveResultsTitle;
+      if (finderControls) finderControls.inert = false;
+      if (sortSelect) sortSelect.disabled = false;
 
       if (additionalDataEnabled) void loadAdditionalData(generation);
       if (activeYear === DEFAULT_PUBLIC_YEAR) void loadVoteData(generation);
@@ -1232,7 +1233,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       if (generation !== loadGeneration) return;
       console.error(`${locale.emptyDefaultPill} API error`, error);
       state.apiAvailable = false;
-      renderResults();
+      setStatus(String(locale.messages.dataUnavailableStatus));
     }
   };
 
@@ -1400,6 +1401,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   syncMobileFilterPanel();
   updateAdvancedFiltersSummary();
   initializeYearUi();
+  updateDerivedFinderLinks(initialUrlState);
   syncPreferenceControls();
   refreshPreferencePanel();
   loadEvents();

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 const API_HOST = 'https://stk-master-api.igor-kalsek.workers.dev';
@@ -120,6 +121,134 @@ test.beforeEach(async ({ page }) => {
 });
 
 type FinderLanguage = 'sl' | 'en';
+
+const snapshotCases = [
+  { path: '/iskalnik-tekov/', profilePrefix: '/tek', width: 390, count: '1 dogodek', title: 'Rezultati', unavailable: /Iskanje trenutno ni dosegljivo/ },
+  { path: '/en/find-races/', profilePrefix: '/en/races', width: 1440, count: '1 race', title: 'Results', unavailable: /Live search is unavailable/ }
+] as const;
+
+const snapshotFor = (page: Page, year: string) => page.locator(`[data-finder-snapshot-year="${year}"]`);
+
+test.describe('Finder without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const { path, profilePrefix, width } of snapshotCases) {
+    test(`serves both bounded year snapshots and working profiles at ${width}px for ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const html = readFileSync(`dist${path}index.html`, 'utf8');
+      const response = await page.goto(path);
+      expect(await response?.text()).toBe(html);
+      await expect(page.locator('[data-search-status]')).toContainText('JavaScript');
+      await expect(page.locator('[data-result-count]')).toHaveText(/zadnji gradnji|Last build snapshot/);
+      await expect(page.locator('[data-year-link="2026"]')).toHaveAttribute('href', `${path}#finder-snapshot-2026`);
+      await expect(page.locator('[data-year-link="2027"]')).toHaveAttribute('href', `${path}?year=2027#finder-snapshot-2027`);
+
+      for (const year of ['2026', '2027']) {
+        const snapshot = snapshotFor(page, year);
+        await expect(snapshot.getByRole('heading')).toContainText(year);
+        const entries = await snapshot.getByRole('listitem').all();
+        expect(entries.length).toBeGreaterThan(0);
+        expect(entries.length).toBeLessThanOrEqual(3);
+        const hrefs = new Set<string>();
+        for (const entry of entries) {
+          const profile = entry.getByRole('link');
+          const href = await profile.getAttribute('href');
+          expect(href).toMatch(new RegExp(`^${profilePrefix}/${year}/r\\d{6}-[a-z0-9-]+/$`));
+          expect(await profile.textContent()).toMatch(/\p{L}/u);
+          await expect(entry.locator('time')).toHaveAttribute('datetime', new RegExp(`^${year}-\\d{2}-\\d{2}$`));
+          await expect(entry.locator('time')).toHaveText(/\d/);
+          await expect(entry.locator('.search-event-location')).toHaveText(/\p{L}/u);
+          const profileResponse = await page.request.get(href!);
+          expect(profileResponse.status()).toBe(200);
+          hrefs.add(href!);
+        }
+        expect(hrefs.size).toBe(entries.length);
+      }
+      expect(await page.locator('body').evaluate((body) => body.scrollWidth)).toBeLessThanOrEqual(width);
+
+      await page.locator('[data-year-link="2027"]').click();
+      await expect(page).toHaveURL(`${path}?year=2027#finder-snapshot-2027`);
+      await expect(snapshotFor(page, '2027').getByRole('heading')).toBeInViewport();
+      await expect(snapshotFor(page, '2026').getByRole('heading')).toBeVisible();
+      const profile = snapshotFor(page, '2027').getByRole('link').first();
+      const title = (await profile.textContent())!.trim();
+      await profile.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    });
+  }
+});
+
+for (const { path, width, title, count, unavailable } of snapshotCases) {
+  const year = path.startsWith('/en/') ? '2027' : '2026';
+  const otherYear = year === '2027' ? '2026' : '2027';
+  const yearQuery = year === '2027' ? 'year=2027&' : '';
+
+  test(`uses canonical year links while Master is pending for ${path}`, async ({ page }) => {
+    const master = deferred();
+    await page.route((url) => url.origin === API_HOST && url.pathname === '/', async (route) => {
+      await master.promise;
+      await route.fulfill({ status: 503 });
+    });
+
+    try {
+      await page.goto(year === '2027' ? `${path}?year=2027` : path);
+      await expect(page.locator(`[data-year-link="${year}"]`)).toHaveAttribute('aria-current', 'page');
+      await expect(page.locator('[data-year-link="2026"]')).toHaveAttribute('href', path);
+      await expect(page.locator('[data-year-link="2027"]')).toHaveAttribute('href', `${path}?year=2027`);
+    } finally {
+      master.resolve();
+    }
+  });
+
+  test(`replaces the ${year} snapshot in place after the Master response for ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mockFinderApis(page);
+    await page.route((url) => url.origin === API_HOST && url.pathname === '/additional', (route) => route.fulfill({ json: { data: [] } }));
+    const master = deferred();
+    const fixture = year === '2027' ? races2027[0] : races2026[0];
+    await page.route((url) => url.origin === API_HOST && url.pathname === '/', async (route) => {
+      await master.promise;
+      expect(new URL(route.request().url()).searchParams.get('year')).toBe(year === '2027' ? year : null);
+      await route.fulfill({ json: { data: [fixture] } });
+    });
+
+    await page.goto(year === '2027' ? `${path}?year=2027` : path);
+    await expect(snapshotFor(page, year)).toBeVisible();
+    await expect(snapshotFor(page, otherYear)).toBeHidden();
+    await expect(page.locator('[data-result-count]')).toHaveText(/zadnji gradnji|Last build snapshot/);
+    await expect(page.locator('[data-finder-controls]')).toHaveAttribute('inert', '');
+    await expect(page.locator('[data-filter="sort"]')).toBeDisabled();
+    const firstCard = page.locator('[data-search-results] .event-card').filter({ visible: true }).first();
+    const before = (await firstCard.boundingBox())!;
+    master.resolve();
+
+    await expect(page.locator('#results-title')).toHaveText(title);
+    await expect(page.locator('[data-result-count]')).toHaveText(count);
+    await expect(page.locator('[data-finder-snapshot-year]')).toHaveCount(0);
+    await expect(page.locator('[data-search-results] .event-card')).toHaveCount(1);
+    await expect(firstCard.getByRole('heading')).toHaveText(fixture.naziv_prireditve);
+    await expect(page.locator('[data-filter="search"]')).toBeEditable();
+    await expect(page.locator('[data-finder-controls]')).not.toHaveAttribute('inert', '');
+    await expect(page.locator('[data-filter="sort"]')).toBeEnabled();
+    const after = (await firstCard.boundingBox())!;
+    expect(after.x).toBeCloseTo(before.x, 0);
+    expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(48);
+  });
+
+  test(`keeps only the ${year} snapshot visible when Master returns 503 for ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route(`${API_HOST}/**`, (route) => route.fulfill({ status: 503, body: 'Unavailable' }));
+    await page.goto(`${path}?${yearQuery}q=NoMatch`);
+    await expect(page.locator('[data-search-status]')).toHaveText(unavailable);
+    await expect(page.locator('[data-result-count]')).toHaveText(/zadnji gradnji|Last build snapshot/);
+    await expect(snapshotFor(page, year).getByRole('link').first()).toBeVisible();
+    await expect(snapshotFor(page, otherYear)).toBeHidden();
+    await expect(page.locator('[data-search-results] .search-event-card')).toHaveCount(0);
+    await expect(page.locator('[data-filter="sort"]')).toBeDisabled();
+    await expect(page).toHaveURL(`${path}?${yearQuery}q=NoMatch`);
+  });
+}
 
 async function openFinder(page: Page, path = '/en/find-races/', language: FinderLanguage = path.startsWith('/en/') ? 'en' : 'sl') {
   await mockFinderApis(page);

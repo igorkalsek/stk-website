@@ -1,0 +1,76 @@
+---
+import { getPublicYearData } from '../utils-build-data';
+import { formatRaceDateBadge } from '../utils-date';
+import { buildEnglishEventDetailPath, buildEventDetailPath } from '../utils-event-detail';
+import { DEFAULT_PUBLIC_YEAR, SUPPORTED_PUBLIC_YEARS } from '../utils-public-year';
+
+interface Props {
+  lang: 'sl' | 'en';
+}
+
+const { lang } = Astro.props;
+const detailPath = lang === 'en' ? buildEnglishEventDetailPath : buildEventDetailPath;
+const snapshotLimit = 3;
+const snapshots = await Promise.all(SUPPORTED_PUBLIC_YEARS.map(async (year) => {
+  const data = await getPublicYearData(year).catch((error) => {
+    if (year === DEFAULT_PUBLIC_YEAR) throw error;
+    return null;
+  });
+  const upcoming = data?.upcomingEvents.filter((event) => event.place).slice(0, snapshotLimit) ?? [];
+  const archived = !upcoming.length;
+  const events = archived ? data?.events.filter((event) => event.place).slice(-snapshotLimit) ?? [] : upcoming;
+  const heading = lang === 'en'
+    ? `${year} ${archived && events.length ? 'past races' : 'race selection'}`
+    : `${archived && events.length ? 'Pretekli teki' : 'Izbor tekov'} · ${year}`;
+  return { year, heading, events };
+}));
+---
+
+{snapshots.map(({ year, heading, events }) => (
+  <section class="search-results" data-finder-snapshot-year={year} aria-labelledby={`finder-snapshot-${year}`}>
+    <h3 id={`finder-snapshot-${year}`}>{heading}</h3>
+    {events.length ? (
+      <ul class="search-results" role="list">
+        {events.map((event) => (
+          <li class="event-card search-event-row">
+            <div class="search-event-date search-event-row-date">
+              <time class="event-card-date" datetime={event.date}>{formatRaceDateBadge(event.date, lang)}</time>
+            </div>
+            <div class="search-event-row-main">
+              <a class="search-event-title search-event-title-link" href={detailPath(event)}>{event.displayTitle}</a>
+              <p class="search-event-location">{event.place}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p>{lang === 'en' ? 'This snapshot has no races for this year.' : 'V posnetku za to leto ni tekov.'}</p>
+    )}
+  </section>
+))}
+
+<style>
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+    scroll-margin-top: 5.5rem;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .search-event-title-link {
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 0.14em;
+  }
+
+  @media (min-width: 960px) {
+    .search-event-row {
+      grid-template-columns: 82px minmax(0, 1fr);
+    }
+  }
+</style>
