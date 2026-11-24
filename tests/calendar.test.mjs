@@ -59,6 +59,20 @@ describe('registration deadline calendar entries', () => {
 });
 
 describe('timed personal calendar entries', () => {
+  it('keeps event-level exports when a presentation-only start programme is added', () => {
+    const programme = 'Štarti: Glavni tek | 10 km | 2026-05-10 09:00; Otroški tek | 0,4 km | 2026-05-10 08:30';
+    for (const publicNotes of ['', 'Otroški tek je pred glavnim tekom.', 'Pri organizatorju je več štartov.']) {
+      const input = { ...event, startTime: '09:00', distances: '10', publicNotes };
+      const before = { ...input, startTime: getRaceCalendarStartTime(input) };
+      const after = { ...input, startTime: getRaceCalendarStartTime({ ...input, publicNotes: `${publicNotes}\n${programme}` }) };
+      assert.equal(after.startTime, before.startTime);
+      assert.equal(buildGoogleCalendarEventUrl(after), buildGoogleCalendarEventUrl(before));
+      assert.equal(buildOutlookCalendarEventUrl(after), buildOutlookCalendarEventUrl(before));
+      const schedule = (value) => unfoldIcs(icsText(buildIcsDataUrl(value))).match(/^DT(?:START|END).*$/gm);
+      assert.deepEqual(schedule(after), schedule(before));
+    }
+  });
+
   const cases = [
     ['Silvestrski tek', '2026-12-31', '14:00', '2026-12-31T13:00:00Z', '2026-12-31T14:00:00Z'],
     ['Summer race', '2027-07-03', '09:00', '2027-07-03T07:00:00Z', '2027-07-03T08:00:00Z'],

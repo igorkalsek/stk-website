@@ -35,6 +35,90 @@ const richAdditional = {
 };
 const fmt = (value) => `date:${value}`;
 
+describe('structured public start times', () => {
+  const event = { ...baseEvent, date: '2027-03-07', year: '2027', distances: '12.3;19.5', startTime: '10:00' };
+  const entryA = 'Trasa 2 | 19,5 km | 2027-03-07 10:00 | 390 m+';
+  const entryB = 'Trasa 1 | 12,3 km | 2027-03-07 10:30 | 174 m+';
+  const kids = 'Otroški tek | 0,4 km | 2027-03-07 09:30 | otroški tek';
+
+  it('uses the final line, sorts the full programme and keeps the other public notes once', () => {
+    const input = { ...event, publicNotes: `Prijava je odprta.\r\nŠtarti: ${entryB}; ${entryA}; ${kids}` };
+    for (const language of ['sl', 'en']) {
+      assert.deepEqual(buildProfileNotes(input, language), {
+        familyInfo: [], publicNotes: 'Prijava je odprta.',
+        starts: [
+          { name: 'Otroški tek', distance: '0,4', date: '2027-03-07', time: '09:30', kind: 'kids' },
+          { name: 'Trasa 2', distance: '19,5', date: '2027-03-07', time: '10:00', elevation: '390' },
+          { name: 'Trasa 1', distance: '12,3', date: '2027-03-07', time: '10:30', elevation: '174' }
+        ],
+        hideStartTime: true, hideDistances: true
+      });
+      assert.equal(input.startTime, '10:00');
+    }
+  });
+
+  it('keeps distinct disciplines at the same distance and time, and orders by day first', () => {
+    const input = {
+      ...event, distances: '16;30',
+      publicNotes: 'Štarti: Srednja | 30 km | 2027-03-08 00:00; Kratka | 16 km | 2027-03-07 23:00; Kratka – dvojice | 16 km | 2027-03-07 23:00 | 990 m+ | dvojice'
+    };
+    const { starts } = buildProfileNotes(input, 'sl');
+    assert.deepEqual(starts.map(({ name, distance, date, time, kind }) => [name, distance, date, time, kind]), [
+      ['Kratka', '16', '2027-03-07', '23:00', undefined],
+      ['Kratka – dvojice', '16', '2027-03-07', '23:00', 'pairs'],
+      ['Srednja', '30', '2027-03-08', '00:00', undefined]
+    ]);
+  });
+
+  it('accepts a complete revised programme without changing the existing single event time', () => {
+    const input = { ...event, publicNotes: `Štarti: ${entryA}; ${entryB.replace('10:30', '11:15')}` };
+    assert.deepEqual(buildProfileNotes(input, 'sl').starts.map(({ time }) => time), ['10:00', '11:15']);
+    assert.equal(input.startTime, '10:00');
+  });
+
+  it('retains every public note and the original facts on rejected or single-entry schedules', () => {
+    const malformed = [
+      entryA, // No list for a single start.
+      `${entryA}; ${kids}`, // Missing a Master distance.
+      `${entryA}; ${entryB.replace('12,3', '13')}`,
+      `${entryA}; ${entryB}; Nepotrjeno | 60 km | 2027-03-07 12:00`,
+      `${entryA}; ${entryB.replace('Trasa 1', 'trasa  2')}`,
+      `${entryA}; ${entryB.replace('10:30', '9:30')}`,
+      `${entryA}; ${entryB.replace('10:30', '24:00')}`,
+      `${entryA}; ${entryB.replace('10:30', '10:00–11:00')}`,
+      `${entryA}; ${entryB.replace('10:30', '')}`,
+      `${entryA}; ${entryB.replace('2027-03-07', '2027-02-29')}`,
+      `${entryA}; ${entryB.replace('174 m+', 'okoli 174 m+')}`,
+      `${entryA}; ${entryB} | neznano`,
+      `${entryA}; ${entryB};`,
+      `${entryA}; ${entryB}\nPodrobnosti pri organizatorju.`,
+      `${entryA}; ${entryB}\nŠtarti: ${entryA}; ${entryB}`,
+      `${entryA}; ${entryB}`.replaceAll('2027-03-07', '2027-03-08')
+    ];
+    for (const programme of malformed) {
+      const publicNotes = `Prijava je odprta.\nŠtarti: ${programme}`;
+      for (const language of ['sl', 'en']) {
+        assert.deepEqual(buildProfileNotes({ ...event, publicNotes }, language), {
+          familyInfo: [], publicNotes, starts: [], hideStartTime: false, hideDistances: false
+        }, programme);
+      }
+    }
+  });
+
+  it('leaves ordinary starts and free-text programmes on the existing path', () => {
+    for (const publicNotes of [
+      '',
+      'Šest trail tras: 4, 9, 15, 21, 35 in 50 km. Prvi start ob 08:00, ostali ob 11:00 in 12:00.',
+      'K24 Ultra Trail: 10 km in 100 km v petek (17:00 oziroma 22:00); 50 km in 24 km v soboto.',
+      'Podbrdo: skupinski štarti od petka ob 23:00 do sobote ob 10:00.'
+    ]) {
+      assert.deepEqual(buildProfileNotes({ ...event, publicNotes }, 'sl'), {
+        familyInfo: [], publicNotes, starts: [], hideStartTime: false, hideDistances: false
+      });
+    }
+  });
+});
+
 describe('race detail view model', () => {
   it('shows the organizer name and safe website link', () => {
     const organizer = buildOrganizerView({ ...baseEvent, additionalData: { ...richAdditional, organizerName: 'Športno društvo', organizerUrl: 'https://example.com/club' } });

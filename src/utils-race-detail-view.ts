@@ -434,8 +434,58 @@ export type ProfileStart = {
   name: string;
   distance: string;
   elevation?: string;
-  kind?: 'hike' | 'family';
+  kind?: 'hike' | 'family' | 'kids' | 'pairs';
+  date?: string;
   time: string;
+};
+
+export const isStructuredStartLine = (line: string) => /^Štarti\s*:/iu.test(line.trim());
+
+const structuredStartKinds = new Map<string, ProfileStart['kind']>([
+  ['pohod', 'hike'], ['družinski tek', 'family'], ['otroški tek', 'kids'], ['dvojice', 'pairs']
+]);
+
+const parseStructuredStart = (entry: string): ProfileStart | null => {
+  const parts = entry.split('|').map((part) => part.trim());
+  const [name, distanceLabel, dateTime, ...details] = parts;
+  if (parts.length < 3 || parts.length > 5 || !/\p{L}/u.test(name) || /\p{C}/u.test(name)) return null;
+
+  const distance = /^(\d+(?:[,.]\d+)?) km$/.exec(distanceLabel)?.[1];
+  const when = /^(\d{4}-\d{2}-\d{2}) ((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(dateTime);
+  const km = Number(distance?.replace(',', '.'));
+  if (!distance || !Number.isFinite(km) || km <= 0 || !when) return null;
+  const [, date, time] = when;
+  const midnight = new Date(`${date}T00:00:00Z`);
+  if (!Number.isFinite(midnight.getTime()) || midnight.toISOString().slice(0, 10) !== date) return null;
+
+  const elevation = /^(0|[1-9]\d*) m\+$/.exec(details[0] ?? '')?.[1];
+  const kindLabel = details[elevation === undefined ? 0 : 1];
+  const kind = kindLabel === undefined ? undefined : structuredStartKinds.get(kindLabel);
+  if (details.length !== Number(elevation !== undefined) + Number(kind !== undefined) ||
+      (elevation !== undefined && !Number.isSafeInteger(Number(elevation)))) return null;
+
+  return { name, distance, date, time, ...(elevation !== undefined && { elevation }), ...(kind && { kind }) };
+};
+
+const parseStructuredStarts = (line: string, event: DetailEvent): ProfileStart[] => {
+  if (!line.startsWith('Štarti: ')) return [];
+  const entries = line.slice('Štarti: '.length).split(';').map(parseStructuredStart);
+  if (entries.length < 2 || entries.some((entry) => entry === null)) return [];
+  const starts = entries.filter((entry) => entry !== null);
+  const names = new Set(starts.map(({ name }) => normalizeNote(name.normalize('NFC'))));
+  if (names.size !== starts.length) return [];
+
+  const officialDistances = new Set(uniqueDistances(event.distances));
+  const covered = new Set<number>();
+  for (const { distance, kind } of starts) {
+    const km = Number(distance.replace(',', '.'));
+    if (officialDistances.has(km)) covered.add(km);
+    else if (kind !== 'kids' && kind !== 'family' && kind !== 'hike') return [];
+  }
+  if (!officialDistances.size || covered.size !== officialDistances.size) return [];
+
+  starts.sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.time.localeCompare(b.time));
+  return starts[0].date === event.date ? starts : [];
 };
 
 const parsePilotStart = (part: string, isCaven: boolean): ProfileStart | null => {
@@ -455,17 +505,43 @@ const parsePilotStart = (part: string, isCaven: boolean): ProfileStart | null =>
   return course ? { name: course[2], distance: course[3], kind: course[1] ? 'hike' : undefined, time } : null;
 };
 
-// Only the two confirmed pilot editions use the line formats above.
 export const buildProfileNotes = (event: DetailEvent | undefined, language: DetailLanguage) => {
-  const familyInfo = event ? buildFamilyInfo(event, language) : [];
-  const publicNotes = event ? buildPublicNotes(event, language, familyInfo) : '';
-  const original = { familyInfo, publicNotes, starts: [] as ProfileStart[], hideStartTime: false, hideDistances: false };
-  if (event?.year !== '2026') return original;
+  const original = { familyInfo: [] as string[], publicNotes: '', starts: [] as ProfileStart[], hideStartTime: false, hideDistances: false };
+  if (!event) return original;
 
-  const { row, date, naziv_prireditve, place } = event;
-  const isCaven = row === '251' && date === '2026-11-21' && naziv_prireditve === 'Čaven Vertikal & Trail' && place === 'Lokavec';
-  const isVelenje = row === '267' && date === '2026-12-05' && naziv_prireditve === 'Velenje Trail 2026' && place === 'Velenje';
-  if (!isCaven && !isVelenje) return original;
+  const { year, row, date, naziv_prireditve, place } = event;
+  const isCaven = year === '2026' && row === '251' && date === '2026-11-21' && naziv_prireditve === 'Čaven Vertikal & Trail' && place === 'Lokavec';
+  const isVelenje = year === '2026' && row === '267' && date === '2026-12-05' && naziv_prireditve === 'Velenje Trail 2026' && place === 'Velenje';
+
+  const lines = event.publicNotes.trim().split(/\r?\n/);
+  const programLines = lines.filter(isStructuredStartLine);
+  if (programLines.length) {
+    const starts = programLines.length === 1 && isStructuredStartLine(lines[lines.length - 1])
+      ? parseStructuredStarts(programLines[0].trim(), event)
+      : [];
+    if (!starts.length) {
+      return {
+        ...original,
+        familyInfo: buildFamilyInfo({ ...event, publicNotes: '' }, language),
+        publicNotes: event.publicNotes,
+        hideStartTime: isCaven || isVelenje
+      };
+    }
+
+    const remaining = { ...event, publicNotes: lines.slice(0, -1).join('\n') };
+    const familyInfo = buildFamilyInfo(remaining, language);
+    return {
+      familyInfo, publicNotes: buildPublicNotes(remaining, language, familyInfo),
+      starts, hideStartTime: true, hideDistances: true
+    };
+  }
+
+  const familyInfo = buildFamilyInfo(event, language);
+  const publicNotes = buildPublicNotes(event, language, familyInfo);
+  const notes = { ...original, familyInfo, publicNotes };
+
+  // Keep the previous note formats for the two verified pilot editions.
+  if (!isCaven && !isVelenje) return notes;
 
   const starts: ProfileStart[] = [];
   let ambiguous = false;
@@ -489,7 +565,7 @@ export const buildProfileNotes = (event: DetailEvent | undefined, language: Deta
   const kinds = starts.filter(({ kind }) => kind).map(({ kind }) => kind);
   if (ambiguous || starts.length !== (isCaven ? 3 : 4) || uniqueNames.size !== starts.length ||
       (isVelenje && (kinds.length !== 2 || !kinds.includes('family') || !kinds.includes('hike')))) {
-    return { ...original, hideStartTime: true };
+    return { ...notes, hideStartTime: true };
   }
 
   const eventDistances = uniqueDistances(event.distances);
