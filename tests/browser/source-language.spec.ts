@@ -16,7 +16,13 @@ for (const width of [390, 768, 1440]) {
       const notes = page.locator('.event-detail-main-column > article p[lang="sl"]');
       expect(await notes.count()).toBeGreaterThan(0);
       const text = (await notes.allTextContents()).join(' ');
-      for (const part of samples[i].opombe_javne.split(/(?<=\.)\s+(?=\p{Lu})/u)) expect(text).toContain(part);
+      if (i === 0) {
+        for (const time of ['09:00', '09:30', '07:30', '08:00']) expect(text).not.toContain(time);
+        expect(text).toContain('2–5 družinskih članov, najmanj eden odrasel, otroci tečejo brezplačno. Največ 50 družin.');
+        expect(text).toContain('Prijave do 20. 11. ali zapolnitve mest.');
+      } else {
+        for (const part of samples[i].opombe_javne.split(/(?<=\.)\s+(?=\p{Lu})/u)) expect(text).toContain(part);
+      }
       await expect(page.locator('.event-detail-main-column')).not.toContainText('Family activities are available.');
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://tekaski-koledar.si${path}`);
       for (const lang of ['sl', 'en']) await expect(page.locator(`link[rel="alternate"][hreflang="${lang}"]`)).toHaveCount(1);

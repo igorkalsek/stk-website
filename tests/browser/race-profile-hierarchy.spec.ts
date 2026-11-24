@@ -76,7 +76,63 @@ for (const language of ['sl', 'en']) for (const width of [390, 768, 1440]) {
     await expect(page).toHaveURL(/year=2027/);
     await page.locator('[data-year-link="2026"]').click();
     await expect(page).toHaveURL(/\/(?:iskalnik-tekov|en\/find-races)\/$/);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await expect(page.locator('[data-year-link="2026"]')).toHaveAttribute('aria-current', 'page');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     expect(errors).toEqual([]);
+  });
+}
+
+const pilotStarts = [
+  {
+    slug: 'r000251-caven-vertikal-trail',
+    names: ['Čaven Vrh', 'Čaven Trail', 'Čaven Vertikal'],
+    sl: ['23 km · 1.535 m+', '18 km · 1.354 m+', '4,3 km · 1.081 m+'],
+    en: ['23 km · 1,535 m+', '18 km · 1,354 m+', '4.3 km · 1,081 m+'],
+    times: ['09:00', '09:30', '11:00']
+  },
+  {
+    slug,
+    names: ['Mastodont', 'Poskok', 'Družinski trail', 'Pozoj'],
+    sl: ['36 km', '18 km · pohod', '10 km', '18 km'],
+    en: ['36 km', '18 km · hike', '10 km', '18 km'],
+    times: ['07:30', '08:00', '09:00', '09:30']
+  }
+];
+
+for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 1440]) {
+  test(`Pilot start rows: ${language} ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 1440 ? 1000 : 844 });
+    await page.clock.setFixedTime(new Date('2026-11-24T12:00:00+01:00'));
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' && route.request().method() === 'GET' ? route.continue() : route.abort());
+    const heading = language === 'sl' ? 'Štarti po disciplinah' : 'Start times';
+    for (const race of pilotStarts) {
+      await page.goto(`${language === 'sl' ? '/tek' : '/en/races'}/2026/${race.slug}/`);
+      const region = page.getByRole('region', { name: heading, exact: true });
+      const list = region.getByRole('list', { name: heading, exact: true });
+      const rows = list.getByRole('listitem');
+      await expect(region.getByRole('heading', { level: 2 })).toHaveText(heading);
+      await expect(rows.locator('strong')).toHaveText(race.names);
+      await expect(rows.locator('.start-details')).toHaveText(race[language]);
+      await expect(rows.locator('time')).toHaveText(race.times);
+      if (language === 'en') await expect(rows.locator('strong[lang="sl"]')).toHaveCount(race.names.length);
+      await expect(page.locator('.event-detail-hero-facts dt')).toHaveCount(2);
+      const listBox = (await list.boundingBox())!;
+      const copyBox = (await page.locator('.event-detail-hero-copy').boundingBox())!;
+      if (width === 390) {
+        await expect(region).toBeInViewport({ ratio: 1 });
+        expect(listBox.width).toBeCloseTo(copyBox.width, 0);
+      } else {
+        expect(listBox.width).toBeLessThanOrEqual(464);
+      }
+      for (const [i, row] of (await rows.all()).entries()) {
+        const time = row.locator('time');
+        await expect(time).toHaveAttribute('datetime', race.times[i]);
+        const timeBox = (await time.boundingBox())!;
+        const nameBox = (await row.locator('strong').boundingBox())!;
+        expect(timeBox.x).toBeGreaterThanOrEqual(nameBox.x + nameBox.width);
+        expect(timeBox.x + timeBox.width).toBeCloseTo(listBox.x + listBox.width, 0);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
   });
 }

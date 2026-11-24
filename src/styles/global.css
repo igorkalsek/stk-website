@@ -2688,6 +2688,67 @@ main {
   overflow-wrap: anywhere;
 }
 
+.event-detail-hero-facts.event-detail-hero-facts-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.65rem;
+}
+
+.event-detail-hero-facts-secondary .event-detail-hero-fact {
+  border: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0;
+}
+
+.event-detail-hero-facts-secondary dt,
+.event-detail-hero-facts-secondary dd {
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  margin: 0;
+  text-transform: none;
+}
+
+.event-detail-hero-facts-secondary dt {
+  color: rgba(255, 255, 255, 0.75);
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  main[data-race-profile]:has(.event-detail-start-times) {
+    padding-top: 8px;
+  }
+}
+
+@media (max-width: 520px) {
+  main[data-race-profile]:has(.event-detail-start-times) {
+    padding-top: 0;
+  }
+
+  .event-detail-profile-hero:has(.event-detail-start-times) {
+    align-items: center;
+    column-gap: 0.75rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .event-detail-profile-hero:has(.event-detail-start-times) > :not(.event-detail-breadcrumb, .event-detail-language-switch) {
+    grid-column: 1 / -1;
+  }
+
+  .event-detail-profile-hero:has(.event-detail-start-times) :is(.event-detail-breadcrumb, .event-detail-language-switch) {
+    margin-bottom: 4px;
+  }
+
+  .event-detail-profile-hero:has(.event-detail-start-times) :is(.event-detail-breadcrumb > span, .event-detail-language-switch .eyebrow) {
+    display: none;
+  }
+}
+
 .event-detail-hero-badges {
   display: flex;
   flex-wrap: wrap;
