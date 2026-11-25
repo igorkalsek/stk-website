@@ -2,15 +2,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { GPX_LINKS } from '../.cache/dist-test/data/gpx-links.js';
-import { getGpxLinks, gpxYearLabel } from '../.cache/dist-test/utils-gpx.js';
+import { getGpxLinks, gpxYearLabel, hasOrganizerConfirmedGpxEdition } from '../.cache/dist-test/utils-gpx.js';
 
 const eventFor = ({ edition: e }) => ({ year: e.year, row: e.row, date: e.date, naziv_prireditve: e.name, place: e.place });
 const evidence = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p1/recheck.json', import.meta.url)));
 const krasEvidence = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p2/kras-trail-2027.json', import.meta.url)));
 const isKras2027 = group => group.edition.year === '2027' && group.edition.row === '12';
+const ptrfEvidence = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p2/ptrf-2027.json', import.meta.url)));
 
 test('all public links have a separate P1 selection, unchanged validated file and public edition evidence', () => {
-  const p1Groups = GPX_LINKS.filter(group => !isKras2027(group));
+  assert.equal(GPX_LINKS.length, 15);
+  assert.equal(GPX_LINKS.flatMap(e => e.links).length, 38);
+  const p1Groups = GPX_LINKS.filter(group => !isKras2027(group) && !group.organizerConfirmedForEdition);
   assert.equal(p1Groups.length, 13);
   assert.equal(p1Groups.flatMap(e => e.links).length, 31);
   for (const group of p1Groups) {
@@ -60,6 +63,33 @@ test('Kras Trail 2027 has precisely two independently verified organizer-linked 
   }
 });
 
+test('PTRF 2027 five historical GPX files have an exact, organizer-confirmed edition and checked provenance', () => {
+  const confirmed = GPX_LINKS.filter(e => e.organizerConfirmedForEdition);
+  assert.equal(confirmed.length, 1);
+  const group = confirmed[0];
+  assert.deepEqual(group.edition, ptrfEvidence.edition);
+  assert.equal(ptrfEvidence.stableRaceId, 'R000089');
+  assert.equal(ptrfEvidence.organizerConfirmation.on, '2026-11-12');
+  assert.equal(ptrfEvidence.checkedOn, '2026-11-25');
+  assert.equal(group.links.length, 5);
+  assert.deepEqual(getGpxLinks(eventFor(group)), group.links);
+  assert.equal(hasOrganizerConfirmedGpxEdition(eventFor(group)), true);
+  assert.equal(new Set(group.links.map(l => l.url)).size, 5);
+  for (const link of group.links) {
+    const proof = ptrfEvidence.links.find(p => p.url === link.url);
+    assert.ok(proof, link.url);
+    assert.equal(link.sourceUrl, proof.sourceUrl);
+    assert.equal(link.route, proof.route);
+    assert.equal(link.year, proof.fileYear);
+    assert.equal(link.kind, 'GPX');
+    assert.equal(proof.httpStatus, 200);
+    assert.match(proof.sha256, /^[a-f0-9]{64}$/);
+    assert.ok(proof.points > 1);
+    assert.ok(proof.approxLengthKm > 0);
+    assert.ok(Math.abs(proof.approxLengthKm - proof.officialLengthKm) / proof.officialLengthKm < 0.04);
+  }
+});
+
 test('exact year, row and full fingerprint required; no cross-year, family, renamed or moved row fallback', () => {
   for (const group of GPX_LINKS) {
     const event = eventFor(group);
@@ -67,6 +97,9 @@ test('exact year, row and full fingerprint required; no cross-year, family, rena
       assert.deepEqual(getGpxLinks({ ...event, [field]: value }), [], `${group.edition.name}: ${field}`);
     }
     assert.deepEqual(getGpxLinks({ ...event, year: event.year === '2026' ? '2027' : '2026' }), []);
+    for (const [field, value] of Object.entries({ year: '2028', row: '999999', date: '2027-01-01', naziv_prireditve: `${event.naziv_prireditve} II`, place: `${event.place} II` })) {
+      assert.equal(hasOrganizerConfirmedGpxEdition({ ...event, [field]: value }), false);
+    }
   }
   assert.deepEqual(getGpxLinks({ year: '2027', row: '17', date: '2027-05-28', naziv_prireditve: 'Kočevsko Outdoor Festival 2027', place: 'Kočevje' }), []);
 });

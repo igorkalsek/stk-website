@@ -16,7 +16,9 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
       const section = page.locator('[data-gpx-section]');
       await expect(section).toBeVisible();
       await expect(section.locator('h2')).toHaveText(language === 'sl' ? 'GPX-sledi in trase' : 'GPX tracks and routes');
-      await expect(section.locator('.gpx-warning')).toContainText(language === 'sl' ? 'Njihova veljavnost za aktualno prireditev ni potrjena.' : 'Their validity for the current event is unconfirmed.');
+      await expect(section.locator('.gpx-warning')).toContainText(group.organizerConfirmedForEdition
+        ? (language === 'sl' ? 'Organizator je potrdil, da so te starejše GPX-sledi veljavne za izvedbo 2027.' : 'The organizer confirmed these older GPX tracks are valid for the 2027 edition.')
+        : (language === 'sl' ? 'Njihova veljavnost za aktualno prireditev ni potrjena.' : 'Their validity for the current event is unconfirmed.'));
       const links = section.locator('[data-analytics-link-type="gpx"]');
       await expect(links).toHaveCount(group.links.length);
       for (let i = 0; i < group.links.length; i++) {

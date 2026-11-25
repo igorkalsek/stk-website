@@ -1,8 +1,56 @@
 import type { GpxEvent } from '../utils-gpx.js';
 
-// Manually selected external links. P1 reviewed 2026-11-03, Kras P2 reviewed
-// 2026-11-25; see docs/dev048-gpx/. Edition-specific, not course certification.
+// Manually selected external links, reviewed 2026-11-03 and 2026-11-25.
+// Evidence: docs/dev048-gpx/p1/ and docs/dev048-gpx/p2/.
+// This is an edition allowlist, not the P0F research manifest or course certification.
 export const GPX_LINKS: readonly GpxEvent[] = [
+  {
+    "edition": {
+      "year": "2027",
+      "row": "21",
+      "date": "2027-06-18",
+      "name": "Podbrdo Trail Running Festival 2027",
+      "place": "Podbrdo"
+    },
+    "organizerConfirmedForEdition": true,
+    "links": [
+      {
+        "route": "UTP 100+ (107,1 km)",
+        "year": 2026,
+        "kind": "GPX",
+        "url": "https://www.ptrf.si/wp-content/uploads/gpx/uncategorized/podbrdo-trail-running-festival-2026-utp-100-km.gpx",
+        "sourceUrl": "https://www.ptrf.si/razdalje/utp-100-km/"
+      },
+      {
+        "route": "UTP 70+ (70,1 km)",
+        "year": 2026,
+        "kind": "GPX",
+        "url": "https://www.ptrf.si/wp-content/uploads/gpx/uncategorized/podbrdo-trail-running-festival-2026-utp-70-km.gpx",
+        "sourceUrl": "https://www.ptrf.si/razdalje/utp-70-km/"
+      },
+      {
+        "route": "GM4O 40+ (40,6 km)",
+        "year": 2026,
+        "kind": "GPX",
+        "url": "https://www.ptrf.si/wp-content/uploads/gpx/uncategorized/podbrdo-trail-running-festival-2026-gm4o-40-km.gpx",
+        "sourceUrl": "https://www.ptrf.si/razdalje/gm4o-40-km/"
+      },
+      {
+        "route": "GT 20+ (23 km)",
+        "year": 2026,
+        "kind": "GPX",
+        "url": "https://www.ptrf.si/wp-content/uploads/gpx/uncategorized/podbrdo-trail-running-festival-2026-gt-20-km.gpx",
+        "sourceUrl": "https://www.ptrf.si/razdalje/gt-20-km/"
+      },
+      {
+        "route": "RT 10+ (10 km)",
+        "year": 2023,
+        "kind": "GPX",
+        "url": "https://www.ptrf.si/wp-content/uploads/gpx/uncategorized/RT10_tracedetrail_192055.gpx",
+        "sourceUrl": "https://www.ptrf.si/razdalje/rt-10-km/"
+      }
+    ]
+  },
   {
     "edition": {
       "year": "2027",
