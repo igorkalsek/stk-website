@@ -1,0 +1,83 @@
+{
+  "checkedOn": "2026-11-25",
+  "edition": {
+    "year": "2027",
+    "row": "21",
+    "date": "2027-06-18",
+    "name": "Podbrdo Trail Running Festival 2027",
+    "place": "Podbrdo"
+  },
+  "stableRaceId": "R000089",
+  "priorResearch": "https://github.com/igorkalsek/stk-website/pull/247 (docs/dev048-gpx/p0f/link-selection.json, five HOLD_REVIEW archive links; rechecked here after the 2027 organizer confirmation)",
+  "organizerConfirmation": {
+    "on": "2026-11-12",
+    "evidence": "Organizer Teodor Markoč explicitly confirmed by email that the existing five official GPX routes remain valid for the 2027 event; see STK Master 2027!21. Do not infer this for another edition."
+  },
+  "publicWarning": "Older archive file years remain visible. Confirmation is edition-specific and does not rule out subsequent changes.",
+  "sources": [
+    "https://www.ptrf.si/program/",
+    "https://www.ptrf.si/razdalje/utp-100-km/",
+    "https://www.ptrf.si/razdalje/utp-70-km/",
+    "https://www.ptrf.si/razdalje/gm4o-40-km/",
+    "https://www.ptrf.si/razdalje/gt-20-km/",
+    "https://www.ptrf.si/razdalje/rt-10-km/"
+  ],
+  "validation": "Five distinct direct organizer GPX files; HTTP 200; parsed as GPX XML with >1 valid WGS84 coordinates per file; SHA-256 compared with earlier DEV-048 P0F research branch; calculated lengths are approximate and not an official certification. No files rehosted.",
+  "links": [
+    {
+      "route": "UTP 100+ (107,1 km)",
+      "fileYear": 2026,
+      "url": "https://www.ptrf.si/wp-content/uploads/gpx/uncategorized/podbrdo-trail-running-festival-2026-utp-100-km.gpx",
+      "sourceUrl": "https://www.ptrf.si/razdalje/utp-100-km/",
+      "httpStatus": 200,
+      "sha256": "62d73ecf2ed47ed487e0630afe3f321f8208913e1ee34e38c9e04a43e5630062",
+      "points": 12366,
+      "approxLengthKm": 105.79,
+      "officialLengthKm": 107.1
+    },
+    {
+      "route": "UTP 70+ (70,1 km)",
+      "fileYear": 2026,
+      "url": "https://www.ptrf.si/wp-content/uploads/gpx/uncategorized/podbrdo-trail-running-festival-2026-utp-70-km.gpx",
+      "sourceUrl": "https://www.ptrf.si/razdalje/utp-70-km/",
+      "httpStatus": 200,
+      "sha256": "7db5980dcf6bb86b7cc09278ce2e9bee95db978a2d378bc6e2e5082340444997",
+      "points": 2954,
+      "approxLengthKm": 70.02,
+      "officialLengthKm": 70.1
+    },
+    {
+      "route": "GM4O 40+ (40,6 km)",
+      "fileYear": 2026,
+      "url": "https://www.ptrf.si/wp-content/uploads/gpx/uncategorized/podbrdo-trail-running-festival-2026-gm4o-40-km.gpx",
+      "sourceUrl": "https://www.ptrf.si/razdalje/gm4o-40-km/",
+      "httpStatus": 200,
+      "sha256": "26e3b805cfc7db0c15ca329564284402576a4af3710fc4a784458401af997866",
+      "points": 6900,
+      "approxLengthKm": 39.8,
+      "officialLengthKm": 40.6
+    },
+    {
+      "route": "GT 20+ (23 km)",
+      "fileYear": 2026,
+      "url": "https://www.ptrf.si/wp-content/uploads/gpx/uncategorized/podbrdo-trail-running-festival-2026-gt-20-km.gpx",
+      "sourceUrl": "https://www.ptrf.si/razdalje/gt-20-km/",
+      "httpStatus": 200,
+      "sha256": "badfaa625ee8a8fe271257759e3db4f66699858fe903636a7703260312bc75ea",
+      "points": 1347,
+      "approxLengthKm": 22.57,
+      "officialLengthKm": 23.0
+    },
+    {
+      "route": "RT 10+ (10 km)",
+      "fileYear": 2023,
+      "url": "https://www.ptrf.si/wp-content/uploads/gpx/uncategorized/RT10_tracedetrail_192055.gpx",
+      "sourceUrl": "https://www.ptrf.si/razdalje/rt-10-km/",
+      "httpStatus": 200,
+      "sha256": "094df4138ef8b01439870891eb7569d415f1e4cca1bd6311721e2c0a389610b7",
+      "points": 488,
+      "approxLengthKm": 10.21,
+      "officialLengthKm": 10.0
+    }
+  ]
+}

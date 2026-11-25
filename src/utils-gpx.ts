@@ -12,15 +12,26 @@ export type GpxLink = {
 export type GpxEvent = {
   edition: { year: string; row: string; date: string; name: string; place: string };
   links: readonly GpxLink[];
+  /** Explicit organizer confirmation for this exact edition fingerprint; never inferred from the GPX file year. */
+  organizerConfirmedForEdition?: true;
 };
 
 type EventIdentity = Pick<PublicRaceEvent, 'year' | 'row' | 'date' | 'naziv_prireditve' | 'place'>;
 
+const matchesEdition = (event: EventIdentity, edition: GpxEvent['edition']) =>
+  edition.year === event.year && edition.row === event.row && edition.date === event.date
+  && edition.name === event.naziv_prireditve && edition.place === event.place;
+
+/** Display an organizer-confirmed warning only for an exact, still-valid edition binding. */
+export function hasOrganizerConfirmedGpxEdition(event: EventIdentity, manifest: readonly GpxEvent[] = GPX_LINKS): boolean {
+  const binding = manifest.find(({ edition }) => matchesEdition(event, edition));
+  return binding?.organizerConfirmedForEdition === true && getGpxLinks(event, manifest).length > 0;
+}
+
 /** Reviewed edition snapshots only. Never infer a family match or carry links into another year.
  * A moved row or changed fingerprint fails closed until the binding is reviewed again. */
 export function getGpxLinks(event: EventIdentity, manifest: readonly GpxEvent[] = GPX_LINKS): GpxLink[] {
-  const match = manifest.find(({ edition }) => edition.year === event.year && edition.row === event.row
-    && edition.date === event.date && edition.name === event.naziv_prireditve && edition.place === event.place);
+  const match = manifest.find(({ edition }) => matchesEdition(event, edition));
   if (!match) return [];
   const links = new Map<string, { link: GpxLink; routes: Set<string> }>();
   for (const link of match.links) {
