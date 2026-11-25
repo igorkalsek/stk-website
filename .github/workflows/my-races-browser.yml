@@ -21,6 +21,7 @@ on:
       - 'tests/planning-comparison.test.mjs'
       - 'tests/fixtures/planning-2027.json'
       - 'tests/browser/race-detail-contrast.spec.ts'
+      - 'tests/browser/kras-gpx-links.spec.ts'
       - 'playwright.config.ts'
       - 'package.json'
       - 'package-lock.json'
@@ -49,6 +50,7 @@ jobs:
       - run: npx playwright test tests/browser/organizer-confirmed-races.spec.ts --project=chromium
       - run: npm run test:browser:home
       - run: npx playwright test tests/browser/race-detail-contrast.spec.ts --project=chromium
+      - run: npx playwright test tests/browser/kras-gpx-links.spec.ts --project=chromium
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

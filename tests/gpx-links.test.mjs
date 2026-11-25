@@ -6,11 +6,14 @@ import { getGpxLinks, gpxYearLabel } from '../.cache/dist-test/utils-gpx.js';
 
 const eventFor = ({ edition: e }) => ({ year: e.year, row: e.row, date: e.date, naziv_prireditve: e.name, place: e.place });
 const evidence = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p1/recheck.json', import.meta.url)));
+const krasEvidence = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p2/kras-trail-2027.json', import.meta.url)));
+const isKras2027 = group => group.edition.year === '2027' && group.edition.row === '12';
 
 test('all public links have a separate P1 selection, unchanged validated file and public edition evidence', () => {
-  assert.equal(GPX_LINKS.length, 13);
-  assert.equal(GPX_LINKS.flatMap(e => e.links).length, 31);
-  for (const group of GPX_LINKS) {
+  const p1Groups = GPX_LINKS.filter(group => !isKras2027(group));
+  assert.equal(p1Groups.length, 13);
+  assert.equal(p1Groups.flatMap(e => e.links).length, 31);
+  for (const group of p1Groups) {
     assert.ok(evidence.bindings.some(b => JSON.stringify(b.edition) === JSON.stringify(group.edition)));
     assert.deepEqual(getGpxLinks(eventFor(group)), group.links.map(link => ({ ...link, url: new URL(link.url).href, sourceUrl: new URL(link.sourceUrl).href })));
     for (const link of group.links) {
@@ -25,6 +28,35 @@ test('all public links have a separate P1 selection, unchanged validated file an
       assert.equal(link.kind, proof.target_url.endsWith('.zip') ? 'ZIP' : 'GPX');
       assert.doesNotMatch(link.url, /drive\.google|docs\.google|kocevsko-outdoor/i);
     }
+  }
+});
+
+test('Kras Trail 2027 has precisely two independently verified organizer-linked GPX downloads', () => {
+  const groups = GPX_LINKS.filter(isKras2027);
+  assert.equal(groups.length, 1);
+  const group = groups[0];
+  assert.deepEqual(group.edition, krasEvidence.edition);
+  assert.equal(krasEvidence.public_event_id, 'R000012');
+  assert.equal(krasEvidence.registry_race_id, 'R000072');
+  assert.deepEqual(group.links.map(link => link.route), ['Kras Trail 29 km', 'Kras Trail 52 km']);
+  assert.deepEqual(group.links.map(link => link.year), [2027, 2027]);
+  assert.deepEqual(group.links.map(link => link.kind), ['GPX', 'GPX']);
+  assert.deepEqual(getGpxLinks(eventFor(group)), group.links);
+  assert.deepEqual(group.links.map(link => ({ route: link.route, target_url: link.url, source_url: link.sourceUrl })),
+    krasEvidence.links.map(link => ({ route: link.route, target_url: link.target_url, source_url: link.source_url })));
+  for (const proof of krasEvidence.links) {
+    assert.equal(proof.anonymous_direct_download.status, 200);
+    assert.equal(proof.anonymous_direct_download.content_type, 'application/octet-stream');
+    assert.match(proof.anonymous_direct_download.sha256, /^[a-f0-9]{64}$/);
+    assert.ok(proof.anonymous_direct_download.bytes > 100_000);
+    assert.ok(proof.gpx_validation.trackpoints > 1_000);
+    assert.ok(proof.gpx_validation.computed_distance_km > 28);
+  }
+  assert.deepEqual(krasEvidence.excluded.map(entry => entry.distance_km), [10]);
+  assert.ok(!group.links.some(link => link.url.includes(krasEvidence.excluded[0].drive_id)));
+  const allowedDriveTargets = new Set(krasEvidence.links.map(link => link.target_url));
+  for (const link of GPX_LINKS.flatMap(entry => entry.links)) {
+    if (/drive\.google|docs\.google/i.test(link.url)) assert.ok(allowedDriveTargets.has(link.url), link.url);
   }
 });
 

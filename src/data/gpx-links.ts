@@ -1,8 +1,33 @@
 import type { GpxEvent } from '../utils-gpx.js';
 
-// Manually selected external links, reviewed 2026-11-03. See docs/dev048-gpx/p1/.
-// This is an edition allowlist, not the P0F research manifest or course certification.
+// Manually selected external links. P1 reviewed 2026-11-03, Kras P2 reviewed
+// 2026-11-25; see docs/dev048-gpx/. Edition-specific, not course certification.
 export const GPX_LINKS: readonly GpxEvent[] = [
+  {
+    "edition": {
+      "year": "2027",
+      "row": "12",
+      "date": "2027-03-27",
+      "name": "Kras Trail 2027",
+      "place": "Senožeče"
+    },
+    "links": [
+      {
+        "route": "Kras Trail 29 km",
+        "year": 2027,
+        "kind": "GPX",
+        "url": "https://drive.google.com/uc?export=download&id=1t7dcbaf6CQisjbidEMZfQmNzxzU5GM1b",
+        "sourceUrl": "https://krastrail.si/razdalje/srednja-razdalja-trail-29-km/"
+      },
+      {
+        "route": "Kras Trail 52 km",
+        "year": 2027,
+        "kind": "GPX",
+        "url": "https://drive.google.com/uc?export=download&id=1lef0GZRVGf3DKZgm4c-sRBPIc62XodZI",
+        "sourceUrl": "https://krastrail.si/razdalje/dolga-razdalja-trail-52-km/"
+      }
+    ]
+  },
   {
     "edition": {
       "year": "2027",

@@ -1,0 +1,62 @@
+{
+  "reviewed_at": "2026-11-25",
+  "scope": "DEV-048 Kras Trail 2027 two organizer-linked GPX files; no hosting or coordinate changes",
+  "edition": {
+    "year": "2027",
+    "row": "12",
+    "date": "2027-03-27",
+    "name": "Kras Trail 2027",
+    "place": "Senožeče"
+  },
+  "public_event_id": "R000012",
+  "registry_race_id": "R000072",
+  "registry_note": "Alias kras trail 2027|senožeče was separately resolved in RACE_REGISTRY; stable race_id is not the public edition ID.",
+  "organizer_distances_km": [10, 29, 52],
+  "source_index": "https://krastrail.si/razdalje/",
+  "change_notice": "https://krastrail.si/pogosta-vprasanja/",
+  "change_notice_note": "Organizer warns that courses may change before the event; a 2027 filename and valid GPX do not guarantee the final race-day route.",
+  "links": [
+    {
+      "route": "Kras Trail 29 km",
+      "gpx_year_label": 2027,
+      "source_url": "https://krastrail.si/razdalje/srednja-razdalja-trail-29-km/",
+      "target_url": "https://drive.google.com/uc?export=download&id=1t7dcbaf6CQisjbidEMZfQmNzxzU5GM1b",
+      "anonymous_direct_download": {
+        "status": 200,
+        "content_type": "application/octet-stream",
+        "bytes": 139632,
+        "sha256": "03960eeec42ffb99a66944413129631a878bf144d47b7eb3481b939490b70ca1"
+      },
+      "gpx_validation": {
+        "name": "KRAS TRAIL 29K 2027",
+        "trackpoints": 1311,
+        "computed_distance_km": 28.99
+      }
+    },
+    {
+      "route": "Kras Trail 52 km",
+      "gpx_year_label": 2027,
+      "source_url": "https://krastrail.si/razdalje/dolga-razdalja-trail-52-km/",
+      "target_url": "https://drive.google.com/uc?export=download&id=1lef0GZRVGf3DKZgm4c-sRBPIc62XodZI",
+      "anonymous_direct_download": {
+        "status": 200,
+        "content_type": "application/octet-stream",
+        "bytes": 277538,
+        "sha256": "626335d84a7bdfb7e1368ba28ba717476a103cdf1da82c7c14d59793ae2b8f37"
+      },
+      "gpx_validation": {
+        "name": "KRAS TRAIL ULTRA 2027",
+        "trackpoints": 2556,
+        "computed_distance_km": 52.67
+      }
+    }
+  ],
+  "excluded": [
+    {
+      "distance_km": 10,
+      "drive_id": "1_L8NRms7SkFmXe8k2gNaCWAEGfH04zCx",
+      "reason": "GPX internally names Kras Trail 2026: archive only; no verified 2027 route"
+    }
+  ],
+  "publication_scope": "Two manually selected, direct external 2027 GPX links, still subject to the existing bilingual disclaimer. No 10 km link, no start coordinates, no site deployment."
+}
