@@ -184,15 +184,23 @@ for (const mismatch of ['year', 'event-id']) {
   test(`verified badge leaves a ${mismatch}-mismatched confirmation action available`, async ({ page }) => {
     await page.route('**/tek/2026/r000256-go4trail/', async route => {
       const response = await route.fetch();
-      const body = (await response.text()).replace(/data-organizer-confirmation-cta[^>]+/, attributes =>
-        attributes.replace(mismatch === 'year' ? 'data-year="2026"' : 'data-event-id="R000256"',
-          mismatch === 'year' ? 'data-year="2027"' : 'data-event-id="R000011"'));
+      const html = await response.text();
+      // The confirmation selector also occurs in an inline script. Change only
+      // the actual anchor, otherwise the test can silently skip the mismatch.
+      const ctaTag = html.match(/<a\b(?=[^>]*\bdata-organizer-confirmation-cta\b)[^>]*>/)?.[0];
+      if (!ctaTag) throw new Error('Missing confirmation CTA anchor');
+      const from = mismatch === 'year' ? 'data-year="2026"' : 'data-event-id="R000256"';
+      const to = mismatch === 'year' ? 'data-year="2027"' : 'data-event-id="R000011"';
+      if (!ctaTag.includes(from)) throw new Error('Unexpected confirmation CTA identity');
+      const body = html.replace(ctaTag, ctaTag.replace(from, to));
       await route.fulfill({ response, body });
     });
     await page.route('**/organizer-confirmations?year=2026', route => route.fulfill({ json: {
       ok: true, type: 'organizer_confirmations', year: '2026', events: [{ event_id: 'R000256', data_confirmed: true }]
     } }));
     await page.goto('/tek/2026/r000256-go4trail/');
+    await expect(page.locator('[data-organizer-confirmation-cta]')).toHaveAttribute(
+      mismatch === 'year' ? 'data-year' : 'data-event-id', mismatch === 'year' ? '2027' : 'R000011');
     await expect(page.locator('[data-organizer-confirmation-badge]')).toBeVisible();
     await expect(page.locator('[data-organizer-confirmation-cta]')).toBeVisible();
     await expect(page.locator('.event-detail-organizer-actions a').last()).toBeVisible();

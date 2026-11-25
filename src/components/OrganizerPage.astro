@@ -1,6 +1,5 @@
 ---
 import OrganizerWorkflow from './OrganizerWorkflow.astro';
-import OrganizerConfirmedRaces from './OrganizerConfirmedRaces.astro';
 interface Props { lang: 'sl' | 'en'; }
 const { lang } = Astro.props;
 const en = lang === 'en';
@@ -86,6 +85,4 @@ const promoPaidHref = `mailto:${promoEmail}?subject=${encodeURIComponent(promoPa
       </div>
     </div>
   </section>
-
-  <OrganizerConfirmedRaces {lang} />
 </main>

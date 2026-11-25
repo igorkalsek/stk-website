@@ -178,14 +178,14 @@ test('proposal routes render the bilingual step-two workflow and retain language
   }
 });
 
-test('promotion follows confirmation and precedes confirmed-race list', () => {
+test('promotion follows confirmation without a public verified-race list', () => {
   const introIndex = component.indexOf('id="steps-title"');
   const profileIndex = component.indexOf('id="race-title"');
   const confirmationIndex = component.indexOf('id="organizer-confirmation-title"');
   const promotionIndex = component.indexOf('id="promotion"');
-  const confirmedRacesIndex = component.indexOf('<OrganizerConfirmedRaces {lang} />');
   assert.ok(introIndex < profileIndex && profileIndex < confirmationIndex);
-  assert.ok(confirmationIndex < promotionIndex && promotionIndex < confirmedRacesIndex);
+  assert.ok(confirmationIndex < promotionIndex);
+  assert.doesNotMatch(component, /OrganizerConfirmedRaces|data-confirmed-races/);
   assert.match(component, /href="#promotion" data-organizer-action="view_organizer_stats_info" data-organizer-placement="hero"/);
   assert.match(component, /Promovirajte svoj tek/);
   assert.match(component, /Promote your race/);
