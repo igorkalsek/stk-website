@@ -50,7 +50,16 @@ for (const lang of ['sl', 'en']) {
       await choose(page, '2027-05-15');
       await expect(page.locator(`${confirmed} .planning-event`)).toHaveCount(4);
       await expect(page.locator(`${nearby} .planning-event`)).toHaveCount(2);
-      await expect(page.locator(`${confirmed} .planning-event`).filter({ hasText: '17. KBK TRAIL' }).locator('a[target="_blank"]')).toHaveCount(0);
+      // The fixture is fixed, but a legitimate 2027 official URL can be added to live Master later.
+      // A link is allowed only if the build-time binding still matches the complete fixture identity.
+      const kbk = snapshot.data.find((event: { naziv_prireditve: string }) => event.naziv_prireditve === '17. KBK TRAIL');
+      const kbkKey = JSON.stringify([kbk.naziv_prireditve, kbk.datum, kbk.kraj, kbk.regija, kbk.tip_podlage]);
+      const buildLinks = JSON.parse((await page.locator('[data-planning-links]').textContent())!);
+      const kbkMatches = buildLinks.filter((item: { key: string }) => item.key === kbkKey);
+      const kbkOfficialUrl = kbkMatches.length === 1 ? kbkMatches[0].officialUrl : null;
+      const kbkExternalLinks = page.locator(`${confirmed} .planning-event`).filter({ hasText: '17. KBK TRAIL' }).locator('a[target="_blank"]');
+      await expect(kbkExternalLinks).toHaveCount(kbkOfficialUrl ? 1 : 0);
+      if (kbkOfficialUrl) await expect(kbkExternalLinks).toHaveAttribute('href', kbkOfficialUrl);
       const saturday = await page.locator('[data-comparison-results]').innerText();
       await choose(page, '2027-05-16');
       await expect(page.locator('[data-comparison-results]')).toHaveText(saturday, { useInnerText: true });
