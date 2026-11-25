@@ -1,10 +1,11 @@
 ---
-import { getGpxLinks, gpxYearLabel } from '../utils-gpx';
+import { getGpxLinks, gpxYearLabel, hasOrganizerConfirmedGpxEdition } from '../utils-gpx';
 import { getStableEventId, type PublicRaceEvent } from '../utils-event-detail';
 
 interface Props { event: PublicRaceEvent; language: 'sl' | 'en' }
 const { event, language } = Astro.props;
 const links = getGpxLinks(event);
+const organizerConfirmedForEdition = hasOrganizerConfirmedGpxEdition(event);
 const en = language === 'en';
 ---
 
@@ -20,9 +21,13 @@ const en = language === 'en';
         </li>
       ))}
     </ul>
-    <p class="gpx-warning">{en
-      ? 'These tracks may be from past editions. Their validity for the current event is unconfirmed. Check the organizer’s information before use.'
-      : 'Prikazane sledi so lahko iz preteklih izvedb. Njihova veljavnost za aktualno prireditev ni potrjena. Pred uporabo preverite informacije organizatorja.'}</p>
+    <p class="gpx-warning">{organizerConfirmedForEdition
+      ? (en
+        ? 'The organizer confirmed these older GPX tracks are valid for the 2027 edition. Check for any later course changes before use.'
+        : 'Organizator je potrdil, da so te starejše GPX-sledi veljavne za izvedbo 2027. Pred uporabo preverite morebitne poznejše spremembe tras.')
+      : (en
+        ? 'These tracks may be from past editions. Their validity for the current event is unconfirmed. Check the organizer’s information before use.'
+        : 'Prikazane sledi so lahko iz preteklih izvedb. Njihova veljavnost za aktualno prireditev ni potrjena. Pred uporabo preverite informacije organizatorja.')}</p>
   </section>
 )}
 
