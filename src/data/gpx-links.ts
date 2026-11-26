@@ -1,9 +1,55 @@
 import type { GpxEvent } from '../utils-gpx.js';
 
-// Manually selected external links, reviewed 2026-11-03 and 2026-11-25.
+// Manually selected external links, reviewed 2026-11-03, 2026-11-25 and 2026-11-26.
 // Evidence: docs/dev048-gpx/p1/ and docs/dev048-gpx/p2/.
 // This is an edition allowlist, not the P0F research manifest or course certification.
 export const GPX_LINKS: readonly GpxEvent[] = [
+  {
+    "edition": {
+      "year": "2027",
+      "row": "17",
+      "date": "2027-05-28",
+      "name": "Kočevsko Outdoor Festival 2027",
+      "place": "Kočevje"
+    },
+    "links": [
+      {
+        "route": "5 km",
+        "year": null,
+        "kind": "ZIP",
+        "url": "https://kocevsko-outdoor.si/wp-content/uploads/2025/11/KOF_5_km.zip",
+        "sourceUrl": "https://kocevsko-outdoor.si/razdalje/5-km/"
+      },
+      {
+        "route": "10 km",
+        "year": null,
+        "kind": "ZIP",
+        "url": "https://kocevsko-outdoor.si/wp-content/uploads/2025/05/KOF_10_km.zip",
+        "sourceUrl": "https://kocevsko-outdoor.si/razdalje/10-km/"
+      },
+      {
+        "route": "15 km",
+        "year": null,
+        "kind": "ZIP",
+        "url": "https://kocevsko-outdoor.si/wp-content/uploads/2025/05/KOF_15_km.zip",
+        "sourceUrl": "https://kocevsko-outdoor.si/razdalje/15-km/"
+      },
+      {
+        "route": "50 km",
+        "year": 2027,
+        "kind": "ZIP",
+        "url": "https://kocevsko-outdoor.si/wp-content/uploads/2026/08/KOF_50_km_2027.zip",
+        "sourceUrl": "https://kocevsko-outdoor.si/razdalje/50-km/"
+      },
+      {
+        "route": "25 km Deer Trail",
+        "year": null,
+        "kind": "ZIP",
+        "url": "https://kocevsko-outdoor.si/wp-content/uploads/2026/08/KOF_25_km.zip",
+        "sourceUrl": "https://kocevsko-outdoor.si/razdalje/25-km/"
+      }
+    ]
+  },
   {
     "edition": {
       "year": "2027",

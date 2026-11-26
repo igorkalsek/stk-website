@@ -1,0 +1,73 @@
+{
+  "checked_at": "2026-11-26",
+  "scope": "DEV-048 PR #279: five official external ZIP links for Kočevsko Outdoor Festival 2027; no hosting or course certification",
+  "edition": {
+    "year": "2027",
+    "row": "17",
+    "date": "2027-05-28",
+    "name": "Kočevsko Outdoor Festival 2027",
+    "place": "Kočevje"
+  },
+  "public_event_id": "R000017",
+  "organizer_distances_km": [5, 10, 15, 25, 35, 50],
+  "links": [
+    {
+      "route": "5 km",
+      "gpx_year_label": null,
+      "source_url": "https://kocevsko-outdoor.si/razdalje/5-km/",
+      "target_url": "https://kocevsko-outdoor.si/wp-content/uploads/2025/11/KOF_5_km.zip",
+      "source_links_target": true,
+      "anonymous_direct_download": { "status": 200, "content_type": "application/zip", "bytes": 3894, "sha256": "09d34c73c70364e411e44dea2254eaa1902561ed83bdf3ec9e38e6dad6e2c569" },
+      "gpx_validation": { "archive_member": "KOF_5_km.gpx", "member_sha256": "c2663c9710ff5b17eaac1f7c504f33702240648283345752e5cf9b951adf513c", "trackpoints": 440, "computed_distance_km": 5.917 }
+    },
+    {
+      "route": "10 km",
+      "gpx_year_label": null,
+      "source_url": "https://kocevsko-outdoor.si/razdalje/10-km/",
+      "target_url": "https://kocevsko-outdoor.si/wp-content/uploads/2025/05/KOF_10_km.zip",
+      "source_links_target": true,
+      "anonymous_direct_download": { "status": 200, "content_type": "application/zip", "bytes": 7161, "sha256": "b121d51f4e6612866f19ef691e791d1e6049e0091af6f37960d66c2a41e3751f" },
+      "gpx_validation": { "archive_member": "KOF_10_km.gpx", "member_sha256": "714bf4950e4eae912fc10501ea1710f8d1894e44ecbfb644058e2488dcf6f83e", "trackpoints": 808, "computed_distance_km": 10.223 }
+    },
+    {
+      "route": "15 km",
+      "gpx_year_label": null,
+      "source_url": "https://kocevsko-outdoor.si/razdalje/15-km/",
+      "target_url": "https://kocevsko-outdoor.si/wp-content/uploads/2025/05/KOF_15_km.zip",
+      "source_links_target": true,
+      "anonymous_direct_download": { "status": 200, "content_type": "application/zip", "bytes": 8988, "sha256": "1699eda63f1510f1270e60a5e9ba7989e11b0789d1db77667804f0dd41905d98" },
+      "gpx_validation": { "archive_member": "KOF_15_km.gpx", "member_sha256": "1e87f60dde17b42675db624add52fe186390a9e6f4a1df694a5c8e210f514e7e", "trackpoints": 1018, "computed_distance_km": 14.096 }
+    },
+    {
+      "route": "50 km",
+      "gpx_year_label": 2027,
+      "source_url": "https://kocevsko-outdoor.si/razdalje/50-km/",
+      "target_url": "https://kocevsko-outdoor.si/wp-content/uploads/2026/08/KOF_50_km_2027.zip",
+      "source_links_target": true,
+      "anonymous_direct_download": { "status": 200, "content_type": "application/zip", "bytes": 20704, "sha256": "5d56da3b22a751ea67afb0609278e24a12d3d26995fa29890e1dea36144a074e" },
+      "gpx_validation": { "archive_member": "KOF_50_km_2027.gpx", "member_sha256": "9ca20fb6c887d7d1d843a64ab72dfd6b224981014dc532b0980adaa09af72659", "trackpoints": 2297, "computed_distance_km": 50.851 }
+    },
+    {
+      "route": "25 km Deer Trail",
+      "gpx_year_label": null,
+      "source_url": "https://kocevsko-outdoor.si/razdalje/25-km/",
+      "target_url": "https://kocevsko-outdoor.si/wp-content/uploads/2026/08/KOF_25_km.zip",
+      "source_links_target": true,
+      "anonymous_direct_download": { "status": 200, "content_type": "application/zip", "bytes": 12343, "sha256": "74427573649f4ba535645d57252b5c252084a661cecdd4f8bdbaefda3727b494" },
+      "gpx_validation": { "archive_member": "KOF_25_km.gpx", "member_sha256": "83e66bfed0cafb4e3f7cf6f2d788c3fb7a00326c158a2c3ecd716dd90c3b35ae", "trackpoints": 1558, "computed_distance_km": 24.279 }
+    }
+  ],
+  "excluded": [
+    {
+      "route": "35 km",
+      "source_url": "https://kocevsko-outdoor.si/razdalje/35-km/",
+      "source_link_target": "https://kocevsko-outdoor.si/wp-content/uploads/2025/11/KOF_30_km.zip",
+      "reason": "Official 2027 35 km page still links to a 30 km ZIP; do not relabel an older track as 35 km."
+    }
+  ],
+  "limitations": [
+    "The five downloaded ZIP archives each contain one valid GPX track. Member SHA-256 values exactly match P0F technical evidence; all five direct downloads and the 50 km/35 km source-page links were checked on this date.",
+    "ZIP validity and a source-page link are not organizer certification of the final 2027 race-day course. File year is unknown unless explicitly present in the GPX filename.",
+    "No Master/Additional data, start coordinates, website production or other race's GPX links were changed."
+  ]
+}

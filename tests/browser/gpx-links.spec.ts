@@ -37,7 +37,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
-    for (const path of ['/tek/2027/r000017-kocevsko-outdoor-festival-2027/', '/tek/2026/r000053-25-ormoski-polmaraton/']) {
+    for (const path of ['/tek/2026/r000053-25-ormoski-polmaraton/']) {
       await page.goto(language === 'sl' ? path : path.replace('/tek/', '/en/races/'));
       await expect(page.locator('h1')).not.toHaveText('Tek ni najden');
       await expect(page.locator('[data-gpx-section]')).toHaveCount(0);

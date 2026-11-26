@@ -8,12 +8,14 @@ const eventFor = ({ edition: e }) => ({ year: e.year, row: e.row, date: e.date, 
 const evidence = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p1/recheck.json', import.meta.url)));
 const krasEvidence = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p2/kras-trail-2027.json', import.meta.url)));
 const isKras2027 = group => group.edition.year === '2027' && group.edition.row === '12';
+const kocevskoEvidence = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p2/kocevsko-2027.json', import.meta.url)));
+const isKocevsko2027 = group => group.edition.year === '2027' && group.edition.row === '17';
 const ptrfEvidence = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p2/ptrf-2027.json', import.meta.url)));
 
 test('all public links have a separate P1 selection, unchanged validated file and public edition evidence', () => {
-  assert.equal(GPX_LINKS.length, 15);
-  assert.equal(GPX_LINKS.flatMap(e => e.links).length, 38);
-  const p1Groups = GPX_LINKS.filter(group => !isKras2027(group) && !group.organizerConfirmedForEdition);
+  assert.equal(GPX_LINKS.length, 16);
+  assert.equal(GPX_LINKS.flatMap(e => e.links).length, 43);
+  const p1Groups = GPX_LINKS.filter(group => !isKras2027(group) && !isKocevsko2027(group) && !group.organizerConfirmedForEdition);
   assert.equal(p1Groups.length, 13);
   assert.equal(p1Groups.flatMap(e => e.links).length, 31);
   for (const group of p1Groups) {
@@ -90,6 +92,42 @@ test('PTRF 2027 five historical GPX files have an exact, organizer-confirmed edi
   }
 });
 
+test('Kočevsko Outdoor Festival 2027 has exactly five checked organizer-linked ZIP/GPX files, not the old 30 km track', () => {
+  const groups = GPX_LINKS.filter(isKocevsko2027);
+  assert.equal(groups.length, 1);
+  const group = groups[0];
+  assert.deepEqual(group.edition, kocevskoEvidence.edition);
+  assert.equal(kocevskoEvidence.public_event_id, 'R000017');
+  assert.equal(kocevskoEvidence.checked_at, '2026-11-26');
+  assert.deepEqual(kocevskoEvidence.organizer_distances_km, [5, 10, 15, 25, 35, 50]);
+  assert.deepEqual(group.links.map(l => l.route), ['5 km', '10 km', '15 km', '50 km', '25 km Deer Trail']);
+  assert.deepEqual(group.links.map(l => l.year), [null, null, null, 2027, null]);
+  assert.ok(group.links.every(l => l.kind === 'ZIP'));
+  assert.equal(new Set(group.links.map(l => l.url)).size, 5);
+  assert.equal(hasOrganizerConfirmedGpxEdition(eventFor(group)), false);
+  assert.deepEqual(getGpxLinks(eventFor(group)), group.links);
+  const declaredKm = [5, 10, 15, 50, 25];
+  for (const [i, link] of group.links.entries()) {
+    const proof = kocevskoEvidence.links[i];
+    assert.equal(link.route, proof.route);
+    assert.equal(link.year, proof.gpx_year_label);
+    assert.equal(link.url, proof.target_url);
+    assert.equal(link.sourceUrl, proof.source_url);
+    assert.equal(proof.source_links_target, true);
+    assert.equal(proof.anonymous_direct_download.status, 200);
+    assert.equal(proof.anonymous_direct_download.content_type, 'application/zip');
+    assert.ok(proof.anonymous_direct_download.bytes > 1000);
+    assert.match(proof.anonymous_direct_download.sha256, /^[a-f0-9]{64}$/);
+    assert.match(proof.gpx_validation.member_sha256, /^[a-f0-9]{64}$/);
+    assert.match(proof.gpx_validation.archive_member, /\.gpx$/);
+    assert.ok(proof.gpx_validation.trackpoints > 100);
+    assert.ok(Math.abs(proof.gpx_validation.computed_distance_km - declaredKm[i]) < Math.max(1.1, declaredKm[i] * 0.1));
+  }
+  assert.deepEqual(kocevskoEvidence.excluded.map(item => item.route), ['35 km']);
+  assert.match(kocevskoEvidence.excluded[0].source_link_target, /KOF_30_km\.zip$/);
+  assert.ok(!group.links.some(l => l.url.includes('KOF_30_km.zip')));
+});
+
 test('exact year, row and full fingerprint required; no cross-year, family, renamed or moved row fallback', () => {
   for (const group of GPX_LINKS) {
     const event = eventFor(group);
@@ -101,7 +139,7 @@ test('exact year, row and full fingerprint required; no cross-year, family, rena
       assert.equal(hasOrganizerConfirmedGpxEdition({ ...event, [field]: value }), false);
     }
   }
-  assert.deepEqual(getGpxLinks({ year: '2027', row: '17', date: '2027-05-28', naziv_prireditve: 'Kočevsko Outdoor Festival 2027', place: 'Kočevje' }), []);
+  assert.deepEqual(getGpxLinks({ year: '2026', row: '17', date: '2027-05-28', naziv_prireditve: 'Kočevsko Outdoor Festival 2027', place: 'Kočevje' }), []);
 });
 
 test('year labels distinguish older, same, newer and unknown tracks in both languages', () => {
