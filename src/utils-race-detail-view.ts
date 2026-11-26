@@ -162,9 +162,7 @@ export const formatFamilyPublicNote = (value: string, language: DetailLanguage =
   if (language === 'en') {
     const translated = formatEnglishPublicNotes(trimmed);
     const hasSlovenianFamilyCopy = hasFamilyNoteContext(translated) && /\b(?:družin\w*|otrok\w*|otro\w*|najmlajš\w*|brezplač\w*)\b/iu.test(translated);
-    return hasSlovenianFamilyCopy
-      ? 'Family activities are available. Check the official race information for details.'
-      : translated;
+    return hasSlovenianFamilyCopy ? trimmed : translated;
   }
   if (!isRecognizedFamilyNote) return trimmed;
 
@@ -188,8 +186,12 @@ const splitNoteSentences = (notes: string) => notes
   .map((sentence) => sentence.trim())
   .filter(Boolean);
 
-const familyNoteSentences = (notes: string) => splitNoteSentences(notes)
-  .filter((sentence) => sentence && hasFamilyNoteContext(sentence));
+const familyNoteSentences = (notes: string) => notes.split(/\r?\n/)
+  .flatMap(splitNoteSentences)
+  .filter(hasFamilyNoteContext);
+
+const uniqueNoteSentences = (sentences: string[]) =>
+  [...new Map(sentences.map((sentence) => [normalizeNote(sentence), sentence])).values()];
 
 const extractChildrenDistancesLabel = (notes: string, language: DetailLanguage) => {
   const match = notes.match(/otroški teki\s+((?:\d+(?:[,.]\d+)?\s*(?:m|km)\/?)+)/iu);
@@ -290,12 +292,15 @@ export const buildRegistrationRows = (event: DetailEvent, language: DetailLangua
   const feeAmount = min !== null || max !== null
     ? formatDetailMoneyRange(data.registrationMinEur, data.registrationMaxEur, language)
     : '';
-  // Keep organizer wording as plain text, separate from the compact amount.
+  // Keep the full source, including conditions and caveats, without deriving prices from prose.
   const description = feeDescription && normalizeNote(feeDescription) !== normalizeNote(feeAmount) ? feeDescription : '';
+  const compactValue = feeAmount || (description.length > 140
+    ? (language === 'en' ? 'Organizer’s fee terms' : 'Po pogojih organizatorja')
+    : '');
   const feeRow: DetailRow = {
     label: labels.fee,
-    value: feeAmount || description,
-    ...(feeAmount && description ? { description } : {}),
+    value: compactValue || description,
+    ...(compactValue && description ? { description } : {}),
     ...(description ? { sourceLanguage: 'sl' as const } : {})
   };
   return [
@@ -324,7 +329,8 @@ export const buildCourseRows = (event: DetailEvent, language: DetailLanguage): D
 };
 
 
-export const buildCourseHeading = (event: DetailEvent, language: DetailLanguage): string => {
+export const buildCourseHeading = (event: DetailEvent, language: DetailLanguage, hasGpx = false): string => {
+  if (hasGpx) return language === 'en' ? 'Routes, elevation and GPX' : 'Trase, višinci in GPX';
   const data = event.additionalData;
   if (!data) return '';
   const hasRoute = Boolean(normalizeDetailUrl(data.routeUrl));
@@ -345,14 +351,14 @@ export const buildFamilyInfo = (event: DetailEvent, language: DetailLanguage): s
   const notes = event.publicNotes || '';
   if (!event.familyFriendly && !event.kidsRaces) return [];
   const sentences = familyNoteSentences(notes);
-  if (sentences.length) return sentences.map((sentence) => formatFamilyPublicNote(sentence, language));
+  if (sentences.length) return uniqueNoteSentences(sentences).map((sentence) => formatFamilyPublicNote(sentence, language));
   if (event.familyFriendly) return [language === 'en' ? 'Family-friendly race.' : 'Družinam prijazno.'];
   if (event.kidsRaces) return [language === 'en' ? 'Children’s races are listed by the organizer.' : 'Organizator navaja otroške teke.'];
   return [];
 };
 
 // Exclude profile duplicates before applying the card limit, so distinct insights survive.
-const redundantProfileHighlightKeys = new Set(['elevation', 'family', 'cup', 'distances', 'race-day-registration']);
+const redundantProfileHighlightKeys = new Set(['ultra', 'elevation', 'family', 'cup', 'distances', 'race-day-registration']);
 const collectRaceHighlightCards = (event: DetailEvent, language: DetailLanguage, profile = false): DetailHighlightCard[] => {
   const distances = uniqueDistances(event.distances);
   const longestDistance = distances.length ? distances[distances.length - 1] : null;
@@ -418,17 +424,30 @@ export const buildProfileHighlights = (event: DetailEvent, language: DetailLangu
 export const buildRaceHighlights = (event: DetailEvent, language: DetailLanguage): string[] => buildRaceHighlightCards(event, language).map((highlight) => `${highlight.label}: ${highlight.value}`);
 
 
-export const buildPublicNotes = (event: DetailEvent, language: DetailLanguage, familyInfo: string[]): string => {
+export const buildPublicNotes = (event: DetailEvent, language: DetailLanguage): string => {
   const notes = event.publicNotes.trim();
   if (!notes) return '';
-  const formattedNotes = language === 'en' ? formatEnglishPublicNotes(notes) : notes;
-  const normalizedFamily = new Set(familyInfo.map(normalizeNote));
-  const remaining = splitNoteSentences(formattedNotes)
-    .filter((sentence) => !normalizedFamily.has(normalizeNote(formatFamilyPublicNote(sentence, language))))
-    .join(' ')
-    .trim();
-  return remaining === formattedNotes && familyInfo.some((family) => normalizeNote(family) === normalizeNote(formattedNotes)) ? '' : remaining;
+  const familySentences = event.familyFriendly || event.kidsRaces
+    ? new Set(familyNoteSentences(notes).map(normalizeNote))
+    : new Set<string>();
+  const remaining = notes.split(/\r?\n/).map((line) =>
+    familySentences.size
+      ? splitNoteSentences(line).filter((sentence) => !familySentences.has(normalizeNote(sentence))).join(' ')
+      : line
+  ).join('\n').trim();
+  return language === 'en' ? formatEnglishPublicNotes(remaining) : remaining;
 };
+
+// This is used only for a jump link to the original prose.
+export const hasStartNote = (notes: string) => /(?<!\p{L})[sš]tart(?!nin)\p{L}*/iu.test(notes);
+
+export const splitProfileNoteParagraphs = (notes: string): string[] => notes.trim().split(/\r?\n/)
+  .map((line) => line.trim())
+  .filter(Boolean)
+  .flatMap((line) => {
+    if (line.length <= 200 || isStructuredStartLine(line)) return [line];
+    return splitNoteSentences(line);
+  });
 
 export type ProfileStart = {
   name: string;
@@ -556,13 +575,13 @@ export const buildProfileNotes = (event: DetailEvent | undefined, language: Deta
     const remaining = { ...event, publicNotes: lines.slice(0, -1).join('\n') };
     const familyInfo = buildFamilyInfo(remaining, language);
     return {
-      familyInfo, publicNotes: buildPublicNotes(remaining, language, familyInfo),
+      familyInfo, publicNotes: buildPublicNotes(remaining, language),
       starts, hideStartTime: true, hideDistances: true
     };
   }
 
   const familyInfo = buildFamilyInfo(event, language);
-  const publicNotes = buildPublicNotes(event, language, familyInfo);
+  const publicNotes = buildPublicNotes(event, language);
   const notes = { ...original, familyInfo, publicNotes };
 
   // Keep the previous note formats for the two verified pilot editions.

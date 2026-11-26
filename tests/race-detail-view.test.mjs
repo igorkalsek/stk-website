@@ -17,7 +17,9 @@ import {
   buildRegistrationRows,
   formatDetailMoneyRange,
   formatFamilyPublicNote,
-  formatHighlightDistanceWithUnit
+  formatHighlightDistanceWithUnit,
+  hasStartNote,
+  splitProfileNoteParagraphs
 } from '../.cache/dist-test/utils-race-detail-view.js';
 import { getSlovenianSourceLanguage } from '../.cache/dist-test/utils-english.js';
 import { buildEnglishEventDetailPath } from '../.cache/dist-test/utils-event-detail.js';
@@ -221,13 +223,13 @@ describe('race detail view model', () => {
     const changed = { ...event, publicNotes: event.publicNotes.replace('pohod Poskok', 'Poskok') };
     const familyInfo = buildFamilyInfo(changed, 'sl');
     assert.deepEqual(buildProfileNotes(changed, 'sl'), {
-      familyInfo, publicNotes: buildPublicNotes(changed, 'sl', familyInfo),
+      familyInfo, publicNotes: buildPublicNotes(changed, 'sl'),
       starts: [], hideStartTime: true, hideDistances: false
     });
   });
 
   it('omits blank public notes', () => {
-    assert.equal(buildPublicNotes({ ...baseEvent, publicNotes: '   ' }, 'sl', []), '');
+    assert.equal(buildPublicNotes({ ...baseEvent, publicNotes: '   ' }, 'sl'), '');
   });
 
   it('formats money ranges without inferring zero from blank or malformed values', () => {
@@ -340,6 +342,20 @@ describe('race detail view model', () => {
     }
   });
 
+  it('keeps the full long price schedule and uncertainty behind a neutral value when no amount is known', () => {
+    const description = 'Posamezne discipline imajo različne prijavnine in obdobja. Za družine je v razpisu naveden popust. Višine prijavnin za poznejša obdobja ni mogoče potrditi.\nPreverite uradni razpis.';
+    const additionalData = { ...richAdditional, registrationMinEur: '', registrationMaxEur: '', registrationDescription: description };
+    for (const language of ['sl', 'en']) {
+      const [fee] = buildRegistrationRows({ ...baseEvent, additionalData }, language, fmt);
+      assert.deepEqual(fee, {
+        label: language === 'sl' ? 'Startnina' : 'Entry fee',
+        value: language === 'sl' ? 'Po pogojih organizatorja' : 'Organizer’s fee terms',
+        description,
+        sourceLanguage: 'sl'
+      });
+    }
+  });
+
   it('omits blank fee rows and full registration sections when no registration fields are usable', () => {
     const event = { ...baseEvent, additionalData: { ...richAdditional, registrationMinEur: '', registrationMaxEur: '   ', registrationDeadline: '', earlyRegistrationDeadline: '', dayOfRegistration: '' } };
     assert.deepEqual(buildRegistrationRows(event, 'sl', fmt), []);
@@ -367,6 +383,9 @@ describe('race detail view model', () => {
     assert.equal(buildCourseHeading(elevationOnly, 'en'), 'Elevation');
     assert.equal(buildCourseHeading(both, 'en'), 'Course and elevation');
     assert.equal(buildCourseRows(elevationOnly, 'en').length, 1);
+    assert.equal(buildCourseHeading(both, 'sl', true), 'Trase, višinci in GPX');
+    assert.equal(buildCourseHeading(baseEvent, 'en', true), 'Routes, elevation and GPX');
+    assert.equal(buildCourseHeading(baseEvent, 'en'), '');
   });
 
   it('renders family information only from explicit source fields', () => {
@@ -379,17 +398,17 @@ describe('race detail view model', () => {
     assert.equal(formatFamilyPublicNote(raw, 'sl'), 'Družinam prijazno: otroški teki na 100 m, 500 m in 1,6 km; vsak tretji otrok iz iste družine nastopi brezplačno.');
     assert.equal(raw, 'družinam prijazno: otroški teki 100 m/500 m/1.6 km; vsak tretji otrok iz družine brezplačen.');
     assert.equal(formatFamilyPublicNote('https://example.com/otroški-teki 1.6 km', 'sl'), 'https://example.com/otroški-teki 1.6 km');
-    assert.equal(formatFamilyPublicNote('Družinski tek in prijave za najmlajše.', 'en'), 'Family activities are available. Check the official race information for details.');
+    assert.equal(formatFamilyPublicNote('Družinski tek in prijave za najmlajše.', 'en'), 'Družinski tek in prijave za najmlajše.');
     assert.equal(formatFamilyPublicNote('Family-friendly: children’s races.', 'en'), 'Family-friendly: children’s races.');
   });
 
-  it('keeps unrelated registration details when English family notes need a fallback', () => {
+  it('keeps the family source and unrelated registration details on English profiles', () => {
     const event = { ...baseEvent, familyFriendly: true, publicNotes: 'Otroški tek je na voljo. Prijave so odprte do petka.' };
     const family = buildFamilyInfo(event, 'en');
 
-    assert.deepEqual(family, ['Family activities are available. Check the official race information for details.']);
-    assert.equal(buildPublicNotes(event, 'en', family), 'Prijave so odprte do petka.');
-    assert.doesNotMatch(buildPublicNotes(event, 'en', family), /Otroški tek/);
+    assert.deepEqual(family, ['Otroški tek je na voljo.']);
+    assert.equal(buildPublicNotes(event, 'en'), 'Prijave so odprte do petka.');
+    assert.doesNotMatch(buildPublicNotes(event, 'en'), /Otroški tek/);
   });
 
   it('keeps Slovene dates and decimal values intact while separating actual note sentences', () => {
@@ -397,11 +416,11 @@ describe('race detail view model', () => {
     const family = buildFamilyInfo(event, 'sl');
 
     assert.deepEqual(family, ['Družinam prijazno: brezplačni otroški tek 19. 9. ob 15:00.']);
-    assert.equal(buildPublicNotes(event, 'sl', family), 'Dogodek poteka 18.–20. 9. 2026. Prijave so odprte.');
+    assert.equal(buildPublicNotes(event, 'sl'), 'Dogodek poteka 18.–20. 9. 2026. Prijave so odprte.');
 
     const decimalEvent = { ...baseEvent, familyFriendly: true, publicNotes: 'Družinam prijazno: otroški tek 1.5 km. Prijave so odprte.' };
     assert.deepEqual(buildFamilyInfo(decimalEvent, 'sl'), ['Družinam prijazno: otroški tek 1,5 km.']);
-    assert.equal(buildPublicNotes(decimalEvent, 'sl', buildFamilyInfo(decimalEvent, 'sl')), 'Prijave so odprte.');
+    assert.equal(buildPublicNotes(decimalEvent, 'sl'), 'Prijave so odprte.');
   });
 
   it('labels route links that point to the same notice URL without changing analytics', () => {
@@ -416,10 +435,35 @@ describe('race detail view model', () => {
 
   it('does not display duplicated family text in public notes', () => {
     const event = { ...baseEvent, familyFriendly: true, publicNotes: 'Družinam prijazno: otroški teki.' };
-    const family = buildFamilyInfo(event, 'sl');
-    assert.equal(buildPublicNotes(event, 'sl', family), '');
+    assert.equal(buildPublicNotes(event, 'sl'), '');
     const rawEvent = { ...baseEvent, familyFriendly: true, publicNotes: 'družinam prijazno: otroški teki 100 m/500 m/1.6 km; vsak tretji otrok iz družine brezplačen.' };
-    assert.equal(buildPublicNotes(rawEvent, 'sl', buildFamilyInfo(rawEvent, 'sl')), '');
+    assert.equal(buildPublicNotes(rawEvent, 'sl'), '');
+  });
+
+  it('keeps distinct family conditions and the original unstructured start information', () => {
+    const first = 'Otroški tek je ob 11:00.';
+    const second = 'Otroški tek ob 11:00 je samo za otroke, stare 3–10 let.';
+    const start = 'Štart daljše trase je predvidoma ob 10:30.';
+    for (const language of ['sl', 'en']) {
+      const event = { ...baseEvent, kidsRaces: true, publicNotes: `${first} ${second} ${first}\n${start}` };
+      const notes = buildProfileNotes(event, language);
+      assert.deepEqual(notes.familyInfo, [first, second]);
+      assert.equal(notes.publicNotes, start);
+      assert.deepEqual(notes.starts, []);
+      assert.equal(hasStartNote(notes.publicNotes), true);
+    }
+  });
+
+  it('makes long prose readable while keeping all time information and rejected programme lines', () => {
+    const start = 'Štart je predvidoma ob 9.00.';
+    const details = 'Organizator bo dokončne lokacije potrdil tik pred dogodkom. ' +
+      'Ob prihodu upoštevajte navodila za parkiranje in prevzem štartnih številk. ' +
+      'Zbirno mesto za spremljevalce je pri vhodu v športni park. ' + start;
+    const rejected = 'Štarti: Dolga | 21 km | 2027-01-09 10:30; Kratka | 10 km | 2027-01-09 11:00';
+    const paragraphs = splitProfileNoteParagraphs(`${details}\r\n${rejected}`);
+    assert.equal(paragraphs.at(-1), rejected);
+    assert.equal(paragraphs.at(-2), start);
+    assert.equal(paragraphs.slice(0, -1).join(' '), details);
   });
 
   it('renders valid primary action combinations with combined labels and analytics', () => {
@@ -707,7 +751,11 @@ describe('race detail view model', () => {
   it('keeps only genuinely distinct profile highlights without losing the original facts', () => {
     const crowded = { ...baseEvent, distances: '5;10;85', cup: 'PGT Pokal', kidsRaces: true, familyFriendly: true, additionalData: { ...richAdditional, elevationGain: '2500', registrationMinEur: '0', dayOfRegistration: 'DA' } };
     assert.deepEqual(buildRaceHighlightCards(crowded, 'en').map(({ key }) => key), ['ultra', 'elevation', 'family', 'cup']);
-    assert.deepEqual(buildProfileHighlights(crowded, 'en').map(({ key }) => key), ['ultra', 'free-fee']);
+    assert.deepEqual(buildProfileHighlights(crowded, 'en').map(({ key }) => key), ['free-fee']);
+    assert.deepEqual(buildProfileHighlights({ ...baseEvent, distances: '35;100' }, 'sl'), []);
+    assert.deepEqual(buildProfileHighlights({
+      ...baseEvent, distances: '10', surface: 'trail', additionalData: { ...richAdditional, elevationGain: '900' }
+    }, 'sl').map(({ key }) => key), ['short-steep']);
     const partlyFree = { ...baseEvent, distances: '0.5;5;10', familyFriendly: true, additionalData: { ...richAdditional, elevationGain: '', dayOfRegistration: '', registrationMinEur: '0', registrationMaxEur: '60' } };
     assert.deepEqual(buildProfileHighlights(partlyFree, 'sl').map(({ key }) => key), ['free-fee']);
   });

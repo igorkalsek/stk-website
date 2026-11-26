@@ -15,7 +15,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
       await page.goto(`${language === 'sl' ? '/tek' : '/en/races'}/${e.year}/${slug}/`);
       const section = page.locator('[data-gpx-section]');
       await expect(section).toBeVisible();
-      await expect(section.locator('h2')).toHaveText(language === 'sl' ? 'GPX-sledi in trase' : 'GPX tracks and routes');
+      await expect(section.locator('h2')).toHaveText(language === 'sl' ? 'Trase, višinci in GPX' : 'Routes, elevation and GPX');
       await expect(section.locator('.gpx-warning')).toContainText(group.organizerConfirmedForEdition
         ? (language === 'sl' ? 'Organizator je potrdil, da so te starejše GPX-sledi veljavne za izvedbo 2027.' : 'The organizer confirmed these older GPX tracks are valid for the 2027 edition.')
         : (language === 'sl' ? 'Njihova veljavnost za aktualno prireditev ni potrjena.' : 'Their validity for the current event is unconfirmed.'));
@@ -26,6 +26,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
         const button = links.nth(i);
         await expect(button).toHaveAttribute('href', new URL(link.url).href);
         await expect(button).toHaveText(link.kind === 'ZIP' ? (language === 'sl' ? 'Odpri ZIP z GPX' : 'Open ZIP with GPX') : (language === 'sl' ? 'Odpri GPX' : 'Open GPX'));
+        await expect(button).toHaveAccessibleName(`${await button.innerText()}: ${link.route}`);
         await expect(button).toHaveAttribute('target', '_blank');
         await expect(button).toHaveAttribute('rel', 'noopener noreferrer');
         await expect(button).toHaveAttribute('data-stk-event-year', e.year);
@@ -58,8 +59,9 @@ test('existing analytics distinguishes archive GPX from ordinary route clicks wi
   await page.goto('/tek/2026/r000256-go4trail/');
   // Dispatch through the real delegated handler; prevent external navigation in this local test.
   await page.evaluate(() => document.addEventListener('click', event => event.preventDefault()));
-  await page.locator('[data-gpx-section] [data-analytics-link-type="gpx"]').first().click();
-  await page.locator('[data-analytics-link-type="trasa"]').first().click();
+  const course = page.locator('[data-gpx-section]');
+  await course.locator('[data-analytics-link-type="gpx"]').first().click();
+  await course.locator('[data-analytics-link-type="trasa"]').first().click();
   await expect.poll(() => page.evaluate(() => (window as any).__gpxBeacons.filter((e: any) => e.event_type === 'external_link_clicked').map((e: any) => e.action_type))).toEqual(['gpx_click', 'route_click']);
   const events = await page.evaluate(() => (window as any).__gpxBeacons.filter((e: any) => e.event_type === 'external_link_clicked'));
   expect(events[0]).toMatchObject({ event_year: '2026', event_id: 'R000256', event_key: '2026:R000256', placement: 'race_detail', target_url: GPX_LINKS.find(e => e.edition.row === '256')!.links[0].url });
