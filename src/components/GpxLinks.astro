@@ -1,41 +1,50 @@
 ---
-import { getGpxLinks, gpxYearLabel, hasOrganizerConfirmedGpxEdition } from '../utils-gpx';
+import { gpxYearLabel, hasOrganizerConfirmedGpxEdition, type GpxLink } from '../utils-gpx';
 import { getStableEventId, type PublicRaceEvent } from '../utils-event-detail';
 
-interface Props { event: PublicRaceEvent; language: 'sl' | 'en' }
-const { event, language } = Astro.props;
-const links = getGpxLinks(event);
+interface Props { event: PublicRaceEvent; links: GpxLink[]; language: 'sl' | 'en' }
+const { event, links, language } = Astro.props;
 const organizerConfirmedForEdition = hasOrganizerConfirmedGpxEdition(event);
 const en = language === 'en';
+const sourceLabel = en ? 'Organizer source' : 'Vir organizatorja';
+const openLabel = (kind: GpxLink['kind']) => kind === 'ZIP'
+  ? (en ? 'Open ZIP with GPX' : 'Odpri ZIP z GPX')
+  : (en ? 'Open GPX' : 'Odpri GPX');
 ---
 
-{links.length > 0 && (
-  <section class="info-card event-detail-panel gpx-panel" aria-labelledby="gpx-heading" data-gpx-section>
-    <h2 id="gpx-heading">{en ? 'GPX tracks and routes' : 'GPX-sledi in trase'}</h2>
-    <ul>
-      {links.map(link => (
-        <li>
-          <h3>{link.route}</h3>
-          <p class="gpx-meta">{gpxYearLabel(link.year, event.year, language)} · <a href={link.sourceUrl} target="_blank" rel="noopener noreferrer" data-analytics-link-type="uradna_stran">{en ? 'Organizer source' : 'Vir organizatorja'}</a></p>
-          <a class="button button-small button-secondary-light" href={link.url} target="_blank" rel="noopener noreferrer" data-analytics-link-type="gpx" data-stk-event-id={getStableEventId(event).toUpperCase()} data-stk-event-name={event.title} data-stk-event-date={event.date} data-stk-event-year={event.year} data-analytics-placement="race_detail">{link.kind === 'ZIP' ? (en ? 'Open ZIP with GPX' : 'Odpri ZIP z GPX') : (en ? 'Open GPX' : 'Odpri GPX')}</a>
-        </li>
-      ))}
-    </ul>
-    <p class="gpx-warning">{organizerConfirmedForEdition
+<ul class="course-gpx-list" role="list" aria-label={en ? 'GPX files' : 'GPX-datoteke'}>
+  {links.map(link => (
+    <li>
+      <div>
+        <strong>{link.route}</strong>
+        <p class="gpx-meta">{gpxYearLabel(link.year, event.year, language)} · <a href={link.sourceUrl} target="_blank" rel="noopener noreferrer" data-analytics-link-type="uradna_stran" aria-label={`${sourceLabel}: ${link.route}`}>{sourceLabel}</a></p>
+      </div>
+      <a class="button button-small button-secondary-light" href={link.url} target="_blank" rel="noopener noreferrer" data-analytics-link-type="gpx" data-stk-event-id={getStableEventId(event).toUpperCase()} data-stk-event-name={event.title} data-stk-event-date={event.date} data-stk-event-year={event.year} data-analytics-placement="race_detail" aria-label={`${openLabel(link.kind)}: ${link.route}`}>{openLabel(link.kind)}</a>
+    </li>
+  ))}
+</ul>
+<p class="gpx-warning">{organizerConfirmedForEdition
       ? (en
         ? 'The organizer confirmed these older GPX tracks are valid for the 2027 edition. Check for any later course changes before use.'
         : 'Organizator je potrdil, da so te starejše GPX-sledi veljavne za izvedbo 2027. Pred uporabo preverite morebitne poznejše spremembe tras.')
       : (en
         ? 'These tracks may be from past editions. Their validity for the current event is unconfirmed. Check the organizer’s information before use.'
         : 'Prikazane sledi so lahko iz preteklih izvedb. Njihova veljavnost za aktualno prireditev ni potrjena. Pred uporabo preverite informacije organizatorja.')}</p>
-  </section>
-)}
 
 <style>
-  .gpx-panel ul { list-style: none; padding: 0; margin: 0; }
-  .gpx-panel li + li { border-top: 1px solid var(--border, #ddd); margin-top: 1rem; padding-top: 1rem; }
-  .gpx-panel h3 { font-size: 1.05rem; margin: 0 0 .35rem; overflow-wrap: anywhere; }
-  .gpx-meta { margin: 0 0 .6rem; font-size: .9rem; overflow-wrap: anywhere; }
-  .gpx-panel .button { min-height: 44px; white-space: normal; }
-  .gpx-warning { margin: 1rem 0 0; font-size: .9rem; }
+  .course-gpx-list { list-style: none; padding: 0; margin: 0; }
+  .course-gpx-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .25rem .75rem;
+    border-top: 1px solid var(--line);
+    padding-block: .45rem;
+    overflow-wrap: anywhere;
+  }
+  .course-gpx-list li > div { min-width: 0; }
+  .gpx-meta, .gpx-warning { margin: 0; font-size: .9rem; }
+  .gpx-meta a { text-decoration: underline; text-underline-offset: .15em; }
+  .course-gpx-list .button { min-height: 44px; white-space: normal; }
 </style>

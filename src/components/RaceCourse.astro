@@ -1,0 +1,54 @@
+---
+import GpxLinks from './GpxLinks.astro';
+import { renderActionIcon } from '../utils-action-icons';
+import { buildCourseHeading, type DetailEvent, type DetailLanguage, type DetailRow } from '../utils-race-detail-view';
+import type { GpxLink } from '../utils-gpx';
+
+interface Props { event: DetailEvent; rows: DetailRow[]; links: GpxLink[]; language: DetailLanguage }
+const { event, rows, links, language } = Astro.props;
+const heading = buildCourseHeading(event, language, links.length > 0);
+const route = rows.find((item) => item.url);
+const elevation = rows.find((item) => !item.url);
+---
+
+{heading && (
+  <section class="info-card event-detail-panel race-course" aria-labelledby="race-course-heading" data-gpx-section={links.length > 0 || undefined}>
+    <h2 id="race-course-heading"><span class="action-icon" set:html={renderActionIcon('route')}></span> {heading}</h2>
+    {route && (
+      <a class="race-course-link" href={route.url} target="_blank" rel="noopener noreferrer" data-analytics-link-type={route.analyticsType} aria-label={route.ariaLabel}>{route.value}</a>
+    )}
+    {elevation && (
+      <dl class="race-course-elevation">
+        <dt>{elevation.label}</dt>
+        <dd><strong>{elevation.value}</strong></dd>
+      </dl>
+    )}
+    {links.length > 0 && <GpxLinks event={event} links={links} language={language} />}
+  </section>
+)}
+
+<style>
+  .race-course-elevation {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .15rem .65rem;
+  }
+  .race-course-elevation dt { color: var(--muted); font-size: .875rem; }
+  .race-course-elevation dd { margin: 0; overflow-wrap: anywhere; }
+  .race-course-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: .15em;
+  }
+  .race-course-elevation + :global(.course-gpx-list) { margin-top: .35rem; }
+  .race-course-link:focus-visible {
+    outline: 2px solid var(--deep-teal);
+    outline-offset: 2px;
+  }
+</style>

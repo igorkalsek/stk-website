@@ -147,3 +147,136 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     }
   });
 }
+
+for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 1440]) {
+  test(`DEV-059 follow-up, dense and sparse profiles: ${language} ${width}px`, async ({ page, context }) => {
+    const sl = language === 'sl';
+    const prefix = sl ? '/tek' : '/en/races';
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+    await page.clock.setFixedTime(new Date('2026-11-26T12:00:00+01:00'));
+    await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' && route.request().method() === 'GET' ? route.continue() : route.abort());
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const visit = async (slug: string, year = 2027) => {
+      await page.goto(`${prefix}/${year}/${slug}/`);
+      await expect(page.locator('[data-race-profile] h1')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    };
+    const fee = page.locator('.registration-fee-details');
+    const notes = page.locator('#race-notes');
+    const startRows = page.locator('.event-detail-start-times li');
+    const course = page.locator('.race-course');
+    const family = page.locator('.event-detail-family-callout');
+
+    await visit('r000087-tek-z-burjo-2027');
+    await expect(page.locator('.registration-fee-value')).toHaveText(sl ? 'Po pogojih organizatorja' : 'Organizer’s fee terms');
+    const summary = fee.locator('summary');
+    await expect(summary).toHaveAccessibleName(sl ? 'Podrobnosti prijavnine' : 'Entry fee details');
+    await expect(fee.locator('p')).toBeHidden();
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    await expect(fee.locator('p')).toBeVisible();
+    await expect(fee.locator('p')).toContainText('pet tarifnih obdobij');
+    await expect(fee.locator('p')).toContainText('Skupne zanesljive številčne meje H/I ni');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.keyboard.press('Space');
+    await expect(fee.locator('p')).toBeHidden();
+    await expect(page.locator('.event-detail-highlights')).toHaveCount(0);
+    await expect(startRows).toHaveCount(0);
+    await expect(notes).toContainText('Sobotna ultra štarta ob 19:00');
+
+    await visit('r000005-9-parenzana-marathon');
+    await expect(page.getByText('21–95 €', { exact: true })).toBeVisible();
+    await fee.locator('summary').click();
+    await expect(fee.locator('p')).toContainText('ta posamezni znesek je REVIEW');
+    await expect(notes).toContainText('predvidoma 11:20/11:40/11:55');
+    const notesLink = page.getByRole('link', { name: sl ? 'Opombe o štartih' : 'Start notes' });
+    await notesLink.focus();
+    await page.keyboard.press('Enter');
+    await expect(notes).toBeFocused();
+    await expect(startRows).toHaveCount(0);
+
+    await visit('r000044-najnaj21-2027');
+    const distance = sl ? '21,1 km' : '21.1 km';
+    await expect(page.locator('.event-detail-hero-facts')).toContainText(distance);
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', new RegExp(distance.replace('.', '\\.')));
+    const registration = page.locator('.event-detail-info-card-grid article').first();
+    await expect(registration.getByText(sl ? 'Od 25 €' : 'From 25 €', { exact: true })).toBeVisible();
+    const earlyDeadline = registration.locator('[data-deadline-kind="early"]');
+    await expect(earlyDeadline).toBeVisible();
+    await expect(earlyDeadline).toHaveAttribute('data-deadline-date', '2026-12-31');
+    await expect(course.locator('.race-course-link')).toBeVisible();
+    await expect(course.locator('.race-course-elevation dd')).toHaveText('1300 m+');
+
+    const helper = page.locator('#race-detail-status-helper');
+    const status = page.locator('[data-race-status-control]');
+    const helperText = sl ? 'Podatki se hranijo samo v tem brskalniku.' : 'Data is stored only in this browser.';
+    for (const value of ['', 'planning', 'registered', '']) {
+      await status.selectOption(value);
+      await expect(status).toHaveValue(value);
+      await expect(helper).toHaveText(helperText);
+    }
+    await fee.locator('summary').click();
+    await expect(fee.locator('p')).toContainText('obdobij ni mogoče zanesljivo potrditi');
+    await expect(family.locator('p')).toContainText('otroški tek (3–10 let) ob 11:00');
+    await expect(page.getByText(/otroški tek \(3–10 let\) ob 11:00/)).toHaveCount(1);
+    await expect(notes).toHaveCount(0);
+
+    await visit('r000010-8-trail-celje');
+    const routeLink = course.getByRole('link', { name: sl ? 'Odpri traso ali zemljevid' : 'Open route or map' });
+    await expect(routeLink).toBeVisible();
+    await expect(routeLink).toHaveAttribute('data-analytics-link-type', 'trasa');
+    await expect(routeLink).toHaveAttribute('target', '_blank');
+    await expect(routeLink).toHaveCSS('text-decoration-line', 'underline');
+    const routeBox = (await routeLink.boundingBox())!;
+    expect(routeBox.width).toBeGreaterThanOrEqual(44);
+    expect(routeBox.height).toBeGreaterThanOrEqual(44);
+    await routeLink.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(routeLink).toBeFocused();
+    await expect(routeLink).toHaveCSS('outline-style', 'solid');
+    await expect(routeLink).toHaveCSS('outline-width', '2px');
+    const href = (await routeLink.getAttribute('href'))!;
+    expect(new URL(href).protocol).toMatch(/^https?:$/);
+    await context.route(href, route => route.fulfill({ body: 'Course map' }));
+    const [map] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+    await expect(map).toHaveURL(href);
+    await map.close();
+    await expect(page.locator('[data-gpx-section]')).toHaveCount(0);
+    await expect(page.getByText('24–49 €', { exact: true })).toBeVisible();
+    await expect(startRows).toHaveCount(0);
+    await expect(notes.getByText(/^Štarti:/)).toContainText('Modra trasa | 15 km');
+    await expect(notes).toContainText('Prijave na prizorišču:');
+    await expect(page.locator('.event-detail-hero-facts')).toContainText('50 km');
+
+    await visit('r000020-k24-ultra-trail');
+    await expect(startRows.locator('strong')).toHaveText(['Friday shorty', 'K24 Trail', 'Gorski maraton', 'K24 Trail 24 km']);
+    await expect(startRows.locator('.start-details')).toHaveText(['10 km', '100 km', '50 km', '24 km']);
+    expect(await startRows.locator('time').evaluateAll(times => times.map(time => time.getAttribute('datetime')))).toEqual([
+      '2027-08-06T17:00', '2027-08-06T22:00', '2027-08-07T07:00', '2027-08-07T15:00'
+    ]);
+    await expect(course).toBeVisible();
+    await expect(course.locator('[data-analytics-link-type="trasa"]')).toBeVisible();
+    await expect(course.locator('[data-analytics-link-type="gpx"]')).toHaveCount(2);
+    await expect(course).toContainText(sl ? 'Višinski vzpon (razdalja ni navedena)' : 'Elevation gain (distance unspecified)');
+    await expect(course.locator('.gpx-meta')).toContainText(sl ? ['letnica ni potrjena', 'letnica ni potrjena'] : ['year unconfirmed', 'year unconfirmed']);
+    await expect(page.locator('.event-detail-highlights')).toHaveCount(0);
+
+    await visit('r000039-10-nocni-tek-medvode');
+    await expect(page.locator('.event-detail-info-card-grid')).toHaveCount(0);
+    await expect(family).toHaveCount(0);
+    await expect(notes).toHaveCount(0);
+
+    await visit('r000267-velenje-trail-2026', 2026);
+    await expect(family).toContainText('otroci tečejo brezplačno');
+    await expect(page.getByText(/otroci tečejo brezplačno/)).toHaveCount(1);
+    await expect(course.locator('.gpx-meta').first()).toContainText(sl ? 'Arhivska GPX-sled 2024' : 'Archived GPX track 2024');
+
+    await visit('r000254-4-lahinja-trail', 2026);
+    await expect(page.getByRole('heading', { name: sl ? 'Arhiv prijav' : 'Registration archive' })).toBeVisible();
+    await expect(page.getByText('35–70 €', { exact: true })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}

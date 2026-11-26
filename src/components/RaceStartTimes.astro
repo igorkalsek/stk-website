@@ -1,4 +1,5 @@
 ---
+import { formatRaceDistanceLabels } from '../utils-distance-format';
 import type { ProfileStart } from '../utils-race-detail-view';
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
 
 const { starts, language } = Astro.props;
 const isEnglish = language === 'en';
+const distances = formatRaceDistanceLabels(starts.map(({ distance }) => distance), language);
 const showDate = new Set(starts.map(({ date }) => date)).size > 1;
 const dateFormatter = new Intl.DateTimeFormat(isEnglish ? 'en-GB' : 'sl-SI', {
   day: 'numeric', month: 'short', timeZone: 'UTC'
@@ -21,12 +23,12 @@ const elevationLabel = (value: string) =>
 <section class="event-detail-start-times" aria-labelledby="race-start-times-title">
   <h2 id="race-start-times-title">{isEnglish ? 'Start times' : 'Štarti po disciplinah'}</h2>
   <ol role="list" aria-labelledby="race-start-times-title">
-    {starts.map(({ name, distance, elevation, kind, date, time }) => (
+    {starts.map(({ name, elevation, kind, date, time }, index) => (
       <li>
         <div>
           <strong lang={isEnglish ? 'sl' : undefined}>{name}</strong>
           <span class="start-details">
-            {isEnglish ? distance.replace(',', '.') : distance.replace('.', ',')} km{elevation && ` · ${elevationLabel(elevation)}`}{kind && (date || kind === 'hike') &&
+            {distances[index]}{elevation && ` · ${elevationLabel(elevation)}`}{kind && (date || kind === 'hike') &&
               (isEnglish || name.toLocaleLowerCase('sl-SI') !== kindLabels[kind]) && ` · ${kindLabels[kind]}`}
           </span>
         </div>

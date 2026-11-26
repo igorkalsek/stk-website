@@ -90,6 +90,19 @@ describe('related race rendering helpers', () => {
     assert.equal(formatRaceDistances('5; 10; 21.1', 'sl'), '5 km · 10 km · 21,1 km');
   });
 
+  it('rounds whole and fractional kilometres while preserving sub-kilometre precision and source text', () => {
+    const input = '21.098; 42,195 km; 14.8; 10.000; 5.5; 0.250; 0.0125; 3.5 km (pribl.)';
+    assert.equal(formatRaceDistances(input, 'sl'), '21,1 km · 42,2 km · 14,8 km · 10 km · 5,5 km · 0,25 km · 0,0125 km · 3.5 km (pribl.)');
+    assert.equal(formatRaceDistances(input, 'en'), '21.1 km · 42.2 km · 14.8 km · 10 km · 5.5 km · 0.25 km · 0.0125 km · 3.5 km (pribl.)');
+    assert.equal(formatRaceDistances('10.05; 10.0000', 'en'), '10.1 km · 10 km');
+  });
+
+  it('retains precision when distinct distances would render identically', () => {
+    assert.equal(formatRaceDistances('21.098;21,100;42.195', 'sl'), '21,098 km · 21,1 km · 42,2 km');
+    assert.equal(formatRaceDistances('21.098;21,100;42.195', 'en'), '21.098 km · 21.1 km · 42.2 km');
+    assert.equal(formatRaceDistances('21.098;021,0980', 'en'), '21.1 km · 21.1 km');
+  });
+
   it('renders semantic related race cards without nested interactive controls', () => {
     const source = readFileSync(new URL('../src/components/RelatedRaceCards.astro', import.meta.url), 'utf8');
     assert.match(source, /<time class="related-race-date" datetime=\{race\.date\}>/);

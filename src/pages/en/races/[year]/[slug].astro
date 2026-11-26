@@ -15,7 +15,9 @@ import { resolveNearbyEditionLocation } from '../../../../utils-nearby-races';
 import { selectPublicPlacePhoto, selectRacePlaceAi } from '../../../../utils-place-photo';
 import { formatRaceDateStatus, getEventDatePhase } from '../../../../utils-date';
 import { getRegistrationFeeBounds } from '../../../../utils-registration-fees';
-import GpxLinks from '../../../../components/GpxLinks.astro';
+import RaceCourse from '../../../../components/RaceCourse.astro';
+import RaceProfileNotes from '../../../../components/RaceProfileNotes.astro';
+import { getGpxLinks } from '../../../../utils-gpx';
 import RelatedRaceCards from '../../../../components/RelatedRaceCards.astro';
 import OrganizerConfirmationBadge from '../../../../components/OrganizerConfirmationBadge.astro';
 import BaseLayout from '../../../../layouts/BaseLayout.astro';
@@ -23,7 +25,7 @@ import { type AdditionalEventData } from '../../../../utils-additional';
 import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput, getRaceCalendarStartTime } from '../../../../utils-calendar';
 import { buildEnglishEventDetailPath, buildEventDetailPath, getStableEventId, slugMatchesEvent, type PublicRaceEvent } from '../../../../utils-event-detail';
 import { isAdditionalDataEnabledForYear, SUPPORTED_PUBLIC_YEARS, type PublicYear } from '../../../../utils-public-year';
-import { formatSloveneDistances } from '../../../../utils-slovenian';
+import { formatRaceDistances } from '../../../../utils-distance-format';
 import { isVoteUrlSafeForEvent } from '../../../../utils-vote';
 import { buildRaceCopyDescription } from '../../../../utils-race-copy';
 import { buildRaceShareUrls } from '../../../../utils-race-share';
@@ -33,7 +35,7 @@ import { buildRaceConfirmationContextUrl, buildRaceCorrectionContextUrl } from '
 import { getProfileDeadlineEdition } from '../../../../profile-deadline-v2';
 import { buildRegistrationDeadlineViews, formatRegistrationDeadlineRelative, getRegistrationDeadlineCssState } from '../../../../utils-registration-deadlines';
 import { renderActionIcon } from '../../../../utils-action-icons';
-import { buildCourseHeading, buildCourseRows, buildKeyFacts, buildOrganizerView, buildProfileActions, buildProfileHighlights, buildProfileNotes, buildRegistrationRows, formatDetailSurface } from '../../../../utils-race-detail-view';
+import { buildCourseRows, buildKeyFacts, buildOrganizerView, buildProfileActions, buildProfileHighlights, buildProfileNotes, buildRegistrationRows, formatDetailSurface, hasStartNote } from '../../../../utils-race-detail-view';
 
 type DetailEvent = PublicRaceEvent & { additionalData?: AdditionalEventData | null };
 type HeroFact = { label: string; value: string; datetime?: string; isDate?: boolean };
@@ -94,7 +96,7 @@ const calendarOptions = calendarEvent ? {
 } : null;
 const voteUrl = event?.voteUrl && isVoteUrlSafeForEvent(event, event.voteUrl).safe ? event.voteUrl : '';
 const description = event
-  ? `${event.title} – ${formatDate(event.date)}${event.place ? `, ${event.place}` : ''}. Distances: ${event.distances ? formatSloveneDistances(event.distances) : 'not listed'}. Details, official notice, registration and calendar links on Slovenski Tekaški Koledar.`
+  ? `${event.title} – ${formatDate(event.date)}${event.place ? `, ${event.place}` : ''}. Distances: ${event.distances ? formatRaceDistances(event.distances, 'en') : 'not listed'}. Details, official notice, registration and calendar links on Slovenski Tekaški Koledar.`
   : 'Race details are currently unavailable. Check the race finder.';
 const title = event ? `${event.title} | Run Slovenia Race Calendar` : 'Race not found | Run Slovenia Race Calendar';
 const canonicalPath = event ? buildEnglishEventDetailPath(event) : `/en/find-races/${year === '2027' ? '?year=2027' : ''}`;
@@ -133,7 +135,7 @@ const sourceNotesLanguage = detectedNotesLanguage ?? (hideStartTime && event?.pu
 const heroFacts: HeroFact[] = event ? [
   ...(event.startTime && !hideStartTime ? [{ label: 'Time', value: event.startTime }] : []),
   ...(event.place || event.region ? [{ label: event.place ? 'Location / region' : 'Region', value: [event.place, event.region !== event.place ? event.region : ''].filter(Boolean).join(' · ') }] : []),
-  ...(event.distances && !hideDistances ? [{ label: 'Distances', value: formatSloveneDistances(event.distances) }] : []),
+  ...(event.distances && !hideDistances ? [{ label: 'Distances', value: formatRaceDistances(event.distances, 'en') }] : []),
   ...(event.surface ? [{ label: 'Surface', value: formatDetailSurface(event.surface, 'en') }] : [])
 ] : [];
 const heroBadges = event ? [
@@ -151,7 +153,7 @@ const deadlineCalendarOptions = event ? registrationDeadlineViews.toSorted((a, b
 }) : [];
 
 const routeItems = event ? buildCourseRows(event, 'en') : [];
-const courseHeading = event ? buildCourseHeading(event, 'en') : '';
+const gpxLinks = event ? getGpxLinks(event) : [];
 const organizer = event ? buildOrganizerView(event) : null;
 const { registrationMinEur, registrationMaxEur, registrationDescription } = event?.additionalData ?? {};
 const feeBounds = getRegistrationFeeBounds(registrationMinEur, registrationMaxEur, registrationDescription);
@@ -214,14 +216,17 @@ const jsonLd = event ? {
                 <h1 id="event-detail-title">{event.title}</h1>
                 <OrganizerConfirmationBadge year={event.year} eventId={getStableEventId(event)} lang="en" />
                 {starts.length > 0 && <RaceStartTimes starts={starts} language="en" />}
-                <dl class:list={['event-detail-hero-facts', { 'event-detail-hero-facts-secondary': starts.length > 0 }]} aria-label="Key race facts">
-                  {heroFacts.map((fact) => (
-                    <div class="event-detail-hero-fact">
-                      <dt>{fact.label}</dt>
-                      <dd>{fact.datetime ? <time datetime={fact.datetime}>{fact.value}</time> : fact.value}</dd>
-                    </div>
-                  ))}
-                </dl>
+                {heroFacts.length > 0 && (
+                  <dl class:list={['event-detail-hero-facts', { 'event-detail-hero-facts-secondary': starts.length > 0 }]} aria-label="Key race facts">
+                    {heroFacts.map((fact) => (
+                      <div class="event-detail-hero-fact">
+                        <dt>{fact.label}</dt>
+                        <dd>{fact.datetime ? <time datetime={fact.datetime}>{fact.value}</time> : fact.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {starts.length === 0 && hasStartNote(publicNotes) && <a class="event-detail-notes-link" href="#race-notes">Start notes</a>}
               </div>
             </div>
             {heroBadges.length > 0 && (
@@ -280,9 +285,9 @@ const jsonLd = event ? {
               )}
 
 
-              {(registrationItems.length > 0 || deadlineCalendarOptions.length > 0 || routeItems.length > 0) && (
+              {(registrationItems.length > 0 || deadlineCalendarOptions.length > 0 || routeItems.length > 0 || gpxLinks.length > 0) && (
                 <div class="event-detail-info-card-grid">
-              {(registrationItems.length > 0 || deadlineCalendarOptions.length > 0) && (
+                  {(registrationItems.length > 0 || deadlineCalendarOptions.length > 0) && (
                     <article class="info-card event-detail-panel">
                       <h2><span class="action-icon" set:html={renderActionIcon('ticket')}></span> <span data-race-upcoming-only>Registration and participation</span><span data-race-archive-only>Registration archive</span></h2>
                       <dl class="event-detail-list">
@@ -315,21 +320,11 @@ const jsonLd = event ? {
                     </article>
                   )}
 
-                  {routeItems.length > 0 && (
-                    <article class="info-card event-detail-panel">
-                      <h2><span class="action-icon" set:html={renderActionIcon('route')}></span> {courseHeading}</h2>
-                      <dl class="event-detail-list">
-                        {routeItems.map((item) => (
-                          <div>
-                            <dt>{item.label}</dt>
-                            <dd>{item.url ? <a class="button button-small button-secondary-light event-detail-inline-action" href={item.url} target="_blank" rel="noopener noreferrer" data-analytics-link-type={item.analyticsType} aria-label={item.ariaLabel}>{item.value}</a> : item.value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    </article>
-                  )}
+                  <RaceCourse event={event} rows={routeItems} links={gpxLinks} language="en" />
                 </div>
               )}
+
+              <RaceProfileNotes familyInfo={familyInfo} publicNotes={publicNotes} language="en" sourceLanguage={sourceNotesLanguage} />
 
               <section class="event-detail-my-race-panel" aria-labelledby="race-my-tools-title">
                 <div class="event-detail-my-race-heading">
@@ -348,9 +343,9 @@ const jsonLd = event ? {
                       <option value="registered">Registered</option>
                       <option value="completed">Completed</option>
                     </select>
-                    <p id="race-detail-status-helper" class="muted-note">The data is stored only in this browser.</p>
                   </div>
                 </div>
+                <p id="race-detail-status-helper" class="muted-note">Data is stored only in this browser.</p>
               </section>
 
               {raceHighlights.length > 0 && (
@@ -370,22 +365,6 @@ const jsonLd = event ? {
                 </article>
               )}
 
-              <GpxLinks event={event} language="en" />
-
-              {familyInfo.length > 0 && (
-                <article class="info-card event-detail-panel event-detail-family-callout">
-                  <h2><span class="action-icon" set:html={renderActionIcon('family')}></span> Families and children{sourceNotesLanguage && ' (Slovenian)'}</h2>
-                  {familyInfo.map((text) => <p lang={sourceNotesLanguage} style="overflow-wrap: anywhere">{text}</p>)}
-                </article>
-              )}
-
-              {publicNotes && (
-                <article class="info-card event-detail-panel">
-                  <h2><span class="action-icon" set:html={renderActionIcon('notes')}></span> <span data-race-upcoming-only>Notes</span><span data-race-archive-only>Archive notes</span>{sourceNotesLanguage && ' (Slovenian)'}</h2>
-                  <p lang={sourceNotesLanguage} style="overflow-wrap: anywhere">{publicNotes}</p>
-                </article>
-              )}
-
               <p class="data-note event-detail-disclaimer"><span data-race-upcoming-only>Information is provided for guidance. Before registering, check the official announcement or organizer’s website.</span><span data-race-archive-only>The information applies to this edition of the race.</span></p>
             </div>
 
@@ -396,9 +375,9 @@ const jsonLd = event ? {
                   <div class="event-detail-calendar-panel">
                     <h3><span class="action-icon" set:html={renderActionIcon('calendar')}></span> Calendar</h3>
                     <div class="event-detail-calendar-actions">
-                      {calendarOptions.googleUrl && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.googleUrl} target="_blank" rel="noopener noreferrer" data-analytics-calendar-type="google" aria-label="Add to Google Calendar"><span aria-hidden="true">G</span><span>Google Calendar</span></a>}
-                      {calendarOptions.icsUrl && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.icsUrl} download={calendarOptions.icsFilename} data-analytics-calendar-type="ics" aria-label="Download iCal file"><span aria-hidden="true"></span><span>iCal</span></a>}
-                      {calendarOptions.outlookUrl ? <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.outlookUrl} target="_blank" rel="noopener noreferrer" data-analytics-calendar-type="outlook" aria-label="Add to Outlook"><span aria-hidden="true">O</span><span>Outlook</span></a> : calendarOptions.icsUrl && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.icsUrl} download={calendarOptions.icsFilename} data-analytics-calendar-type="ics" aria-label="Download Outlook iCal file"><span aria-hidden="true">O</span><span>Outlook</span></a>}
+                      {calendarOptions.googleUrl && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.googleUrl} target="_blank" rel="noopener noreferrer" data-analytics-calendar-type="google" aria-label="Add to Google Calendar"><span>Google Calendar</span></a>}
+                      {calendarOptions.icsUrl && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.icsUrl} download={calendarOptions.icsFilename} data-analytics-calendar-type="ics" aria-label="Download iCal file"><span>iCal</span></a>}
+                      {calendarOptions.outlookUrl ? <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.outlookUrl} target="_blank" rel="noopener noreferrer" data-analytics-calendar-type="outlook" aria-label="Add to Outlook"><span>Outlook</span></a> : calendarOptions.icsUrl && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.icsUrl} download={calendarOptions.icsFilename} data-analytics-calendar-type="ics" aria-label="Download Outlook iCal file"><span>Outlook</span></a>}
                     </div>
                   </div>
                 )}
@@ -414,10 +393,8 @@ const jsonLd = event ? {
                 {shareLinks && (
                   <div class="event-detail-share-panel" id="race-share" tabindex="-1">
                     <h3><span class="action-icon" set:html={renderActionIcon('share')}></span> Share this race</h3>
-                    <p>Copy a ready-made short description with the date, location and link, then paste it into a post or message.</p>
                     <button class="button button-secondary-light" type="button" hidden data-native-share data-share-title={event.title} data-share-text={`${event.title} – ${[formatDate(event.date), event.place].filter(Boolean).join(', ')}`} data-share-url={shareUrl} data-analytics-event-type="share_clicked" data-analytics-action-type="share_native_click" data-analytics-target-url={shareUrl}>Share race</button>
                     <button class="button button-small button-secondary-light event-detail-copy-description-button" type="button" data-copy-share-text={copyDescription} data-analytics-event-type="copy_clicked" data-analytics-action-type="copy_description_click" data-analytics-target-url={shareUrl}>Copy text for a post</button>
-                    <p>Facebook opens link sharing. Paste the post text yourself.</p>
                     <div class="event-detail-share-options" aria-label="Sharing options">
                       <button class="button button-small button-secondary-light event-detail-icon-button" type="button" data-copy-share-url={shareUrl} data-analytics-event-type="copy_clicked" data-analytics-action-type="copy_url_click" data-analytics-target-url={shareUrl} aria-label="Copy link"><span class="action-icon" set:html={renderActionIcon('link')}></span></button>
                       <a class="button button-small button-secondary-light event-detail-icon-button" href={shareLinks.facebook} target="_blank" rel="noopener noreferrer" data-facebook-share-button data-copy-share-text={copyDescription} data-facebook-copy-success="Text copied. Paste it manually on Facebook and finish your post." data-facebook-copy-failure="Could not copy the text. You can share the link on Facebook; for text, try Copy text for a post." data-analytics-event-type="share_clicked" data-analytics-action-type="share_facebook_click" data-analytics-target-url={shareUrl} aria-label="Share on Facebook"><span aria-hidden="true">f</span></a>

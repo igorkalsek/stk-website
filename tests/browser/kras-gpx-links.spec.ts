@@ -29,7 +29,7 @@ for (const language of ['sl', 'en'] as const) {
       const section = page.locator('[data-gpx-section]');
       await expect(section).toBeVisible();
       await expect(section.locator('li')).toHaveCount(2);
-      await expect(section.locator('h3')).toHaveText(tracks.map(track => track.route));
+      await expect(section.locator('li strong')).toHaveText(tracks.map(track => track.route));
       await expect(section.locator('.gpx-meta')).toContainText(language === 'sl' ? ['GPX-sled z oznako 2027', 'GPX-sled z oznako 2027'] : ['GPX track labelled 2027', 'GPX track labelled 2027']);
 
       const downloadLinks = section.locator('[data-analytics-link-type="gpx"]');
@@ -44,7 +44,7 @@ for (const language of ['sl', 'en'] as const) {
         await expect(link).toHaveAttribute('data-stk-event-date', '2027-03-27');
         await expect(link).toHaveAttribute('data-analytics-placement', 'race_detail');
         await expect(link).toHaveText(language === 'sl' ? 'Odpri GPX' : 'Open GPX');
-        const source = section.locator('li').nth(index).getByRole('link', { name: language === 'sl' ? 'Vir organizatorja' : 'Organizer source' });
+        const source = section.locator('li').nth(index).getByRole('link', { name: `${language === 'sl' ? 'Vir organizatorja' : 'Organizer source'}: ${tracks[index].route}` });
         await expect(source).toHaveAttribute('href', tracks[index].source);
         const box = await link.boundingBox();
         expect(box).not.toBeNull();

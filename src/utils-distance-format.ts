@@ -1,21 +1,42 @@
 export type DistanceFormatLanguage = 'sl' | 'en';
 
-const formatDistancePart = (value: string, language: DistanceFormatLanguage) => {
-  const trimmed = value.trim();
-  if (!trimmed) return '';
-
-  const withoutKm = trimmed.replace(/\s*km\b/gi, '').trim();
-  if (!/^\d+(?:[.,]\d+)?$/.test(withoutKm)) {
-    return language === 'sl' ? trimmed.replace(/\./g, ',') : trimmed.replace(/,/g, '.');
-  }
-
-  const decimal = language === 'sl' ? withoutKm.replace('.', ',') : withoutKm.replace(',', '.');
-  return `${decimal} km`;
+const roundedKilometers = {
+  sl: new Intl.NumberFormat('sl-SI', { maximumFractionDigits: 1, useGrouping: false }),
+  en: new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1, useGrouping: false })
 };
 
-export const formatRaceDistances = (value: string, language: DistanceFormatLanguage = 'sl') => value
-  .trim()
-  .split(';')
-  .map((part) => formatDistancePart(part, language))
-  .filter(Boolean)
-  .join(' · ');
+const parseDistanceLabel = (value: string) => {
+  const match = /^(\d+)(?:[.,](\d+))?\s*(?:km)?$/iu.exec(value);
+  if (!match) return null;
+
+  const [, integer, fraction = ''] = match;
+  const whole = integer.replace(/^0+(?=\d)/, '');
+  const decimals = fraction.replace(/0+$/, '');
+  return decimals ? `${whole}.${decimals}` : whole;
+};
+
+export const formatRaceDistanceLabels = (values: string[], language: DistanceFormatLanguage): string[] => {
+  const byRoundedLabel = new Map<string, Set<string>>();
+  const parsed = values.map((value) => {
+    const text = value.trim();
+    const exact = parseDistanceLabel(text);
+    if (exact === null) return { text };
+
+    const km = Number(exact);
+    const rounded = Number.isFinite(km) && km >= 1 ? roundedKilometers[language].format(km) : exact;
+    const distinct = byRoundedLabel.get(rounded) ?? new Set<string>();
+    distinct.add(exact);
+    byRoundedLabel.set(rounded, distinct);
+    return { text, exact, rounded };
+  });
+
+  return parsed.map(({ text, exact, rounded }) => {
+    if (exact === undefined || rounded === undefined) return text;
+    // Retain precision when different disciplines share the same rounded label.
+    const label = (byRoundedLabel.get(rounded)?.size ?? 0) > 1 ? exact : rounded;
+    return `${language === 'sl' ? label.replace('.', ',') : label} km`;
+  });
+};
+
+export const formatRaceDistances = (value: string, language: DistanceFormatLanguage = 'sl') =>
+  formatRaceDistanceLabels(value.split(';'), language).filter(Boolean).join(' · ');

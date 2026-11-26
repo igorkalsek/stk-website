@@ -16,7 +16,7 @@ test('source-language profile rendering retains family conditions and separate r
     const event = { publicNotes: row.opombe_javne, familyFriendly: row.row !== 311, kidsRaces: row.row === 303 };
     const lang = getSlovenianSourceLanguage(event.publicNotes) ?? 'en';
     const family = buildFamilyInfo(event, lang);
-    const notes = buildPublicNotes(event, lang, family);
+    const notes = buildPublicNotes(event, lang);
     const combined = [...family, notes].join(' ');
     // Exact facts survive; generic English fallback must not replace them.
     for (const part of row.opombe_javne.split(/(?<=\.)\s+(?=\p{Lu})/u)) assert.ok(combined.includes(part));

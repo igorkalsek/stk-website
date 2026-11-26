@@ -2438,14 +2438,13 @@ main {
   padding-left: 0.1rem;
 }
 
-.event-detail-highlight-grid,
 .event-detail-info-card-grid {
   display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .75rem;
 }
 
 .event-detail-highlight-grid {
+  display: grid;
   gap: 0;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   overflow: hidden;
@@ -2513,14 +2512,14 @@ main {
   margin: 0;
 }
 
-.event-detail-list div {
+.event-detail-list > div {
   border-bottom: 1px solid rgba(16, 64, 80, 0.1);
   display: grid;
   gap: 0.15rem;
   padding-bottom: 0.65rem;
 }
 
-.event-detail-list div:last-child {
+.event-detail-list > div:last-child {
   border-bottom: 0;
   padding-bottom: 0;
 }
@@ -2534,6 +2533,16 @@ main {
 
 .event-detail-list dd {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 620px) {
+  .event-detail-info-card-grid .event-detail-list > div {
+    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+    align-items: baseline;
+    gap: .65rem;
+  }
 }
 
 .event-detail-back {
@@ -2808,8 +2817,7 @@ main {
   margin: 0 0 0.75rem;
 }
 
-.event-detail-action-list .button,
-.event-detail-calendar-actions .button {
+.event-detail-action-list .button {
   justify-content: center;
   width: 100%;
 }
@@ -2818,16 +2826,14 @@ main {
   min-height: 3rem;
 }
 
-.event-detail-share-feedback {
+.event-detail-share-panel .event-detail-share-feedback {
   color: var(--color-text-muted);
   font-size: 0.95rem;
-  margin: 0.75rem 0 0;
-  min-height: 1.35em;
+  margin: .4rem 0 0;
 }
 
-.event-detail-calendar-panel {
-  border-top: 1px solid rgba(16, 64, 80, 0.12);
-  padding-top: 1rem;
+.event-detail-share-panel .event-detail-share-feedback:empty {
+  margin: 0;
 }
 
 @media (max-width: 900px) {
@@ -2894,15 +2900,14 @@ main {
 }
 
 .event-detail-share-options {
-  display: grid;
-  gap: 0.5rem;
-  grid-template-columns: 1fr;
-  margin-top: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-top: .4rem;
 }
 
 .event-detail-share-options .button {
-  justify-content: center;
-  width: 100%;
+  width: 2.75rem;
 }
 
 .event-detail-share-panel [data-native-share] {
@@ -2915,22 +2920,11 @@ main {
   width: 100%;
 }
 
-.event-detail-location-panel {
-  border-top: 1px solid rgba(16, 64, 80, 0.12);
-  padding-top: 1rem;
-}
-
-.event-detail-location-panel h2 {
-  margin: 0 0 0.75rem;
-}
-
+.event-detail-calendar-panel,
+.event-detail-location-panel,
 .event-detail-share-panel {
   border-top: 1px solid rgba(16, 64, 80, 0.12);
-  padding-top: 1rem;
-}
-
-.event-detail-share-panel h2 {
-  margin: 0 0 0.75rem;
+  padding-top: .65rem;
 }
 
 .event-detail-share-options .button span[aria-hidden='true'] {
@@ -2938,9 +2932,17 @@ main {
   min-width: 1.2em;
 }
 
-.event-detail-calendar-actions,
-.event-detail-share-options {
-  grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr));
+.event-detail-calendar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+
+.event-detail-calendar-actions .button {
+  width: auto;
+  min-height: 44px;
+  padding-inline: .65rem;
+  white-space: normal;
 }
 
 .event-detail-icon-button {
@@ -2967,11 +2969,6 @@ main {
   font-weight: 900;
   justify-content: center;
   line-height: 1;
-}
-
-.event-detail-inline-action {
-  display: inline-flex;
-  margin-top: 0.25rem;
 }
 
 .event-detail-breadcrumb {
@@ -3536,15 +3533,16 @@ main {
 }
 
 .event-detail-tools-panel {
-  border-top: 1px solid rgba(16, 64, 80, 0.12);
   display: grid;
-  gap: 1rem;
-  padding-top: 1rem;
+  gap: .65rem;
 }
 
-.event-detail-tools-panel h2,
+.event-detail-tools-panel h2 {
+  margin: 0;
+}
+
 .event-detail-tools-panel h3 {
-  margin: 0 0 0.75rem;
+  margin: 0 0 .35rem;
 }
 
 .event-detail-tools-panel h3 {
@@ -6005,9 +6003,8 @@ main {
   border: 1px solid rgba(16, 64, 80, 0.12);
   border-radius: 18px;
   display: grid;
-  gap: 0.75rem;
-  margin-top: 0.85rem;
-  padding: 0.9rem;
+  gap: .4rem;
+  padding: .75rem;
 }
 
 .event-detail-my-race-panel h2 {
@@ -6017,10 +6014,10 @@ main {
 }
 
 .event-detail-my-race-actions {
-  align-items: start;
+  align-items: center;
   display: grid;
-  gap: 0.75rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: .65rem;
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
 .event-detail-my-race-panel .button {
@@ -6031,8 +6028,19 @@ main {
   min-height: 44px;
 }
 
+.event-detail-my-race-panel .race-status-control {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
 .event-detail-my-race-panel .muted-note {
   color: var(--deep-teal);
+  grid-column: 1 / -1;
+  margin: 0;
 }
 
 .event-detail-action-panel {
@@ -6051,21 +6059,6 @@ main {
   align-items: center;
   display: flex;
   gap: 0.45rem;
-}
-
-.event-detail-share-panel p {
-  color: var(--color-text-muted);
-  margin: -0.25rem 0 0.75rem;
-}
-
-@media (max-width: 900px) {
-  .event-detail-my-race-actions {
-    grid-template-columns: 1fr;
-  }
-
-  .event-detail-my-race-panel .button {
-    width: 100%;
-  }
 }
 
 /* Mobile profile: full title, compact date and facts, then the existing actions. */
@@ -6168,7 +6161,6 @@ main {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 8px;
-    margin-top: 10px;
     padding: 12px;
   }
 
@@ -6193,20 +6185,8 @@ main {
   }
 
   .event-detail-my-race-panel .race-status-control {
-    display: grid;
     grid-column: 1 / -1;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
     gap: 8px;
-    margin-top: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-  }
-
-  .event-detail-my-race-panel .muted-note {
-    grid-column: 1 / -1;
-    margin: 0;
   }
 }
 
@@ -6471,8 +6451,18 @@ main {
   outline-offset: 3px;
 }
 
-#race-share {
+#race-share,
+#race-notes {
   scroll-margin-top: 7rem;
+}
+
+.event-detail-notes-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #fff;
+  font-weight: 700;
+  text-underline-offset: .15em;
 }
 
 /* DEV-037 P2 – single editorial race spotlight inside the home hero. */

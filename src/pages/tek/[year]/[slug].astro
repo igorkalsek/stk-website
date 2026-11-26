@@ -14,7 +14,9 @@ import { resolveNearbyEditionLocation } from '../../../utils-nearby-races';
 import { selectPublicPlacePhoto, selectRacePlaceAi } from '../../../utils-place-photo';
 import { formatRaceDateStatus, getEventDatePhase } from '../../../utils-date';
 import { getRegistrationFeeBounds } from '../../../utils-registration-fees';
-import GpxLinks from '../../../components/GpxLinks.astro';
+import RaceCourse from '../../../components/RaceCourse.astro';
+import RaceProfileNotes from '../../../components/RaceProfileNotes.astro';
+import { getGpxLinks } from '../../../utils-gpx';
 import RelatedRaceCards from '../../../components/RelatedRaceCards.astro';
 import OrganizerConfirmationBadge from '../../../components/OrganizerConfirmationBadge.astro';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
@@ -22,7 +24,7 @@ import { type AdditionalEventData } from '../../../utils-additional';
 import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput, getRaceCalendarStartTime } from '../../../utils-calendar';
 import { buildEnglishEventDetailPath, buildEventDetailPath, getStableEventId, slugMatchesEvent, type PublicRaceEvent } from '../../../utils-event-detail';
 import { isAdditionalDataEnabledForYear, SUPPORTED_PUBLIC_YEARS, type PublicYear } from '../../../utils-public-year';
-import { formatSloveneDistances } from '../../../utils-slovenian';
+import { formatRaceDistances } from '../../../utils-distance-format';
 import { isVoteUrlSafeForEvent } from '../../../utils-vote';
 import { buildRaceCopyDescription } from '../../../utils-race-copy';
 import { buildRaceShareUrls } from '../../../utils-race-share';
@@ -32,7 +34,7 @@ import { buildRaceConfirmationContextUrl, buildRaceCorrectionContextUrl } from '
 import { getProfileDeadlineEdition } from '../../../profile-deadline-v2';
 import { buildRegistrationDeadlineViews, formatRegistrationDeadlineRelative, getRegistrationDeadlineCssState } from '../../../utils-registration-deadlines';
 import { renderActionIcon } from '../../../utils-action-icons';
-import { buildCourseHeading, buildCourseRows, buildKeyFacts, buildOrganizerView, buildProfileActions, buildProfileHighlights, buildProfileNotes, buildRegistrationRows, formatDetailSurface } from '../../../utils-race-detail-view';
+import { buildCourseRows, buildKeyFacts, buildOrganizerView, buildProfileActions, buildProfileHighlights, buildProfileNotes, buildRegistrationRows, formatDetailSurface, hasStartNote } from '../../../utils-race-detail-view';
 
 type DetailEvent = PublicRaceEvent & { additionalData?: AdditionalEventData | null };
 type HeroFact = { label: string; value: string; datetime?: string; isDate?: boolean };
@@ -92,7 +94,7 @@ const calendarOptions = calendarEvent ? {
 } : null;
 const voteUrl = event?.voteUrl && isVoteUrlSafeForEvent(event, event.voteUrl).safe ? event.voteUrl : '';
 const description = event
-  ? `${event.title} – ${formatDate(event.date)}${event.place ? `, ${event.place}` : ''}. Razdalje: ${event.distances ? formatSloveneDistances(event.distances) : 'niso dodane'}. Podrobnosti, razpis, prijava in koledar na Slovenskem Tekaškem Koledarju.`
+  ? `${event.title} – ${formatDate(event.date)}${event.place ? `, ${event.place}` : ''}. Razdalje: ${event.distances ? formatRaceDistances(event.distances, 'sl') : 'niso dodane'}. Podrobnosti, razpis, prijava in koledar na Slovenskem Tekaškem Koledarju.`
   : 'Podrobnosti teka trenutno niso na voljo. Preverite iskalnik tekov.';
 const title = event ? `${event.title} | Slovenski Tekaški Koledar` : 'Tek ni najden | Slovenski Tekaški Koledar';
 const canonicalPath = event ? buildEventDetailPath(event) : `/iskalnik-tekov/${year === '2027' ? '?year=2027' : ''}`;
@@ -128,7 +130,7 @@ const { familyInfo, publicNotes, starts, hideStartTime, hideDistances } = buildP
 const heroFacts: HeroFact[] = event ? [
   ...(event.startTime && !hideStartTime ? [{ label: 'Ura', value: event.startTime }] : []),
   ...(event.place || event.region ? [{ label: event.place ? 'Kraj / regija' : 'Regija', value: [event.place, event.region !== event.place ? event.region : ''].filter(Boolean).join(' · ') }] : []),
-  ...(event.distances && !hideDistances ? [{ label: 'Razdalje', value: formatSloveneDistances(event.distances) }] : []),
+  ...(event.distances && !hideDistances ? [{ label: 'Razdalje', value: formatRaceDistances(event.distances, 'sl') }] : []),
   ...(event.surface ? [{ label: 'Podlaga', value: formatDetailSurface(event.surface, 'sl') }] : [])
 ] : [];
 const heroBadges = event ? [
@@ -146,7 +148,7 @@ const deadlineCalendarOptions = event ? registrationDeadlineViews.toSorted((a, b
 }) : [];
 
 const routeItems = event ? buildCourseRows(event, 'sl') : [];
-const courseHeading = event ? buildCourseHeading(event, 'sl') : '';
+const gpxLinks = event ? getGpxLinks(event) : [];
 const organizer = event ? buildOrganizerView(event) : null;
 const { registrationMinEur, registrationMaxEur, registrationDescription } = event?.additionalData ?? {};
 const feeBounds = getRegistrationFeeBounds(registrationMinEur, registrationMaxEur, registrationDescription);
@@ -209,14 +211,17 @@ const jsonLd = event ? {
                 <h1 id="event-detail-title">{event.title}</h1>
                 <OrganizerConfirmationBadge year={event.year} eventId={getStableEventId(event)} lang="sl" />
                 {starts.length > 0 && <RaceStartTimes starts={starts} language="sl" />}
-                <dl class:list={['event-detail-hero-facts', { 'event-detail-hero-facts-secondary': starts.length > 0 }]} aria-label="Najpomembnejši podatki">
-                  {heroFacts.map((fact) => (
-                    <div class="event-detail-hero-fact">
-                      <dt>{fact.label}</dt>
-                      <dd>{fact.datetime ? <time datetime={fact.datetime}>{fact.value}</time> : fact.value}</dd>
-                    </div>
-                  ))}
-                </dl>
+                {heroFacts.length > 0 && (
+                  <dl class:list={['event-detail-hero-facts', { 'event-detail-hero-facts-secondary': starts.length > 0 }]} aria-label="Najpomembnejši podatki">
+                    {heroFacts.map((fact) => (
+                      <div class="event-detail-hero-fact">
+                        <dt>{fact.label}</dt>
+                        <dd>{fact.datetime ? <time datetime={fact.datetime}>{fact.value}</time> : fact.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {starts.length === 0 && hasStartNote(publicNotes) && <a class="event-detail-notes-link" href="#race-notes">Opombe o štartih</a>}
               </div>
             </div>
             {heroBadges.length > 0 && (
@@ -275,9 +280,9 @@ const jsonLd = event ? {
               )}
 
 
-              {(registrationItems.length > 0 || deadlineCalendarOptions.length > 0 || routeItems.length > 0) && (
+              {(registrationItems.length > 0 || deadlineCalendarOptions.length > 0 || routeItems.length > 0 || gpxLinks.length > 0) && (
                 <div class="event-detail-info-card-grid">
-              {(registrationItems.length > 0 || deadlineCalendarOptions.length > 0) && (
+                  {(registrationItems.length > 0 || deadlineCalendarOptions.length > 0) && (
                     <article class="info-card event-detail-panel">
                       <h2><span class="action-icon" set:html={renderActionIcon('ticket')}></span> <span data-race-upcoming-only>Prijava in udeležba</span><span data-race-archive-only>Arhiv prijav</span></h2>
                       <dl class="event-detail-list">
@@ -310,21 +315,11 @@ const jsonLd = event ? {
                     </article>
                   )}
 
-                  {routeItems.length > 0 && (
-                    <article class="info-card event-detail-panel">
-                      <h2><span class="action-icon" set:html={renderActionIcon('route')}></span> {courseHeading}</h2>
-                      <dl class="event-detail-list">
-                        {routeItems.map((item) => (
-                          <div>
-                            <dt>{item.label}</dt>
-                            <dd>{item.url ? <a class="button button-small button-secondary-light event-detail-inline-action" href={item.url} target="_blank" rel="noopener noreferrer" data-analytics-link-type={item.analyticsType} aria-label={item.ariaLabel}>{item.value}</a> : item.value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    </article>
-                  )}
+                  <RaceCourse event={event} rows={routeItems} links={gpxLinks} language="sl" />
                 </div>
               )}
+
+              <RaceProfileNotes familyInfo={familyInfo} publicNotes={publicNotes} language="sl" />
 
               <section class="event-detail-my-race-panel" aria-labelledby="race-my-tools-title">
                 <div class="event-detail-my-race-heading">
@@ -343,9 +338,9 @@ const jsonLd = event ? {
                       <option value="registered">Prijavljen</option>
                       <option value="completed">Opravljen</option>
                     </select>
-                    <p id="race-detail-status-helper" class="muted-note">Podatki se hranijo samo v tem brskalniku.</p>
                   </div>
                 </div>
+                <p id="race-detail-status-helper" class="muted-note">Podatki se hranijo samo v tem brskalniku.</p>
               </section>
 
               {raceHighlights.length > 0 && (
@@ -365,22 +360,6 @@ const jsonLd = event ? {
                 </article>
               )}
 
-              <GpxLinks event={event} language="sl" />
-
-              {familyInfo.length > 0 && (
-                <article class="info-card event-detail-panel event-detail-family-callout">
-                  <h2><span class="action-icon" set:html={renderActionIcon('family')}></span> Družine in otroci</h2>
-                  {familyInfo.map((text) => <p>{text}</p>)}
-                </article>
-              )}
-
-              {publicNotes && (
-                <article class="info-card event-detail-panel">
-                  <h2><span class="action-icon" set:html={renderActionIcon('notes')}></span> <span data-race-upcoming-only>Opombe</span><span data-race-archive-only>Arhivske opombe</span></h2>
-                  <p>{publicNotes}</p>
-                </article>
-              )}
-
               <p class="data-note event-detail-disclaimer"><span data-race-upcoming-only>Podatki so informativni. Pred prijavo preverite uradni razpis ali stran organizatorja.</span><span data-race-archive-only>Podatki se nanašajo na to izvedbo teka.</span></p>
             </div>
 
@@ -391,9 +370,9 @@ const jsonLd = event ? {
                   <div class="event-detail-calendar-panel">
                     <h3><span class="action-icon" set:html={renderActionIcon('calendar')}></span> Koledar</h3>
                     <div class="event-detail-calendar-actions">
-                      {calendarOptions.googleUrl && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.googleUrl} target="_blank" rel="noopener noreferrer" data-analytics-calendar-type="google" aria-label="Dodaj v Google Koledar"><span aria-hidden="true">G</span><span>Google koledar</span></a>}
-                      {calendarOptions.icsUrl && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.icsUrl} download={calendarOptions.icsFilename} data-analytics-calendar-type="ics" aria-label="Prenesi iCal datoteko"><span aria-hidden="true"></span><span>iCal</span></a>}
-                      {calendarOptions.outlookUrl ? <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.outlookUrl} target="_blank" rel="noopener noreferrer" data-analytics-calendar-type="outlook" aria-label="Dodaj v Outlook"><span aria-hidden="true">O</span><span>Outlook</span></a> : calendarOptions.icsUrl && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.icsUrl} download={calendarOptions.icsFilename} data-analytics-calendar-type="ics" aria-label="Prenesi Outlook iCal datoteko"><span aria-hidden="true">O</span><span>Outlook</span></a>}
+                      {calendarOptions.googleUrl && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.googleUrl} target="_blank" rel="noopener noreferrer" data-analytics-calendar-type="google" aria-label="Dodaj v Google Koledar"><span>Google koledar</span></a>}
+                      {calendarOptions.icsUrl && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.icsUrl} download={calendarOptions.icsFilename} data-analytics-calendar-type="ics" aria-label="Prenesi iCal datoteko"><span>iCal</span></a>}
+                      {calendarOptions.outlookUrl ? <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.outlookUrl} target="_blank" rel="noopener noreferrer" data-analytics-calendar-type="outlook" aria-label="Dodaj v Outlook"><span>Outlook</span></a> : calendarOptions.icsUrl && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.icsUrl} download={calendarOptions.icsFilename} data-analytics-calendar-type="ics" aria-label="Prenesi Outlook iCal datoteko"><span>Outlook</span></a>}
                     </div>
                   </div>
                 )}
@@ -409,10 +388,8 @@ const jsonLd = event ? {
                 {shareLinks && (
                   <div class="event-detail-share-panel" id="race-share" tabindex="-1">
                     <h3><span class="action-icon" set:html={renderActionIcon('share')}></span> Deli ta tek</h3>
-                    <p>Kopirajte pripravljen kratek opis z datumom, krajem in povezavo ter ga prilepite v objavo ali sporočilo.</p>
                     <button class="button button-secondary-light" type="button" hidden data-native-share data-share-title={event.title} data-share-text={`${event.title} – ${[formatDate(event.date), event.place].filter(Boolean).join(', ')}`} data-share-url={shareUrl} data-analytics-event-type="share_clicked" data-analytics-action-type="share_native_click" data-analytics-target-url={shareUrl}>Deli tek</button>
                     <button class="button button-small button-secondary-light event-detail-copy-description-button" type="button" data-copy-share-text={copyDescription} data-analytics-event-type="copy_clicked" data-analytics-action-type="copy_description_click" data-analytics-target-url={shareUrl}>Kopiraj besedilo za objavo</button>
-                    <p>Facebook odpre deljenje povezave. Besedilo za objavo morate prilepiti sami.</p>
                     <div class="event-detail-share-options" aria-label="Možnosti deljenja">
                       <button class="button button-small button-secondary-light event-detail-icon-button" type="button" data-copy-share-url={shareUrl} data-analytics-event-type="copy_clicked" data-analytics-action-type="copy_url_click" data-analytics-target-url={shareUrl} aria-label="Kopiraj povezavo"><span class="action-icon" set:html={renderActionIcon('link')}></span></button>
                       <a class="button button-small button-secondary-light event-detail-icon-button" href={shareLinks.facebook} target="_blank" rel="noopener noreferrer" data-facebook-share-button data-copy-share-text={copyDescription} data-facebook-copy-success="Besedilo je kopirano. Na Facebooku ga ročno prilepite in dokončajte objavo." data-facebook-copy-failure="Besedila ni bilo mogoče kopirati. Na Facebooku lahko delite povezavo; za besedilo poskusite Kopiraj besedilo za objavo." data-analytics-event-type="share_clicked" data-analytics-action-type="share_facebook_click" data-analytics-target-url={shareUrl} aria-label="Deli na Facebooku"><span aria-hidden="true">f</span></a>
