@@ -1,7 +1,7 @@
 import type { GpxEvent } from '../utils-gpx.js';
 
 // Manually selected external links, reviewed 2026-11-03 and 2026-11-25.
-// Evidence: docs/dev048-gpx/p1/ and docs/dev048-gpx/p2/ptrf-2027.json.
+// Evidence: docs/dev048-gpx/p1/ and docs/dev048-gpx/p2/.
 // This is an edition allowlist, not the P0F research manifest or course certification.
 export const GPX_LINKS: readonly GpxEvent[] = [
   {
@@ -48,6 +48,31 @@ export const GPX_LINKS: readonly GpxEvent[] = [
         "kind": "GPX",
         "url": "https://www.ptrf.si/wp-content/uploads/gpx/uncategorized/RT10_tracedetrail_192055.gpx",
         "sourceUrl": "https://www.ptrf.si/razdalje/rt-10-km/"
+      }
+    ]
+  },
+  {
+    "edition": {
+      "year": "2027",
+      "row": "12",
+      "date": "2027-03-27",
+      "name": "Kras Trail 2027",
+      "place": "Senožeče"
+    },
+    "links": [
+      {
+        "route": "Kras Trail 29 km",
+        "year": 2027,
+        "kind": "GPX",
+        "url": "https://drive.google.com/uc?export=download&id=1t7dcbaf6CQisjbidEMZfQmNzxzU5GM1b",
+        "sourceUrl": "https://krastrail.si/razdalje/srednja-razdalja-trail-29-km/"
+      },
+      {
+        "route": "Kras Trail 52 km",
+        "year": 2027,
+        "kind": "GPX",
+        "url": "https://drive.google.com/uc?export=download&id=1lef0GZRVGf3DKZgm4c-sRBPIc62XodZI",
+        "sourceUrl": "https://krastrail.si/razdalje/dolga-razdalja-trail-52-km/"
       }
     ]
   },
