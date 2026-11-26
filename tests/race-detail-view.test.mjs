@@ -21,6 +21,7 @@ import {
   hasStartNote,
   splitProfileNoteParagraphs
 } from '../.cache/dist-test/utils-race-detail-view.js';
+import { formatRaceDistanceLabels } from '../.cache/dist-test/utils-distance-format.js';
 import { getSlovenianSourceLanguage } from '../.cache/dist-test/utils-english.js';
 import { buildEnglishEventDetailPath } from '../.cache/dist-test/utils-event-detail.js';
 import { mapAdditionalRow, renderAdditionalDataChips } from '../.cache/dist-test/utils-additional.js';
@@ -43,6 +44,24 @@ describe('structured public start times', () => {
   const entryA = 'Trasa 2 | 19,5 km | 2027-03-07 10:00 | 390 m+';
   const entryB = 'Trasa 1 | 12,3 km | 2027-03-07 10:30 | 174 m+';
   const kids = 'Otroški tek | 0,4 km | 2027-03-07 09:30 | otroški tek';
+
+  it('keeps exact distance matching, names and times when rendered distances would collide', () => {
+    const precise = {
+      ...event,
+      distances: '21.098;21.1;42.195',
+      publicNotes: 'Štarti: Trasa 21,098 km | 21,098 km | 2027-03-07 10:00; '
+        + 'Krajša trasa | 21.100 km | 2027-03-07 10:30; Dolga trasa | 42.195 km | 2027-03-07 11:00'
+    };
+    const { starts, hideDistances } = buildProfileNotes(precise, 'sl');
+    assert.equal(hideDistances, true);
+    assert.deepEqual(starts.map(({ name, distance, time }) => [name, distance, time]), [
+      ['Trasa 21,098 km', '21,098', '10:00'], ['Krajša trasa', '21.100', '10:30'], ['Dolga trasa', '42.195', '11:00']
+    ]);
+    const distances = starts.map(({ distance }) => distance);
+    assert.deepEqual(formatRaceDistanceLabels(distances, 'sl'), ['21,098 km', '21,1 km', '42,2 km']);
+    assert.deepEqual(formatRaceDistanceLabels(distances, 'en'), ['21.098 km', '21.1 km', '42.2 km']);
+    assert.deepEqual(buildProfileNotes({ ...precise, distances: '21.099;21.1;42.195' }, 'sl').starts, []);
+  });
 
   it('uses the final line, sorts the full programme and keeps the other public notes once', () => {
     const input = { ...event, publicNotes: `Prijava je odprta.\r\nŠtarti: ${entryB}; ${entryA}; ${kids}` };

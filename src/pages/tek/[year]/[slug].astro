@@ -24,7 +24,7 @@ import { type AdditionalEventData } from '../../../utils-additional';
 import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput, getRaceCalendarStartTime } from '../../../utils-calendar';
 import { buildEnglishEventDetailPath, buildEventDetailPath, getStableEventId, slugMatchesEvent, type PublicRaceEvent } from '../../../utils-event-detail';
 import { isAdditionalDataEnabledForYear, SUPPORTED_PUBLIC_YEARS, type PublicYear } from '../../../utils-public-year';
-import { formatSloveneDistances } from '../../../utils-slovenian';
+import { formatRaceDistances } from '../../../utils-distance-format';
 import { isVoteUrlSafeForEvent } from '../../../utils-vote';
 import { buildRaceCopyDescription } from '../../../utils-race-copy';
 import { buildRaceShareUrls } from '../../../utils-race-share';
@@ -94,7 +94,7 @@ const calendarOptions = calendarEvent ? {
 } : null;
 const voteUrl = event?.voteUrl && isVoteUrlSafeForEvent(event, event.voteUrl).safe ? event.voteUrl : '';
 const description = event
-  ? `${event.title} – ${formatDate(event.date)}${event.place ? `, ${event.place}` : ''}. Razdalje: ${event.distances ? formatSloveneDistances(event.distances) : 'niso dodane'}. Podrobnosti, razpis, prijava in koledar na Slovenskem Tekaškem Koledarju.`
+  ? `${event.title} – ${formatDate(event.date)}${event.place ? `, ${event.place}` : ''}. Razdalje: ${event.distances ? formatRaceDistances(event.distances, 'sl') : 'niso dodane'}. Podrobnosti, razpis, prijava in koledar na Slovenskem Tekaškem Koledarju.`
   : 'Podrobnosti teka trenutno niso na voljo. Preverite iskalnik tekov.';
 const title = event ? `${event.title} | Slovenski Tekaški Koledar` : 'Tek ni najden | Slovenski Tekaški Koledar';
 const canonicalPath = event ? buildEventDetailPath(event) : `/iskalnik-tekov/${year === '2027' ? '?year=2027' : ''}`;
@@ -130,7 +130,7 @@ const { familyInfo, publicNotes, starts, hideStartTime, hideDistances } = buildP
 const heroFacts: HeroFact[] = event ? [
   ...(event.startTime && !hideStartTime ? [{ label: 'Ura', value: event.startTime }] : []),
   ...(event.place || event.region ? [{ label: event.place ? 'Kraj / regija' : 'Regija', value: [event.place, event.region !== event.place ? event.region : ''].filter(Boolean).join(' · ') }] : []),
-  ...(event.distances && !hideDistances ? [{ label: 'Razdalje', value: formatSloveneDistances(event.distances) }] : []),
+  ...(event.distances && !hideDistances ? [{ label: 'Razdalje', value: formatRaceDistances(event.distances, 'sl') }] : []),
   ...(event.surface ? [{ label: 'Podlaga', value: formatDetailSurface(event.surface, 'sl') }] : [])
 ] : [];
 const heroBadges = event ? [
@@ -340,7 +340,7 @@ const jsonLd = event ? {
                     </select>
                   </div>
                 </div>
-                <p id="race-detail-status-helper" class="muted-note">Shranjeno v tem brskalniku.</p>
+                <p id="race-detail-status-helper" class="muted-note">Podatki se hranijo samo v tem brskalniku.</p>
               </section>
 
               {raceHighlights.length > 0 && (

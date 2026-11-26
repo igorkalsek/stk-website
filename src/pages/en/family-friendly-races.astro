@@ -115,7 +115,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
   import { initSavedRaceButtons } from '../../saved-races-client';
   import { hasExplicitFamilyOffer } from '../../utils-home-stats';
   import { getDisplayEventTitle } from '../../utils-events';
-  import { formatSloveneDistances } from '../../utils-slovenian';
+  import { formatRaceDistances } from '../../utils-distance-format';
   import { enrichEventsWithVoteUrls } from '../../utils-vote';
   import { buildMasterApiPath, isSupportedPublicYear } from '../../utils-public-year';
   import { getTodayIsoInLjubljana } from '../../utils-date';
@@ -521,7 +521,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     `;
   };
 
-  const formatDistances = formatSloveneDistances;
 
   const renderEvent = (event: FamilyEvent) => {
     const formattedSurface = formatSurface(event.surface);
@@ -529,7 +528,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       event.place && `<span class="event-chip"><strong>Town:</strong> ${escapeHtml(event.place)}</span>`,
       event.region && `<span class="event-chip"><strong>Region:</strong> ${escapeHtml(event.region)}</span>`,
       formattedSurface && `<span class="event-chip event-chip-surface">${escapeHtml(formattedSurface)}</span>`,
-      event.distances && `<span class="event-chip"><strong>Distances:</strong> ${escapeHtml(formatDistances(event.distances))}</span>`,
+      event.distances && `<span class="event-chip"><strong>Distances:</strong> ${escapeHtml(formatRaceDistances(event.distances, 'en'))}</span>`,
       event.startTime && `<span class="event-chip"><strong>Start:</strong> ${escapeHtml(formatStartTime(event.startTime))}</span>`
     ].filter(Boolean).join('');
     const familyNote = formatFamilyNoteDisplay(event.publicNotes);

@@ -6,7 +6,7 @@ import { getRegistrationFeeBounds } from '../utils-registration-fees.js';
   import { getStableEventId, mapPublicRaceEvent, normalizeFinderSearchText, normalizeSloveneText, parsePublicDateValue, toApiRecords, type PublicRaceEvent } from '../utils-event-detail';
   import { getMaxRaceDistanceKm, matchesRaceDistanceFilter } from '../utils-distance-filter';
   import { hasExplicitFamilyOffer } from '../utils-home-stats';
-  import { formatSloveneDistances } from '../utils-slovenian';
+  import { formatRaceDistances } from '../utils-distance-format';
   import { enrichEventsWithVoteUrls, isVoteUrlSafeForEvent } from '../utils-vote';
   import { getRaceFinderResultDescription, getRacePreferencePanelState, getRacePreferenceReasonLabels, isRacePreferenceActivation, rankRacesForPreferences, readRacePreferences, resetRacePreferences, summarizeRacePreferences, validateRacePreferences, writeRacePreferences, type RacePreferenceMatch, type RacePreferencePanelState, type RacePreferencesV1 } from '../utils-race-preferences';
   import { buildPrimaryActions } from '../utils-race-detail-view';
@@ -916,7 +916,6 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     `;
   };
 
-  const formatDistances = formatSloveneDistances;
 
   const getRenderableVoteUrl = (event: RaceEvent) => {
     if (!event.voteUrl) return '';
@@ -942,7 +941,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       : '';
     const metaItems = [
       formattedSurface && `<span>${escapeHtml(formattedSurface)}</span>`,
-      event.distances && `<span>${escapeHtml(formatDistances(event.distances))}</span>`,
+      event.distances && `<span>${escapeHtml(formatRaceDistances(event.distances, locale.language))}</span>`,
       event.startTime && `<span>${locale.startLabel} ${escapeHtml(formatStartTime(event.startTime))}</span>`,
       nearbyFact
     ].filter(Boolean).join('');
