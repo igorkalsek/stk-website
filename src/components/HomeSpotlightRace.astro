@@ -2,6 +2,7 @@
 import { buildEnglishEventDetailPath, buildEventDetailPath, getStableEventId } from '../utils-event-detail';
 import type { PublicRaceEvent } from '../utils-event-detail';
 import { formatEnglishSurface } from '../utils-english';
+import { spotlightLabel } from '../utils-home-spotlight';
 interface Props { lang: 'sl' | 'en'; initialRace: PublicRaceEvent | null; }
 const { lang, initialRace } = Astro.props;
 const en = lang === 'en';
@@ -27,10 +28,7 @@ const dateLabel = initialRace
   aria-label={en ? 'STK race spotlight' : 'Tek v ospredju STK'}
   hidden
 >
-  <div class="home-spotlight-heading">
-    <h2>{en ? 'In the spotlight' : 'V ospredju'}</h2>
-    <span class="home-spotlight-kicker" data-spotlight-label>{en ? 'STK EDITORIAL PICK' : 'UREDNIŠKI IZBOR STK'}</span>
-  </div>
+  <h2 data-spotlight-label>{spotlightLabel('automatic', en)}</h2>
   <h3><a data-spotlight-title href={detailHref}>{initialRace?.displayTitle ?? ''}</a></h3>
   <div class="home-spotlight-meta">
     <time data-spotlight-date datetime={initialRace?.date ?? ''}>{dateLabel}</time>

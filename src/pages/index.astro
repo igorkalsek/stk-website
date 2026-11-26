@@ -64,7 +64,6 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         <div class="card-grid" data-nearest-events>
           <HomeUpcomingRaces events={initialUpcomingEvents} lang="sl" />
         </div>
-        <p class="data-note nearest-search-note">Za prijavnine, prijave na dan, trase in višinske metre odprite <a href="/iskalnik-tekov/">iskalnik tekov</a>.</p>
       </section>
 
       <section class="registration-deadlines-section" aria-labelledby="registration-deadlines-title" data-registration-deadlines-section hidden>
@@ -76,7 +75,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
             </div>
           </div>
           <ol class="registration-deadlines-list" data-registration-deadlines></ol>
-          <a class="registration-deadlines-cta" href="/iskalnik-tekov/">Poglej vse roke v iskalniku</a>
+          <a class="registration-deadlines-cta" href="/iskalnik-tekov/">Poglejte vse prijavne roke</a>
         </article>
       </section>
 
@@ -111,7 +110,6 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         <div class="home-update-heading">
           <span class="eyebrow eyebrow-light">Zadnje posodobitve</span>
           <h2 id="updates-title">Sveže spremembe v koledarju</h2>
-          <p>Najnovejše spremembe pomagajo hitro preveriti, kaj je bilo dodano ali popravljeno.</p>
         </div>
         <div id="recent-updates" class="card-grid" data-recent-updates>
           <article class="update-card">
@@ -1359,7 +1357,9 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         const eventDate = formatRecentDate(eventDateValue);
         const recentUpdateDate = formatRecentDate(pickPath(update, ['recent_update_date', 'event.recent_update_date']));
         const updateDateMeta = formatHomepageRecentUpdateMeta(update.update_type, recentUpdateDate, 'sl');
-        const changed = formatDate(pickPath(update, ['public_summary', 'event.public_summary', 'zadnja_sprememba', 'event.zadnja_sprememba', 'updated_at', 'updated', 'modified_at', 'changed_at', 'last_updated']));
+        const summary = pickPath(update, ['public_summary', 'event.public_summary', 'zadnja_sprememba', 'event.zadnja_sprememba', 'updated_at', 'updated', 'modified_at', 'changed_at', 'last_updated']);
+        const hasUpdatedLabel = String(update.update_type ?? '').trim().toLowerCase() === 'updated';
+        const changed = hasUpdatedLabel && /^Podatki dogodka so bili posodobljeni\.$/i.test(summary.trim()) ? '' : formatDate(summary);
         const location = pickPath(update, ['kraj', 'event.kraj', 'place', 'city', 'location'], '');
         const region = pickPath(update, ['regija', 'event.regija', 'region'], '');
         const place = joinParts([location, region && region !== location ? region : '']);

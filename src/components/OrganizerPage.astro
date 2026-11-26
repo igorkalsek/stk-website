@@ -17,7 +17,6 @@ const promoPaidHref = `mailto:${promoEmail}?subject=${encodeURIComponent(promoPa
   <section class="page-hero container" aria-labelledby="organizer-title">
     <span class="eyebrow">{en ? 'FOR ORGANISERS' : 'ZA ORGANIZATORJE'}</span>
     <h1 id="organizer-title">{en ? 'Plan and present your race' : 'Načrtujte in predstavite svoj tek'}</h1>
-    <p>{en ? 'From choosing a date to keeping race information useful for runners—all in three clear steps.' : 'Od izbire termina do urejenih informacij za tekače – v treh jasnih korakih.'}</p>
     <div class="cta-row"><a class="button button-primary" href={datesHref} data-organizer-action="check_2027_dates" data-organizer-placement="hero">{en ? 'Check 2027 dates' : 'Preverite termine 2027'}</a><a class="button button-secondary-muted" href="#promotion" data-organizer-action="view_organizer_stats_info" data-organizer-placement="hero">{en ? 'Promote your race' : 'Promovirajte svoj tek'}</a></div>
   </section>
 
@@ -76,7 +75,7 @@ const promoPaidHref = `mailto:${promoEmail}?subject=${encodeURIComponent(promoPa
           <a class="button button-primary" href={formHref} data-organizer-action="add_race" data-organizer-placement="promotion">{en ? 'Add or correct a race' : 'Dodajte ali popravite tek'}</a>
         </div>
         <div class="organizer-promo-option">
-          <h3>{en ? 'Featured Race · Sponsored' : 'Featured Race · Sponzorirano'}</h3>
+          <h3>{en ? 'Sponsored feature' : 'Sponzorirana izpostavitev'}</h3>
           <p>{en
             ? 'Want a prominent spot on the STK homepage? Register your interest in a future, time-limited sponsored feature.'
             : 'Želite vidnejše mesto na naslovnici STK? Zbiramo neobvezujoče zanimanje za prihodnjo, časovno omejeno sponzorirano izpostavitev.'}</p>

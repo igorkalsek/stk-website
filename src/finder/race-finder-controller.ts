@@ -1,7 +1,7 @@
 import { getRegistrationFeeBounds } from '../utils-registration-fees.js';
 
   import { filtersToAnalyticsJson, trackStkEvent } from '../lib/stkAnalytics';
-  import { attachAdditionalDataByMasterRow, fetchAdditionalEventData, hasRenderableAdditionalData, renderAdditionalDataChips, type AdditionalEventData } from '../utils-additional';
+  import { attachAdditionalDataByMasterRow, fetchAdditionalEventData, renderAdditionalDataChips, type AdditionalEventData } from '../utils-additional';
   import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, getRaceCalendarStartTime } from '../utils-calendar';
   import { getStableEventId, mapPublicRaceEvent, normalizeFinderSearchText, normalizeSloveneText, parsePublicDateValue, toApiRecords, type PublicRaceEvent } from '../utils-event-detail';
   import { getMaxRaceDistanceKm, matchesRaceDistanceFilter } from '../utils-distance-filter';
@@ -76,7 +76,6 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const dayOfRegistrationInput = document.querySelector<HTMLInputElement>('[data-filter="day-of-registration"]');
   const routeInput = document.querySelector<HTMLInputElement>('[data-filter="route"]');
   const elevationSelect = document.querySelector<HTMLSelectElement>('[data-filter="elevation"]');
-  const additionalNoteElement = document.querySelector<HTMLElement>('[data-additional-note]');
   const copyLinkButton = document.querySelector<HTMLButtonElement>('[data-copy-link]');
   const copyLinkStatus = document.querySelector<HTMLElement>('[data-copy-link-status]');
   const languageSwitchLinks = document.querySelectorAll<HTMLAnchorElement>('[data-language-switch]');
@@ -1109,7 +1108,6 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
           ? locale.messages.additionalUnavailable
           : statusMessage
     ));
-    if (additionalNoteElement) additionalNoteElement.hidden = !additionalDataEnabled || !state.events.some((event) => (filters.past || !event.isPast) && hasRenderableAdditionalData(event.additionalData));
     if (!deferAdditionalSelection && !nearbySelection) trackSearchResult(filters, count);
     if (!deferAdditionalSelection && !nearbySelection && personalizedResultsSignature && personalizedResultsSignature !== personalizedResultsLastSignature) {
       personalizedResultsLastSignature = personalizedResultsSignature;

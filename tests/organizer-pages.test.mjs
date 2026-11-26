@@ -98,8 +98,8 @@ test('free race listing uses the existing form and only sponsored interest uses 
   assert.match(component, /Brezplačna vključitev ne zagotavlja izpostavitve/);
   assert.match(component, /A free listing does not guarantee a feature/);
   assert.doesNotMatch(component, /Po uvedbi načrtovane rubrike|Once the planned/);
-  assert.match(component, /Featured Race · Sponzorirano/);
-  assert.match(component, /Featured Race · Sponsored/);
+  assert.match(component, /Sponzorirana izpostavitev/);
+  assert.match(component, /Sponsored feature/);
   assert.match(component, /Dodajte ali popravite tek/);
   assert.match(component, /Add or correct a race/);
   assert.match(component, /href=\{formHref\} data-organizer-action="add_race" data-organizer-placement="promotion"/);

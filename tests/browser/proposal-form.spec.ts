@@ -154,9 +154,11 @@ test.describe('native proposal form', () => {
     await page.goto('/dodaj-ali-popravi-tek/');
     await waitForProposalRuntime(page);
 
-    await expect(page.getByText('Predlog za nov tek, popravek ali dopolnitev podatkov se pred objavo pregleda in preveri.')).toBeVisible();
-    await expect(page.getByText('Predlog se ne objavi samodejno.')).toBeVisible();
-    await expect(page.getByText('Predlog bo poslan v pregled. Ostali boste na tej strani.')).toBeVisible();
+    await expect(page.getByText('Predloge preverimo pred objavo.')).toBeVisible();
+    await expect(page.getByText('Za hitrejši pregled dodajte uradni vir.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Kaj želite sporočiti?' })).toBeVisible();
+    await expect(page.getByText('Predlog bo poslan v pregled. Ostali boste na tej strani.')).toHaveCount(0);
+    await expect(page.locator('#proposal-email-helper')).toContainText('Uporabi se le za morebitna vprašanja o predlogu in se ne objavi.');
     await expect(page.getByRole('textbox', { name: 'Uradni vir (neobvezno)', exact: true })).toBeVisible();
     await expect(page.locator('#proposal-source')).not.toHaveAttribute('required', '');
     await expect(page.getByRole('textbox', { name: /Povezava do razpisa/ })).toHaveCount(0);
@@ -396,8 +398,8 @@ test.describe('native proposal form', () => {
     await page.goto(`/en/add-or-correct-race/?${correctionQuery.replace('lang=sl','lang=en')}`);
     await waitForProposalRuntime(page);
 
-    await expect(page.getByText('A proposal for a new race, correction or additional information is reviewed and verified before publication.')).toBeVisible();
-    await expect(page.getByText('Submissions are not published automatically.')).toBeVisible();
+    await expect(page.getByText('We check proposals before publication.')).toBeVisible();
+    await expect(page.getByText('Include an official source to speed up the review.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Back to race page' })).toHaveAttribute('href', '/tek/2027/dolgi-tek/');
     await expect(page.locator('#proposal-source')).toBeHidden();
     await expect(page.getByTestId('basic-correction-notice-url')).toBeVisible();

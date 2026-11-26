@@ -95,7 +95,7 @@ async function mockHomepageApis(page: Page, withRecentUpdate = false, longTitle 
   await page.route(`${API_HOST}/**`, async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname === '/recent_updates' && withRecentUpdate) {
-      const update = { ...events[1], update_type: 'updated', recent_update_date: '2026-09-20', public_summary: 'Podatki dogodka so bili posodobljeni.' };
+      const update = { ...events[1], update_type: 'updated', recent_update_date: '2026-09-20', public_summary: 'Dodan otroški Tek Štrkcev 0.5 km, popravljena družinska opomba in dodana prijavna/informacijska povezava.' };
       return route.fulfill({ json: { ok: true, recent_updates_last_days: { years: ['2026', '2027'], updated_events: [update], events: [update] } } });
     }
     if (url.pathname === '/stats') {
@@ -202,10 +202,12 @@ for (const home of homes) {
     const labels = home.path === '/' ? ['Dodano', 'Potrjeno', 'Posodobljeno'] : ['Added', 'Confirmed', 'Updated'];
     await expect(cards.nth(0).locator('.update-meta')).not.toContainText(/Updated|Posodobljeno/);
     if (home.path === '/en/') await expect(cards.nth(0)).not.toContainText('Calendar details for this race were updated.');
-    const translatedSummaries = home.path === '/' ? Object.values(summaries) : ['New event in the calendar.', 'The event was confirmed.', 'Calendar details for this race were updated.'];
+    const translatedSummaries = home.path === '/' ? [summaries.new, summaries.confirmed] : ['New event in the calendar.', 'The event was confirmed.'];
     for (const [index, label] of labels.entries()) {
       await expect(cards.nth(index + 1).locator('.update-meta')).toContainText(label);
-      await expect(cards.nth(index + 1)).toContainText(translatedSummaries[index]);
+      const description = cards.nth(index + 1).locator('.update-description');
+      if (index < translatedSummaries.length) await expect(description).toHaveText(translatedSummaries[index]);
+      else await expect(description).toHaveCount(0);
       await expect(cards.nth(index + 1).locator('.update-meta')).not.toContainText(home.path === '/' ? 'dogodek' : 'event');
       await expect(cards.nth(index + 1).locator('.update-event-meta time')).toHaveAttribute('datetime', '2026-12-17');
     }
@@ -520,8 +522,8 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
     await expect(first.locator('[data-home-place-ai] figcaption')).toHaveCount(0);
     const note = page.locator('.home-primary-section .home-place-ai-note');
     await expect(note).toBeVisible();
-    await expect(note).toContainText(home.path === '/' ? 'Podobe krajev so ustvarjene z AI.' : 'Place images are AI-generated.');
-    await expect(note.getByRole('link')).toHaveAccessibleName(home.path === '/' ? 'Viri podob' : 'Image credits');
+    await expect(note).toContainText(home.path === '/' ? 'Podobe krajev so ustvarjene z AI.' : 'AI-generated place images.');
+    await expect(note.getByRole('link')).toHaveAccessibleName(home.path === '/' ? 'Viri podob' : 'Credits (in Slovenian)');
     const noteBox = (await note.boundingBox())!;
     await expect(cards.nth(1).locator('[data-home-place-ai] img')).toHaveAttribute('src', '/images/places/ai/kranj-aerial-thumb.webp');
     const imageBox = (await image.boundingBox())!;

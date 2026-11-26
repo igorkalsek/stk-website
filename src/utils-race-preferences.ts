@@ -230,14 +230,14 @@ export const getRaceFinderResultDescription = (sort: RaceFinderSortValue, langua
   const descriptions: Record<RacePreferenceLanguage, Record<string, string>> = {
     sl: {
       'my-races': 'Prikazani so potrjeni javni dogodki od danes naprej, razvrščeni po ujemanju z vašimi preferencami.',
-      date: 'Prikazani so potrjeni javni dogodki od danes naprej, razvrščeni po datumu.',
+      date: 'Potrjeni javni teki od danes naprej · po datumu',
       'registration-deadline': 'Prikazani so potrjeni javni dogodki od danes naprej, razvrščeni po roku prijave.',
       'registration-min': 'Prikazani so potrjeni javni dogodki od danes naprej, od najnižje znane startnine.',
       'registration-max': 'Prikazani so potrjeni javni dogodki od danes naprej, od najvišje znane startnine.'
     },
     en: {
       'my-races': 'Confirmed public races from today onward are shown, ranked by how well they match your preferences.',
-      date: 'Confirmed public races from today onward are shown, sorted by date.',
+      date: 'Confirmed public races from today onward · by date',
       'registration-deadline': 'Confirmed public races from today onward are shown, sorted by registration deadline.',
       'registration-min': 'Confirmed public races from today onward are shown, starting with the lowest known entry fee.',
       'registration-max': 'Confirmed public races from today onward are shown, starting with the highest known entry fee.'

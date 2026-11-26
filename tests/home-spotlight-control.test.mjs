@@ -68,11 +68,11 @@ test('missing/failed selected Master cannot be replaced by stale promotion data'
 });
 test('editorial and partner labels are explicit in both languages',()=>{
   assert.equal(resolve({...selection,selection_type:'partner'}).mode,'partner');
-  assert.equal(spotlightLabel('partner',false),'PARTNERSKA PROMOCIJA');
-  assert.equal(spotlightLabel('partner',true),'PARTNER PROMOTION');
+  assert.equal(spotlightLabel('partner',false),'V ospredju · sponzorirano');
+  assert.equal(spotlightLabel('partner',true),'Spotlight · sponsored');
   for (const mode of ['automatic','editorial']) {
-    assert.equal(spotlightLabel(mode,false),'UREDNIŠKI IZBOR STK');
-    assert.equal(spotlightLabel(mode,true),'STK EDITORIAL PICK');
+    assert.equal(spotlightLabel(mode,false),'V ospredju · uredniški izbor');
+    assert.equal(spotlightLabel(mode,true),'Spotlight · editorial pick');
   }
 });
 test('midnight timer handles standard time and both DST changes',()=>{
