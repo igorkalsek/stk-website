@@ -6,12 +6,13 @@ import { NEARBY_EDITION_LOCATIONS, NEARBY_ORIGINS } from '../.cache/dist-test/fi
 import { buildNearbyLocationIndex } from '../.cache/dist-test/utils-nearby-index.js';
 import { summarizeNearbyCoverage, filterNearbyRaces, airDistanceKm, isApprovedLocation } from '../.cache/dist-test/utils-nearby-races.js';
 const read = name => JSON.parse(readFileSync(new URL(`../docs/evidence/dev056-release/${name}.json`, import.meta.url)));
-// Original DEV-056 evidence is an immutable 13 Nov snapshot. Project only the independently
-// verified 18 Nov 2026 Goricatlon schedule correction into the current test population.
-const events = read('public-events').events.map(e =>
-  e.year === '2026' && e.row === '268' && e.date === '2026-12-05'
-    ? {...e, date: '2026-12-12'} : e
-);
+// Original DEV-056 evidence is an immutable 13 Nov snapshot. Project only independently
+// verified schedule corrections into the current test population without editing that proof.
+const events = read('public-events').events.map(e => {
+  if (e.year === '2026' && e.row === '268' && e.date === '2026-12-05') return {...e, date: '2026-12-12'};
+  if (e.year === '2027' && e.row === '17' && e.date === '2027-05-28') return {...e, date: '2027-05-29'};
+  return e;
+});
 const sources = read('source-verification');
 
 test('release index covers the actual public population with independently evidenced CC0 references', () => {
@@ -47,6 +48,15 @@ test('edition date/name/place/region drift and reused rows never retain old loca
     {...event, place:'Druga lokacija'}, {...event, region:'Goriška'},
     {...event, year:'2028'}, {...event, row:'900'}, {...event, date:undefined}
   ]) assert.equal(summarizeNearbyCoverage([changed], NEARBY_EDITION_LOCATIONS).locatedEditions, 0);
+});
+
+test('Kočevsko 2027 uses the Saturday competition day for the approved approximate place', () => {
+  const current = events.find(e => e.year === '2027' && e.row === '17');
+  const binding = NEARBY_EDITION_BINDINGS.find(e => e.year === '2027' && e.masterRow === 17);
+  assert.equal(current.date, '2027-05-29');
+  assert.equal(binding.expectedDate, '2027-05-29');
+  assert.equal(summarizeNearbyCoverage([current], NEARBY_EDITION_LOCATIONS).locatedEditions, 1);
+  assert.equal(summarizeNearbyCoverage([{...current, date:'2027-05-28'}], NEARBY_EDITION_LOCATIONS).locatedEditions, 0);
 });
 
 test('new edition in a reviewed place reuses coordinates with a fresh identity binding', () => {

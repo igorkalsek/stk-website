@@ -115,7 +115,7 @@
     { "year": "2027", "masterRow": 7, "expectedDate": "2027-04-11", "expectedTitle": "Luka Koper 13. Istrski maraton", "expectedPlace": "Izola", "expectedRegion": "Obalno-kraška", "placeId": "Q15877" },
     { "year": "2027", "masterRow": 11, "expectedDate": "2027-05-15", "expectedTitle": "45. Maraton treh src", "expectedPlace": "Radenci", "expectedRegion": "Pomurska", "placeId": "Q3434276" },
     { "year": "2027", "masterRow": 13, "expectedDate": "2027-06-06", "expectedTitle": "Tek štirih srčnih mož 2027", "expectedPlace": "Bohinj – Ribčev Laz", "expectedRegion": "Gorenjska", "placeId": "Q2689294" },
-    { "year": "2027", "masterRow": 17, "expectedDate": "2027-05-28", "expectedTitle": "Kočevsko Outdoor Festival 2027", "expectedPlace": "Kočevje", "expectedRegion": "Jugovzhodna", "placeId": "Q12958961" },
+    { "year": "2027", "masterRow": 17, "expectedDate": "2027-05-29", "expectedTitle": "Kočevsko Outdoor Festival 2027", "expectedPlace": "Kočevje", "expectedRegion": "Jugovzhodna", "placeId": "Q12958961" },
     { "year": "2027", "masterRow": 18, "expectedDate": "2027-04-17", "expectedTitle": "Hrastnik Trail 2027", "expectedPlace": "Hrastnik", "expectedRegion": "Zasavska", "placeId": "Q15871" },
     { "year": "2027", "masterRow": 20, "expectedDate": "2027-08-06", "expectedTitle": "K24 Ultra Trail", "expectedPlace": "Črna na Koroškem", "expectedRegion": "Koroška", "placeId": "Q2573748" },
     { "year": "2027", "masterRow": 21, "expectedDate": "2027-06-18", "expectedTitle": "Podbrdo Trail Running Festival 2027", "expectedPlace": "Podbrdo", "expectedRegion": "Goriška", "placeId": "Q1090849" },
