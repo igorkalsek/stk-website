@@ -394,7 +394,8 @@ test('finishes the past-race picker with a localized error while preserving the 
   await expect(page.locator('[data-my-season-app]')).toBeVisible();
   const localCard = card(page, '2026:r000101');
   await expect(localCard).toContainText(byId.r000101.title);
-  await expect(localCard).toContainText('2026-08-15');
+  await expect(localCard).toContainText('15. 8. 2026');
+  await expect(localCard.locator('[data-my-race-status-select]')).toHaveAttribute('data-event-date', '2026-08-15');
   await expect(localCard).toHaveAttribute('data-key', '2026:r000101');
   await expect(localCard.locator('[data-my-race-status-select]')).toHaveAttribute('data-event-id', 'r000101');
   await expect(localCard.getByLabel('Moj status')).toHaveValue('following');
@@ -973,7 +974,8 @@ test('renders local plan and season before controlled API promises resolve, then
 
   const localCard = card(page, '2026:r000101');
   await expect(localCard).toContainText(byId.r000101.title);
-  await expect(localCard).toContainText('2026-08-15');
+  await expect(localCard).toContainText('15. 8. 2026');
+  await expect(localCard.locator('[data-my-race-status-select]')).toHaveAttribute('data-event-date', '2026-08-15');
   await expect(localCard).toHaveAttribute('data-key', '2026:r000101');
   await expect(localCard.locator('[data-my-race-status-select]')).toHaveAttribute('data-event-id', 'r000101');
   await expect(localCard.getByLabel('Moj status')).toHaveValue('completed');
@@ -1096,7 +1098,12 @@ for (const locale of [
     await expect(filter(page, 'all')).toContainText('2');
     await expect(page.locator('.my-races-secondary .my-race-card')).toHaveCount(2);
     await expect(card(page, '2026:r000104')).toBeVisible();
-    await expect(card(page, '2025:r999999')).toBeVisible();
+    const unresolvedCard = card(page, '2025:r999999');
+    await expect(unresolvedCard).toBeVisible();
+    await expect(unresolvedCard.locator('.my-race-main p')).toHaveText(locale.path.startsWith('/en/') ? '1 February 2025' : '1. 2. 2025');
+    await expect(unresolvedCard.getByText(/r999999|2025-02-01/)).toHaveCount(0);
+    await expect(unresolvedCard.locator('[data-remove-saved-race]')).toHaveAttribute('data-event-id', 'r999999');
+    await expect(unresolvedCard.locator('[data-remove-saved-race]')).toHaveAttribute('data-event-date', '2025-02-01');
     await expect(page.locator('[data-my-races-app]').getByText(locale.empty)).toHaveCount(0);
 
     const before = await page.evaluate((key) => localStorage.getItem(key), V2_KEY);

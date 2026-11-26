@@ -156,10 +156,15 @@ for (const language of ['sl', 'en']) {
       for (const [path, start, googleDates, outlookStart, icsStart] of [
         ['2026/r000274-silvestrski-tek', '14:00', '20261231T130000Z/20261231T140000Z', '2026-12-31T13:00:00Z', 'DTSTART:20261231T130000Z'],
         ['2027/r000009-wings-for-life-world-run-slovenia-2027', '13:00', '20270509T110000Z/20270509T120000Z', '2027-05-09T11:00:00Z', 'DTSTART:20270509T110000Z'],
-        ['2027/r000002-knap-trail-2027-slovenski-zimski-trail', '07:00', '20270109/20270110', '2027-01-09', 'DTSTART;VALUE=DATE:20270109']
+        ['2027/r000002-knap-trail-2027-slovenski-zimski-trail', /07:00.*09:00.*10:30/, '20270109/20270110', '2027-01-09', 'DTSTART;VALUE=DATE:20270109']
       ]) {
         await page.goto(`${base}/${path}/`);
-        await expect(page.locator('.event-detail-hero-fact dd').getByText(start, { exact: true })).toBeVisible();
+        if (typeof start === 'string') {
+          await expect(page.locator('.event-detail-hero-fact dd').getByText(start, { exact: true })).toBeVisible();
+        } else {
+          await expect(page.locator('.event-detail-notes-link')).toHaveAttribute('href', '#race-notes');
+          await expect(page.locator('#race-notes')).toContainText(start);
+        }
         const google = page.locator('[data-analytics-calendar-type="google"]');
         const ics = page.locator('[data-analytics-calendar-type="ics"]');
         const outlook = page.locator('[data-analytics-calendar-type="outlook"]');

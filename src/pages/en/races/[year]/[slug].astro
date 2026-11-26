@@ -203,7 +203,7 @@ const jsonLd = event ? {
               <span aria-hidden="true">›</span>
               <span>{event.title}</span>
             </nav>
-            <div class="event-detail-language-switch"><span class="eyebrow">Race profile · {year}</span><a href={slovenePath} hreflang="sl">Slovenščina</a></div>
+            <div class="event-detail-language-switch">{!heroDateParts && <span class="eyebrow">Race profile · {year}</span>}<a href={slovenePath} hreflang="sl">Slovenščina</a></div>
             <div class="event-detail-hero-layout">
               {heroDateParts && (
                 <time class="event-detail-date-card" datetime={event.date} aria-label={formatDate(event.date)}>

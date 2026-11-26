@@ -70,7 +70,6 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         <div class="card-grid" data-nearest-events>
           <HomeUpcomingRaces events={initialUpcomingEvents} lang="en" />
         </div>
-        <p class="data-note nearest-search-note">For entry fees, race-day registration, routes and elevation gain, open the <a href="/en/find-races/">race search</a>.</p>
       </section>
 
       <section class="registration-deadlines-section" aria-labelledby="registration-deadlines-title" data-registration-deadlines-section hidden>
@@ -82,7 +81,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
             </div>
           </div>
           <ol class="registration-deadlines-list" data-registration-deadlines></ol>
-          <a class="registration-deadlines-cta" href="/en/find-races/">View all deadlines in race search</a>
+          <a class="registration-deadlines-cta" href="/en/find-races/">View all registration deadlines</a>
         </article>
       </section>
 
@@ -117,7 +116,6 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         <div class="home-update-heading">
           <span class="eyebrow eyebrow-light">Latest updates</span>
           <h2 id="updates-title">Fresh calendar changes</h2>
-          <p>The latest calendar changes help you quickly see what was added or corrected.</p>
         </div>
         <div id="recent-updates" class="card-grid" data-recent-updates>
           <article class="update-card">
@@ -145,7 +143,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
           <li>Official announcements and registration</li>
           <li>Regularly reviewed information</li>
         </ul>
-        <a class="home-utility-link" href="/o-projektu-in-zasebnost/">About the project and privacy</a>
+        <a class="home-utility-link" href="/o-projektu-in-zasebnost/">About the project and privacy (in Slovenian)</a>
       </article>
     </section>
 
@@ -683,8 +681,9 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
 
   const getRecentUpdateDescription = (value: string, updateType: unknown) => {
     if (!value) return '';
-    return RECENT_UPDATE_DESCRIPTIONS[normalizeDescription(value)]
-      ?? (String(updateType ?? '').trim().toLowerCase() === 'updated' ? 'Calendar details for this race were updated.' : '');
+    const description = RECENT_UPDATE_DESCRIPTIONS[normalizeDescription(value)] ?? '';
+    const hasUpdatedLabel = String(updateType ?? '').trim().toLowerCase() === 'updated';
+    return hasUpdatedLabel && description === 'Calendar details for this race were updated.' ? '' : description;
   };
 
   const normalize = (value: string) => value.toLocaleLowerCase('sl-SI').normalize('NFKC');

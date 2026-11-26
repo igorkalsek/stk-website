@@ -2257,34 +2257,6 @@ main {
   padding-top: 0;
 }
 
-.group-run-submit-card p {
-  margin: 8px 0 0;
-  max-width: 680px;
-}
-
-.group-run-bottom-submit {
-  padding-top: 0;
-}
-
-.group-run-bottom-submit p {
-  margin: 0;
-  color: var(--deep-teal);
-  font-weight: 750;
-  text-align: center;
-}
-
-.group-run-bottom-submit a {
-  color: var(--deep-teal);
-  font-weight: 850;
-  text-decoration-color: rgba(16, 64, 80, 0.32);
-  text-underline-offset: 3px;
-}
-
-.group-run-bottom-submit a:hover,
-.group-run-bottom-submit a:focus-visible {
-  text-decoration-color: currentColor;
-}
-
 .year-switcher {
   display: flex;
   flex-wrap: wrap;
@@ -2604,6 +2576,7 @@ main {
 }
 
 .event-detail-language-switch a {
+  margin-inline-start: auto;
   color: #fff;
   font-size: 0.95rem;
   font-weight: 700;
@@ -5883,11 +5856,6 @@ main {
     line-height: 1.4;
   }
 
-  /* The filter labels provide these details directly below the introduction. */
-  .finder-intro-details {
-    display: none;
-  }
-
   .finder-hero .year-switcher {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -6507,25 +6475,6 @@ main {
   border: 26px solid rgba(240,160,48,.17);
   border-radius: 50%;
   content: "";
-}
-.home-spotlight-heading {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 8px;
-}
-.home-spotlight-kicker {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  padding: 5px 6px;
-  border-radius: 999px;
-  color: #183c39;
-  background: #f5c468;
-  font-size: .72rem;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: .02em;
 }
 .home-spotlight-card h2 {
   margin: 0;

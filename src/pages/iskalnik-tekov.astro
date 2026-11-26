@@ -7,12 +7,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 <BaseLayout title="Iskalnik tekov" description="Iskalnik tekaških prireditev po datumu, regiji, podlagi in razdalji.">
   <main>
     <section class="page-hero finder-hero container" aria-labelledby="search-title">
-      <span class="eyebrow">Iskalnik tekov</span>
       <h1 id="search-title">Poiščite svoj naslednji tek</h1>
-      <p>
-        Preverite potrjene javne tekaške prireditve za izbrano leto. Iščete lahko po imenu teka ali kraju.
-        <span class="finder-intro-details">Izbor lahko zožite po mesecu, regiji, podlagi, razdalji in družinski prijaznosti.</span>
-      </p>
       <div class="year-switcher" aria-label="Izbira leta koledarja">
         <a class="year-switcher-link" href="/iskalnik-tekov/#finder-snapshot-2026" data-year-link="2026">Koledar 2026</a>
         <a class="year-switcher-link" href="/iskalnik-tekov/?year=2027#finder-snapshot-2027" data-year-link="2027">Koledar 2027</a>
@@ -159,7 +154,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <p data-search-status role="status">Za iskanje in filtre potrebujete JavaScript.</p>
           <div class="active-filters" data-active-filters hidden><div class="active-filters-heading"><strong data-active-filters-title>Aktivni filtri</strong><span data-active-filters-count></span><button class="button button-small button-secondary-light" type="button" data-clear-filters>Počistite vse</button></div><div class="active-filter-list" data-active-filter-list></div></div>
         </div>
-        <p class="additional-data-note" data-additional-note hidden>Pri nekaterih tekih so dodane tudi startnine, roki prijav, trase ali višinski metri.</p>
         <RacePlaceThumbnails lang="sl" />
         <div class="search-results" data-search-results aria-live="polite"><FinderRaceSnapshot lang="sl" /></div>
         <div class="search-more" data-search-more hidden><button class="button button-primary" type="button" data-show-more>Prikažite več</button></div>

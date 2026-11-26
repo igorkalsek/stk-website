@@ -106,7 +106,7 @@ test('presentation helpers build localized panel states, summaries and result de
   assert.equal(mod.summarizeRacePreferences(inactive, 'en').visible, '5–10 km · Mountain · Goriška');
 
   assert.equal(mod.getRaceFinderResultDescription('my-races', 'en'), 'Confirmed public races from today onward are shown, ranked by how well they match your preferences.');
-  assert.equal(mod.getRaceFinderResultDescription('date', 'sl'), 'Prikazani so potrjeni javni dogodki od danes naprej, razvrščeni po datumu.');
+  assert.equal(mod.getRaceFinderResultDescription('date', 'sl'), 'Potrjeni javni teki od danes naprej · po datumu');
   assert.equal(mod.getRaceFinderResultDescription('registration-deadline', 'en'), 'Confirmed public races from today onward are shown, sorted by registration deadline.');
   assert.equal(mod.getRaceFinderResultDescription('registration-min', 'sl'), 'Prikazani so potrjeni javni dogodki od danes naprej, od najnižje znane startnine.');
   assert.equal(mod.getRaceFinderResultDescription('registration-max', 'en'), 'Confirmed public races from today onward are shown, starting with the highest known entry fee.');

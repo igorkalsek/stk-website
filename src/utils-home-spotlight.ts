@@ -49,8 +49,8 @@ export const resolveHomepageSpotlight = (
 };
 
 export const spotlightLabel = (mode: SpotlightSelection['mode'], en: boolean) => mode === 'partner'
-  ? (en ? 'PARTNER PROMOTION' : 'PARTNERSKA PROMOCIJA')
-  : (en ? 'STK EDITORIAL PICK' : 'UREDNIŠKI IZBOR STK');
+  ? (en ? 'Spotlight · sponsored' : 'V ospredju · sponzorirano')
+  : (en ? 'Spotlight · editorial pick' : 'V ospredju · uredniški izbor');
 
 /** Bound pending shared reads without retaining their eventual response for promotion. */
 export const spotlightRead = async <T>(request: Promise<T>, timeoutMs = 10_000): Promise<T> => {

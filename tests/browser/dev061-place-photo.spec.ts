@@ -66,8 +66,8 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     const notice = page.locator('.event-detail-place-ai-note');
     await expect(notice).toHaveCount(1);
     await expect(notice).toBeVisible();
-    await expect(notice).toContainText(lang === 'sl' ? 'Podobe krajev so ustvarjene z AI.' : 'Place images are AI-generated.');
-    await expect(notice.getByRole('link')).toHaveAccessibleName(lang === 'sl' ? 'Viri podob' : 'Image credits');
+    await expect(notice).toContainText(lang === 'sl' ? 'Podobe krajev so ustvarjene z AI.' : 'AI-generated place images.');
+    await expect(notice.getByRole('link')).toHaveAccessibleName(lang === 'sl' ? 'Viri podob' : 'Credits (in Slovenian)');
     const noticeBox = await notice.boundingBox();
     expect(noticeBox!.y + noticeBox!.height).toBeLessThanOrEqual(imageBox!.y);
   });

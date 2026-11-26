@@ -25,7 +25,7 @@ const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eve
   <span class="eyebrow">{copy.eyebrow}</span>
   <h1 id="page-title">{copy.title}</h1>
   <p>{copy.intro}</p>
-  <p class="proposal-note">{copy.notAuto}</p>
+  <p class="proposal-note">{copy.reviewSource}</p>
 </section>
 
 <section class="container organizer-workflow-section proposal-workflow">
@@ -50,10 +50,9 @@ const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eve
   <div class="proposal-panel">
     <div class="section-heading compact-heading">
       <h2 id="form-title" data-form-title>{copy.chooseType}</h2>
-      <p data-form-helper>{copy.noSource}</p>
+      <p data-form-helper hidden></p>
     </div>
     <div class="form-status" data-error-summary hidden tabindex="-1" role="alert"></div>
-    <p class="proposal-hand-off">{copy.submissionNote}</p>
     <form class="proposal-form" method="post" action="/api/proposals" data-proposal-form novalidate>
       <fieldset class="proposal-type-fieldset">
         <legend>{copy.labels.proposalType}<span aria-hidden="true"> *</span></legend>
@@ -531,7 +530,10 @@ const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eve
     document.querySelectorAll('[data-current-additional]').forEach((el) => renderCurrentValue(el, additionalCurrentValues()[el.dataset.currentAdditional]));
     setFieldValue(contract.fields.date, prefill.date); setFieldValue(contract.fields.title, prefill.eventTitle); setFieldValue(contract.fields.place, prefill.place); setFieldValue(contract.fields.region, prefill.region); setFieldValue(contract.fields.officialSource, prefill.officialSourceUrl); setFieldValue(contract.fields.description, hasRaceContext ? '' : prefill.description); basicCorrectionFields().forEach((field) => { field.value = ''; });
     if (formTitle) formTitle.textContent = hasRaceContext ? (isEnglish ? 'Enter changes' : 'Vnesite spremembe') : copy.chooseType;
-    if (formHelper) formHelper.textContent = hasRaceContext ? (isEnglish ? 'Change only the details you want to correct. Clearing an existing value proposes removing that detail.' : 'Spremenite samo podatke, ki jih želite popraviti. Če obstoječo vrednost izbrišete, predlagate odstranitev tega podatka.') : copy.noSource;
+    if (formHelper) {
+      formHelper.hidden = !hasRaceContext;
+      formHelper.textContent = hasRaceContext ? (isEnglish ? 'Change only the details you want to correct. Clearing an existing value proposes removing that detail.' : 'Spremenite samo podatke, ki jih želite popraviti. Če obstoječo vrednost izbrišete, predlagate odstranitev tega podatka.') : '';
+    }
     if (proposalFieldset) proposalFieldset.hidden = hasRaceContext;
     if (contextExistingRadio) contextExistingRadio.checked = hasRaceContext;
     if (contextSection) contextSection.hidden = !hasRaceContext;
@@ -544,11 +546,14 @@ const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eve
     if (!hasRaceContext && mode && mode !== 'confirm') { const modeRadio = form?.querySelector(`input[name="proposal-type-ui"][value="${mode}"]`); if (modeRadio) modeRadio.checked = true; }
     if (isConfirmationMode) {
       confirmationMode.hidden = false; confirmationValid.hidden = true; confirmationInvalid.hidden = false;
-      proposalFieldset.hidden = true; racePicker.hidden = true; raceBack.hidden = true; document.querySelector('.form-grid').hidden = true; document.querySelector('.proposal-hand-off').hidden = true;
+      proposalFieldset.hidden = true; racePicker.hidden = true; raceBack.hidden = true; document.querySelector('.form-grid').hidden = true;
       contextSection.hidden = true; resetButton.hidden = true; button.hidden = true; button.disabled = true;
       if (button) button.textContent = isEnglish ? 'Confirm information' : 'Potrdite podatke';
       if (formTitle) formTitle.textContent = isEnglish ? 'Confirm race information' : 'Potrdite podatke o teku';
-      if (formHelper) formHelper.textContent = isEnglish ? 'Review the public race information shown below before confirming it.' : 'Pred potrditvijo preglejte spodaj prikazane javne podatke o teku.';
+      if (formHelper) {
+        formHelper.hidden = false;
+        formHelper.textContent = isEnglish ? 'Review the public race information shown below before confirming it.' : 'Pred potrditvijo preglejte spodaj prikazane javne podatke o teku.';
+      }
       const summary = document.querySelector('.confirmation-summary'); summary.replaceChildren();
       const fields = [
         [isEnglish ? 'Race name' : 'Naziv teka', prefill.eventTitle], [isEnglish ? 'Date' : 'Datum', prefill.date],

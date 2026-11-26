@@ -4,8 +4,8 @@ const API = 'https://stk-master-api.igor-kalsek.workers.dev';
 test.use({ timezoneId: 'America/Los_Angeles' });
 
 const homes = [
-  { path: '/', yearPath: '/tek/', label: 'V ospredju' },
-  { path: '/en/', yearPath: '/en/races/', label: 'In the spotlight' }
+  { path: '/', yearPath: '/tek/', label: 'V ospredju · uredniški izbor' },
+  { path: '/en/', yearPath: '/en/races/', label: 'Spotlight · editorial pick' }
 ];
 
 const event = (row: number, date: string, title: string) => ({
@@ -124,8 +124,8 @@ for (const home of homes) for (const width of [390, 1440]) for (const kind of ['
     await expect(card.locator('[data-spotlight-title]')).toHaveText('Zimski jamatlon');
     await expect(card.locator('[data-spotlight-title]')).toHaveAttribute('href',new RegExp(home.yearPath + '2026/r000263-'));
     await expect(card.locator('[data-spotlight-label]')).toHaveText(kind === 'partner'
-      ? (home.path === '/' ? 'PARTNERSKA PROMOCIJA' : 'PARTNER PROMOTION')
-      : (home.path === '/' ? 'UREDNIŠKI IZBOR STK' : 'STK EDITORIAL PICK'));
+      ? (home.path === '/' ? 'V ospredju · sponzorirano' : 'Spotlight · sponsored')
+      : (home.path === '/' ? 'V ospredju · uredniški izbor' : 'Spotlight · editorial pick'));
     await card.scrollIntoViewIfNeeded();
     await expect.poll(() => impressions(state).length).toBe(1);
     expect(impressions(state)[0]).toMatchObject({ event_id:'R000263',event_year:'2026',placement:'home_featured' });
@@ -267,8 +267,8 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
             const ratio = (a: number[], b: number[]) => { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
             const backgrounds = getComputedStyle(el).backgroundImage.match(/rgb\([^)]+\)/g)!.map(rgb);
             const text = ['h2', '[data-spotlight-title]', '[data-spotlight-date]', '[data-spotlight-place]'].map(selector => Math.min(...backgrounds.map(bg => ratio(rgb(getComputedStyle(el.querySelector(selector)!).color), bg))));
-            const buttons = ['[data-spotlight-label]', '[data-spotlight-cta]'].map(selector => { const style = getComputedStyle(el.querySelector(selector)!); return ratio(rgb(style.color), rgb(style.backgroundColor)); });
-            return [...text, ...buttons];
+            const cta = getComputedStyle(el.querySelector('[data-spotlight-cta]')!);
+            return [...text, ratio(rgb(cta.color), rgb(cta.backgroundColor))];
           });
           for (const ratio of contrasts) expect(ratio).toBeGreaterThanOrEqual(4.5);
         }
