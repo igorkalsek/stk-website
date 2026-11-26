@@ -6016,14 +6016,8 @@ main {
 }
 
 
-.event-detail-vote-panel {
-  border-top: 1px solid rgba(16, 64, 80, 0.12);
-  padding-top: 1rem;
-}
-
 .event-detail-tools-panel h3,
-.event-detail-panel h2,
-.event-detail-vote-panel h2 {
+.event-detail-panel h2 {
   align-items: center;
   display: flex;
   gap: 0.45rem;

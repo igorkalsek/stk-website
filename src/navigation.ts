@@ -16,7 +16,6 @@ export const slovenianNavItems: NavItem[] = [
     children: [
       { href: '/druzinam-prijazni-teki/', label: 'Družinam prijazni teki' },
       { href: '/skupinski-teki/', label: 'Skupinski teki' },
-      { href: '/najbolj-glasovani-teki/', label: 'Glasovani teki' },
       { href: '/osebni-koledar/', label: 'Osebni koledar' }
     ]
   }
@@ -33,7 +32,6 @@ export const englishNavItems: NavItem[] = [
     children: [
       { href: '/en/family-friendly-races/', label: 'Family-friendly races' },
       { href: '/en/group-runs/', label: 'Group runs' },
-      { href: '/en/most-voted-races/', label: 'Most voted races' },
       { href: '/en/personal-calendar/', label: 'Personal calendar' }
     ]
   }

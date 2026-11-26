@@ -33,8 +33,6 @@ export type RaceFinderLocale = {
   archiveResultsLabel: string;
   saveRaceLabel: string;
   detailLabel: string;
-  voteLabel: string;
-  voteAriaLabel: (title: string) => string;
   familyFriendlyLabel: string;
   preferenceReasonsAriaLabel: string;
   cardLabels: { place: string; region: string; distances: string };

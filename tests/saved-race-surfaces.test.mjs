@@ -8,25 +8,23 @@ const files = {
   homeEn: read('src/pages/en/index.astro'),
   familySl: read('src/pages/druzinam-prijazni-teki.astro'),
   familyEn: read('src/pages/en/family-friendly-races.astro'),
-  votedSl: read('src/pages/najbolj-glasovani-teki.astro'),
-  votedEn: read('src/pages/en/most-voted-races.astro'),
   related: read('src/components/RelatedRaceCards.astro'),
   relatedUtils: read('src/utils-related-races.ts'),
   header: read('src/components/Header.astro'),
   navigation: read('src/navigation.ts')
 };
 
-const allSurfaceSources = [files.homeSl, files.homeEn, files.familySl, files.familyEn, files.votedSl, files.votedEn, files.related];
+const allSurfaceSources = [files.homeSl, files.homeEn, files.familySl, files.familyEn, files.related];
 
 describe('saved race button surfaces', () => {
-  it('adds saved race buttons to all requested Slovenian and English surfaces', () => {
+  it('adds saved race buttons to all active Slovenian and English surfaces', () => {
     allSurfaceSources.forEach((source) => assert.match(source, /data-saved-race-button/));
     assert.match(files.homeSl, /data-nearest-events[\s\S]*data-top-events/);
     assert.match(files.homeEn, /data-nearest-events[\s\S]*data-top-events/);
   });
 
   it('uses stable event IDs and the required data attributes', () => {
-    [files.homeSl, files.homeEn, files.familySl, files.familyEn, files.votedSl, files.votedEn, files.relatedUtils].forEach((source) => {
+    [files.homeSl, files.homeEn, files.familySl, files.familyEn, files.relatedUtils].forEach((source) => {
       assert.match(source, /getStableEventId/);
     });
     allSurfaceSources.forEach((source) => {
@@ -44,7 +42,7 @@ describe('saved race button surfaces', () => {
   });
 
   it('initializes saved race buttons after dynamic rendering', () => {
-    [files.homeSl, files.homeEn, files.familySl, files.familyEn, files.votedSl, files.votedEn].forEach((source) => {
+    [files.homeSl, files.homeEn, files.familySl, files.familyEn].forEach((source) => {
       assert.match(source, /initSavedRaceButtons\(/);
       assert.match(source, /innerHTML[\s\S]{0,240}initSavedRaceButtons\(/);
     });
@@ -55,7 +53,7 @@ describe('saved race button surfaces', () => {
   it('keeps save controls in the remaining homepage collections', () => {
     assert.match(files.homeSl, /iconOnly \? '' : '<span data-saved-race-label>Shrani tek<\/span>'/);
     assert.match(files.homeEn, /iconOnly \? '' : '<span data-saved-race-label>Save race<\/span>'/);
-    [files.familySl, files.familyEn, files.votedSl, files.votedEn, files.related].forEach((source) => {
+    [files.familySl, files.familyEn, files.related].forEach((source) => {
       assert.doesNotMatch(source, /data-saved-race-icon-only/);
       assert.doesNotMatch(source, /saved-race-icon-button/);
     });

@@ -116,7 +116,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
   import { hasExplicitFamilyOffer } from '../../utils-home-stats';
   import { getDisplayEventTitle } from '../../utils-events';
   import { formatRaceDistances } from '../../utils-distance-format';
-  import { enrichEventsWithVoteUrls } from '../../utils-vote';
   import { buildMasterApiPath, isSupportedPublicYear } from '../../utils-public-year';
   import { getTodayIsoInLjubljana } from '../../utils-date';
 
@@ -153,14 +152,12 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     startTime: string;
     noticeUrl: string;
     registrationUrl: string;
-    voteUrl: string;
     publicNotes: string;
     searchText: string;
     additionalData?: AdditionalEventData | null;
   };
 
   const API_URL = `https://stk-master-api.igor-kalsek.workers.dev${buildMasterApiPath(selectedYear)}`;
-  const TOP_API_URL = 'https://stk-master-api.igor-kalsek.workers.dev/top?scope=upcoming&limit=1000';
   const ARRAY_KEYS = ['data', 'events', 'items', 'rows', 'results', 'top'];
   const PAGE_SIZE = 30;
   const dateFormatter = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -465,7 +462,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       startTime,
       noticeUrl: safeUrl(pick(item, 'povezava_razpis')),
       registrationUrl: safeUrl(pick(item, 'povezava_prijava')),
-      voteUrl: safeUrl(pick(item, 'vote_url') || pick(item, 'glasovanje_url') || pick(item, 'url_glasovanje')),
       publicNotes,
       searchText: normalize(`${title} ${place}`)
     };
@@ -559,7 +555,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       : escapeHtml(displayTitle);
     const links = [
       ...buildPrimaryActions(event, 'en').map(renderPrimaryActionLink),
-      event.voteUrl && `<a class="button button-small button-secondary-light" href="${escapeHtml(event.voteUrl)}" target="_blank" rel="noopener noreferrer" data-analytics-action="vote" aria-label="${escapeHtml(`Vote for ${event.title}`)}"><span class="action-icon" aria-hidden="true">👍</span><span>Vote</span></a>`,
       calendarOptions,
       renderSavedRaceButton(event)
     ].filter(Boolean).join('');
@@ -682,16 +677,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         events = attachAdditionalDataByMasterRow(events, await fetchAdditionalEventData(selectedYear), selectedYear);
       } catch (error) {
         console.warn('Family-friendly races additional data skipped', error);
-      }
-
-      try {
-        const topResponse = await fetch(TOP_API_URL, { headers: { Accept: 'application/json' } });
-        if (topResponse.ok) {
-          const topPayload = await topResponse.json();
-          events = enrichEventsWithVoteUrls(events, toArray(topPayload));
-        }
-      } catch (error) {
-        console.warn('Family-friendly races vote enrichment skipped', error);
       }
 
       state.events = events;

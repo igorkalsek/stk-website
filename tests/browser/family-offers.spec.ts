@@ -216,14 +216,16 @@ for (const lang of ['sl', 'en']) {
     });
   }
 
-  test(`${lang} same Master row preserves profiles, saved identity, calendar, additional data and votes`, async ({ page }) => {
+  test(`${lang} same Master row preserves profiles, saved identity, calendar and additional data without voting`, async ({ page }) => {
     await page.clock.install({ time: new Date('2026-05-01T10:00:00Z') });
     const vote = (race) => ({ ...race, vote_url: `https://example.org/vote?date=${race.datum}&title=${encodeURIComponent(race.naziv_prireditve)}` });
     const additional = (race, year, fee) => ({ leto: year, master_sheet: year, master_row: race.row, datum: race.datum, naziv_prireditve: race.naziv_prireditve, zanesljivost: 'visoka', prijavnina_min_eur: fee });
+    let topRequests = 0;
     await page.route(`${api}/**`, route => {
       const url = new URL(route.request().url());
       const year = url.searchParams.get('year') || '2026';
-      const data = url.pathname === '/' ? [year === '2027' ? collision2027 : velenje]
+      if (url.pathname === '/top') topRequests++;
+      const data = url.pathname === '/' ? [vote(year === '2027' ? collision2027 : velenje)]
         : url.pathname === '/additional' ? [additional(velenje, '2026', '99'), additional(collision2027, '2027', '7')]
         : [vote(velenje), vote(collision2027)];
       return route.fulfill({ json: { data } });
@@ -231,7 +233,7 @@ for (const lang of ['sl', 'en']) {
     await page.goto(`${path}?year=2026`);
     const card = page.locator('.search-event-card');
     await expect(card.locator('h3 a')).toHaveAttribute('href', /\/2026\/r000267-/);
-    await expect(card.locator('[data-analytics-action="vote"]')).toHaveAttribute('href', /date=2026-12-05/);
+    await expect(card.locator('[data-analytics-action="vote"]')).toHaveCount(0);
     await card.locator('[data-saved-race-button]').click();
     await expect(card.locator('[data-saved-race-button]')).toHaveAttribute('aria-pressed', 'true');
     await page.locator('[data-year-link="2027"]').click();
@@ -239,7 +241,7 @@ for (const lang of ['sl', 'en']) {
     await expect(card.locator('[data-saved-race-button]')).toHaveAttribute('aria-pressed', 'false');
     await expect(card).toContainText(lang === 'sl' ? '7 €' : '€7');
     await expect(card).not.toContainText(lang === 'sl' ? '99 €' : '€99');
-    await expect(card.locator('[data-analytics-action="vote"]')).toHaveAttribute('href', /date=2027-12-05/);
+    await expect(card.locator('[data-analytics-action="vote"]')).toHaveCount(0);
     await card.locator('.calendar-menu summary').click();
     await expect(card.locator('[data-analytics-calendar-type="google"]')).toHaveAttribute('href', /20271205/);
     await card.locator('[data-saved-race-button]').click();
@@ -247,6 +249,7 @@ for (const lang of ['sl', 'en']) {
     expect(saved.races.map(r => `${r.year}:${r.eventId}`).sort()).toEqual(['2026:r000267', '2027:r000267']);
     await page.locator('[data-year-link="2026"]').click();
     await expect(card.locator('[data-saved-race-button]')).toHaveAttribute('aria-pressed', 'true');
+    expect(topRequests).toBe(0);
   });
 
   test(`${lang} 2027 pagination and reset`, async ({ page }) => {

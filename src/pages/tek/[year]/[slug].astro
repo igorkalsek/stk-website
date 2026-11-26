@@ -25,11 +25,10 @@ import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOu
 import { buildEnglishEventDetailPath, buildEventDetailPath, getStableEventId, slugMatchesEvent, type PublicRaceEvent } from '../../../utils-event-detail';
 import { isAdditionalDataEnabledForYear, SUPPORTED_PUBLIC_YEARS, type PublicYear } from '../../../utils-public-year';
 import { formatRaceDistances } from '../../../utils-distance-format';
-import { isVoteUrlSafeForEvent } from '../../../utils-vote';
 import { buildRaceCopyDescription } from '../../../utils-race-copy';
 import { buildRaceShareUrls } from '../../../utils-race-share';
 import { type RelatedRaceCard } from '../../../utils-related-races';
-import { attachAdditionalDataCached, enrichEventsWithVoteUrlsCached, getDetailStaticPaths, maybePrintBuildTiming } from '../../../utils-build-data';
+import { attachAdditionalDataCached, getDetailStaticPaths, maybePrintBuildTiming } from '../../../utils-build-data';
 import { buildRaceConfirmationContextUrl, buildRaceCorrectionContextUrl } from '../../../proposal-form/race-correction-context';
 import { getProfileDeadlineEdition } from '../../../profile-deadline-v2';
 import { buildRegistrationDeadlineViews, formatRegistrationDeadlineRelative, getRegistrationDeadlineCssState } from '../../../utils-registration-deadlines';
@@ -58,15 +57,6 @@ if (event && eventYear && isAdditionalDataEnabledForYear(eventYear)) {
   }
 }
 
-if (event && year === '2026') {
-  try {
-    const [withVoteUrl] = await enrichEventsWithVoteUrlsCached([event]);
-    event = withVoteUrl;
-  } catch (error) {
-    console.warn('Detail strani vote enrichment skipped', error);
-  }
-}
-
 maybePrintBuildTiming();
 
 const formatDate = (value: string) => new Intl.DateTimeFormat('sl-SI', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${value}T00:00:00`));
@@ -92,7 +82,6 @@ const calendarOptions = calendarEvent ? {
   icsFilename: buildIcsFilename(calendarEvent),
   outlookUrl: buildOutlookCalendarEventUrl(calendarEvent)
 } : null;
-const voteUrl = event?.voteUrl && isVoteUrlSafeForEvent(event, event.voteUrl).safe ? event.voteUrl : '';
 const description = event
   ? `${event.title} – ${formatDate(event.date)}${event.place ? `, ${event.place}` : ''}. Razdalje: ${event.distances ? formatRaceDistances(event.distances, 'sl') : 'niso dodane'}. Podrobnosti, razpis, prijava in koledar na Slovenskem Tekaškem Koledarju.`
   : 'Podrobnosti teka trenutno niso na voljo. Preverite iskalnik tekov.';
@@ -401,15 +390,6 @@ const jsonLd = event ? {
                   </div>
                 )}
               </div>
-
-              {voteUrl && (
-                <div class="event-detail-vote-panel">
-                  <h2><span class="action-icon" set:html={renderActionIcon('vote')}></span> Glasovanje</h2>
-                  <div class="event-detail-action-list">
-                    <a class="button button-secondary-light" href={voteUrl} target="_blank" rel="noopener noreferrer" data-analytics-action="vote" aria-label={`Glasujte za ${event.title}`}><span class="action-icon" set:html={renderActionIcon('vote')}></span><span>Glasuj</span></a>
-                  </div>
-                </div>
-              )}
 
               {organizer && (
                 <div class="event-detail-organizer-panel event-detail-listed-organizer-panel">
