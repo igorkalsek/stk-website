@@ -96,7 +96,12 @@ test('Kočevsko Outdoor Festival 2027 has exactly five checked organizer-linked 
   const groups = GPX_LINKS.filter(isKocevsko2027);
   assert.equal(groups.length, 1);
   const group = groups[0];
-  assert.deepEqual(group.edition, kocevskoEvidence.edition);
+  // The 26 Nov GPX proof records the historical 28 May festival-date binding; preserve
+  // its provenance while moving only the public competition-day edition key to 29 May.
+  assert.equal(kocevskoEvidence.edition.date, '2027-05-28');
+  assert.deepEqual({ ...group.edition, date: kocevskoEvidence.edition.date }, kocevskoEvidence.edition);
+  assert.equal(group.edition.date, '2027-05-29');
+  assert.deepEqual(getGpxLinks({ ...eventFor(group), date: '2027-05-28' }), []);
   assert.equal(kocevskoEvidence.public_event_id, 'R000017');
   assert.equal(kocevskoEvidence.checked_at, '2026-11-26');
   assert.deepEqual(kocevskoEvidence.organizer_distances_km, [5, 10, 15, 25, 35, 50]);

@@ -8,7 +8,7 @@ export const GPX_LINKS: readonly GpxEvent[] = [
     "edition": {
       "year": "2027",
       "row": "17",
-      "date": "2027-05-28",
+      "date": "2027-05-29",
       "name": "Kočevsko Outdoor Festival 2027",
       "place": "Kočevje"
     },
