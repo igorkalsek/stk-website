@@ -9,12 +9,15 @@ import { filterNearbyRaces, summarizeNearbyCoverage } from '../../src/utils-near
 // Production build and production catalog, with the captured Worker population.
 // No synthetic approval or geography transform is used by this suite.
 const snapshot = JSON.parse(readFileSync(new URL('../../docs/evidence/dev056-release/public-events.json', import.meta.url), 'utf8'));
-// Preserve the Nov 13 audit fixture; apply only the officially confirmed Nov 18
-// Goricatlon edition date correction when testing the current production binding.
-const currentEvents = snapshot.events.map((e:any) =>
-  e.year === '2026' && e.row === '268' && e.date === '2026-12-05'
-    ? {...e, date:'2026-12-12'} : e
-);
+// Preserve the Nov 13 audit fixture; adapt only verified edition-date corrections
+// before checking current production bindings against the historical snapshot.
+const currentEvents = snapshot.events.map((e:any) => {
+  if (e.year === '2026' && e.row === '268' && e.date === '2026-12-05')
+    return {...e, date:'2026-12-12'};
+  if (e.year === '2027' && e.row === '17' && e.date === '2027-05-28')
+    return {...e, date:'2027-05-29'};
+  return e;
+});
 const API = 'https://stk-master-api.igor-kalsek.workers.dev';
 for (const year of ['2026','2027']) for (const lang of ['sl','en']) for (const width of [390,768,1440]) {
   test(`production nearby ${year}/${lang}/${width}: real index, all radii, privacy, GPS and other filters`, async ({page}, testInfo) => {

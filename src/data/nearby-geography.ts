@@ -1089,7 +1089,7 @@ export const NEARBY_EDITION_BINDINGS: readonly NearbyEditionBinding[] = [
   {
     "year": "2027",
     "masterRow": 17,
-    "expectedDate": "2027-05-28",
+    "expectedDate": "2027-05-29",
     "expectedTitle": "Kočevsko Outdoor Festival 2027",
     "expectedPlace": "Kočevje",
     "expectedRegion": "Jugovzhodna",

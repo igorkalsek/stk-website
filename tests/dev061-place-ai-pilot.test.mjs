@@ -111,6 +111,12 @@ test('image-only bindings match full Master snapshots and fail closed without mo
   assert.equal(resolveExactPlaceAiEditionId({ year: '2027', row: '4', date: '2027-03-06',
     rawTitle: 'Punce v jami 2027', place: 'Trbovlje–Hrastnik', region: 'Zasavska' },
     imageOnlyBindings.entries, catalogue.entries), null, 'multi-place trail must not inherit Trbovlje illustration');
+  const kocevsko = imageOnlyBindings.entries.find(entry => entry.year === '2027' && entry.masterRow === 17);
+  assert.equal(kocevsko.expectedDate, '2027-05-29');
+  const edition = { year: '2027', row: '17', date: '2027-05-29', rawTitle: kocevsko.expectedTitle,
+    place: kocevsko.expectedPlace, region: kocevsko.expectedRegion };
+  assert.equal(resolveExactPlaceAiEditionId(edition, imageOnlyBindings.entries, catalogue.entries), kocevsko.placeId);
+  assert.equal(resolveExactPlaceAiEditionId({ ...edition, date: '2027-05-28' }, imageOnlyBindings.entries, catalogue.entries), null);
 });
 
 test('all five places pending edition review remain unbound across both image paths', () => {
