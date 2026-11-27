@@ -9,11 +9,11 @@ const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.js
 const expected = ['Q1010', 'Q1012', 'Q1021', 'Q12803854', 'Q1378440', 'Q15930', 'Q1944509', 'Q3500293', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q8011202', 'Q903426'];
 const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
 
-test('155 distinct owner-selected places have local WebP pairs and valid release status', () => {
+test('171 distinct owner-selected places have local WebP pairs and valid release status', () => {
   assert.equal(catalogue.releaseStatus, 'PENDING_RELEASE_REVIEW');
-  assert.equal(catalogue.entries.length, 155);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 155);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 155);
+  assert.equal(catalogue.entries.length, 171);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 171);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 171);
   const legacy = catalogue.entries.filter(entry => entry.status === 'OWNER_APPROVED_DRAFT_PILOT');
   assert.deepEqual(legacy.map(entry => entry.placeId).sort(), expected);
   const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'],
@@ -333,6 +333,52 @@ test('twelve older, already approved series 3/5 motifs match 2026 Master without
     `${place}/${region} must not inherit another locality or a nearby landmark illustration`);
   assert.equal(resolveAutomaticPlaceAiId({ place: 'Stari trg pri Ložu', region: 'Primorsko-notranjska' }, catalogue.entries),
     'Q3437450', 'the existing approved Stari trg pri Ložu motif must not be replaced by Lož Castle');
+});
+
+test('sixteen approved older series 6/7/12 motifs match their exact 2026 locality/region without duplicating existing Golte or Col', () => {
+  const reviewed = [
+    ['153', '2026-06-13', '15. gozdni tek in pohod okoli Ajdovščine nad Dolom pri Ljubljani', 'Dol pri Ljubljani', 'Osrednjeslovenska', 'Q13377759'],
+    ['204', '2026-09-05', '14. Dobrodelni Trimmigo', 'Mirna', 'Jugovzhodna', 'Q2219904'],
+    ['145', '2026-06-13', '37. Mošenjski tek', 'Mošnje', 'Gorenjska', 'Q2264316'],
+    ['186', '2026-08-29', 'Tek po lovskih stečinah', 'Trebelno', 'Jugovzhodna', 'Q2171660'],
+    ['173', '2026-07-11', 'Gorišnica teče in hodi 2026', 'Gorišnica', 'Podravska', 'Q8009692'],
+    ['301', '2026-09-26', 'Tek okoli jezera', 'Jezero pri Podpeči', 'Osrednjeslovenska', 'Q108135312'],
+    ['103', '2026-05-17', 'Tek na stari Ljubelj 2026', 'Ljubelj', 'Gorenjska', 'Q569522'],
+    ['215', '2026-09-13', '2. Trejl po Angelski gori', 'Otlica', 'Goriška', 'Q1966504'],
+    ['57', '2026-04-06', '25. Gradiški gorski tek', 'Gradišče pri Vipavi', 'Goriška', 'Q3134177'],
+    ['47', '2026-03-21', '24. gorski tek in pohod na Murovico', 'Dolsko', 'Osrednjeslovenska', 'Q1967199'],
+    ['117', '2026-05-30', '6 ur Črete', 'Vransko - Čreta', 'Savinjska', 'Q2832434'],
+    ['139', '2026-06-07', '10. Tek pod Pohorjem', 'Hoče', 'Podravska', 'Q2188414'],
+    ['157', '2026-06-20', 'Vzpon na Boč 2026', 'Zg. Poljčane', 'Podravska', 'Q2031028'],
+    ['185', '2026-08-22', 'Haloze trail', 'Majšperk', 'Podravska', 'Q1972051'],
+    ['233', '2026-09-27', '2. Zlati tek – Zlatoličje 2026', 'Zlatoličje', 'Podravska', 'Q6962666'],
+    ['241', '2026-10-10', '16. Dobrepoljski tek', 'Dobrepolje', 'Osrednjeslovenska', 'Q12787634'],
+  ];
+  for (const [row, date, rawTitle, place, region, id] of reviewed) {
+    const race = { year: '2026', row, date, rawTitle, place, region };
+    const entry = catalogue.entries.find(item => item.placeId === id);
+    assert.equal(entry?.status, 'OWNER_APPROVED_SELECTION', place);
+    assert.equal(resolveAutomaticPlaceAiId(race, catalogue.entries), id, place);
+    assert.equal(resolveAutomaticPlaceAiId({ ...race, region: 'Napačna regija' }, catalogue.entries), null);
+    assert.equal(resolveAutomaticPlaceAiId({ ...race, place: `${place} – sosednja vas` }, catalogue.entries), null);
+    for (const lang of ['sl', 'en']) {
+      const selected = selectRacePlaceAi(race, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS,
+        catalogue.entries, lang, imageOnlyBindings.entries);
+      assert.equal(selected?.placeId, id, place);
+      assert.equal(selected?.match, 'place');
+      assert.deepEqual(selected?.image.responsive, { thumbnail: entry.thumbnailPath, width: 960, height: 540 });
+    }
+  }
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Col', region: 'Primorsko-notranjska' }, catalogue.entries), null,
+    'Col remains REVIEW because the photographed location is in Goriška');
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Golte', region: 'Savinjska' }, catalogue.entries), null,
+    'Golte cannot silently replace the already-selected Žekovec/Golte illustration');
+  assert.equal(catalogue.entries.find(entry => entry.placeId === 'Q923063')?.assetPath,
+    '/images/places/ai/golte-zekovec.webp');
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Mirna Peč', region: 'Jugovzhodna' }, catalogue.entries), 'Q3444661',
+    'the existing Mirna Peč illustration must not be replaced by the Mirna photo');
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Gradišče pri Lukovici', region: 'Osrednjeslovenska' }, catalogue.entries),
+    'Q2185061', 'the previously approved Gradišče pri Lukovici motif must remain untouched');
 });
 
 test('image-only bindings match full Master snapshots and fail closed without modifying DEV-056 locations', () => {
