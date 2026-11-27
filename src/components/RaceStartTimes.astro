@@ -20,7 +20,7 @@ const kindLabels = isEnglish
 const elevationLabel = (value: string) =>
   value.replace(/\B(?=(\d{3})+(?!\d))/g, isEnglish ? ',' : '.') + ' m+';
 ---
-<section class="event-detail-start-times" aria-labelledby="race-start-times-title" style={`--start-columns: ${Math.min(starts.length, 3)}`}>
+<section class="event-detail-start-times" aria-labelledby="race-start-times-title" style={`--start-columns: ${starts.length > 4 ? 3 : starts.length}`}>
   <h2 id="race-start-times-title">{isEnglish ? 'Start times' : 'Štarti po disciplinah'}</h2>
   <ol role="list" aria-labelledby="race-start-times-title">
     {starts.map(({ name, elevation, kind, date, time }, index) => (

@@ -2977,6 +2977,10 @@ main {
   font-weight: 700;
 }
 
+.event-detail-breadcrumb a > span {
+  margin-right: 0.25rem;
+}
+
 .event-detail-organizer-panel {
   background: rgba(16, 64, 80, 0.035);
   border: 1px solid rgba(16, 64, 80, 0.12);
