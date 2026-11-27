@@ -32,6 +32,101 @@ const imageCredits = [
   ['Bohinjska Bistrica', 'David Edgar', '3140bohinjskaBistricaFromAbove.jpg', 'by-sa/3.0'],
   ['Preddvor', 'Mich973', 'Preddvor.JPG', 'by-sa/3.0'],
   ['Cerkno', 'Bojan Marušič', 'Pogled_na_Cerkno_iz_poti_na_Zakri%C5%BE.jpg', 'by-sa/4.0'],
+  ['Mozirje', 'KrmezljavKuza', 'Center_of_Mozirje.jpg', 'by-sa/4.0'],
+  ['Celje – Šmartinsko jezero', 'Yerpo', 'Smartinsko_aerial2.jpg', 'by-sa/4.0'],
+  ['Jesenice – Stara Sava', 'Kaktus999', 'Starasava.JPG', null],
+  ['Drežnica', 'Betta27', 'Dre%C5%BEnica_village_-_Slovenia.jpg', null],
+  ['Kostanjevica na Krki', 'Matjaž Mirt', 'Kostanjevica_na_Krki%2C_northern_wooden_bridge_over_Krka_river_(40241044543).jpg', 'by/2.0'],
+  ['Lipica', 'Husond', 'Lipica_stud_farm_1.JPG', 'by-sa/4.0'],
+  ['Divača', 'Doremo', 'Divaca_Slovenia_2.jpg', 'by-sa/4.0'],
+  ['Stahovica', 'Doremo', 'Stahovica_Slovenia.JPG', 'by-sa/3.0'],
+  ['Gabrovka', 'Petar Milošević', 'Gabrovka%20(ob%C4%8Dina%20Litija%2C%202025).jpg', 'by-sa/4.0'],
+  ['Drenov grič', 'Yerpo', 'Drenov%20Gric.jpg', 'by-sa/3.0'],
+  ['Zminec', 'Doremo', 'Zminec%20Slovenia.jpg', 'by-sa/4.0'],
+  ['Krašnja', 'Doremo', 'Krasnja%20Slovenia%203.jpg', 'by-sa/4.0'],
+  ['Ponikva pri Žalcu', 'Sl-Ziga', 'PonikvaPriZalcu1.jpg', 'by-sa/3.0'],
+  ['Dol pri Borovnici', 'Yerpo', 'Dol%20pri%20Borovnici%20aerial.jpg', 'by-sa/4.0'],
+  ['Vipava', 'Doremo', 'Vipava%20Slovenia.jpg', 'by-sa/4.0'],
+  ['Rakov Škocjan', 'Ajznponar', 'Rakov%20Skocjan%2C%20large%20natural%20arch%2001.jpg', 'by-sa/4.0'],
+  ['Kamnje', 'Lan G.', 'Kamnje%2C%20Ajdov%C5%A1%C4%8Dina.jpg', 'by-sa/4.0'],
+  ['Kotlje', 'Ursska', 'Pogled%20na%20Ur%C5%A1ljo%20goro%20iz%20Kotelj.JPG', 'by-sa/3.0'],
+  ['Dobeno', 'Sl-Ziga', 'Dobeno.jpg', null],
+  ['Gradišče pri Lukovici', 'Doremo', 'Lake%20Gradisce%20Slovenia.jpg', 'by-sa/4.0'],
+  ['Peče pri Moravčah', 'Doremo', 'Pece_Slovenia.jpg', 'by-sa/4.0'],
+  ['Sebenje (Tržič)', 'Doremo', 'Sebenje_Slovenia.jpg', 'by-sa/4.0'],
+  ['Podgorje pri Kamniku', 'Doremo', 'Podgorje_Kamnik_Slovenia.JPG', 'by-sa/3.0'],
+  ['Zaplana (Vrhnika)', 'Doremo', 'Zaplana_Vrhnika_Slovenia_1.jpg', 'by/4.0'],
+  ['Bušeča vas', 'Janezdrilc', 'Our_Lady_of_Sorrows_Church_%28Bu%C5%A1e%C4%8Da_vas%29_08.jpg', 'cc0'],
+  ['Vrbljene (Ig)', 'Doremo', 'Vrbljene_Slovenia.JPG', 'by-sa/3.0'],
+  ['Retje (Loški Potok)', 'Žiga', 'Retje-HribLoskiPotok2018.jpg', 'by-sa/3.0'],
+  ['Kozarišče', 'Doremo', 'Kozarisce_Slovenia_1.jpg', 'by-sa/4.0'],
+  ['Ponikve (Šentviška planota)', 'Luka Peternel', 'Ponikve-Tolmin-2021-Luka-Peternel.jpg', 'by-sa/4.0'],
+  ['Volčje (Bloke) – Bloško jezero', 'Doremo', 'Lake_Bloke.jpg', 'by-sa/4.0'],
+  ['Selo pri Vodicah', 'Doremo', 'Selo_pri_Vodicah_Slovenia.JPG', 'by-sa/3.0'],
+  ['Kališče – planinski dom', 'Mich973', 'Planinski_dom_na_Kali%C5%A1%C4%8Du.jpg', 'by-sa/3.0'],
+  ['Petelinje – Petelinjsko jezero', 'Ajznponar', 'Lake_Petelinje%2C_view_from_Mali_Okroglek_01.jpg', 'by/4.0'],
+  ['Sveta Ana na Mali gori', 'Helter', 'Sveta_Ana_na_Mali_gori.jpg', 'by-sa/4.0'],
+  ['Gora Kunigunda (Šentjungert)', 'Bostjan Vodopivc', 'Sv_Kanigunda_%28%C5%A0entjungert%29_-_panoramio.jpg', 'by/3.0'],
+  ['Svetina (Štore)', 'Andrej Jakobčič', 'Svetina%2C_%C5%A0tore.jpg', 'by-sa/4.0'],
+  ['Terme Čatež – vodni park', 'Sietze Kraak', 'Terme_Catez_glijbanen_zwembad_-_panoramio.jpg', 'by/3.0'],
+  ['Draga pri Igu – ribniki', 'Yerpo', 'Draga_valley_ponds_2.jpg', 'by-sa/3.0'],
+  ['Dolenja vas pri Ribnici', 'Doremo', 'Dolenja_Vas_Ribnica_2.jpg', 'by-sa/4.0'],
+  ['Loke pri Taboru', 'Doremo', 'Loke_Tabor_Slovenia_3.jpg', 'by/4.0'],
+  ['Pobrežje (Maribor)', 'Cabana', 'Pobre%C5%BEje_in_del_Melja_s_Stolnega_vrha_maja_2022.jpg', 'by-sa/4.0'],
+  ['Sv. Mohor – Zabrekve', 'Doremo', 'Zabrekve_Slovenia_1.jpg', 'by/4.0'],
+  ['Tolminski Lom – planina Lom', 'Bojan Marušič', 'Planina_Lom.jpg', 'by-sa/4.0'],
+  ['Sv. Jošt nad Kranjem', 'Ajznponar', 'Sveti_Jost_nad_Kranjem%2C_St._Judoc%27s_filial_church_01.jpg', 'by-sa/4.0'],
+  ['Žekovec – Golte', 'Kaja Avberšek', 'Kri%C5%BE_%285660324027%29.jpg', 'by/2.0'],
+  ['Gorenje Jazne – Lanišar', 'Doremo', 'Jazne_Slovenia_-_Lanisar.jpg', 'by-sa/4.0'],
+  ['Biba planina – Menina', 'Doremo', 'Menina_Pasture_Slovenia_-_pond.jpg', 'by-sa/4.0'],
+  ['Park Tivoli, Ljubljana', 'DancingPhilosopher', 'Ljubljana_Tivoli_park_03.jpg', 'by-sa/3.0'],
+  ['Kalvarija, Maribor', 'Rekm', 'Maribor_from_Kalvarija_hill.jpg', null],
+  ['Šmaver – Sabotin', 'MZaplotnik', 'Pogled_s_Sabotina_na_So%C4%8Do.JPG', 'by-sa/3.0'],
+  ['Vipavska dolina', 'Bojan Marušič', 'Pogled_na_Vipavsko_dolino_iz_Gradi%C5%A1ke_ture.jpg', 'by-sa/4.0'],
+  ['Kočevje – Rudniško jezero', 'Ostrorogi', 'Kocevsko_jezero_1.jpg', 'by-sa/4.0'],
+  ['Velenje – Vista Park', 'Petar Milošević', 'The_pier_at_Velenje_Lake_%28Velenje%2C_Slovenia%2C_2026%29.jpg', 'by-sa/4.0'],
+  ["Trzin", "Ajznponar", "Trzin%2C_St._Florian%27s_parish_church_03.jpg", "by-sa/4.0"],
+  ["Mislinja", "AndrejTT", "Mislinja_panorama.jpg", "by-sa/3.0"],
+  ["Sveti Jurij ob Ščavnici", "Ajznponar", "Sv._Jurij_ob_Scavnici%2C_St_George%27s_parish_church_01.jpg", "by-sa/4.0"],
+  ["Pokljuka – Zajamniki", "Erik", "Pokljuka_-_planina_Zajamniki_-_2013-08-10.jpg", "by/2.0"],
+  ["Cerje – Pomnik miru", "Lan G.", "Spomenik_na_Cerju.jpg", "by-sa/4.0"],
+  ["Lož – grad", "Doremo", "Loz_Castle_Slovenia.jpg", "by-sa/4.0"],
+  ["Vrtovin – sv. Pavel", "Vid Pogacnik", "Sv._Pavel_above_Vrtovin.jpg", "by-sa/4.0"],
+  ["Andraž nad Polzelo", "Doremo", "Andraz_nad_Polzelo_Slovenia.jpg", "by-sa/4.0"],
+  ["Cirkulane – sv. Katarina", "Š.Moharić", "Cerkev_sv._Katarine.jpg", "by-sa/4.0"],
+  ["Dragatuš", "Sl-Ziga", "Dragatus1.JPG", null],
+  ["Lokavec", "Doremo", "Lokavec_Ajdovscina_Slovenia.jpg", "by-sa/4.0"],
+  ["Bevke", "Yerpo", "Bevke.jpg", "by-sa/3.0"],
+  ['Dol pri Ljubljani', 'Ivan Maki Marjanović', 'Dol_pri_Ljubljani_%28_Posnetek_iz_zraka_%29.jpg', 'by-sa/4.0'],
+  ['Mirna', 'Eleassar', 'Okolica_mirnskega_gradu.jpg', 'by-sa/3.0'],
+  ['Mošnje', 'Kaktus999', 'Mo%C5%A1nje.jpg', null],
+  ['Trebelno', 'Andrejj', 'Trebelno%2C_Mokronog-Trebelno.jpg', 'by-sa/4.0'],
+  ['Gorišnica', 'Nxr-at', '%C5%BDupnija_Sv_Marjeta_ni%C5%BEe_Ptuja_Gori%C5%A1nica_01.jpg', 'by-sa/4.0'],
+  ['Jezero pri Podpeči', 'Ajznponar', 'Jezero%2C_Lake_Podpec_03.jpg', 'by-sa/4.0'],
+  ['Ljubelj', 'Ajznponar', 'Ljubelj_pass%2C_view_from_Slovenian_side_04.jpg', 'cc0'],
+  ['Otlica', 'Ajznponar', 'View_of_Otlica_from_Otliski_maj_02.jpg', 'cc0'],
+  ['Gradišče pri Vipavi', 'Bojan Marušič', 'Pogled_na_Vipavsko_dolino_iz_Gradi%C5%A1ke_ture.jpg', 'by-sa/4.0'],
+  ['Dolsko', 'Ivan Maki Marjanović', 'Dolsko.jpg', 'by-sa/4.0'],
+  ['Čreta pri Vranskem', 'Jan Bastl', 'Cerkev_Sv._katarine_%C4%8Creta.jpg', 'by/4.0'],
+  ['Spodnje Hoče', 'Szeder László', 'SLO-Spodnje_Ho%C4%8De1.JPG', 'by-sa/4.0'],
+  ['Zgornje Poljčane', 'Shabicht', 'Zgornje_Polj%C4%8Dane_cerkev1.jpg', 'by-sa/4.0'],
+  ['Majšperk', 'Nxr-at', 'Grad_Hamre_Breg_Maj%C5%A1perk.jpg', 'by-sa/4.0'],
+  ['Zlatoličje', 'Simon Legner', 'Kanal_HE_Zlatoli%C4%8Dje.jpg', 'by-sa/4.0'],
+  ['Dobrepolje', 'Žiga', 'Dobrepolje-dolina.jpg', 'by-sa/3.0'],
+  ['Griže (Žalec)', 'Doremo', 'Gri%C5%BEe_%C5%BDalec_Slovenia_-_church_1.jpg', 'by/4.0'],
+  ['Mengeš', 'Doremo', 'Menges_Slovenia_-_church.jpg', 'by-sa/4.0'],
+  ['Moravske Toplice', 'Yerpo', 'Moravske_Toplice.jpg', 'by-sa/3.0'],
+  ['Gornja Radgona', 'Asurnipal', 'Gornja_Radgona-Radkersburg-peace_bridge-Mur-01ASD.jpg', 'by-sa/4.0'],
+  ['Višnja Gora', 'Lan G.', 'Pogled_na_Vi%C5%A1njo_Goro_4.jpg', 'by-sa/4.0'],
+  ['Ivančna Gorica', 'Lan G.', 'Pogled_na_Ivan%C4%8Dno_Gorico.jpg', 'by-sa/4.0'],
+  ['Lenart v Slovenskih goricah', 'T@Di', 'Lenart-pogled2.jpg', 'by-sa/3.0'],
+  ['Horjul', 'Doremo', 'Horjul_Slovenia.JPG', 'by-sa/3.0'],
+  ['Grahovo (Cerknica)', 'Doremo', 'Grahovo_Cerknica_Slovenia.JPG', 'by-sa/3.0'],
+  ['Podnanos', 'Doremo', 'Podnanos_Slovenia.jpg', 'by-sa/4.0'],
+  ['Selnica ob Dravi', 'SebastijanRM', 'Selnica_ob_dravi.jpg', 'by/4.0'],
+  ['Mežica (sv. Jakob)', 'Ajznponar', 'Mezica%2C_church_of_St._James.jpg', 'by-sa/4.0'],
+  ['Murska Sobota (grad)', 'Szilas', 'Murska_Sobota_Castle_from_the_south%2C_2017-05-25.jpg', ''],
+  ['Štorje', 'Vremenska Štorje', '%C5%A0torje.jpg', 'cc0'],
 ] as const;
 
 const sections = [
@@ -104,13 +199,15 @@ const sections = [
       <summary id="viri-in-nastanek-podob">
         Viri in nastanek podob <span class="image-credits-translation" lang="en">· Image credits</span>
       </summary>
-      <p>Upodobitve so rekonstrukcije z AI. Navedene licence veljajo za izvorne fotografije.</p>
-      <p lang="en">The illustrations are AI reconstructions. The listed licences apply to the source photos.</p>
+      <p>Upodobitve so z AI spremenjene rekonstrukcije izvornih fotografij, ne dokumentarni posnetki štartov ali tras. Predelave fotografij z licenco CC BY-SA so na voljo pod <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Licence pri posameznih virih veljajo za izvorne fotografije.</p>
+      <p lang="en">These AI-modified illustrations are reconstructions of source photographs, not documentary views of race starts or routes. Adaptations of CC BY-SA photos are available under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Licences listed with each source apply to the original photographs.</p>
       <ul>
         {imageCredits.map(([place, author, file, licence]) => (
           <li>
             <a href={`https://commons.wikimedia.org/wiki/File:${file}`}>{place}</a> · {author} ·
-            {licence ? (
+            {licence === 'cc0' ? (
+              <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>
+            ) : licence ? (
               <a href={`https://creativecommons.org/licenses/${licence}/`}>
                 CC {licence.toUpperCase().replace('/', ' ')}
               </a>
@@ -132,6 +229,16 @@ const sections = [
     </article>
   </section>
 </main>
+
+<script>
+  // A direct link from a race profile should reveal the actual source list.
+  const credits = document.querySelector<HTMLDetailsElement>('details.image-credits');
+  const revealLinkedCredits = () => {
+    if (window.location.hash === '#viri-in-nastanek-podob') credits?.setAttribute('open', '');
+  };
+  revealLinkedCredits();
+  window.addEventListener('hashchange', revealLinkedCredits);
+</script>
 
 <style>
   .about-privacy-hero {
