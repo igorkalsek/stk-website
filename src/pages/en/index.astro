@@ -7,17 +7,20 @@ import HomeUpcomingRaces from '../../components/HomeUpcomingRaces.astro';
 import PlaceAiNotice from '../../components/PlaceAiNotice.astro';
 import HomeSpotlightRace from '../../components/HomeSpotlightRace.astro';
 import { getPublicYearData } from '../../utils-build-data';
-import { DEFAULT_PUBLIC_YEAR } from '../../utils-public-year';
+import { DEFAULT_PUBLIC_YEAR, getCurrentPublicYear } from '../../utils-public-year';
 import { getTodayIsoInLjubljana } from '../../utils-date';
 import { selectUpcomingHomepageEvents, selectHomepageSpotlightRace } from '../../utils-home-events';
 
-const currentYearData = await getPublicYearData(DEFAULT_PUBLIC_YEAR);
-const nextYearData = await getPublicYearData('2027').catch(() => null);
-const initialUpcomingEvents = selectUpcomingHomepageEvents(currentYearData.upcomingEvents);
+const today = getTodayIsoInLjubljana();
+const activeYear = getCurrentPublicYear(today);
+const archiveData = await getPublicYearData(DEFAULT_PUBLIC_YEAR);
+const data2027 = await getPublicYearData('2027').catch(() => null);
+const allUpcomingEvents = [...archiveData.upcomingEvents, ...(data2027?.upcomingEvents ?? [])];
+const initialUpcomingEvents = selectUpcomingHomepageEvents(allUpcomingEvents);
 const initialSpotlightRace = selectHomepageSpotlightRace(
-  [...currentYearData.upcomingEvents, ...(nextYearData?.upcomingEvents ?? [])],
+  allUpcomingEvents,
   initialUpcomingEvents,
-  getTodayIsoInLjubljana()
+  today
 );
 ---
 
@@ -54,7 +57,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
     </section>
 
     <section class="container home-stats-strip" aria-label="Slovenian Race Calendar statistics">
-      <HomeYearStats lang="en" />
+      <HomeYearStats lang="en" activeYear={activeYear} />
     </section>
 
     <div class="section container home-current-sections">
@@ -67,6 +70,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
           <a class="button button-secondary-light" href="/en/find-races/">All races</a>
         </div>
         <PlaceAiNotice lang="en" class="home-place-ai-note" />
+        <p data-status="nearest" role="status" hidden></p>
         <div class="card-grid" data-nearest-events>
           <HomeUpcomingRaces events={initialUpcomingEvents} lang="en" />
         </div>
@@ -98,7 +102,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
           <a class="button button-secondary-light" href="/en/find-races/">View all races</a>
         </div>
       </div>
-      <label class="interest-year-control">Year <select data-interest-year aria-label="Interest ranking year"><option value="2026">2026</option><option value="2027">2027</option></select></label>
+      <label class="interest-year-control">Year <select data-interest-year aria-label="Interest ranking year"><option value="2026" selected={activeYear === '2026'}>2026</option><option value="2027" selected={activeYear === '2027'}>2027</option></select></label>
       <div class="card-grid" data-top-events>
         <article class="event-card">
           <h3>Loading data</h3>
@@ -182,6 +186,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   import { getRegistrationFeeBounds } from '../../utils-registration-fees';
   import { loadPublicYearStats } from '../../utils-home-stats';
   import { getTodayIsoInLjubljana } from '../../utils-date';
+  import { millisecondsToNextLjubljanaDay } from '../../utils-home-spotlight';
   import { formatEnglishDateBadge } from '../../utils-english';
   import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, getRaceCalendarStartTime } from '../../utils-calendar';
   import { buildPrimaryActions } from '../../utils-race-detail-view';
@@ -196,7 +201,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   import { renderHomePlaceAiThumbnail, selectHomePlaceAiThumbnail } from '../../utils-home-place-ai';
   import { initSavedRaceButtons } from '../../saved-races-client';
   import { fetchPublicMaster } from '../../utils-public-master';
-  import { DEFAULT_PUBLIC_YEAR, buildMasterApiPath } from '../../utils-public-year';
+  import { DEFAULT_PUBLIC_YEAR, buildMasterApiPath, getCurrentPublicYear } from '../../utils-public-year';
   import { parseInterestPreview, matchInterestMasters, type InterestYear } from '../../utils-interest-preview';
   import { initializeRaceCardImpressionTracking } from '../../lib/stkAnalytics';
 
@@ -944,6 +949,13 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
     return min === max ? `€${formatAmount(min)}` : `€${formatAmount(min)}–${formatAmount(max)}`;
   };
 
+  const compareDeadlineCandidates = (a: DeadlineCandidate, b: DeadlineCandidate) =>
+    a.deadlineWindowRank - b.deadlineWindowRank ||
+    a.deadlineValue - b.deadlineValue ||
+    (a.deadlineType === 'early' ? 0 : 1) - (b.deadlineType === 'early' ? 0 : 1) ||
+    a.eventDateValue - b.eventDateValue ||
+    a.title.localeCompare(b.title, 'sl-SI');
+
   const buildDeadlineCandidates = (masterPayload: unknown, additionalPayload: unknown) => {
     const todayValue = todayStartValue();
     const deadlineWindowEndValue = daysFromToday(14);
@@ -987,15 +999,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
       });
     }
 
-    return candidates
-      .sort((a, b) =>
-        a.deadlineWindowRank - b.deadlineWindowRank ||
-        a.deadlineValue - b.deadlineValue ||
-        (a.deadlineType === 'early' ? 0 : 1) - (b.deadlineType === 'early' ? 0 : 1) ||
-        a.eventDateValue - b.eventDateValue ||
-        a.title.localeCompare(b.title, 'sl-SI')
-      )
-      .slice(0, 3);
+    return candidates;
   };
 
   const renderRegistrationDeadlineItems = (items: DeadlineCandidate[]) => items.map((item) => {
@@ -1024,13 +1028,18 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
 
     section.hidden = true;
     list.innerHTML = '';
+    const requestDay = homeCalendarDay;
 
     try {
-      const [masterPayload, additionalPayload] = await Promise.all([
-        loadJson('/'),
-        loadJson('/additional')
+      const yearlyResults = await Promise.allSettled([
+        Promise.all([loadJson(buildMasterApiPath('2026')), loadJson('/additional', AbortSignal.timeout(10_000))]),
+        Promise.all([loadJson(buildMasterApiPath('2027')), loadJson('/additional?year=2027', AbortSignal.timeout(10_000))])
       ]);
-      const deadlineEvents = buildDeadlineCandidates(masterPayload, additionalPayload);
+      if (requestDay !== homeCalendarDay) return;
+      if (yearlyResults[getCurrentPublicYear(requestDay) === '2027' ? 1 : 0].status !== 'fulfilled') return;
+      const deadlineEvents = yearlyResults.flatMap((result) =>
+        result.status === 'fulfilled' ? buildDeadlineCandidates(result.value[0], result.value[1]) : []
+      ).sort(compareDeadlineCandidates).slice(0, 3);
 
       if (!deadlineEvents.length) return;
 
@@ -1038,8 +1047,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
       section.hidden = false;
     } catch (error) {
       logDebugError('Registration deadlines failed', error);
-      section.hidden = true;
-      list.innerHTML = '';
+      if (requestDay === homeCalendarDay) section.hidden = true;
     }
   }
 
@@ -1056,12 +1064,18 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   async function loadJson(path: string, signal?: AbortSignal): Promise<unknown> {
     if (!apiRequestCache.has(path)) {
       const masterYear = path === buildMasterApiPath(DEFAULT_PUBLIC_YEAR) ? DEFAULT_PUBLIC_YEAR : path === buildMasterApiPath('2027') ? '2027' : null;
-      apiRequestCache.set(path, masterYear
-        ? fetchPublicMaster(masterYear).catch((error) => { apiRequestCache.delete(path); throw error; })
+      const request = masterYear
+        ? fetchPublicMaster(masterYear)
         : fetch(`${API_BASE}${path}`, { headers: { accept: 'application/json' }, signal }).then((response) => {
           if (!response.ok) throw new Error(`API request failed: ${response.status}`);
           return response.json();
-        }));
+        });
+      apiRequestCache.set(path, request);
+      if (masterYear) {
+        void request.catch(() => {
+          if (apiRequestCache.get(path) === request) apiRequestCache.delete(path);
+        });
+      }
     }
 
     return apiRequestCache.get(path)!;
@@ -1070,12 +1084,26 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
 
   async function loadNearestEvents() {
     const container = document.querySelector('[data-nearest-events]');
-    if (!container) return;
+    const status = document.querySelector<HTMLElement>('[data-status="nearest"]');
+    if (!container || !status) return;
+    const requestDay = homeCalendarDay;
+    container.querySelectorAll<HTMLElement>('[data-analytics-event-date]').forEach((card) => {
+      const date = card.dataset.analyticsEventDate;
+      if (!date || date < requestDay) {
+        card.remove();
+      } else {
+        const badge = card.querySelector('time.event-card-date');
+        if (badge) badge.textContent = formatDateBadge(date);
+      }
+    });
 
     try {
-      const payload = await loadJson('/');
+      const payloads = await Promise.allSettled([loadJson(buildMasterApiPath('2026')), loadJson(buildMasterApiPath('2027'))]);
+      if (requestDay !== homeCalendarDay) return;
+      if (payloads[getCurrentPublicYear(requestDay) === '2027' ? 1 : 0].status !== 'fulfilled') throw new Error('Current year Master unavailable');
+      status.hidden = true;
       const todayValue = todayStartValue();
-      const events = toArray(payload)
+      const events = payloads.flatMap((result) => result.status === 'fulfilled' ? toArray(result.value) : [])
         .filter((event) => isConfirmedPublicUpcomingEvent(event, todayValue))
         .sort((a, b) => {
           const dateDifference = (eventDateValue(a) ?? Number.POSITIVE_INFINITY) - (eventDateValue(b) ?? Number.POSITIVE_INFINITY);
@@ -1155,7 +1183,9 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
       setStatus('nearest', '');
     } catch (error) {
       logDebugError('This week races failed', error);
-      setStatus('nearest', 'The upcoming race list is currently unavailable, so a fallback view is shown.');
+      if (requestDay !== homeCalendarDay) return;
+      status.hidden = Boolean(container.querySelector('[data-analytics-event-date]'));
+      setStatus('nearest', 'Upcoming races are currently unavailable.');
     }
   }
 
@@ -1391,14 +1421,53 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
     }
   }
 
+  const interestYear = document.querySelector<HTMLSelectElement>('[data-interest-year]');
+  let homeCalendarDay = getTodayIsoInLjubljana();
+
+  function applyHomeYearRollover() {
+    const year = getCurrentPublicYear(homeCalendarDay);
+    if (interestYear) interestYear.value = year;
+
+    const stats = document.querySelector<HTMLElement>('.home-stats-strip');
+    const currentCard = stats?.querySelector<HTMLElement>(`[aria-labelledby="home-stats-${year}"]`);
+    if (!stats || !currentCard) return;
+    stats.querySelector('.home-year-stats-primary')?.classList.remove('home-year-stats-primary');
+    currentCard.classList.add('home-year-stats-primary');
+    stats.prepend(currentCard);
+  }
+
+  let homeCalendarTimer: ReturnType<typeof setTimeout>;
+  function refreshHomeCalendar() {
+    clearTimeout(homeCalendarTimer);
+    homeCalendarTimer = setTimeout(refreshHomeCalendar, millisecondsToNextLjubljanaDay());
+    const today = getTodayIsoInLjubljana();
+    if (today === homeCalendarDay) return;
+    const yearChanged = getCurrentPublicYear(today) !== getCurrentPublicYear(homeCalendarDay);
+    homeCalendarDay = today;
+    for (const path of ['/', '/?year=2027', '/additional', '/additional?year=2027']) apiRequestCache.delete(path);
+    void loadNearestEvents();
+    void loadRegistrationDeadlines();
+    if (yearChanged) {
+      applyHomeYearRollover();
+      void loadTopEvents();
+      void loadFutureYearStats();
+    }
+  }
+
   if (enableApiDebug) createDebugPanel();
+  applyHomeYearRollover();
+  refreshHomeCalendar();
+  window.addEventListener('pageshow', refreshHomeCalendar);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshHomeCalendar();
+  });
   const initialNearestEvents = document.querySelector('[data-nearest-events]');
   if (initialNearestEvents) initSavedRaceButtons(initialNearestEvents);
   loadStats();
   loadFutureYearStats();
   loadNearestEvents();
   loadRegistrationDeadlines();
-  document.querySelector('[data-interest-year]')?.addEventListener('change', () => { void loadTopEvents(); });
+  interestYear?.addEventListener('change', () => { void loadTopEvents(); });
   loadTopEvents();
   let expandedUpdatesPeriod = '';
   const updatesToggle = document.querySelector<HTMLButtonElement>('[data-updates-toggle]');

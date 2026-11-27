@@ -7,7 +7,10 @@ const pending = new Map<PublicYear, Promise<unknown>>();
 export const fetchPublicMaster = (year: PublicYear): Promise<unknown> => {
   const existing = pending.get(year);
   if (existing) return existing;
-  const request = fetch(`${API_BASE}${buildMasterApiPath(year)}`, { headers: { accept: 'application/json' } })
+  const request = fetch(`${API_BASE}${buildMasterApiPath(year)}`, {
+    headers: { accept: 'application/json' },
+    signal: AbortSignal.timeout(10_000)
+  })
     .then((response) => {
       if (!response.ok) throw new Error(`API request failed: ${response.status}`);
       return response.json();

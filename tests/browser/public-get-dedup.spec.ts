@@ -60,7 +60,7 @@ for (const path of ['/', '/en/']) {
       expect(count('/')).toBe(baseline && years.length ? 2 : 1);
       expect(count('/?year=2027')).toBe(baseline && years.includes('2027') ? 2 : 1);
       expect(count('/additional')).toBe(years.length ? 2 : 1);
-      expect(count('/additional?year=2027')).toBe(years.includes('2027') ? 1 : 0);
+      expect(count('/additional?year=2027')).toBe(Number(!baseline) + Number(years.includes('2027')));
       if (years.length) {
         await expect(page.locator('.my-stk-next-card')).toContainText('Test 2026');
         await expect(page.locator('.my-stk-next-card time')).toHaveAttribute('datetime', '2026-12-19');

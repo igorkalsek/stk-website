@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { describe, it } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 import { buildDetailUrlWithFinderReturn, buildFinderUrl, buildFinderUrlForLanguage, buildFinderUrlForYear, clearFinderUrlState, parseFinderUrlState, resolveFinderReturnUrl, serializeFinderUrlState, stateForYear } from '../.cache/dist-test/utils-finder-url-state.js';
+
+before(() => mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-31T22:59:00Z') }));
+after(() => mock.timers.reset());
 
 const qs = (state) => serializeFinderUrlState(state).toString();
 
 describe('finder URL state utility', () => {
   it('serializes empty state to an empty query', () => assert.equal(qs({}), ''));
-  it('omits 2026', () => assert.equal(qs({ year: '2026' }), ''));
+  it('keeps explicit 2026', () => assert.equal(qs({ year: '2026' }), 'year=2026'));
   it('keeps 2027', () => assert.equal(qs({ year: '2027' }), 'year=2027'));
   it('round-trips all public filters', () => {
     const input = new URLSearchParams('year=2027&q=Trail&month=08&region=Gorenjska&surface=trail&distance=over-10-to-half&fee=20&deadline=within-14&sort=registration-deadline&family=1&raceDay=1&route=1&elevation=max-800&quick=trail,kids');
@@ -15,7 +18,7 @@ describe('finder URL state utility', () => {
     assert.equal(qs(parsed), 'year=2027&q=Trail&month=08&region=Gorenjska&surface=trail&distance=over-10-to-half&fee=20&deadline=within-14&sort=registration-deadline&family=1&raceDay=1&route=1&elevation=max-800&quick=trail%2Ckids');
   });
   it('URL-encodes region and query text', () => assert.equal(qs({ q: 'Nočna 10ka', region: 'Zasavje & Posavje' }), 'q=No%C4%8Dna+10ka&region=Zasavje+%26+Posavje'));
-  it('removes defaults', () => assert.equal(qs({ year: '2026', q: ' ', distance: 'all', sort: 'date', family: false, quick: [] }), ''));
+  it('removes defaults', () => assert.equal(qs({ year: '2026', q: ' ', distance: 'all', sort: 'date', family: false, quick: [] }), 'year=2026'));
   it('ignores unknown values', () => assert.deepEqual(parseFinderUrlState(new URLSearchParams('year=2028&month=13&distance=x&fee=99&deadline=x&sort=my-races&elevation=x&quick=x')).quick, []));
   it('accepts boolean parameters only as 1', () => {
     assert.equal(parseFinderUrlState(new URLSearchParams('family=true&raceDay=0&route=1')).family, false);
@@ -26,7 +29,7 @@ describe('finder URL state utility', () => {
     assert.equal(state.past, true);
     assert.equal(buildFinderUrlForYear('/iskalnik-tekov/', state, '2027'), '/iskalnik-tekov/?year=2027&q=So%C4%8Da&past=1');
     const finder = buildFinderUrlForLanguage(state, 'en');
-    assert.equal(finder, '/en/find-races/?q=So%C4%8Da&past=1');
+    assert.equal(finder, '/en/find-races/?year=2026&q=So%C4%8Da&past=1');
     const detail = buildDetailUrlWithFinderReturn('/en/races/2026/soca/', '/en/find-races/', state);
     assert.equal(resolveFinderReturnUrl(new URL(detail, 'https://tekaski-koledar.si').searchParams, 'en', '2026').href, finder);
     assert.equal(parseFinderUrlState(new URLSearchParams('past=true')).past, false);
@@ -67,12 +70,12 @@ describe('finder return context', () => {
     const detailUrl = buildDetailUrlWithFinderReturn('/en/races/2026/ljubljana-trail/', '/en/find-races/', state);
     const resolved = resolveFinderReturnUrl(returnParamsFromDetail(detailUrl), 'en', '2026');
     assert.equal(resolved.hasContext, true);
-    assert.equal(resolved.href, '/en/find-races/?q=Ljubljana+%26+trail&region=Osrednjeslovenska&surface=trail&quick=budget%2Croute');
+    assert.equal(resolved.href, '/en/find-races/?year=2026&q=Ljubljana+%26+trail&region=Osrednjeslovenska&surface=trail&quick=budget%2Croute');
   });
 
   it('uses the year-aware localized fallback when no context exists', () => {
     assert.deepEqual(resolveFinderReturnUrl(new URLSearchParams(), 'sl', '2026'), {
-      href: '/iskalnik-tekov/', hasContext: false, state: parseFinderUrlState(new URLSearchParams())
+      href: '/iskalnik-tekov/?year=2026', hasContext: false, state: parseFinderUrlState(new URLSearchParams())
     });
     assert.equal(resolveFinderReturnUrl(new URLSearchParams(), 'en', '2027').href, '/en/find-races/?year=2027');
   });
@@ -97,7 +100,7 @@ describe('finder return context', () => {
       from: '/en/find-races/?q=Trail&unknown=secret&sort=my-races&quick=trail,invalid&family=true&route=1'
     }), 'en', '2026');
     assert.equal(resolved.hasContext, true);
-    assert.equal(resolved.href, '/en/find-races/?q=Trail&route=1&quick=trail');
+    assert.equal(resolved.href, '/en/find-races/?year=2026&q=Trail&route=1&quick=trail');
   });
 });
 
