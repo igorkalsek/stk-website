@@ -9,11 +9,11 @@ const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.js
 const expected = ['Q1010', 'Q1012', 'Q1021', 'Q12803854', 'Q1378440', 'Q15930', 'Q1944509', 'Q3500293', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q8011202', 'Q903426'];
 const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
 
-test('143 distinct owner-selected places have local WebP pairs and valid release status', () => {
+test('155 distinct owner-selected places have local WebP pairs and valid release status', () => {
   assert.equal(catalogue.releaseStatus, 'PENDING_RELEASE_REVIEW');
-  assert.equal(catalogue.entries.length, 143);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 143);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 143);
+  assert.equal(catalogue.entries.length, 155);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 155);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 155);
   const legacy = catalogue.entries.filter(entry => entry.status === 'OWNER_APPROVED_DRAFT_PILOT');
   assert.deepEqual(legacy.map(entry => entry.placeId).sort(), expected);
   const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'],
@@ -291,6 +291,48 @@ test('nine new landscape motifs from series 21/22 match exact Master locations w
     assert.equal(image?.placeId, 'Q2625492', 'exact image-only override separates regional scenery from start location');
     assert.equal(image?.match, 'edition');
   }
+});
+
+test('twelve older, already approved series 3/5 motifs match 2026 Master without cross-town or landmark confusion', () => {
+  const reviewed = [
+    ['73', '2026-04-25', 'Tek Petra Levca', 'Trzin', 'Osrednjeslovenska', 'Q14468504'],
+    ['162', '2026-06-21', '45. Gozdni tek Mislinja in 24. Memorial Jožeta Tisnikarja', 'Mislinja', 'Koroška', 'Q1917707'],
+    ['66', '2026-04-18', '20. Blaguški tek', 'Sveti Jurij ob Ščavnici', 'Pomurska', 'Q3443710'],
+    ['206', '2026-09-12', 'UF PRO Striker Challenge 2026', 'Pokljuka', 'Gorenjska', 'Q843444'],
+    ['235', '2026-10-03', 'Kras Kros Trail Run 11 vrhov', 'Cerje', 'Goriška', 'Q19933065'],
+    ['74', '2026-04-25', 'Tek na Križno goro', 'Lož', 'Primorsko-notranjska', 'Q3445866'],
+    ['87', '2026-05-10', '4. Vertikal Kucelj', 'Vrtovin', 'Goriška', 'Q607113'],
+    ['169', '2026-07-04', '22. Gorski tek na Goro Oljko', 'Andraž nad Polzelo', 'Savinjska', 'Q729945'],
+    ['175', '2026-07-24', '18. Aninski tek Cirkulane 2026', 'Cirkulane', 'Podravska', 'Q340205'],
+    ['254', '2026-11-07', '4. Lahinja Trail', 'Dragatuš', 'Jugovzhodna', 'Q2658854'],
+    ['251', '2026-11-21', 'Čaven Vertikal & Trail', 'Lokavec', 'Goriška', 'Q2736866'],
+    ['129', '2026-06-06', 'Tek Bevke', 'Bevke', 'Osrednjeslovenska', 'Q4476885'],
+  ];
+  for (const [row, date, rawTitle, place, region, id] of reviewed) {
+    const race = { year: '2026', row, date, rawTitle, place, region };
+    const entry = catalogue.entries.find(item => item.placeId === id);
+    assert.equal(entry?.status, 'OWNER_APPROVED_SELECTION', place);
+    assert.equal(resolveAutomaticPlaceAiId(race, catalogue.entries), id, place);
+    assert.equal(resolveAutomaticPlaceAiId({ ...race, region: 'Napačna regija' }, catalogue.entries), null);
+    assert.equal(resolveAutomaticPlaceAiId({ ...race, place: `${place} / drug kraj` }, catalogue.entries), null);
+    for (const lang of ['sl', 'en']) {
+      const chosen = selectRacePlaceAi(race, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS,
+        catalogue.entries, lang, imageOnlyBindings.entries);
+      assert.equal(chosen?.placeId, id, place);
+      assert.equal(chosen?.match, 'place');
+      assert.deepEqual(chosen?.image.responsive, { thumbnail: entry.thumbnailPath, width: 960, height: 540 });
+    }
+  }
+  // The invisible Oviratlon edition must not become public just because a Pokljuka image exists.
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Pokljuka', region: 'Gorenjska' }, catalogue.entries), 'Q843444');
+  for (const [place, region] of [
+    ['Trzin', 'Zasavska'], ['Lokavec', 'Podravska'], ['Cerje', 'Posavska'],
+    ['Sveti Jurij', 'Pomurska'],
+    ['Zajamniki', 'Gorenjska'], ['Andraž', 'Savinjska'],
+  ]) assert.equal(resolveAutomaticPlaceAiId({ place, region }, catalogue.entries), null,
+    `${place}/${region} must not inherit another locality or a nearby landmark illustration`);
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Stari trg pri Ložu', region: 'Primorsko-notranjska' }, catalogue.entries),
+    'Q3437450', 'the existing approved Stari trg pri Ložu motif must not be replaced by Lož Castle');
 });
 
 test('image-only bindings match full Master snapshots and fail closed without modifying DEV-056 locations', () => {
