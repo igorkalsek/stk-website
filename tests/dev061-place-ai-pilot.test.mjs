@@ -7,11 +7,11 @@ const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.js
 const expected = ['Q1010', 'Q1012', 'Q1021', 'Q12803854', 'Q1378440', 'Q15930', 'Q1944509', 'Q3500293', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q8011202', 'Q903426'];
 const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
 
-test('98 distinct owner-selected places have local WebP pairs and valid release status', () => {
+test('110 distinct owner-selected places have local WebP pairs and valid release status', () => {
   assert.equal(catalogue.releaseStatus, 'PENDING_RELEASE_REVIEW');
-  assert.equal(catalogue.entries.length, 98);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 98);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 98);
+  assert.equal(catalogue.entries.length, 110);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 110);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 110);
   const legacy = catalogue.entries.filter(entry => entry.status === 'OWNER_APPROVED_DRAFT_PILOT');
   assert.deepEqual(legacy.map(entry => entry.placeId).sort(), expected);
   const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'],
@@ -121,6 +121,39 @@ test('five first-series 2026 places use only their own approved illustration and
       assert.equal(selectRacePlaceAi({ year: '2026', ...edition, place: `${edition.place} – drug kraj` }, [], [], catalogue.entries, lang, []), null);
     }
   }
+});
+
+test('12 approved 2026 places from series 15/16 match only their checked locality/region', () => {
+  const reviewed = [
+    ['75', '2026-04-25', 'Tek na Petelinjek', 'Gabrovka', 'Zasavska', 'Q5516135'],
+    ['81', '2026-05-02', 'Tek Drenov grič - Lesno brdo', 'Drenov grič', 'Osrednjeslovenska', 'Q3228082'],
+    ['51', '2026-03-29', 'Najnaj21 2026', 'Zminc', 'Gorenjska', 'Q2758752'],
+    ['239', '2026-10-04', '38. Tek za krof', 'Krašnja', 'Osrednjeslovenska', 'Q4520619'],
+    ['242', '2026-10-10', 'Ponikva4trail', 'Ponikva pri Žalcu', 'Savinjska', 'Q3136579'],
+    ['300', '2026-10-03', 'Tek Barje 2026', 'Dol pri Borovnici', 'Osrednjeslovenska', 'Q2380765'],
+    ['252', '2026-10-24', 'Vipavskih nočnih 7 – 2026', 'Vipava', 'Goriška', 'Q2527695'],
+    ['247', '2026-10-11', 'Tek po Rakovem Škocjanu', 'Rakov Škocjan', 'Primorsko-notranjska', 'Q1401302'],
+    ['154', '2026-06-14', '18. Gorski tek na Malo goro', 'Kamnje', 'Goriška', 'Q372981'],
+    ['89', '2026-05-10', 'Gorski tek na Obretanovo', 'Kotlje', 'Koroška', 'Q2306502'],
+    ['273', '2026-12-25', 'Tek Dobenski hram - Mengeška koča', 'Dobeno', 'Osrednjeslovenska', 'Q5286571'],
+    ['279', '2026-09-20', '23. tek okoli Gradiškega jezera', 'Gradišče pri Lukovici', 'Osrednjeslovenska', 'Q2185061']
+  ];
+  for (const [row, date, rawTitle, place, region, id] of reviewed) {
+    const edition = { year: '2026', row, date, rawTitle, place, region };
+    const item = catalogue.entries.find(entry => entry.placeId === id);
+    assert.equal(item?.status, 'OWNER_APPROVED_SELECTION', place);
+    assert.equal(resolveAutomaticPlaceAiId(edition, catalogue.entries), id, place);
+    assert.equal(resolveAutomaticPlaceAiId({ ...edition, region: 'Napačna regija' }, catalogue.entries), null);
+    assert.equal(resolveAutomaticPlaceAiId({ ...edition, place: `${place} / drug kraj` }, catalogue.entries), null);
+    for (const lang of ['sl', 'en']) {
+      const selected = selectRacePlaceAi(edition, [], [], catalogue.entries, lang, []);
+      assert.equal(selected?.placeId, id, place);
+      assert.equal(selected?.match, 'place');
+      assert.deepEqual(selected?.image.responsive, { thumbnail: item.thumbnailPath, width: 960, height: 540 });
+    }
+  }
+  assert.equal(catalogue.entries.find(item => item.placeId === 'Q2758752')?.place, 'Zminec');
+  assert.deepEqual(catalogue.entries.find(item => item.placeId === 'Q2758752')?.masterLocalityAliases, ['Zminc']);
 });
 
 test('image-only bindings match full Master snapshots and fail closed without modifying DEV-056 locations', () => {
