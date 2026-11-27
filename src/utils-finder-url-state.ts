@@ -1,3 +1,5 @@
+import { getCurrentPublicYear } from './utils-public-year.js';
+
 export type PublicFinderYear = '2026' | '2027';
 export type FinderSort = 'date' | 'registration-deadline' | 'registration-min' | 'registration-max';
 
@@ -19,7 +21,6 @@ export interface FinderUrlState {
   quick: string[];
 }
 
-export const DEFAULT_FINDER_YEAR: PublicFinderYear = '2026';
 const MONTHS = new Set(Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, '0')));
 const DISTANCES = new Set(['all', 'up-to-5', 'over-5-to-10', 'over-10-to-half', 'over-half-to-marathon', 'ultra']);
 const FEES = new Set(['free-option', '10', '20', '30', '50']);
@@ -32,8 +33,8 @@ const QUICK = new Set<string>(FINDER_QUICK_ORDER);
 const PARAM_ORDER = ['year', 'q', 'month', 'region', 'surface', 'distance', 'fee', 'deadline', 'sort', 'past', 'family', 'raceDay', 'route', 'elevation', 'quick'] as const;
 const FINDER_PATHS = { sl: '/iskalnik-tekov/', en: '/en/find-races/' } as const;
 
-export const defaultFinderUrlState = (): FinderUrlState => ({
-  year: DEFAULT_FINDER_YEAR,
+export const defaultFinderUrlState = (todayIso?: string): FinderUrlState => ({
+  year: getCurrentPublicYear(todayIso),
   q: '',
   month: '',
   region: '',
@@ -61,8 +62,8 @@ export const normalizeQuickPicks = (values: readonly string[] | string): string[
   return FINDER_QUICK_ORDER.filter((value) => selected.has(value));
 };
 
-export const parseFinderUrlState = (params: URLSearchParams): FinderUrlState => ({
-  year: first(params, 'year') === '2027' ? '2027' : '2026',
+export const parseFinderUrlState = (params: URLSearchParams, todayIso?: string): FinderUrlState => ({
+  year: first(params, 'year') === '2027' ? '2027' : first(params, 'year') === '2026' ? '2026' : getCurrentPublicYear(todayIso),
   q: cleanText(first(params, 'q')),
   month: oneOf(first(params, 'month'), MONTHS),
   region: cleanText(first(params, 'region')),
@@ -104,12 +105,12 @@ export const stateForYear = (state: Partial<FinderUrlState>, year: PublicFinderY
   return sanitizeFinderUrlState({ ...state, year });
 };
 
-export const clearFinderUrlState = (year: PublicFinderYear = DEFAULT_FINDER_YEAR): FinderUrlState => ({ ...defaultFinderUrlState(), year });
+export const clearFinderUrlState = (year: PublicFinderYear = getCurrentPublicYear()): FinderUrlState => ({ ...defaultFinderUrlState(), year });
 
-export const serializeFinderUrlState = (input: Partial<FinderUrlState>): URLSearchParams => {
+export const serializeFinderUrlState = (input: Partial<FinderUrlState>, todayIso?: string): URLSearchParams => {
   const state = sanitizeFinderUrlState(input);
   const values: Record<string, string> = {};
-  if (state.year !== '2026') values.year = state.year;
+  if (state.year !== getCurrentPublicYear(todayIso)) values.year = state.year;
   if (state.q) values.q = state.q;
   if (state.month) values.month = state.month;
   if (state.region) values.region = state.region;

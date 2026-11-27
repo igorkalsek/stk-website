@@ -13,9 +13,10 @@ import { selectUpcomingHomepageEvents, selectHomepageSpotlightRace } from '../..
 
 const currentYearData = await getPublicYearData(DEFAULT_PUBLIC_YEAR);
 const nextYearData = await getPublicYearData('2027').catch(() => null);
-const initialUpcomingEvents = selectUpcomingHomepageEvents(currentYearData.upcomingEvents);
+const allUpcomingEvents = [...currentYearData.upcomingEvents, ...(nextYearData?.upcomingEvents ?? [])];
+const initialUpcomingEvents = selectUpcomingHomepageEvents(allUpcomingEvents);
 const initialSpotlightRace = selectHomepageSpotlightRace(
-  [...currentYearData.upcomingEvents, ...(nextYearData?.upcomingEvents ?? [])],
+  allUpcomingEvents,
   initialUpcomingEvents,
   getTodayIsoInLjubljana()
 );
@@ -196,7 +197,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   import { renderHomePlaceAiThumbnail, selectHomePlaceAiThumbnail } from '../../utils-home-place-ai';
   import { initSavedRaceButtons } from '../../saved-races-client';
   import { fetchPublicMaster } from '../../utils-public-master';
-  import { DEFAULT_PUBLIC_YEAR, buildMasterApiPath } from '../../utils-public-year';
+  import { DEFAULT_PUBLIC_YEAR, buildMasterApiPath, getCurrentPublicYear } from '../../utils-public-year';
   import { parseInterestPreview, matchInterestMasters, type InterestYear } from '../../utils-interest-preview';
   import { initializeRaceCardImpressionTracking } from '../../lib/stkAnalytics';
 
@@ -944,6 +945,13 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
     return min === max ? `€${formatAmount(min)}` : `€${formatAmount(min)}–${formatAmount(max)}`;
   };
 
+  const compareDeadlineCandidates = (a: DeadlineCandidate, b: DeadlineCandidate) =>
+    a.deadlineWindowRank - b.deadlineWindowRank ||
+    a.deadlineValue - b.deadlineValue ||
+    (a.deadlineType === 'early' ? 0 : 1) - (b.deadlineType === 'early' ? 0 : 1) ||
+    a.eventDateValue - b.eventDateValue ||
+    a.title.localeCompare(b.title, 'sl-SI');
+
   const buildDeadlineCandidates = (masterPayload: unknown, additionalPayload: unknown) => {
     const todayValue = todayStartValue();
     const deadlineWindowEndValue = daysFromToday(14);
@@ -987,15 +995,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
       });
     }
 
-    return candidates
-      .sort((a, b) =>
-        a.deadlineWindowRank - b.deadlineWindowRank ||
-        a.deadlineValue - b.deadlineValue ||
-        (a.deadlineType === 'early' ? 0 : 1) - (b.deadlineType === 'early' ? 0 : 1) ||
-        a.eventDateValue - b.eventDateValue ||
-        a.title.localeCompare(b.title, 'sl-SI')
-      )
-      .slice(0, 3);
+    return candidates.sort(compareDeadlineCandidates).slice(0, 3);
   };
 
   const renderRegistrationDeadlineItems = (items: DeadlineCandidate[]) => items.map((item) => {
@@ -1026,11 +1026,14 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
     list.innerHTML = '';
 
     try {
-      const [masterPayload, additionalPayload] = await Promise.all([
-        loadJson('/'),
-        loadJson('/additional')
+      const yearlyResults = await Promise.allSettled([
+        Promise.all([loadJson(buildMasterApiPath('2026')), loadJson('/additional')]),
+        Promise.all([loadJson(buildMasterApiPath('2027')), loadJson('/additional?year=2027')])
       ]);
-      const deadlineEvents = buildDeadlineCandidates(masterPayload, additionalPayload);
+      if (yearlyResults[getCurrentPublicYear() === '2027' ? 1 : 0].status !== 'fulfilled') return;
+      const deadlineEvents = yearlyResults.flatMap((result) =>
+        result.status === 'fulfilled' ? buildDeadlineCandidates(result.value[0], result.value[1]) : []
+      ).sort(compareDeadlineCandidates).slice(0, 3);
 
       if (!deadlineEvents.length) return;
 
@@ -1073,9 +1076,10 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
     if (!container) return;
 
     try {
-      const payload = await loadJson('/');
+      const payloads = await Promise.allSettled([loadJson(buildMasterApiPath('2026')), loadJson(buildMasterApiPath('2027'))]);
+      if (payloads[getCurrentPublicYear() === '2027' ? 1 : 0].status !== 'fulfilled') throw new Error('Current year Master unavailable');
       const todayValue = todayStartValue();
-      const events = toArray(payload)
+      const events = payloads.flatMap((result) => result.status === 'fulfilled' ? toArray(result.value) : [])
         .filter((event) => isConfirmedPublicUpcomingEvent(event, todayValue))
         .sort((a, b) => {
           const dateDifference = (eventDateValue(a) ?? Number.POSITIVE_INFINITY) - (eventDateValue(b) ?? Number.POSITIVE_INFINITY);
@@ -1391,7 +1395,24 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
     }
   }
 
+  function applyHomeYearRollover() {
+    const year = getCurrentPublicYear();
+    const interestYear = document.querySelector<HTMLSelectElement>('[data-interest-year]');
+    if (interestYear) interestYear.value = year;
+    if (year !== '2027') return;
+
+    const stats = document.querySelector<HTMLElement>('.home-stats-strip');
+    const currentCard = stats?.querySelector<HTMLElement>('[data-home-year-stats="2027"]');
+    const archiveCard = stats?.querySelector<HTMLElement>('[aria-labelledby="home-stats-2026"]');
+    if (stats && currentCard && archiveCard) {
+      archiveCard.classList.remove('home-year-stats-primary');
+      currentCard.classList.add('home-year-stats-primary');
+      stats.prepend(currentCard);
+    }
+  }
+
   if (enableApiDebug) createDebugPanel();
+  applyHomeYearRollover();
   const initialNearestEvents = document.querySelector('[data-nearest-events]');
   if (initialNearestEvents) initSavedRaceButtons(initialNearestEvents);
   loadStats();

@@ -16,7 +16,7 @@ test('homepages have one exact, language-specific hero heading', () => {
 });
 
 test('homepages provide distinct SEO titles, canonicals, and all language alternates', () => {
-  assert.match(pages.sl, /title="Tekaški koledar 2026 – teki po Sloveniji \| Slovenski Tekaški Koledar"/);
+  assert.match(pages.sl, /title="Tekaški koledar Slovenije – teki 2026 in 2027 \| Slovenski Tekaški Koledar"/);
   assert.match(pages.en, /title="Run Slovenia: Race Calendar \| Slovenski Tekaški Koledar"/);
   assert.doesNotMatch(pages.sl, /canonicalPath=/);
   assert.match(pages.en, /canonicalPath="\/en\/"/);
