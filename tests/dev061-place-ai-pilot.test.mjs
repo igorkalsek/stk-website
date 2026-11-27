@@ -9,11 +9,11 @@ const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.js
 const expected = ['Q1010', 'Q1012', 'Q1021', 'Q12803854', 'Q1378440', 'Q15930', 'Q1944509', 'Q3500293', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q8011202', 'Q903426'];
 const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
 
-test('171 distinct owner-selected places have local WebP pairs and valid release status', () => {
+test('183 distinct owner-selected places have local WebP pairs and valid release status', () => {
   assert.equal(catalogue.releaseStatus, 'PENDING_RELEASE_REVIEW');
-  assert.equal(catalogue.entries.length, 171);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 171);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 171);
+  assert.equal(catalogue.entries.length, 183);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 183);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 183);
   const legacy = catalogue.entries.filter(entry => entry.status === 'OWNER_APPROVED_DRAFT_PILOT');
   assert.deepEqual(legacy.map(entry => entry.placeId).sort(), expected);
   const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'],
@@ -379,6 +379,47 @@ test('sixteen approved older series 6/7/12 motifs match their exact 2026 localit
     'the existing Mirna Peč illustration must not be replaced by the Mirna photo');
   assert.equal(resolveAutomaticPlaceAiId({ place: 'Gradišče pri Lukovici', region: 'Osrednjeslovenska' }, catalogue.entries),
     'Q2185061', 'the previously approved Gradišče pri Lukovici motif must remain untouched');
+});
+
+test('twelve selected originals from series 2/4 remain distinct from later duplicate variants and unrelated towns', () => {
+  const reviewed = [
+    ['62', '2026-04-11', 'Savinjski K6 trail', 'Griže', 'Savinjska', 'Q735853'],
+    ['296', '2026-09-26', 'Tekaški kronometer – S športom, glasbo in ustvarjalnostjo', 'Griže', 'Savinjska', 'Q735853'],
+    ['303', '2026-11-14', '11. Tek občine Mengeš 2026', 'Mengeš', 'Osrednjeslovenska', 'Q3499878'],
+    ['238', '2026-10-04', '10. Prekmurski mali maraton', 'Moravske Toplice', 'Pomurska', 'Q678429'],
+    ['159', '2026-06-21', '6. Tek po stopnicah na radgonski grad – #Norci na štengah', 'Gornja Radgona', 'Pomurska', 'Q15868'],
+    ['209', '2026-09-12', '22. Krevsov tek in pohod po Polževski planoti', 'Višnja Gora', 'Osrednjeslovenska', 'Q15929'],
+    ['70', '2026-04-19', '6. Ivankin tek', 'Ivančna Gorica', 'Osrednjeslovenska', 'Q923853'],
+    ['292', '2026-09-12', 'Tek Slovenskih goric 2026', 'Lenart', 'Podravska', 'Q15889'],
+    ['195', '2026-08-30', '15. Gorski tek na Koreno', 'Horjul', 'Osrednjeslovenska', 'Q5903623'],
+    ['83', '2026-05-01', 'Tek na Slivnico', 'Grahovo', 'Primorsko-notranjska', 'Q5211853'],
+    ['244', '2026-10-11', '28. Gorski tek v spomin na Fabjana Furlana na Nanos', 'Podnanos', 'Goriška', 'Q2401463'],
+    ['208', '2026-09-12', '15. Jabolčni tek', 'Selnica ob Dravi', 'Podravska', 'Q12800872'],
+    ['193', '2026-08-29', '39. Tek Borisa Keršbaumerja', 'Mežica', 'Koroška', 'Q15898'],
+  ];
+  for (const [row, date, rawTitle, place, region, id] of reviewed) {
+    const race = { year: '2026', row, date, rawTitle, place, region };
+    const entry = catalogue.entries.find(item => item.placeId === id);
+    assert.equal(entry?.status, 'OWNER_APPROVED_SELECTION', place);
+    assert.equal(resolveAutomaticPlaceAiId(race, catalogue.entries), id, place);
+    assert.equal(resolveAutomaticPlaceAiId({ ...race, region: 'Druga regija' }, catalogue.entries), null);
+    assert.equal(resolveAutomaticPlaceAiId({ ...race, place: `${place} – drugo naselje` }, catalogue.entries), null);
+    for (const lang of ['sl', 'en']) {
+      const chosen = selectRacePlaceAi(race, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS,
+        catalogue.entries, lang, imageOnlyBindings.entries);
+      assert.equal(chosen?.placeId, id, place);
+      assert.equal(chosen?.match, 'place');
+      assert.deepEqual(chosen?.image.responsive, { thumbnail: entry.thumbnailPath, width: 960, height: 540 });
+    }
+  }
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Griže', region: 'Podravska' }, catalogue.entries), null,
+    'Griže near Žalec must not affect another region');
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Grahovo ob Bači', region: 'Goriška' }, catalogue.entries), null,
+    'Grahovo near Cerknica must not affect a Goriška homonym');
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Dobeno', region: 'Osrednjeslovenska' }, catalogue.entries),
+    'Q5286571', 'previously approved Dobeno near Mengeš must retain its own image');
+  assert.equal(catalogue.entries.filter(item => item.place === 'Mengeš').length, 1,
+    'later Mengeš variants must not create another selected record');
 });
 
 test('image-only bindings match full Master snapshots and fail closed without modifying DEV-056 locations', () => {
