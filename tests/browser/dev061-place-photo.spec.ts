@@ -69,7 +69,9 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     await expect(notice).toContainText(lang === 'sl' ? 'Podobe krajev so ustvarjene z AI.' : 'AI-generated place images.');
     await expect(notice.getByRole('link')).toHaveAccessibleName(lang === 'sl' ? 'Viri podob' : 'Credits (in Slovenian)');
     const noticeBox = await notice.boundingBox();
-    expect(noticeBox!.y + noticeBox!.height).toBeLessThanOrEqual(imageBox!.y);
+    // The AI notice now follows the image so the visual hierarchy stays consistent.
+    expect(noticeBox!.y).toBeGreaterThanOrEqual(imageBox!.y + imageBox!.height);
+    expect(noticeBox!.y - (imageBox!.y + imageBox!.height)).toBeLessThan(32);
   });
 }
 
