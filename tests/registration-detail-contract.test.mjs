@@ -9,6 +9,7 @@ describe('race detail registration deadline contract', () => {
   it('outputs semantic deadline data attributes and initializes the shared runtime client', () => {
     for (const source of [sl, en]) {
       assert.match(source, /data-registration-deadline/);
+      assert.match(source, /data-deadline-compact="true"/);
       assert.match(source, /data-deadline-kind/);
       assert.match(source, /data-deadline-date/);
       assert.match(source, /data-event-date/);

@@ -1,4 +1,4 @@
-import { buildRegistrationDeadlineViews, formatRegistrationDeadlineRelative, getRegistrationDeadlineCssState, type RegistrationDeadlineKind } from './utils-registration-deadlines.js';
+import { buildRegistrationDeadlineViews, formatRegistrationDeadlineRelative, formatRegistrationDeadlineRelativeCompact, getRegistrationDeadlineCssState, type RegistrationDeadlineKind } from './utils-registration-deadlines.js';
 import { getVerifiedProfileDeadline } from './profile-deadline-v2.js';
 import { getTodayIsoInLjubljana } from './utils-date.js';
 
@@ -16,7 +16,8 @@ export const initRegistrationDeadlineCountdowns = (root: ParentNode = document) 
     });
     const view = views.find((item) => item.kind === kind as RegistrationDeadlineKind && item.date === deadlineDate) ?? views[0];
     if (!view) return;
-    element.textContent = formatRegistrationDeadlineRelative(view, element.dataset.language === 'en' ? 'en' : 'sl');
+    const format = element.dataset.deadlineCompact === 'true' ? formatRegistrationDeadlineRelativeCompact : formatRegistrationDeadlineRelative;
+    element.textContent = format(view, element.dataset.language === 'en' ? 'en' : 'sl');
     element.classList.remove('deadline-future', 'deadline-soon', 'deadline-today', 'deadline-past');
     element.classList.add(getRegistrationDeadlineCssState(view));
     element.dataset.registrationDeadlineInitialized = 'true';
@@ -42,7 +43,8 @@ const initVerifiedProfileDeadlines = async (root: ParentNode) => {
       if (label) label.textContent = verified?.label ?? labelText ?? '';
       // Recompute the neutral countdown too when an open tab crosses midnight.
       const view = buildRegistrationDeadlineViews({ todayIso: now, eventDate, registrationDeadline: element.dataset.deadlineKind === 'registration' ? element.dataset.deadlineDate : undefined, earlyRegistrationDeadline: element.dataset.deadlineKind === 'early' ? element.dataset.deadlineDate : undefined })[0];
-      element.textContent = verified?.relative ?? (view ? formatRegistrationDeadlineRelative(view, language) : text);
+      const format = element.dataset.deadlineCompact === 'true' ? formatRegistrationDeadlineRelativeCompact : formatRegistrationDeadlineRelative;
+      element.textContent = verified?.relative ?? (view ? format(view, language) : text);
       if (view) {
         element.classList.remove('deadline-future', 'deadline-soon', 'deadline-today', 'deadline-past');
         element.classList.add(getRegistrationDeadlineCssState(view));

@@ -31,7 +31,7 @@ import { type RelatedRaceCard } from '../../../utils-related-races';
 import { attachAdditionalDataCached, getDetailStaticPaths, maybePrintBuildTiming } from '../../../utils-build-data';
 import { buildRaceConfirmationContextUrl, buildRaceCorrectionContextUrl } from '../../../proposal-form/race-correction-context';
 import { getProfileDeadlineEdition } from '../../../profile-deadline-v2';
-import { buildRegistrationDeadlineViews, formatRegistrationDeadlineRelative, getRegistrationDeadlineCssState } from '../../../utils-registration-deadlines';
+import { buildRegistrationDeadlineViews, formatRegistrationDeadlineRelativeCompact, getRegistrationDeadlineCssState } from '../../../utils-registration-deadlines';
 import { renderActionIcon } from '../../../utils-action-icons';
 import { buildCourseRows, buildKeyFacts, buildOrganizerView, buildProfileActions, buildProfileHighlights, buildProfileNotes, buildRegistrationRows, formatDetailSurface, hasStartNote } from '../../../utils-race-detail-view';
 
@@ -246,8 +246,8 @@ const jsonLd = event ? {
                 <div class="event-detail-place-image">
                   {placeAi ? (
                     <>
-                      <PlaceAiNotice lang="sl" class="event-detail-place-ai-note" />
                       <PlaceAi image={placeAi} />
+                      <PlaceAiNotice lang="sl" class="event-detail-place-ai-note" />
                     </>
                   ) : <PlacePhoto photo={placePhoto} lang="sl" />}
                 </div>
@@ -286,7 +286,7 @@ const jsonLd = event ? {
                             <dt>{deadlineKindLabels[deadline.kind]}</dt>
                             <dd>
                               <span class="registration-deadline-absolute">{formatDate(deadline.date)}</span>
-                              <span class="registration-deadline-relative" data-race-upcoming-only data-registration-deadline data-deadline-edition={getProfileDeadlineEdition(event)} data-deadline-kind={deadline.kind} data-deadline-date={deadline.date} data-event-date={event.date} data-language="sl">{formatRegistrationDeadlineRelative(deadline, 'sl')}</span>
+                              <span class="registration-deadline-relative" data-race-upcoming-only data-registration-deadline data-deadline-compact="true" data-deadline-edition={getProfileDeadlineEdition(event)} data-deadline-kind={deadline.kind} data-deadline-date={deadline.date} data-event-date={event.date} data-language="sl">{formatRegistrationDeadlineRelativeCompact(deadline, 'sl')}</span>
                               {deadline.kind === 'registration' && (event.registrationUrl || event.noticeUrl) && (
                                 <a data-race-upcoming-only href={event.registrationUrl || event.noticeUrl} target="_blank" rel="noopener noreferrer">Pogoji prijave</a>
                               )}
@@ -349,7 +349,7 @@ const jsonLd = event ? {
                 </article>
               )}
 
-              <p class="data-note event-detail-disclaimer"><span data-race-upcoming-only>Podatki so informativni. Pred prijavo preverite uradni razpis ali stran organizatorja.</span><span data-race-archive-only>Podatki se nanašajo na to izvedbo teka.</span></p>
+              <p class="data-note event-detail-disclaimer"><span data-race-upcoming-only>Pred prijavo preverite uradni razpis.</span><span data-race-archive-only>Podatki se nanašajo na to izvedbo teka.</span></p>
             </div>
 
             <aside class="info-card event-detail-action-panel" aria-label="Glavne povezave">
@@ -400,11 +400,10 @@ const jsonLd = event ? {
               )}
 
               <div class="event-detail-organizer-panel">
-                <h2>Ste organizator tega teka?</h2>
-                <p>Potrdite podatke o teku ali predlagajte popravek.</p>
+                <h2>Za organizatorje</h2>
                 <div class="event-detail-organizer-actions">
-                  <a class="button button-small button-secondary-light event-detail-organizer-confirm-action" href={confirmationUrl} data-organizer-confirmation-cta data-year={event.year} data-event-id={getStableEventId(event).toUpperCase()}>Potrdite pravilnost podatkov</a>
-                  <a class="button button-small button-secondary-light" href={correctionUrl} data-analytics-event-type="correction_clicked" data-analytics-action-type="correction_cta_click">Predlagajte popravek ali dopolnitev</a>
+                  <a class="button button-small button-secondary-light event-detail-organizer-confirm-action" href={confirmationUrl} data-organizer-confirmation-cta data-year={event.year} data-event-id={getStableEventId(event).toUpperCase()}>Potrdite podatke</a>
+                  <a class="button button-small button-secondary-light" href={correctionUrl} data-analytics-event-type="correction_clicked" data-analytics-action-type="correction_cta_click">Predlagajte popravek</a>
                 </div>
               </div>
             </aside>

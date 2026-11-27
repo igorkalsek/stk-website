@@ -32,7 +32,7 @@ import { type RelatedRaceCard } from '../../../../utils-related-races';
 import { attachAdditionalDataCached, getDetailStaticPaths, maybePrintBuildTiming } from '../../../../utils-build-data';
 import { buildRaceConfirmationContextUrl, buildRaceCorrectionContextUrl } from '../../../../proposal-form/race-correction-context';
 import { getProfileDeadlineEdition } from '../../../../profile-deadline-v2';
-import { buildRegistrationDeadlineViews, formatRegistrationDeadlineRelative, getRegistrationDeadlineCssState } from '../../../../utils-registration-deadlines';
+import { buildRegistrationDeadlineViews, formatRegistrationDeadlineRelativeCompact, getRegistrationDeadlineCssState } from '../../../../utils-registration-deadlines';
 import { renderActionIcon } from '../../../../utils-action-icons';
 import { buildCourseRows, buildKeyFacts, buildOrganizerView, buildProfileActions, buildProfileHighlights, buildProfileNotes, buildRegistrationRows, formatDetailSurface, hasStartNote } from '../../../../utils-race-detail-view';
 
@@ -251,8 +251,8 @@ const jsonLd = event ? {
                 <div class="event-detail-place-image">
                   {placeAi ? (
                     <>
-                      <PlaceAiNotice lang="en" class="event-detail-place-ai-note" />
                       <PlaceAi image={placeAi} />
+                      <PlaceAiNotice lang="en" class="event-detail-place-ai-note" />
                     </>
                   ) : <PlacePhoto photo={placePhoto} lang="en" />}
                 </div>
@@ -291,7 +291,7 @@ const jsonLd = event ? {
                             <dt>{deadlineKindLabels[deadline.kind]}</dt>
                             <dd>
                               <span class="registration-deadline-absolute">{formatDate(deadline.date)}</span>
-                              <span class="registration-deadline-relative" data-race-upcoming-only data-registration-deadline data-deadline-edition={getProfileDeadlineEdition(event)} data-deadline-kind={deadline.kind} data-deadline-date={deadline.date} data-event-date={event.date} data-language="en">{formatRegistrationDeadlineRelative(deadline, 'en')}</span>
+                              <span class="registration-deadline-relative" data-race-upcoming-only data-registration-deadline data-deadline-compact="true" data-deadline-edition={getProfileDeadlineEdition(event)} data-deadline-kind={deadline.kind} data-deadline-date={deadline.date} data-event-date={event.date} data-language="en">{formatRegistrationDeadlineRelativeCompact(deadline, 'en')}</span>
                               {deadline.kind === 'registration' && (event.registrationUrl || event.noticeUrl) && (
                                 <a data-race-upcoming-only href={event.registrationUrl || event.noticeUrl} target="_blank" rel="noopener noreferrer">Registration terms</a>
                               )}
@@ -354,7 +354,7 @@ const jsonLd = event ? {
                 </article>
               )}
 
-              <p class="data-note event-detail-disclaimer"><span data-race-upcoming-only>Information is provided for guidance. Before registering, check the official announcement or organizer’s website.</span><span data-race-archive-only>The information applies to this edition of the race.</span></p>
+              <p class="data-note event-detail-disclaimer"><span data-race-upcoming-only>Check the official event information before registering.</span><span data-race-archive-only>The information applies to this edition of the race.</span></p>
             </div>
 
             <aside class="info-card event-detail-action-panel" aria-label="Main links">
@@ -405,11 +405,10 @@ const jsonLd = event ? {
               )}
 
               <div class="event-detail-organizer-panel">
-                <h2>Are you the organizer of this race?</h2>
-                <p>Confirm the race details or suggest a correction.</p>
+                <h2>For organizers</h2>
                 <div class="event-detail-organizer-actions">
-                  <a class="button button-small button-secondary-light event-detail-organizer-confirm-action" href={confirmationUrl} data-organizer-confirmation-cta data-year={event.year} data-event-id={getStableEventId(event).toUpperCase()}>Confirm that the information is correct</a>
-                  <a class="button button-small button-secondary-light" href={correctionUrl} data-analytics-event-type="correction_clicked" data-analytics-action-type="correction_cta_click">Suggest an update or correction</a>
+                  <a class="button button-small button-secondary-light event-detail-organizer-confirm-action" href={confirmationUrl} data-organizer-confirmation-cta data-year={event.year} data-event-id={getStableEventId(event).toUpperCase()}>Confirm details</a>
+                  <a class="button button-small button-secondary-light" href={correctionUrl} data-analytics-event-type="correction_clicked" data-analytics-action-type="correction_cta_click">Suggest a correction</a>
                 </div>
               </div>
             </aside>
