@@ -1,7 +1,6 @@
 export const STATIC_SITEMAP_PATHS = [
   '/',
   '/iskalnik-tekov/',
-  '/najbolj-glasovani-teki/',
   '/druzinam-prijazni-teki/',
   '/skupinski-teki/',
   '/osebni-koledar/',
@@ -13,7 +12,6 @@ export const STATIC_SITEMAP_PATHS = [
   '/pogoji-uporabe/',
   '/en/',
   '/en/find-races/',
-  '/en/most-voted-races/',
   '/en/family-friendly-races/',
   '/en/group-runs/',
   '/en/personal-calendar/',

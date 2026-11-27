@@ -7,12 +7,11 @@ import { getRegistrationFeeBounds } from '../utils-registration-fees.js';
   import { getMaxRaceDistanceKm, matchesRaceDistanceFilter } from '../utils-distance-filter';
   import { hasExplicitFamilyOffer } from '../utils-home-stats';
   import { formatRaceDistances } from '../utils-distance-format';
-  import { enrichEventsWithVoteUrls, isVoteUrlSafeForEvent } from '../utils-vote';
   import { getRaceFinderResultDescription, getRacePreferencePanelState, getRacePreferenceReasonLabels, isRacePreferenceActivation, rankRacesForPreferences, readRacePreferences, resetRacePreferences, summarizeRacePreferences, validateRacePreferences, writeRacePreferences, type RacePreferenceMatch, type RacePreferencePanelState, type RacePreferencesV1 } from '../utils-race-preferences';
   import { buildPrimaryActions } from '../utils-race-detail-view';
   import { renderActionIcon } from '../utils-action-icons';
   import { initSavedRaceButtons } from '../saved-races-client';
-  import { buildMasterApiPath, getPublicYearFromSearchParams, isAdditionalDataEnabledForYear, DEFAULT_PUBLIC_YEAR, type PublicYear } from '../utils-public-year';
+  import { buildMasterApiPath, getPublicYearFromSearchParams, isAdditionalDataEnabledForYear, type PublicYear } from '../utils-public-year';
   import { buildDetailUrlWithFinderReturn, buildFinderUrl, buildFinderUrlForLanguage, buildFinderUrlForYear, clearFinderUrlState, parseFinderUrlState, stateForYear, type FinderUrlState } from '../utils-finder-url-state';
   import { formatActiveFinderFilterCount, formatFinderRecoveryAction, getActiveFinderFilters, getFinderRecoverySuggestions, isActiveFilterKind, removeActiveFinderFilter, type ActiveFilterLabelLookup } from '../utils-finder-active-filters';
 import { mountNearbyFinderUi, type NearbyUiSelection, type NearbyOriginPlace } from './race-finder-nearby-ui';
@@ -38,7 +37,6 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const activeYear = getPublicYearFromSearchParams(new URLSearchParams(window.location.search));
   const additionalDataEnabled = isAdditionalDataEnabledForYear(activeYear);
   const API_URL = `${API_BASE}${buildMasterApiPath(activeYear)}`;
-  const TOP_API_URL = `${API_BASE}/top?scope=upcoming&limit=1000`;
   const PAGE_SIZE = 30;
   let ambiguousRows = new Set<string>();
   const dateFormatter = new Intl.DateTimeFormat(locale.dateLocale, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -916,20 +914,6 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   };
 
 
-  const getRenderableVoteUrl = (event: RaceEvent) => {
-    if (!event.voteUrl) return '';
-    const validation = isVoteUrlSafeForEvent(event, event.voteUrl);
-    if (validation.safe) return event.voteUrl;
-    if (import.meta.env.DEV) {
-      console.warn('[STK vote_url] skipped rendering vote_url', {
-        title: event.title,
-        date: event.date,
-        reason: validation.reason ?? 'unverified'
-      });
-    }
-    return '';
-  };
-
   const renderEvent = (event: RaceEvent, analyticsPlacement: 'finder_results' | 'personalized_results') => {
     const thumbnail = ambiguousRows.has(event.row) ? '' : renderRacePlaceThumbnail(event, locale.language, escapeHtml);
     const preferenceMatch = preferenceMatches.get(event.id);
@@ -962,7 +946,6 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       getFinderUrlStateForUrl(),
       window.location.origin
     );
-    const renderableVoteUrl = event.isPast ? '' : getRenderableVoteUrl(event);
     const additionalDataChips = renderAdditionalDataChips(event.additionalData, escapeHtml, { eventDate: event.date, eventId: event.id, eventName: event.title, language: locale.language, kidsRaces: event.kidsRaces, includeRoute: false, includeRegistrationTiming: !event.isPast });
     const routeAction = event.additionalData?.routeUrl
       ? { url: event.additionalData.routeUrl, priority: 3, html: `<a href="${escapeHtml(event.additionalData.routeUrl)}" target="_blank" rel="noopener noreferrer" data-stk-track="external-link" data-stk-action="trasa" data-stk-event-id="${escapeHtml(event.id)}" data-stk-event-name="${escapeHtml(event.title)}" data-stk-event-date="${escapeHtml(event.date)}" data-analytics-link-type="trasa">${locale.routeLabel}</a>` }
@@ -985,7 +968,6 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     const secondaryActionCandidates: SecondaryMenuAction[] = [
       ...noticeActions.map((action) => ({ url: action.url, priority: 2, html: `<a href="${escapeHtml(action.url)}" target="_blank" rel="noopener noreferrer" data-analytics-link-type="${escapeHtml(action.analyticsType)}"><span class="action-icon">${renderActionIcon('notice')}</span><span>${escapeHtml(action.label)}</span></a>` })),
       routeAction,
-      renderableVoteUrl && { url: renderableVoteUrl, priority: 4, html: `<a href="${escapeHtml(renderableVoteUrl)}" target="_blank" rel="noopener noreferrer" data-analytics-action="vote" aria-label="${escapeHtml(locale.voteAriaLabel(event.title))}">${locale.voteLabel}</a>` },
       ...calendarOptions
     ].filter(Boolean) as SecondaryMenuAction[];
     const seenSecondaryDestinations = new Set(primaryDestinationKeys);
@@ -1182,20 +1164,6 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     }
   };
 
-  const loadVoteData = async (generation: number) => {
-    try {
-      const topResponse = await fetch(TOP_API_URL, { headers: { Accept: 'application/json' } });
-      if (!topResponse.ok) return;
-      const topPayload = await topResponse.json();
-      if (generation !== loadGeneration) return;
-      state.events = enrichEventsWithVoteUrls(state.events, toArray(topPayload));
-      renderResults();
-    } catch (error) {
-      if (generation !== loadGeneration) return;
-      console.warn(`${locale.emptyDefaultPill} vote enrichment skipped`, error);
-    }
-  };
-
   const loadEvents = async () => {
     const generation = ++loadGeneration;
     state.additionalStatus = additionalDataEnabled ? 'loading' : 'disabled';
@@ -1225,7 +1193,6 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       if (sortSelect) sortSelect.disabled = false;
 
       if (additionalDataEnabled) void loadAdditionalData(generation);
-      if (activeYear === DEFAULT_PUBLIC_YEAR) void loadVoteData(generation);
     } catch (error) {
       if (generation !== loadGeneration) return;
       console.error(`${locale.emptyDefaultPill} API error`, error);
