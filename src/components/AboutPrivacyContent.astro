@@ -199,8 +199,8 @@ const sections = [
       <summary id="viri-in-nastanek-podob">
         Viri in nastanek podob <span class="image-credits-translation" lang="en">· Image credits</span>
       </summary>
-      <p>Upodobitve so z AI spremenjene rekonstrukcije izvornih fotografij (barve, svetloba in podrobnosti) in niso dokumentarni posnetki štartov ali tras. Navedene licence veljajo za izvorne fotografije; pri licencah CC BY-SA upoštevajte tudi pogoj deljenja predelav pod enakimi pogoji.</p>
-      <p lang="en">These illustrations are AI-modified reconstructions of source photographs (colours, lighting, and details), not documentary views of race starts or routes. Listed licences apply to the source photos; CC BY-SA adaptations also carry share-alike obligations.</p>
+      <p>Upodobitve so z AI spremenjene rekonstrukcije izvornih fotografij, ne dokumentarni posnetki štartov ali tras. Predelave fotografij z licenco CC BY-SA so na voljo pod <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Licence pri posameznih virih veljajo za izvorne fotografije.</p>
+      <p lang="en">These AI-modified illustrations are reconstructions of source photographs, not documentary views of race starts or routes. Adaptations of CC BY-SA photos are available under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Licences listed with each source apply to the original photographs.</p>
       <ul>
         {imageCredits.map(([place, author, file, licence]) => (
           <li>
@@ -229,6 +229,16 @@ const sections = [
     </article>
   </section>
 </main>
+
+<script>
+  // A direct link from a race profile should reveal the actual source list.
+  const credits = document.querySelector<HTMLDetailsElement>('details.image-credits');
+  const revealLinkedCredits = () => {
+    if (window.location.hash === '#viri-in-nastanek-podob') credits?.setAttribute('open', '');
+  };
+  revealLinkedCredits();
+  window.addEventListener('hashchange', revealLinkedCredits);
+</script>
 
 <style>
   .about-privacy-hero {
