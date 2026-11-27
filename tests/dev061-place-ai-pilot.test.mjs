@@ -2,16 +2,18 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync, statSync } from 'node:fs';
 import { resolveAutomaticPlaceAiId, resolveExactPlaceAiEditionId, selectApprovedPlaceAi, selectRacePlaceAi } from '../.cache/dist-test/utils-place-photo.js';
+import { NEARBY_EDITION_BINDINGS } from '../.cache/dist-test/data/nearby-geography.js';
+import { NEARBY_EDITION_LOCATIONS } from '../.cache/dist-test/finder/nearby-production-index.js';
 
 const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.json', import.meta.url), 'utf8'));
 const expected = ['Q1010', 'Q1012', 'Q1021', 'Q12803854', 'Q1378440', 'Q15930', 'Q1944509', 'Q3500293', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q8011202', 'Q903426'];
 const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
 
-test('134 distinct owner-selected places have local WebP pairs and valid release status', () => {
+test('143 distinct owner-selected places have local WebP pairs and valid release status', () => {
   assert.equal(catalogue.releaseStatus, 'PENDING_RELEASE_REVIEW');
-  assert.equal(catalogue.entries.length, 134);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 134);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 134);
+  assert.equal(catalogue.entries.length, 143);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 143);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 143);
   const legacy = catalogue.entries.filter(entry => entry.status === 'OWNER_APPROVED_DRAFT_PILOT');
   assert.deepEqual(legacy.map(entry => entry.placeId).sort(), expected);
   const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'],
@@ -238,9 +240,62 @@ test('12 approved 2026 landscape motifs from series 19/20 match exact Master ali
   assert.equal(resolveAutomaticPlaceAiId({ place: 'Sv. Ana (Ribnica)', region: 'Jugovzhodna Slovenija' }, catalogue.entries), 'Q31529418');
 });
 
+test('nine new landscape motifs from series 21/22 match exact Master locations without replacing generic city art', () => {
+  const reviewed = [
+    ['2026', '3', '2026-01-04', 'Mozirska liga na Mozirsko kočo 25/26', 'Žekovec (Mozirska koča)', 'Savinjska', 'Q923063'],
+    ['2026', '174', '2026-07-19', '20. Gorski tek na Bevkov vrh – trail 2026', 'Gorenje Jazne', 'Goriška', 'Q5240065'],
+    ['2026', '246', '2026-10-11', '5. Tek na Bibo planino 2026', 'Biba planina', 'Osrednjeslovenska', 'Q20521401'],
+    ['2026', '277', '2026-09-05', 'Tek dvojk na 4. Ljubljanskem festivalu športa', 'Park Tivoli, Ljubljana', 'Osrednjeslovenska', 'Q2428528'],
+    ['2026', '280', '2026-10-09', '16. Nočni tek na Kalvarijo', 'Kalvarija, Maribor', 'Podravska', 'Q6354732'],
+    ['2026', '248', '2026-10-17', '4. Sabotin Trail Evening', 'Šmaver', 'Goriška', 'Q1971365'],
+    ['2027', '8', '2027-04-23', 'UTVV I Feel Slovenia 2027', 'Vipavska dolina', 'Goriška', 'Q2625492'],
+    ['2026', '119', '2026-05-30', 'Kočevsko Outdoor Festival', 'Kočevje – Rudniško jezero', 'Jugovzhodna', 'Q12800527'],
+    ['2026', '226', '2026-09-26', '1. Mastodontov tek okoli Škalskih jezer', 'Velenje – Vista Park', 'Savinjska', 'Q18119923'],
+  ];
+  for (const [year, row, date, rawTitle, place, region, id] of reviewed) {
+    const race = { year, row, date, rawTitle, place, region };
+    const item = catalogue.entries.find(entry => entry.placeId === id);
+    assert.equal(item?.status, 'OWNER_APPROVED_SELECTION', place);
+    assert.equal(resolveAutomaticPlaceAiId(race, catalogue.entries), id, place);
+    assert.equal(resolveAutomaticPlaceAiId({ ...race, region: 'Napačna regija' }, catalogue.entries), null);
+    assert.equal(resolveAutomaticPlaceAiId({ ...race, place: `${place} / drug kraj` }, catalogue.entries), null);
+    for (const lang of ['sl', 'en']) {
+      const selected = selectRacePlaceAi(race, [], [], catalogue.entries, lang, []);
+      assert.equal(selected?.placeId, id, place);
+      assert.equal(selected?.match, 'place');
+      assert.deepEqual(selected?.image.responsive, { thumbnail: item.thumbnailPath, width: 960, height: 540 });
+    }
+  }
+  for (const [genericPlace, region, id] of [
+    ['Ljubljana', 'Osrednjeslovenska', 'Q437'],
+    ['Maribor', 'Podravska', 'Q1010'],
+    ['Kočevje', 'Jugovzhodna', 'Q12958961'],
+    ['Velenje', 'Savinjska', 'Q15928'],
+  ]) {
+    assert.equal(resolveAutomaticPlaceAiId({ place: genericPlace, region }, catalogue.entries), id,
+      `${genericPlace} must keep its owner-approved generic motif`);
+  }
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Šmaver', region: 'Jugovzhodna' }, catalogue.entries), null,
+    'Šmaver in Trebnje must not inherit the Sabotin motif');
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Celje – Šmartinsko jezero', region: 'Savinjska' }, catalogue.entries), 'Q19938123');
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Jesenice – Stara Sava', region: 'Gorenjska' }, catalogue.entries), 'Q7427655');
+  assert.equal(catalogue.entries.some(entry => entry.place.includes('Zadlog')), false,
+    'archive photo with unresolved publication date must remain out of the Draft PR');
+  const utvv = { year: '2027', row: '8', date: '2027-04-23', rawTitle: 'UTVV I Feel Slovenia 2027',
+    place: 'Vipavska dolina', region: 'Goriška' };
+  assert.equal(NEARBY_EDITION_BINDINGS.find(item => item.year === '2027' && item.masterRow === 8)?.placeId, 'Q15854',
+    'UTVV current-edition geography must keep its independent Ajdovščina reference');
+  for (const lang of ['sl', 'en']) {
+    const image = selectRacePlaceAi(utvv, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS,
+      catalogue.entries, lang, imageOnlyBindings.entries);
+    assert.equal(image?.placeId, 'Q2625492', 'exact image-only override separates regional scenery from start location');
+    assert.equal(image?.match, 'edition');
+  }
+});
+
 test('image-only bindings match full Master snapshots and fail closed without modifying DEV-056 locations', () => {
   const legacy = imageOnlyBindings.entries.slice(0, 19);
-  assert.equal(imageOnlyBindings.entries.filter(item => item.placeId).length, 133);
+  assert.equal(imageOnlyBindings.entries.filter(item => item.placeId).length, 134);
   const allowed = new Map([['Krvavec', 'Q1378440'], ['Trboje', 'Q3500293'], ['Trbovlje', 'Q8011202'], ['Tacen (Ljubljana)', 'Q12803854']]);
   const seen = new Set();
   for (const item of imageOnlyBindings.entries) {

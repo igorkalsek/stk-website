@@ -76,6 +76,15 @@ const imageCredits = [
   ['Sv. Mohor – Zabrekve', 'Doremo', 'Zabrekve_Slovenia_1.jpg', 'by/4.0'],
   ['Tolminski Lom – planina Lom', 'Bojan Marušič', 'Planina_Lom.jpg', 'by-sa/4.0'],
   ['Sv. Jošt nad Kranjem', 'Ajznponar', 'Sveti_Jost_nad_Kranjem%2C_St._Judoc%27s_filial_church_01.jpg', 'by-sa/4.0'],
+  ['Žekovec – Golte', 'Kaja Avberšek', 'Kri%C5%BE_%285660324027%29.jpg', 'by/2.0'],
+  ['Gorenje Jazne – Lanišar', 'Doremo', 'Jazne_Slovenia_-_Lanisar.jpg', 'by-sa/4.0'],
+  ['Biba planina – Menina', 'Doremo', 'Menina_Pasture_Slovenia_-_pond.jpg', 'by-sa/4.0'],
+  ['Park Tivoli, Ljubljana', 'DancingPhilosopher', 'Ljubljana_Tivoli_park_03.jpg', 'by-sa/3.0'],
+  ['Kalvarija, Maribor', 'Rekm', 'Maribor_from_Kalvarija_hill.jpg', null],
+  ['Šmaver – Sabotin', 'MZaplotnik', 'Pogled_s_Sabotina_na_So%C4%8Do.JPG', 'by-sa/3.0'],
+  ['Vipavska dolina', 'Bojan Marušič', 'Pogled_na_Vipavsko_dolino_iz_Gradi%C5%A1ke_ture.jpg', 'by-sa/4.0'],
+  ['Kočevje – Rudniško jezero', 'Ostrorogi', 'Kocevsko_jezero_1.jpg', 'by-sa/4.0'],
+  ['Velenje – Vista Park', 'Petar Milošević', 'The_pier_at_Velenje_Lake_%28Velenje%2C_Slovenia%2C_2026%29.jpg', 'by-sa/4.0'],
 ] as const;
 
 const sections = [
@@ -148,8 +157,8 @@ const sections = [
       <summary id="viri-in-nastanek-podob">
         Viri in nastanek podob <span class="image-credits-translation" lang="en">· Image credits</span>
       </summary>
-      <p>Upodobitve so rekonstrukcije z AI. Navedene licence veljajo za izvorne fotografije.</p>
-      <p lang="en">The illustrations are AI reconstructions. The listed licences apply to the source photos.</p>
+      <p>Upodobitve so z AI spremenjene rekonstrukcije izvornih fotografij (barve, svetloba in podrobnosti) in niso dokumentarni posnetki štartov ali tras. Navedene licence veljajo za izvorne fotografije; pri licencah CC BY-SA upoštevajte tudi pogoj deljenja predelav pod enakimi pogoji.</p>
+      <p lang="en">These illustrations are AI-modified reconstructions of source photographs (colours, lighting, and details), not documentary views of race starts or routes. Listed licences apply to the source photos; CC BY-SA adaptations also carry share-alike obligations.</p>
       <ul>
         {imageCredits.map(([place, author, file, licence]) => (
           <li>

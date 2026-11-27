@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "purpose": "DEV-061 owner-selected ChatGPT Images depictions for 134 places. Draft preview pending release review.",
+  "purpose": "DEV-061 owner-selected ChatGPT Images depictions for 143 places. Draft preview pending release review.",
   "entries": [
     {
       "placeId": "Q1021",
@@ -72,8 +72,7 @@
       "placeId": "Q437",
       "place": "Ljubljana",
       "masterLocalityAliases": [
-        "Ljubljana (Koseški bajer)",
-        "Park Tivoli, Ljubljana"
+        "Ljubljana (Koseški bajer)"
       ],
       "masterRegion": "Osrednjeslovenska",
       "origin": "CHATGPT_IMAGES",
@@ -87,9 +86,6 @@
     {
       "placeId": "Q1010",
       "place": "Maribor",
-      "masterLocalityAliases": [
-        "Kalvarija, Maribor"
-      ],
       "masterRegion": "Podravska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_DRAFT_PILOT",
@@ -221,9 +217,6 @@
     {
       "placeId": "Q15928",
       "place": "Velenje",
-      "masterLocalityAliases": [
-        "Velenje – Vista Park"
-      ],
       "masterRegion": "Savinjska",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
@@ -501,9 +494,6 @@
     {
       "placeId": "Q12958961",
       "place": "Kočevje",
-      "masterLocalityAliases": [
-        "Kočevje – Rudniško jezero"
-      ],
       "masterRegion": "Jugovzhodna",
       "origin": "CHATGPT_IMAGES",
       "status": "OWNER_APPROVED_SELECTION",
@@ -2024,6 +2014,146 @@
       "thumbnailPath": "/images/places/ai/sv-jost-kranj-thumb.webp",
       "altSl": "AI-upodobitev cerkve sv. Jošta na hribu nad Kranjem; ne prikazuje štarta ali trase teka",
       "altEn": "AI depiction of St Judoc's church on the hill above Kranj; not the race start or route",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540
+    },
+    {
+      "placeId": "Q923063",
+      "place": "Golte – okolica Žekovca",
+      "masterLocalityAliases": ["Žekovec (Mozirska koča)"],
+      "masterRegion": "Savinjska",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-11-27",
+      "assetPath": "/images/places/ai/golte-zekovec.webp",
+      "thumbnailPath": "/images/places/ai/golte-zekovec-thumb.webp",
+      "altSl": "AI-upodobitev planote Golte v okolici Žekovca, ne same Mozirske koče; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of the Golte plateau near Žekovec, not Mozirska koča itself; not the race start or route",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540
+    },
+    {
+      "placeId": "Q5240065",
+      "place": "Jazne – kmetija Lanišar",
+      "masterLocalityAliases": ["Gorenje Jazne"],
+      "masterRegion": "Goriška",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-11-27",
+      "assetPath": "/images/places/ai/gorenje-jazne-lanisar.webp",
+      "thumbnailPath": "/images/places/ai/gorenje-jazne-lanisar-thumb.webp",
+      "altSl": "AI-upodobitev kmetije Lanišar v Jaznah v širši okolici Gorenjih Jazen; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of Lanišar farm in Jazne near Gorenje Jazne; not the race start or route",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540
+    },
+    {
+      "placeId": "Q20521401",
+      "place": "Menina planina – okolica Bibe",
+      "masterLocalityAliases": ["Biba planina"],
+      "masterRegion": "Osrednjeslovenska",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-11-27",
+      "assetPath": "/images/places/ai/biba-planina-menina.webp",
+      "thumbnailPath": "/images/places/ai/biba-planina-menina-thumb.webp",
+      "altSl": "AI-upodobitev pašnika in kala na Menini planini blizu Bibe; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of a pasture pond on the Menina plateau near Biba; not the race start or route",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540
+    },
+    {
+      "placeId": "Q2428528",
+      "place": "Park Tivoli, Ljubljana",
+      "masterRegion": "Osrednjeslovenska",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-11-27",
+      "assetPath": "/images/places/ai/park-tivoli-ljubljana.webp",
+      "thumbnailPath": "/images/places/ai/park-tivoli-ljubljana-thumb.webp",
+      "altSl": "AI-upodobitev Jakopičevega sprehajališča v parku Tivoli, pogled s Tivolskega gradu; ne prikazuje štarta teka",
+      "altEn": "AI depiction of Jakopič Promenade in Tivoli Park, viewed from Tivoli Castle; not the race start",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540
+    },
+    {
+      "placeId": "Q6354732",
+      "place": "Kalvarija, Maribor",
+      "masterRegion": "Podravska",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-11-27",
+      "assetPath": "/images/places/ai/kalvarija-maribor.webp",
+      "thumbnailPath": "/images/places/ai/kalvarija-maribor-thumb.webp",
+      "altSl": "AI-upodobitev jesenskega pogleda na Maribor s Kalvarije; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of an autumn view of Maribor from Kalvarija Hill; not the race start or route",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540
+    },
+    {
+      "placeId": "Q1971365",
+      "place": "Šmaver – pogled s Sabotina na Sočo",
+      "masterLocalityAliases": ["Šmaver"],
+      "masterRegion": "Goriška",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-11-27",
+      "assetPath": "/images/places/ai/smaver-sabotin-soca.webp",
+      "thumbnailPath": "/images/places/ai/smaver-sabotin-soca-thumb.webp",
+      "altSl": "AI-upodobitev pogleda s Sabotina na Sočo v širši okolici Šmavra; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of the Soča River seen from Mount Sabotin near Šmaver; not the race start or route",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540
+    },
+    {
+      "placeId": "Q2625492",
+      "place": "Vipavska dolina",
+      "masterRegion": "Goriška",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-11-27",
+      "assetPath": "/images/places/ai/vipavska-dolina-gradiska-tura.webp",
+      "thumbnailPath": "/images/places/ai/vipavska-dolina-gradiska-tura-thumb.webp",
+      "altSl": "AI-upodobitev Vipavske doline s pogledom z Gradiške ture; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of Vipava Valley viewed from Gradiška Tura; not the race start or route",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540
+    },
+    {
+      "placeId": "Q12800527",
+      "place": "Kočevje – Rudniško jezero",
+      "masterRegion": "Jugovzhodna",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-11-27",
+      "assetPath": "/images/places/ai/kocevje-rudnisko-jezero.webp",
+      "thumbnailPath": "/images/places/ai/kocevje-rudnisko-jezero-thumb.webp",
+      "altSl": "AI-upodobitev lesenega pomola na Kočevskem oziroma Rudniškem jezeru; ne prikazuje štarta teka",
+      "altEn": "AI depiction of a wooden pier at Kočevje (Rudnik) Lake; not the race start",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540
+    },
+    {
+      "placeId": "Q18119923",
+      "place": "Velenjsko jezero – okolica Viste",
+      "masterLocalityAliases": ["Velenje – Vista Park"],
+      "masterRegion": "Savinjska",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-11-27",
+      "assetPath": "/images/places/ai/velenjsko-jezero-vista.webp",
+      "thumbnailPath": "/images/places/ai/velenjsko-jezero-vista-thumb.webp",
+      "altSl": "AI-upodobitev pomola na Velenjskem jezeru v širši okolici Viste; ne prikazuje ploščadi Vista ali štarta teka",
+      "altEn": "AI depiction of a pier at Velenje Lake near Vista, not the Vista event platform or race start",
       "selectedVersion": "V1",
       "profileWidth": 960,
       "profileHeight": 540

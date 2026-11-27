@@ -151,6 +151,7 @@
     { "year": "2026", "masterRow": 203, "expectedDate": "2026-09-05", "expectedTitle": "4. Sršenji Trail tek", "expectedPlace": "Novo mesto", "expectedRegion": "Jugovzhodna", "placeId": null, "reason": "Prizorišče so Stopiče." },
     { "year": "2026", "masterRow": 224, "expectedDate": "2026-09-23", "expectedTitle": "Tek ob ribniku Vrbje", "expectedPlace": "Žalec", "expectedRegion": "Savinjska", "placeId": null, "reason": "Prizorišče je ribnik Vrbje." },
     { "year": "2026", "masterRow": 308, "expectedDate": "2026-11-29", "expectedTitle": "20. Štafetni tek Sv. Barbare", "expectedPlace": "Velenje", "expectedRegion": "Savinjska", "placeId": null, "reason": "Prizorišče je Škalsko jezero." },
-    { "year": "2027", "masterRow": 45, "expectedDate": "2027-04-24", "expectedTitle": "Markoton 2027", "expectedPlace": "Markovci", "expectedRegion": "Podravska", "placeId": null, "reason": "Širša občinska navedba, Markoton je vezan na Bukovce." }
+    { "year": "2027", "masterRow": 45, "expectedDate": "2027-04-24", "expectedTitle": "Markoton 2027", "expectedPlace": "Markovci", "expectedRegion": "Podravska", "placeId": null, "reason": "Širša občinska navedba, Markoton je vezan na Bukovce." },
+    { "year": "2027", "masterRow": 8, "expectedDate": "2027-04-23", "expectedTitle": "UTVV I Feel Slovenia 2027", "expectedPlace": "Vipavska dolina", "expectedRegion": "Goriška", "placeId": "Q2625492" }
   ]
 }
