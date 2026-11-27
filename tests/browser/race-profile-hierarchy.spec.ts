@@ -126,22 +126,24 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
       await expect(rows.locator('.start-details')).toHaveText(race[language]);
       await expect(rows.locator('time')).toHaveText(race.times);
       if (language === 'en') await expect(rows.locator('strong[lang="sl"]')).toHaveCount(race.names.length);
-      await expect(page.locator('.event-detail-hero-facts dt')).toHaveCount(2);
+      await expect(page.locator('.event-detail-hero-facts dt')).toHaveCount(1);
+      await expect(page.locator('.event-detail-surface-chip')).toBeVisible();
       const listBox = (await list.boundingBox())!;
       const copyBox = (await page.locator('.event-detail-hero-copy').boundingBox())!;
+      expect(listBox.width).toBeCloseTo(copyBox.width, 0);
       if (width === 390) {
         await expect(region).toBeInViewport({ ratio: 1 });
-        expect(listBox.width).toBeCloseTo(copyBox.width, 0);
-      } else {
-        expect(listBox.width).toBeLessThanOrEqual(464);
       }
       for (const [i, row] of (await rows.all()).entries()) {
         const time = row.locator('time');
         await expect(time).toHaveAttribute('datetime', race.times[i]);
         const timeBox = (await time.boundingBox())!;
         const nameBox = (await row.locator('strong').boundingBox())!;
-        expect(timeBox.x).toBeGreaterThanOrEqual(nameBox.x + nameBox.width);
-        expect(timeBox.x + timeBox.width).toBeCloseTo(listBox.x + listBox.width, 0);
+        if (width === 390) {
+          expect(timeBox.x).toBeGreaterThanOrEqual(nameBox.x + nameBox.width);
+        } else {
+          expect(timeBox.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height);
+        }
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }

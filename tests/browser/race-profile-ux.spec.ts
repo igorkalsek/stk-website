@@ -114,7 +114,8 @@ for (const language of ['sl', 'en']) {
         }
 
         if (profile.slug.includes('hrastnik')) {
-          await expect(page.locator('.event-detail-hero-fact dt')).toHaveText(language === 'sl' ? ['Kraj / regija', 'Podlaga'] : ['Location / region', 'Surface']);
+          await expect(page.locator('.event-detail-hero-fact dt')).toHaveText(language === 'sl' ? ['Kraj / regija'] : ['Location / region']);
+          await expect(page.locator('.event-detail-surface-chip')).toBeVisible();
           await expect(page.locator('.event-detail-highlights')).toHaveCount(0);
           await expect(page.locator('[data-registration-deadline]')).toHaveCount(0);
         }

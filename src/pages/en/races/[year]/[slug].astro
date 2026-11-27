@@ -124,8 +124,7 @@ const sourceNotesLanguage = detectedNotesLanguage ?? (hideStartTime && event?.pu
 const heroFacts: HeroFact[] = event ? [
   ...(event.startTime && !hideStartTime ? [{ label: 'Time', value: event.startTime }] : []),
   ...(event.place || event.region ? [{ label: event.place ? 'Location / region' : 'Region', value: [event.place, event.region !== event.place ? event.region : ''].filter(Boolean).join(' · ') }] : []),
-  ...(event.distances && !hideDistances ? [{ label: 'Distances', value: formatRaceDistances(event.distances, 'en') }] : []),
-  ...(event.surface ? [{ label: 'Surface', value: formatDetailSurface(event.surface, 'en') }] : [])
+  ...(event.distances && !hideDistances ? [{ label: 'Distances', value: formatRaceDistances(event.distances, 'en') }] : [])
 ] : [];
 const heroBadges = event ? [
   event.cup ? { label: 'Cup or series', value: event.cup } : null
@@ -194,17 +193,19 @@ const jsonLd = event ? {
             </nav>
             <div class="event-detail-language-switch">{!heroDateParts && <span class="eyebrow">Race profile · {year}</span>}<a href={slovenePath} hreflang="sl">Slovenščina</a></div>
             <div class="event-detail-hero-layout">
-              {heroDateParts && (
-                <time class="event-detail-date-card" datetime={event.date} aria-label={formatDate(event.date)}>
-                  <span class="event-detail-date-card-day">{heroDateParts.day}</span>
-                  <span class="event-detail-date-card-month">{heroDateParts.month}</span>
-                  <span class="event-detail-date-card-year">{heroDateParts.year}</span>
-                </time>
-              )}
+              <div class="event-detail-hero-overline">
+                {heroDateParts && (
+                  <time class="event-detail-date-card" datetime={event.date} aria-label={formatDate(event.date)}>
+                    <span class="event-detail-date-card-day">{heroDateParts.day}</span>
+                    <span class="event-detail-date-card-month">{heroDateParts.month}</span>
+                    <span class="event-detail-date-card-year">{heroDateParts.year}</span>
+                  </time>
+                )}
+                {event.surface && <span class="event-detail-surface-chip">{formatDetailSurface(event.surface, 'en')}</span>}
+              </div>
               <div class="event-detail-hero-copy">
                 <h1 id="event-detail-title">{event.title}</h1>
                 <OrganizerConfirmationBadge year={event.year} eventId={getStableEventId(event)} lang="en" />
-                {starts.length > 0 && <RaceStartTimes starts={starts} language="en" />}
                 {heroFacts.length > 0 && (
                   <dl class:list={['event-detail-hero-facts', { 'event-detail-hero-facts-secondary': starts.length > 0 }]} aria-label="Key race facts">
                     {heroFacts.map((fact) => (
@@ -215,6 +216,7 @@ const jsonLd = event ? {
                     ))}
                   </dl>
                 )}
+                {starts.length > 0 && <RaceStartTimes starts={starts} language="en" />}
                 {starts.length === 0 && hasStartNote(publicNotes) && <a class="event-detail-notes-link" href="#race-notes">Start notes</a>}
               </div>
             </div>

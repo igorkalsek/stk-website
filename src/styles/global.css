@@ -2558,7 +2558,7 @@ main {
 }
 
 .event-detail-profile-hero {
-  background: linear-gradient(135deg, rgba(16, 64, 80, 0.96), rgba(37, 99, 86, 0.88));
+  background: linear-gradient(125deg, #245c5c, #285f57);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-soft);
   color: #fff;
@@ -2592,17 +2592,23 @@ main {
 
 .event-detail-profile-hero h1 {
   color: #fff;
-  font-size: clamp(2rem, 5vw, 3.55rem);
-  line-height: 1.03;
-  margin: 0 0 0.5rem;
+  font-size: clamp(2rem, 4vw, 3.1rem);
+  line-height: 1.08;
+  margin: 0 0 0.65rem;
   overflow-wrap: anywhere;
 }
 
 .event-detail-hero-layout {
-  align-items: start;
   display: grid;
-  gap: clamp(1rem, 3vw, 1.5rem);
-  grid-template-columns: minmax(7rem, 7.6rem) minmax(0, 1fr);
+  gap: 0.85rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.event-detail-hero-overline {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .event-detail-hero-copy {
@@ -2610,39 +2616,48 @@ main {
 }
 
 .event-detail-date-card {
-  align-items: center;
-  align-self: start;
-  background: #fff8e6;
-  border: 1px solid rgba(255, 248, 230, 0.92);
-  border-radius: 18px;
-  color: #1e3a32;
-  display: grid;
-  justify-items: center;
-  line-height: 1;
-  padding: 0.85rem 0.7rem;
-  text-align: center;
+  align-items: baseline;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 999px;
+  color: #fff;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+  line-height: 1.25;
+  padding: 0.28rem 0.65rem;
   text-transform: uppercase;
 }
 
 .event-detail-date-card-day {
-  font-size: clamp(2.4rem, 6vw, 3.6rem);
-  font-weight: 900;
-  letter-spacing: -0.08em;
+  font-size: 0.94rem;
+  font-weight: 800;
+  letter-spacing: 0;
 }
 
 .event-detail-date-card-month {
-  color: #8a4b08;
-  font-size: 1.05rem;
-  font-weight: 900;
-  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .event-detail-date-card-year {
-  color: rgba(30, 58, 50, 0.72);
-  font-size: 0.9rem;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  margin-top: 0.25rem;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.event-detail-surface-chip {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 0.85rem;
+  line-height: 1.25;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 0.3rem 0.65rem;
 }
 
 .event-detail-hero-facts {
@@ -2680,7 +2695,7 @@ main {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;
-  margin-top: 0.55rem;
+  margin-top: 0.25rem;
 }
 
 .event-detail-hero-facts-secondary .event-detail-hero-fact {
@@ -2694,16 +2709,28 @@ main {
 .event-detail-hero-facts-secondary dt,
 .event-detail-hero-facts-secondary dd {
   color: rgba(255, 255, 255, 0.88);
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.95rem;
+  font-weight: 500;
   letter-spacing: normal;
   margin: 0;
   text-transform: none;
 }
 
 .event-detail-hero-facts-secondary dt {
-  color: rgba(255, 255, 255, 0.75);
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
   white-space: nowrap;
+  width: 1px;
+}
+
+.event-detail-hero-facts-secondary dd::before {
+  content: '\2316';
+  display: inline-block;
+  font-size: 1.1rem;
+  margin-right: 0.4rem;
 }
 
 @media (max-width: 900px) {
@@ -2820,32 +2847,6 @@ main {
 }
 
 @media (max-width: 900px) {
-  .event-detail-date-card {
-    display: flex;
-    align-items: baseline;
-    justify-content: flex-start;
-    gap: 8px;
-    border-radius: 12px;
-    padding: 8px 12px;
-    width: fit-content;
-  }
-
-  .event-detail-date-card-day {
-    font-size: 1.4rem;
-    letter-spacing: 0;
-  }
-
-  .event-detail-date-card-month,
-  .event-detail-date-card-year {
-    font-size: 0.85rem;
-    letter-spacing: 0.06em;
-    margin: 0;
-  }
-
-  .event-detail-hero-layout {
-    grid-template-columns: 1fr;
-  }
-
   .event-detail-page-grid {
     grid-template-columns: 1fr;
   }

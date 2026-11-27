@@ -119,8 +119,7 @@ const { familyInfo, publicNotes, starts, hideStartTime, hideDistances } = buildP
 const heroFacts: HeroFact[] = event ? [
   ...(event.startTime && !hideStartTime ? [{ label: 'Ura', value: event.startTime }] : []),
   ...(event.place || event.region ? [{ label: event.place ? 'Kraj / regija' : 'Regija', value: [event.place, event.region !== event.place ? event.region : ''].filter(Boolean).join(' · ') }] : []),
-  ...(event.distances && !hideDistances ? [{ label: 'Razdalje', value: formatRaceDistances(event.distances, 'sl') }] : []),
-  ...(event.surface ? [{ label: 'Podlaga', value: formatDetailSurface(event.surface, 'sl') }] : [])
+  ...(event.distances && !hideDistances ? [{ label: 'Razdalje', value: formatRaceDistances(event.distances, 'sl') }] : [])
 ] : [];
 const heroBadges = event ? [
   event.cup ? { label: 'Pokal ali serija', value: event.cup } : null
@@ -189,17 +188,19 @@ const jsonLd = event ? {
             </nav>
             <div class="event-detail-language-switch">{!heroDateParts && <span class="eyebrow">Profil teka · {year}</span>}<a href={englishPath} hreflang="en">English</a></div>
             <div class="event-detail-hero-layout">
-              {heroDateParts && (
-                <time class="event-detail-date-card" datetime={event.date} aria-label={formatDate(event.date)}>
-                  <span class="event-detail-date-card-day">{heroDateParts.day}</span>
-                  <span class="event-detail-date-card-month">{heroDateParts.month}</span>
-                  <span class="event-detail-date-card-year">{heroDateParts.year}</span>
-                </time>
-              )}
+              <div class="event-detail-hero-overline">
+                {heroDateParts && (
+                  <time class="event-detail-date-card" datetime={event.date} aria-label={formatDate(event.date)}>
+                    <span class="event-detail-date-card-day">{heroDateParts.day}</span>
+                    <span class="event-detail-date-card-month">{heroDateParts.month}</span>
+                    <span class="event-detail-date-card-year">{heroDateParts.year}</span>
+                  </time>
+                )}
+                {event.surface && <span class="event-detail-surface-chip">{formatDetailSurface(event.surface, 'sl')}</span>}
+              </div>
               <div class="event-detail-hero-copy">
                 <h1 id="event-detail-title">{event.title}</h1>
                 <OrganizerConfirmationBadge year={event.year} eventId={getStableEventId(event)} lang="sl" />
-                {starts.length > 0 && <RaceStartTimes starts={starts} language="sl" />}
                 {heroFacts.length > 0 && (
                   <dl class:list={['event-detail-hero-facts', { 'event-detail-hero-facts-secondary': starts.length > 0 }]} aria-label="Najpomembnejši podatki">
                     {heroFacts.map((fact) => (
@@ -210,6 +211,7 @@ const jsonLd = event ? {
                     ))}
                   </dl>
                 )}
+                {starts.length > 0 && <RaceStartTimes starts={starts} language="sl" />}
                 {starts.length === 0 && hasStartNote(publicNotes) && <a class="event-detail-notes-link" href="#race-notes">Opombe o štartih</a>}
               </div>
             </div>
