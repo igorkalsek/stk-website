@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync, statSync } from 'node:fs';
-import { resolveAutomaticPlaceAiId, resolveExactPlaceAiEditionId, selectApprovedPlaceAi } from '../.cache/dist-test/utils-place-photo.js';
+import { resolveAutomaticPlaceAiId, resolveExactPlaceAiEditionId, selectApprovedPlaceAi, selectRacePlaceAi } from '../.cache/dist-test/utils-place-photo.js';
 
 const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.json', import.meta.url), 'utf8'));
 const expected = ['Q1010', 'Q1012', 'Q1021', 'Q12803854', 'Q1378440', 'Q15930', 'Q1944509', 'Q3500293', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q8011202', 'Q903426'];
 const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
 
-test('90 distinct owner-selected places have local WebP pairs and valid release status', () => {
+test('93 distinct owner-selected places have local WebP pairs and valid release status', () => {
   assert.equal(catalogue.releaseStatus, 'PENDING_RELEASE_REVIEW');
-  assert.equal(catalogue.entries.length, 90);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 90);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 90);
+  assert.equal(catalogue.entries.length, 93);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 93);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 93);
   const legacy = catalogue.entries.filter(entry => entry.status === 'OWNER_APPROVED_DRAFT_PILOT');
   assert.deepEqual(legacy.map(entry => entry.placeId).sort(), expected);
   const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'],
@@ -75,6 +75,29 @@ test('six new DEV-061 places inherit only by exact locality and region, also for
     assert.ok(!newPlaces.some(([, , id]) => id === resolveAutomaticPlaceAiId({ place, region }, catalogue.entries)),
       `${place}/${region} must not inherit a newly added image`);
   }
+});
+
+test('three 2027 approved locality illustrations match only their exact Master place and region', () => {
+  const reviewed = [
+    { row: '84', date: '2027-06-05', rawTitle: 'Maraton Savinja 2027', place: 'Mozirje', region: 'Savinjska', id: 'Q2354085' },
+    { row: '6', date: '2027-03-28', rawTitle: 'AC Frimobil 16. Velikonočni tek okrog Šmartinskega jezera', place: 'Celje – Šmartinsko jezero', region: 'Savinjska', id: 'Q19938123' },
+    { row: '82', date: '2027-03-20', rawTitle: '19. Pomladni tek Jesenice 2027', place: 'Jesenice – Stara Sava', region: 'Gorenjska', id: 'Q7427655' }
+  ];
+  for (const { id, ...edition } of reviewed) {
+    const item = catalogue.entries.find(entry => entry.placeId === id);
+    assert.equal(item?.status, 'OWNER_APPROVED_SELECTION');
+    assert.equal(resolveAutomaticPlaceAiId(edition, catalogue.entries), id);
+    assert.equal(resolveAutomaticPlaceAiId({ ...edition, region: 'Druga regija' }, catalogue.entries), null);
+    assert.equal(resolveAutomaticPlaceAiId({ ...edition, place: `${edition.place} – drug kraj` }, catalogue.entries), null);
+    for (const lang of ['sl', 'en']) {
+      const selection = selectRacePlaceAi({ year: '2027', ...edition }, [], [], catalogue.entries, lang, []);
+      assert.equal(selection?.placeId, id);
+      assert.equal(selection?.match, 'place');
+      assert.deepEqual(selection?.image.responsive, { thumbnail: item.thumbnailPath, width: 960, height: 540 });
+    }
+  }
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Celje', region: 'Savinjska' }, catalogue.entries), 'Q1012');
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Jesenice', region: 'Gorenjska' }, catalogue.entries), 'Q4165497');
 });
 
 test('image-only bindings match full Master snapshots and fail closed without modifying DEV-056 locations', () => {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "purpose": "DEV-061 owner-selected ChatGPT Images depictions for 90 places. Draft preview pending release review.",
+  "purpose": "DEV-061 owner-selected ChatGPT Images depictions for 93 places. Draft preview pending release review.",
   "entries": [
     {
       "placeId": "Q1021",
@@ -1346,6 +1346,51 @@
       "thumbnailPath": "/images/places/ai/cerkno-panorama-thumb.webp",
       "altSl": "AI-rekonstrukcija Cerknega v dolini pod gozdnatimi pobočji; ne prikazuje štarta ali trase teka",
       "altEn": "AI reconstruction of Cerkno in a green mountain valley; not the race start or route",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540
+    },
+    {
+      "placeId": "Q2354085",
+      "place": "Mozirje",
+      "masterRegion": "Savinjska",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-11-27",
+      "assetPath": "/images/places/ai/mozirje-center.webp",
+      "thumbnailPath": "/images/places/ai/mozirje-center-thumb.webp",
+      "altSl": "AI-upodobitev središča Mozirja s cerkvijo sv. Jurija; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of central Mozirje with St George's Church; not the race start or route",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540
+    },
+    {
+      "placeId": "Q19938123",
+      "place": "Celje – Šmartinsko jezero",
+      "masterRegion": "Savinjska",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-11-27",
+      "assetPath": "/images/places/ai/smartinsko-jezero.webp",
+      "thumbnailPath": "/images/places/ai/smartinsko-jezero-thumb.webp",
+      "altSl": "AI-upodobitev Šmartinskega jezera pri Celju iz zraka; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of Lake Šmartno near Celje from above; not the race start or route",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540
+    },
+    {
+      "placeId": "Q7427655",
+      "place": "Jesenice – Stara Sava",
+      "masterRegion": "Gorenjska",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-11-27",
+      "assetPath": "/images/places/ai/jesenice-stara-sava.webp",
+      "thumbnailPath": "/images/places/ai/jesenice-stara-sava-thumb.webp",
+      "altSl": "AI-upodobitev fužinarskega jedra Stare Save na Jesenicah; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of the historic Stara Sava ironworks quarter in Jesenice; not the race start or route",
       "selectedVersion": "V1",
       "profileWidth": 960,
       "profileHeight": 540
