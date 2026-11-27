@@ -107,10 +107,10 @@ export const stateForYear = (state: Partial<FinderUrlState>, year: PublicFinderY
 
 export const clearFinderUrlState = (year: PublicFinderYear = getCurrentPublicYear()): FinderUrlState => ({ ...defaultFinderUrlState(), year });
 
-export const serializeFinderUrlState = (input: Partial<FinderUrlState>, todayIso?: string): URLSearchParams => {
+export const serializeFinderUrlState = (input: Partial<FinderUrlState>): URLSearchParams => {
   const state = sanitizeFinderUrlState(input);
   const values: Record<string, string> = {};
-  if (state.year !== getCurrentPublicYear(todayIso)) values.year = state.year;
+  if (isSupportedPublicYear(input.year)) values.year = input.year;
   if (state.q) values.q = state.q;
   if (state.month) values.month = state.month;
   if (state.region) values.region = state.region;
@@ -140,7 +140,7 @@ export const buildFinderUrlForYear = (pathname: string, state: Partial<FinderUrl
   buildFinderUrl(pathname, stateForYear(state, year));
 
 export const buildFinderUrlForLanguage = (state: Partial<FinderUrlState>, language: 'sl' | 'en') =>
-  buildFinderUrl(language === 'en' ? '/en/find-races/' : '/iskalnik-tekov/', sanitizeFinderUrlState(state));
+  buildFinderUrl(language === 'en' ? '/en/find-races/' : '/iskalnik-tekov/', state);
 
 export const buildFinderReturnUrl = (
   pathname: string,

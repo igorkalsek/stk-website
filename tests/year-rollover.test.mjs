@@ -24,9 +24,9 @@ test('finder respects explicit 2026 archive links after rollover', () => {
   assert.equal(parseFinderUrlState(new URLSearchParams(), after).year, '2027');
   assert.equal(parseFinderUrlState(new URLSearchParams('year=2026'), after).year, '2026');
   assert.equal(parseFinderUrlState(new URLSearchParams('year=2027'), before).year, '2027');
-  assert.equal(serializeFinderUrlState({ year: '2026', q: 'Trail' }, after).toString(), 'year=2026&q=Trail');
-  assert.equal(serializeFinderUrlState({ year: '2027', q: 'Trail' }, after).toString(), 'q=Trail');
-  assert.equal(serializeFinderUrlState({ year: '2027' }, before).toString(), 'year=2027');
+  assert.equal(serializeFinderUrlState({ year: '2026', q: 'Trail' }).toString(), 'year=2026&q=Trail');
+  assert.equal(serializeFinderUrlState({ year: '2027', q: 'Trail' }).toString(), 'year=2027&q=Trail');
+  assert.equal(serializeFinderUrlState({ year: '2027' }).toString(), 'year=2027');
 });
 
 test('both homepages prepare year-spanning static and live upcoming races', () => {

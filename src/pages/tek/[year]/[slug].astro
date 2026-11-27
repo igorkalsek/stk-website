@@ -87,7 +87,7 @@ const description = event
   : 'Podrobnosti teka trenutno niso na voljo. Preverite iskalnik tekov.';
 const title = event ? `${event.title} | Slovenski Tekaški Koledar` : 'Tek ni najden | Slovenski Tekaški Koledar';
 const canonicalPath = event ? buildEventDetailPath(event) : `/iskalnik-tekov/${year === '2027' ? '?year=2027' : ''}`;
-const searchPath = year === '2027' ? '/iskalnik-tekov/?year=2027' : '/iskalnik-tekov/';
+const searchPath = `/iskalnik-tekov/?year=${year}`;
 const copyDescription = event ? buildRaceCopyDescription({ event, language: 'sl', formatDate }) : '';
 const shareLinks = event ? buildRaceShareUrls({ event, language: 'sl', formatDate }) : null;
 const shareUrl = shareLinks?.detailUrl ?? '';

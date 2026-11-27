@@ -11,11 +11,12 @@ const race = (row: number, date: string, title: string) => ({
 const lastRace = race(2, '2026-12-31', 'Silvestrski tek');
 const firstRace = race(2, '2027-01-05', 'Novoletni testni tek');
 const laterRace = race(3, '2027-01-08', 'Januarski testni tek');
+const archiveRace = race(123, '2026-08-15', 'Rožnik trail');
 const deadline = (event: ReturnType<typeof race>, date: string) => ({
   master_row: event.row, datum: event.datum, rok_prijave: date, zanesljivost: 'visoka'
 });
 
-async function mockCalendar(page: Page) {
+async function mockCalendar(page: Page, races2026 = [lastRace]) {
   await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
   const interestYears: string[] = [];
   await page.route('**/api/interest-preview*', route => {
@@ -35,7 +36,7 @@ async function mockCalendar(page: Page) {
     if (url.pathname === '/additional') return route.fulfill({ json: { data: is2027
       ? [deadline(laterRace, '2027-01-04'), deadline(firstRace, '2027-01-02')]
       : [deadline(lastRace, '2026-12-31')] } });
-    if (url.pathname === '/') return route.fulfill({ json: { data: is2027 ? [laterRace, firstRace] : [lastRace] } });
+    if (url.pathname === '/') return route.fulfill({ json: { data: is2027 ? [laterRace, firstRace] : races2026 } });
     return route.fulfill({ json: { data: [] } });
   });
   return interestYears;
@@ -48,6 +49,66 @@ for (const [lang, home, finder, profile] of [
   ['en', '/en/', '/en/find-races/', '/en/races']
 ] as const) {
   for (const width of [390, 1280]) {
+    test(`${lang} keeps the selected finder season across midnight at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await mockCalendar(page, [archiveRace]);
+      await page.clock.setFixedTime(beforeMidnight);
+      const cards = page.locator('.search-event-card');
+      const search = page.locator('[data-filter="search"]');
+      const past = page.locator('[data-filter="past"]');
+
+      await page.goto(`${finder}?year=2026&q=Trail&past=1`);
+      await expect(cards.locator('h3')).toHaveText('Rožnik trail');
+      await expect(page).toHaveURL(`${finder}?year=2026&q=Trail&past=1`);
+      await search.fill('Rožnik trail');
+      const filtered = `${finder}?year=2026&q=Ro%C5%BEnik+trail&past=1`;
+      await expect(page).toHaveURL(filtered);
+
+      await page.clock.setFixedTime(afterMidnight);
+      await page.reload();
+      await expect(cards.locator('h3')).toHaveText('Rožnik trail');
+      await expect(page).toHaveURL(filtered);
+      await expect(search).toHaveValue('Rožnik trail');
+      await expect(past).toBeChecked();
+
+      await page.goto(`${finder}?q=Novoletni`);
+      await expect(cards.locator('h3')).toHaveText('Novoletni testni tek');
+      await expect(page.locator('[data-year-link="2027"]')).toHaveAttribute('aria-current', 'page');
+      await expect(page).toHaveURL(`${finder}?q=Novoletni`);
+
+      await page.goto(`${finder}?q=Novoletni&year=2027`);
+      await expect(cards.locator('h3')).toHaveText('Novoletni testni tek');
+      await expect(page).toHaveURL(`${finder}?year=2027&q=Novoletni`);
+    });
+
+    test(`${lang} returns from an open 2026 profile across midnight at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await mockCalendar(page, [archiveRace]);
+      await page.clock.setFixedTime(beforeMidnight);
+      const filtered = `${finder}?year=2026&q=Trail&past=1`;
+      const detail = `${profile}/2026/r000123-roznik-trail/`;
+      const back = page.getByRole('link', { name: lang === 'sl' ? 'Nazaj na rezultate' : 'Back to results' });
+
+      await page.goto(filtered);
+      await page.locator('.search-event-title-link').click();
+      await expect(page).toHaveURL(`${detail}?${new URLSearchParams({ from: filtered })}`);
+      await expect(back).toHaveAttribute('href', filtered);
+
+      await page.clock.setFixedTime(afterMidnight);
+      await back.click();
+      await expect(page).toHaveURL(filtered);
+      await expect(page.locator('.search-event-card h3')).toHaveText('Rožnik trail');
+      await expect(page.locator('[data-filter="search"]')).toHaveValue('Trail');
+      await expect(page.locator('[data-filter="past"]')).toBeChecked();
+
+      const legacy = new URLSearchParams({ from: `${finder}?past=1&q=Trail` });
+      await page.goto(`${detail}?${legacy}`);
+      await expect(back).toHaveAttribute('href', filtered);
+      await back.click();
+      await expect(page).toHaveURL(filtered);
+      await expect(page.locator('.search-event-card h3')).toHaveText('Rožnik trail');
+    });
+
     test(`${lang} rolls an open homepage over at Ljubljana midnight at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.clock.install({ time: new Date('2026-12-31T22:59:00Z') });

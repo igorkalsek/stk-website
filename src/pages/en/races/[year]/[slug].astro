@@ -89,7 +89,7 @@ const description = event
   : 'Race details are currently unavailable. Check the race finder.';
 const title = event ? `${event.title} | Run Slovenia Race Calendar` : 'Race not found | Run Slovenia Race Calendar';
 const canonicalPath = event ? buildEnglishEventDetailPath(event) : `/en/find-races/${year === '2027' ? '?year=2027' : ''}`;
-const searchPath = year === '2027' ? '/en/find-races/?year=2027' : '/en/find-races/';
+const searchPath = `/en/find-races/?year=${year}`;
 const copyDescription = event ? buildRaceCopyDescription({ event, language: 'en', formatDate }) : '';
 const shareLinks = event ? buildRaceShareUrls({ event, language: 'en', formatDate }) : null;
 const shareUrl = shareLinks?.detailUrl ?? '';

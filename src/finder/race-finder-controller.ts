@@ -11,7 +11,7 @@ import { getRegistrationFeeBounds } from '../utils-registration-fees.js';
   import { buildPrimaryActions } from '../utils-race-detail-view';
   import { renderActionIcon } from '../utils-action-icons';
   import { initSavedRaceButtons } from '../saved-races-client';
-  import { buildMasterApiPath, getPublicYearFromSearchParams, isAdditionalDataEnabledForYear, type PublicYear } from '../utils-public-year';
+  import { buildMasterApiPath, getPublicYearFromSearchParams, isAdditionalDataEnabledForYear, isSupportedPublicYear, type PublicYear } from '../utils-public-year';
   import { buildDetailUrlWithFinderReturn, buildFinderUrl, buildFinderUrlForLanguage, buildFinderUrlForYear, clearFinderUrlState, parseFinderUrlState, stateForYear, type FinderUrlState } from '../utils-finder-url-state';
   import { formatActiveFinderFilterCount, formatFinderRecoveryAction, getActiveFinderFilters, getFinderRecoverySuggestions, isActiveFilterKind, removeActiveFinderFilter, type ActiveFilterLabelLookup } from '../utils-finder-active-filters';
 import { mountNearbyFinderUi, type NearbyUiSelection, type NearbyOriginPlace } from './race-finder-nearby-ui';
@@ -456,7 +456,11 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
 
   const getFinderUrlStateForUrl = (): FinderUrlState => ({ ...directFinderState, year: activeYear, quick: getActiveQuickPickValues() });
 
-  const canonicalPathForState = (finderState = getFinderUrlStateForUrl()) => buildFinderUrl(locale.finderPath, finderState, window.location.origin);
+  const canonicalPathForState = (finderState = getFinderUrlStateForUrl()) => {
+    const urlYear = new URLSearchParams(window.location.search).get('year');
+    const year = isSupportedPublicYear(urlYear) ? finderState.year : undefined;
+    return buildFinderUrl(locale.finderPath, { ...finderState, year }, window.location.origin);
+  };
 
   const syncUrlFromControls = (finderState = getFinderUrlStateForUrl(), push = false) => {
     const nextPath = canonicalPathForState(finderState);

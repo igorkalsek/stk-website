@@ -140,7 +140,7 @@ test.describe('Finder without JavaScript', () => {
       expect(await response?.text()).toBe(html);
       await expect(page.locator('[data-search-status]')).toContainText('JavaScript');
       await expect(page.locator('[data-result-count]')).toHaveText(/zadnji gradnji|Last build snapshot/);
-      await expect(page.locator('[data-year-link="2026"]')).toHaveAttribute('href', `${path}#finder-snapshot-2026`);
+      await expect(page.locator('[data-year-link="2026"]')).toHaveAttribute('href', `${path}?year=2026#finder-snapshot-2026`);
       await expect(page.locator('[data-year-link="2027"]')).toHaveAttribute('href', `${path}?year=2027#finder-snapshot-2027`);
 
       for (const year of ['2026', '2027']) {
@@ -194,7 +194,7 @@ for (const { path, width, title, count, unavailable } of snapshotCases) {
     try {
       await page.goto(year === '2027' ? `${path}?year=2027` : path);
       await expect(page.locator(`[data-year-link="${year}"]`)).toHaveAttribute('aria-current', 'page');
-      await expect(page.locator('[data-year-link="2026"]')).toHaveAttribute('href', path);
+      await expect(page.locator('[data-year-link="2026"]')).toHaveAttribute('href', `${path}?year=2026`);
       await expect(page.locator('[data-year-link="2027"]')).toHaveAttribute('href', `${path}?year=2027`);
     } finally {
       master.resolve();
@@ -402,7 +402,7 @@ test('@smoke recovers from ordinary Slovenian no-results with one filter removal
   await expect(mobilePanel).not.toHaveAttribute('open', '');
   await expect(page.locator('.search-event-card')).toHaveCount(1);
   await expect(page.locator('.search-event-card')).toContainText('Ljubljana 10K Trail');
-  await expect(page.locator('.search-detail-cta')).toHaveAttribute('href', /from=%2Fiskalnik-tekov%2F%3Fdistance%3Dover-5-to-10/);
+  await expect(page.locator('.search-detail-cta')).toHaveAttribute('href', /from=%2Fiskalnik-tekov%2F%3Fyear%3D2026%26distance%3Dover-5-to-10/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
   await expect.poll(() => analytics.filter((event: any) => event.event_type === 'search_performed').length).toBe(2);
   expect(analytics.filter((event: any) => event.event_type === 'no_results_search')).toHaveLength(1);
@@ -486,7 +486,7 @@ test('@smoke restores shareable URL filters, chips and language/year links', asy
   await expect(chip(page, 'surface', 'trail')).toContainText('Trail');
   await expect(chip(page, 'distance', 'over-5-to-10')).toContainText('Over 5 to 10 km');
   await expect(chip(page, 'quick', 'route')).toContainText('With route');
-  await expect(page.locator('a[hreflang="sl"]')).toHaveAttribute('href', /\/iskalnik-tekov\/\?q=Ljubljana/);
+  await expect(page.locator('a[hreflang="sl"]')).toHaveAttribute('href', /\/iskalnik-tekov\/\?year=2026&q=Ljubljana/);
   await expect(page.locator('[data-year-link="2027"]')).toHaveAttribute('href', /year=2027/);
   await page.reload();
   await expect(page.locator('[data-filter="search"]')).toHaveValue('Ljubljana');
@@ -582,7 +582,7 @@ test('@smoke preserves English finder context through a detail opened in a new t
   await expect(detailPage.getByRole('link', { name: 'Back to results' })).toBeVisible();
   await detailPage.getByRole('link', { name: 'Back to results' }).click();
 
-  await expect(detailPage).toHaveURL(/\/en\/find-races\/\?q=Ro%C5%BEnik&region=Osrednjeslovenska&surface=trail&sort=registration-min&family=1&quick=trail%2Ckids/);
+  await expect(detailPage).toHaveURL(/\/en\/find-races\/\?year=2026&q=Ro%C5%BEnik&region=Osrednjeslovenska&surface=trail&sort=registration-min&family=1&quick=trail%2Ckids/);
   await expect(detailPage.locator('[data-filter="search"]')).toHaveValue('Rožnik');
   await expect(detailPage.locator('[data-filter="region"]')).toHaveValue('Osrednjeslovenska');
   await expect(detailPage.locator('[data-filter="surface"]')).toHaveValue('trail');
@@ -626,9 +626,9 @@ test('@smoke preserves the 2027 Slovenian finder year and filters through detail
 test('keeps direct and unsafe detail visits on the year-aware finder fallback', async ({ page }) => {
   const directPath = '/en/races/2026/r000123-roznik-trail/';
   await page.goto(directPath);
-  await expect(page.getByRole('link', { name: 'Back to race finder' }).last()).toHaveAttribute('href', '/en/find-races/');
+  await expect(page.getByRole('link', { name: 'Back to race finder' }).last()).toHaveAttribute('href', '/en/find-races/?year=2026');
   await page.goto(`${directPath}?from=${encodeURIComponent('https://evil.example/en/find-races/?q=secret')}`);
-  await expect(page.getByRole('link', { name: 'Back to race finder' }).last()).toHaveAttribute('href', '/en/find-races/');
+  await expect(page.getByRole('link', { name: 'Back to race finder' }).last()).toHaveAttribute('href', '/en/find-races/?year=2026');
 });
 
 

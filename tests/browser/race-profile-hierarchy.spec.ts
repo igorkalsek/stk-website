@@ -86,7 +86,7 @@ for (const language of ['sl', 'en']) for (const width of [390, 768, 1440]) {
     await page.locator('[data-year-link="2027"]').click();
     await expect(page).toHaveURL(/year=2027/);
     await page.locator('[data-year-link="2026"]').click();
-    await expect(page).toHaveURL(/\/(?:iskalnik-tekov|en\/find-races)\/$/);
+    await expect(page).toHaveURL(/\/(?:iskalnik-tekov|en\/find-races)\/\?year=2026$/);
     await expect(page.locator('[data-year-link="2026"]')).toHaveAttribute('aria-current', 'page');
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     expect(errors).toEqual([]);
