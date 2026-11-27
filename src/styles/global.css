@@ -2624,10 +2624,10 @@ main {
 
 .event-detail-date-card {
   align-items: baseline;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: #fff3d6;
+  border: 1px solid #fff3d6;
   border-radius: 999px;
-  color: #fff;
+  color: #214f49;
   display: inline-flex;
   flex-wrap: wrap;
   gap: 0.32rem;
@@ -2643,14 +2643,14 @@ main {
 }
 
 .event-detail-date-card-month {
-  color: rgba(255, 255, 255, 0.95);
+  color: inherit;
   font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
 
 .event-detail-date-card-year {
-  color: rgba(255, 255, 255, 0.9);
+  color: inherit;
   font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.02em;
