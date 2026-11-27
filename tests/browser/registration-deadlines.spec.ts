@@ -32,7 +32,7 @@ for (const language of ['sl', 'en']) {
           const text = await deadline.innerText();
           expect(text).not.toMatch(/zapre|closes/i);
           if (offset === 0) expect(text).toBe(language === 'sl' ? 'Rok prijave je danes' : 'Registration deadline today');
-          const source = deadline.locator('..').getByRole('link', { name: language === 'sl' ? 'Preverite pogoje prijave pri organizatorju' : 'Check registration terms with the organiser' });
+          const source = deadline.locator('..').getByRole('link', { name: language === 'sl' ? 'Pogoji prijave' : 'Registration terms' });
           await expect(source).toHaveAttribute('href', /^https:\/\//);
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
           if (scenario.slug.includes('lahinja') && offset === 0) {
