@@ -293,7 +293,7 @@ const jsonLd = event ? {
                               <span class="registration-deadline-absolute">{formatDate(deadline.date)}</span>
                               <span class="registration-deadline-relative" data-race-upcoming-only data-registration-deadline data-deadline-edition={getProfileDeadlineEdition(event)} data-deadline-kind={deadline.kind} data-deadline-date={deadline.date} data-event-date={event.date} data-language="en">{formatRegistrationDeadlineRelative(deadline, 'en')}</span>
                               {deadline.kind === 'registration' && (event.registrationUrl || event.noticeUrl) && (
-                                <a data-race-upcoming-only href={event.registrationUrl || event.noticeUrl} target="_blank" rel="noopener noreferrer">Check registration terms with the organiser</a>
+                                <a data-race-upcoming-only href={event.registrationUrl || event.noticeUrl} target="_blank" rel="noopener noreferrer">Registration terms</a>
                               )}
                               {deadline.state !== 'past' && (
                                 <details class="deadline-calendar-menu" data-race-upcoming-only><summary>{deadlineCalendarLabels.add}</summary><div class="deadline-calendar-actions">
@@ -406,9 +406,9 @@ const jsonLd = event ? {
 
               <div class="event-detail-organizer-panel">
                 <h2>Are you the organizer of this race?</h2>
-                <p>Help runners find accurate information. Send an update for the official notice, registration, course, entry fees, children’s races or other race details.</p>
+                <p>Confirm the race details or suggest a correction.</p>
                 <div class="event-detail-organizer-actions">
-                  <a class="button button-small button-primary" href={confirmationUrl} data-organizer-confirmation-cta data-year={event.year} data-event-id={getStableEventId(event).toUpperCase()}>Confirm that the information is correct</a>
+                  <a class="button button-small button-secondary-light event-detail-organizer-confirm-action" href={confirmationUrl} data-organizer-confirmation-cta data-year={event.year} data-event-id={getStableEventId(event).toUpperCase()}>Confirm that the information is correct</a>
                   <a class="button button-small button-secondary-light" href={correctionUrl} data-analytics-event-type="correction_clicked" data-analytics-action-type="correction_cta_click">Suggest an update or correction</a>
                 </div>
               </div>

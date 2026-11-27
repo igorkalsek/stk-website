@@ -288,7 +288,7 @@ const jsonLd = event ? {
                               <span class="registration-deadline-absolute">{formatDate(deadline.date)}</span>
                               <span class="registration-deadline-relative" data-race-upcoming-only data-registration-deadline data-deadline-edition={getProfileDeadlineEdition(event)} data-deadline-kind={deadline.kind} data-deadline-date={deadline.date} data-event-date={event.date} data-language="sl">{formatRegistrationDeadlineRelative(deadline, 'sl')}</span>
                               {deadline.kind === 'registration' && (event.registrationUrl || event.noticeUrl) && (
-                                <a data-race-upcoming-only href={event.registrationUrl || event.noticeUrl} target="_blank" rel="noopener noreferrer">Preverite pogoje prijave pri organizatorju</a>
+                                <a data-race-upcoming-only href={event.registrationUrl || event.noticeUrl} target="_blank" rel="noopener noreferrer">Pogoji prijave</a>
                               )}
                               {deadline.state !== 'past' && (
                                 <details class="deadline-calendar-menu" data-race-upcoming-only><summary>{deadlineCalendarLabels.add}</summary><div class="deadline-calendar-actions">
@@ -401,9 +401,9 @@ const jsonLd = event ? {
 
               <div class="event-detail-organizer-panel">
                 <h2>Ste organizator tega teka?</h2>
-                <p>Pomagajte tekačem najti točne podatke. Sporočite popravek razpisa, prijave, trase, startnine, otroških tekov ali drugih informacij.</p>
+                <p>Potrdite podatke o teku ali predlagajte popravek.</p>
                 <div class="event-detail-organizer-actions">
-                  <a class="button button-small button-primary" href={confirmationUrl} data-organizer-confirmation-cta data-year={event.year} data-event-id={getStableEventId(event).toUpperCase()}>Potrdite pravilnost podatkov</a>
+                  <a class="button button-small button-secondary-light event-detail-organizer-confirm-action" href={confirmationUrl} data-organizer-confirmation-cta data-year={event.year} data-event-id={getStableEventId(event).toUpperCase()}>Potrdite pravilnost podatkov</a>
                   <a class="button button-small button-secondary-light" href={correctionUrl} data-analytics-event-type="correction_clicked" data-analytics-action-type="correction_cta_click">Predlagajte popravek ali dopolnitev</a>
                 </div>
               </div>
