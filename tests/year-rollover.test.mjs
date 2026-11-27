@@ -32,16 +32,16 @@ test('finder respects explicit 2026 archive links after rollover', () => {
 test('both homepages prepare year-spanning static and live upcoming races', () => {
   for (const path of ['../src/pages/index.astro', '../src/pages/en/index.astro']) {
     const source = readFileSync(new URL(path, import.meta.url), 'utf8');
-    assert.match(source, /allUpcomingEvents = \[\.\.\.currentYearData\.upcomingEvents, \.\.\.\(nextYearData\?\.upcomingEvents \?\? \[\]\)\]/);
+    assert.match(source, /allUpcomingEvents = \[\.\.\.archiveData\.upcomingEvents, \.\.\.\(data2027\?\.upcomingEvents \?\? \[\]\)\]/);
     assert.match(source, /selectUpcomingHomepageEvents\(allUpcomingEvents\)/);
     assert.match(source, /Promise\.allSettled\(\[loadJson\(buildMasterApiPath\('2026'\)\), loadJson\(buildMasterApiPath\('2027'\)\)\]\)/);
     assert.match(source, /payloads\.flatMap\(\(result\) => result\.status === 'fulfilled' \? toArray\(result\.value\) : \[\]\)/);
-    assert.match(source, /payloads\[getCurrentPublicYear\(\) === '2027' \? 1 : 0\]\.status !== 'fulfilled'/);
+    assert.match(source, /payloads\[getCurrentPublicYear\(requestDay\) === '2027' \? 1 : 0\]\.status !== 'fulfilled'/);
     assert.match(source, /data-analytics-event-year="\$\{escapeHtml\(getEventYear\(event\)\)\}"/);
     assert.match(source, /applyHomeYearRollover\(\);/);
     assert.match(source, /interestYear\.value = year/);
     assert.match(source, /stats\.prepend\(currentCard\)/);
-    assert.match(source, /loadJson\('\/additional\?year=2027'\)/);
+    assert.match(source, /loadJson\('\/additional\?year=2027',/);
     assert.match(source, /sort\(compareDeadlineCandidates\)\.slice\(0, 3\)/);
   }
 });

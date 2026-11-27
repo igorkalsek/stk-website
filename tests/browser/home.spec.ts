@@ -507,7 +507,8 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
     };
     const changed = { ...original, row: '999', datum: '2026-11-23', naziv_prireditve: 'Drug tek v Kranju' };
     await page.route(`${API_HOST}/**`, (route) => {
-      if (new URL(route.request().url()).pathname === '/') return route.fulfill({ json: { data: [original, changed] } });
+      const url = new URL(route.request().url());
+      if (url.pathname === '/' && !url.searchParams.has('year')) return route.fulfill({ json: { data: [original, changed] } });
       return route.fallback();
     });
     await page.goto(home.path);

@@ -1,4 +1,4 @@
-import { getCurrentPublicYear } from './utils-public-year.js';
+import { getCurrentPublicYear, isSupportedPublicYear, normalizePublicYear } from './utils-public-year.js';
 
 export type PublicFinderYear = '2026' | '2027';
 export type FinderSort = 'date' | 'registration-deadline' | 'registration-min' | 'registration-max';
@@ -63,7 +63,7 @@ export const normalizeQuickPicks = (values: readonly string[] | string): string[
 };
 
 export const parseFinderUrlState = (params: URLSearchParams, todayIso?: string): FinderUrlState => ({
-  year: first(params, 'year') === '2027' ? '2027' : first(params, 'year') === '2026' ? '2026' : getCurrentPublicYear(todayIso),
+  year: normalizePublicYear(params.get('year'), todayIso),
   q: cleanText(first(params, 'q')),
   month: oneOf(first(params, 'month'), MONTHS),
   region: cleanText(first(params, 'region')),
@@ -183,8 +183,10 @@ export const resolveFinderReturnUrl = (
   try {
     const candidate = new URL(rawReturn, origin);
     if (candidate.origin !== origin || candidate.pathname !== pathname) return fallback;
+    const explicitYear = candidate.searchParams.get('year');
+    if (explicitYear !== null && (!isSupportedPublicYear(explicitYear) || explicitYear !== detailYear)) return fallback;
+    candidate.searchParams.set('year', detailYear);
     const state = parseFinderUrlState(candidate.searchParams);
-    if (state.year !== detailYear) return fallback;
     return {
       href: buildFinderUrl(pathname, state),
       hasContext: true,

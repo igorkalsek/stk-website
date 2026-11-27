@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { describe, it } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 import { buildDetailUrlWithFinderReturn, buildFinderUrl, buildFinderUrlForLanguage, buildFinderUrlForYear, clearFinderUrlState, parseFinderUrlState, resolveFinderReturnUrl, serializeFinderUrlState, stateForYear } from '../.cache/dist-test/utils-finder-url-state.js';
+
+before(() => mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-31T22:59:00Z') }));
+after(() => mock.timers.reset());
 
 const qs = (state) => serializeFinderUrlState(state).toString();
 

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-22T12:00:00Z'));
   await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
 });
 
@@ -16,7 +17,7 @@ for (const lang of ['sl', 'en']) {
       let groupRequests = 0;
       await page.route(`${api}/**`, async (route) => {
         const url = new URL(route.request().url());
-        if (url.searchParams.get('year') === '2027') {
+        if (url.pathname === '/' && url.searchParams.get('year') === '2027') {
           yearRequests++;
           // Keep the Master read pending until both homepage modules have started.
           await page.waitForLoadState('domcontentloaded');
@@ -75,7 +76,7 @@ for (const lang of ['sl', 'en']) {
     test(`${lang} yearly stats show neutral values for ${state}`, async ({ page }) => {
       await page.route(`${api}/**`, (route) => {
         const url = new URL(route.request().url());
-        if (url.searchParams.get('year') === '2027') {
+        if (url.pathname === '/' && url.searchParams.get('year') === '2027') {
           if (state === 'http-error') return route.fulfill({ status: 503, body: '' });
           if (state === 'network-error') return route.abort();
           if (state === 'invalid-json') return route.fulfill({ body: '{', contentType: 'application/json' });
