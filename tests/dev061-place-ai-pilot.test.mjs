@@ -7,11 +7,11 @@ const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.js
 const expected = ['Q1010', 'Q1012', 'Q1021', 'Q12803854', 'Q1378440', 'Q15930', 'Q1944509', 'Q3500293', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q8011202', 'Q903426'];
 const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
 
-test('93 distinct owner-selected places have local WebP pairs and valid release status', () => {
+test('98 distinct owner-selected places have local WebP pairs and valid release status', () => {
   assert.equal(catalogue.releaseStatus, 'PENDING_RELEASE_REVIEW');
-  assert.equal(catalogue.entries.length, 93);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 93);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 93);
+  assert.equal(catalogue.entries.length, 98);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 98);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 98);
   const legacy = catalogue.entries.filter(entry => entry.status === 'OWNER_APPROVED_DRAFT_PILOT');
   assert.deepEqual(legacy.map(entry => entry.placeId).sort(), expected);
   const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'],
@@ -98,6 +98,29 @@ test('three 2027 approved locality illustrations match only their exact Master p
   }
   assert.equal(resolveAutomaticPlaceAiId({ place: 'Celje', region: 'Savinjska' }, catalogue.entries), 'Q1012');
   assert.equal(resolveAutomaticPlaceAiId({ place: 'Jesenice', region: 'Gorenjska' }, catalogue.entries), 'Q4165497');
+});
+
+test('five first-series 2026 places use only their own approved illustration and region', () => {
+  const reviewed = [
+    { row: '152', date: '2026-06-13', rawTitle: 'Tek pod Krnom', place: 'Drežnica', region: 'Goriška', id: 'Q1892993' },
+    { row: '214', date: '2026-09-13', rawTitle: '40. Kostanjeviški tek in memorial Poldeta Bučarja', place: 'Kostanjevica na Krki', region: 'Posavska', id: 'Q15885' },
+    { row: '259', date: '2026-11-07', rawTitle: 'Tekaški pozdrav jeseni', place: 'Lipica', region: 'Obalno-kraška', id: 'Q556339' },
+    { row: '49', date: '2026-03-28', rawTitle: 'Kras Trail 2026', place: 'Divača', region: 'Obalno-kraška', id: 'Q1230519' },
+    { row: '2', date: '2026-01-03', rawTitle: '3. zimska liga Sv. Primož nad Kamnikom 2025/26', place: 'Stahovica', region: 'Gorenjska', id: 'Q2632742' }
+  ];
+  for (const { id, ...edition } of reviewed) {
+    const item = catalogue.entries.find(entry => entry.placeId === id);
+    assert.equal(item?.status, 'OWNER_APPROVED_SELECTION');
+    assert.equal(resolveAutomaticPlaceAiId(edition, catalogue.entries), id);
+    for (const lang of ['sl', 'en']) {
+      const actual = selectRacePlaceAi({ year: '2026', ...edition }, [], [], catalogue.entries, lang, []);
+      assert.equal(actual?.placeId, id);
+      assert.equal(actual?.match, 'place');
+      assert.deepEqual(actual?.image.responsive, { thumbnail: item.thumbnailPath, width: 960, height: 540 });
+      assert.equal(selectRacePlaceAi({ year: '2026', ...edition, region: 'Druga regija' }, [], [], catalogue.entries, lang, []), null);
+      assert.equal(selectRacePlaceAi({ year: '2026', ...edition, place: `${edition.place} – drug kraj` }, [], [], catalogue.entries, lang, []), null);
+    }
+  }
 });
 
 test('image-only bindings match full Master snapshots and fail closed without modifying DEV-056 locations', () => {
