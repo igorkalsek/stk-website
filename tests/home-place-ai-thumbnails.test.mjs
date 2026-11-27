@@ -131,7 +131,9 @@ test('Kranj editions and new rows use one selector with explicit overrides first
   assert.equal(resolve(future)?.placeId, 'Q1021');
   assert.equal(resolve({ ...future, region: 'Podravska' }), null);
   assert.equal(resolve({ ...future, region: '' }), null);
-  assert.equal(resolve({ ...future, place: 'Kranj / Sv. Jošt' }), null);
+  assert.equal(resolve({ ...future, place: 'Kranj / Sv. Jošt' })?.placeId, 'Q3264249',
+    'the newly owner-approved St Jošt motif is separate from generic Kranj');
+  assert.equal(resolve({ ...future, place: 'Kranj / Sv. Jošt', region: 'Podravska' }), null);
   assert.equal(resolve({ ...future, place: 'Križe' }), null);
   assert.equal(resolve({ ...future, place: 'Markovci', region: 'Podravska' }), null);
   assert.equal(resolve({ ...future, place: 'Bohinj' }), null);

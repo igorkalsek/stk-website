@@ -7,11 +7,11 @@ const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.js
 const expected = ['Q1010', 'Q1012', 'Q1021', 'Q12803854', 'Q1378440', 'Q15930', 'Q1944509', 'Q3500293', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q8011202', 'Q903426'];
 const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
 
-test('122 distinct owner-selected places have local WebP pairs and valid release status', () => {
+test('134 distinct owner-selected places have local WebP pairs and valid release status', () => {
   assert.equal(catalogue.releaseStatus, 'PENDING_RELEASE_REVIEW');
-  assert.equal(catalogue.entries.length, 122);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 122);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 122);
+  assert.equal(catalogue.entries.length, 134);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 134);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 134);
   const legacy = catalogue.entries.filter(entry => entry.status === 'OWNER_APPROVED_DRAFT_PILOT');
   assert.deepEqual(legacy.map(entry => entry.placeId).sort(), expected);
   const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'],
@@ -194,6 +194,48 @@ test('12 approved 2026 places from series 17/18 have exact Master locality and v
       `${place}/${region} must not inherit a similar place photo`);
   }
   assert.equal(resolveAutomaticPlaceAiId({ place: 'Retje (Loški Potok)', region: 'Jugovzhodna Slovenija' }, catalogue.entries), 'Q1807158');
+});
+
+test('12 approved 2026 landscape motifs from series 19/20 match exact Master aliases and regions', () => {
+  const reviewed = [
+    ['120', '2026-05-30', '39. Petelinjski tek', 'Petelinje', 'Primorsko-notranjska', 'Q630154'],
+    ['42', '2026-03-14', '8 ur Sv. Ane 2026', 'Sv. Ana (Ribnica)', 'Jugovzhodna', 'Q31529418'],
+    ['138', '2026-06-07', 'Kunigundanje trail tek', 'Šmartno v Rožni dolini / Gora (Kunigunda)', 'Savinjska', 'Q2335833'],
+    ['207', '2026-09-12', 'Tek na Svetino', 'Štore / Svetina', 'Savinjska', 'Q2656824'],
+    ['278', '2026-09-06', 'Tečem in hodim, da pomagam 2026', 'Terme Čatež', 'Posavska', 'Q12806903'],
+    ['298', '2026-10-03', '15. rekreacijski tek in pohod ob ribnikih v Dragi pri Igu', 'Draga', 'Osrednjeslovenska', 'Q15215020'],
+    ['97', '2026-05-16', 'Lončarija teče 2026', 'Dolenja vas', 'Jugovzhodna', 'Q2651963'],
+    ['99', '2026-05-16', 'Šentjurski vzpon na Krvavico 2026', 'Loke', 'Savinjska', 'Q2410316'],
+    ['118', '2026-05-30', 'Stražunsko dvoriščkanje', 'Pobrežje', 'Podravska', 'Q7206238'],
+    ['8', '2026-01-11', 'KZTL - Sv. Mohor 2025/26 2. krog', 'Sv. Mohor', 'Gorenjska', 'Q3437373'],
+    ['29', '2026-02-15', 'KZTL - Sv. Mohor 2025/26 3. krog', 'Mohor', 'Gorenjska', 'Q3437373'],
+    ['181', '2026-08-15', '25. Vzpon na Široko', 'Tolminski Lom', 'Goriška', 'Q1965553'],
+    ['18', '2026-02-01', 'KZTL - Sv. Jošt nad Kranjem 2025/26 3. krog', 'Kranj / Sv. Jošt', 'Gorenjska', 'Q3264249'],
+  ];
+  for (const [row, date, rawTitle, place, region, id] of reviewed) {
+    const edition = { year: '2026', row, date, rawTitle, place, region };
+    const item = catalogue.entries.find(entry => entry.placeId === id);
+    assert.equal(item?.status, 'OWNER_APPROVED_SELECTION', place);
+    assert.equal(resolveAutomaticPlaceAiId(edition, catalogue.entries), id, place);
+    assert.equal(resolveAutomaticPlaceAiId({ ...edition, region: 'Napačna regija' }, catalogue.entries), null);
+    assert.equal(resolveAutomaticPlaceAiId({ ...edition, place: `${place} / drug kraj` }, catalogue.entries), null);
+    for (const lang of ['sl', 'en']) {
+      const selected = selectRacePlaceAi(edition, [], [], catalogue.entries, lang, []);
+      assert.equal(selected?.placeId, id, place);
+      assert.equal(selected?.match, 'place');
+      assert.deepEqual(selected?.image.responsive, { thumbnail: item.thumbnailPath, width: 960, height: 540 });
+    }
+  }
+  for (const [place, region] of [
+    ['Petelinje', 'Obalno-kraška'], ['Sveta Ana', 'Jugovzhodna'], ['Štore', 'Savinjska'],
+    ['Loke', 'Gorenjska'], ['Draga', 'Jugovzhodna'], ['Sveti Mohor', 'Gorenjska'],
+    ['Pobrežje', 'Pomurska'], ['Kranj / Sv. Jošt', 'Osrednjeslovenska'],
+  ]) {
+    assert.equal(resolveAutomaticPlaceAiId({ place, region }, catalogue.entries), null,
+      `${place}/${region} must not inherit a similarly named motif`);
+  }
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Kranj', region: 'Gorenjska' }, catalogue.entries), 'Q1021');
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Sv. Ana (Ribnica)', region: 'Jugovzhodna Slovenija' }, catalogue.entries), 'Q31529418');
 });
 
 test('image-only bindings match full Master snapshots and fail closed without modifying DEV-056 locations', () => {
