@@ -7,11 +7,11 @@ const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.js
 const expected = ['Q1010', 'Q1012', 'Q1021', 'Q12803854', 'Q1378440', 'Q15930', 'Q1944509', 'Q3500293', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q8011202', 'Q903426'];
 const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
 
-test('110 distinct owner-selected places have local WebP pairs and valid release status', () => {
+test('122 distinct owner-selected places have local WebP pairs and valid release status', () => {
   assert.equal(catalogue.releaseStatus, 'PENDING_RELEASE_REVIEW');
-  assert.equal(catalogue.entries.length, 110);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 110);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 110);
+  assert.equal(catalogue.entries.length, 122);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 122);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 122);
   const legacy = catalogue.entries.filter(entry => entry.status === 'OWNER_APPROVED_DRAFT_PILOT');
   assert.deepEqual(legacy.map(entry => entry.placeId).sort(), expected);
   const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'],
@@ -154,6 +154,46 @@ test('12 approved 2026 places from series 15/16 match only their checked localit
   }
   assert.equal(catalogue.entries.find(item => item.placeId === 'Q2758752')?.place, 'Zminec');
   assert.deepEqual(catalogue.entries.find(item => item.placeId === 'Q2758752')?.masterLocalityAliases, ['Zminc']);
+});
+
+test('12 approved 2026 places from series 17/18 have exact Master locality and verified region', () => {
+  const reviewed = [
+    ['128', '2026-06-06', '1. Trail Tek Peče', 'Peče pri Moravčah', 'Osrednjeslovenska', 'Q2838623'],
+    ['297', '2026-09-05', '12. Tek po poti treh zvonov', 'Sebenje (Tržič)', 'Gorenjska', 'Q2307927'],
+    ['107', '2026-05-23', '3. dobrodelni tek Tečem, da pomagam', 'Podgorje pri Kamniku', 'Osrednjeslovenska', 'Q2619397'],
+    ['54', '2026-04-04', 'Zaplana trail', 'Zaplana', 'Osrednjeslovenska', 'Q2118934'],
+    ['245', '2026-10-11', '30. Tek po vinski cesti', 'Bušeča vas', 'Posavska', 'Q2180138'],
+    ['121', '2026-05-31', '27. Tek na Krim', 'Vrbljene', 'Osrednjeslovenska', 'Q2605095'],
+    ['180', '2026-08-15', 'Tek po sledeh medveda', 'Retje (Loški Potok)', 'Jugovzhodna', 'Q1807158'],
+    ['229', '2026-09-26', '21. Tek po polhovih stopinjah', 'Kozarišče', 'Primorsko-notranjska', 'Q3500220'],
+    ['171', '2026-07-05', 'Tek po Šentviški planoti', 'Ponikve', 'Goriška', 'Q1621934'],
+    ['216', '2026-09-06', '16. Tek po Blokah', 'Volčje (Bloke)', 'Primorsko-notranjska', 'Q2387006'],
+    ['124', '2026-06-05', 'Gozdni tek po Rašici', 'Selo pri Vodicah', 'Osrednjeslovenska', 'Q2735840'],
+    ['16', '2026-01-25', 'KZTL - Kališče 2025/26 3. krog', 'Kališče', 'Gorenjska', 'Q1034938'],
+  ];
+  for (const [row, date, rawTitle, place, region, id] of reviewed) {
+    const edition = { year: '2026', row, date, rawTitle, place, region };
+    const item = catalogue.entries.find(entry => entry.placeId === id);
+    assert.equal(item?.status, 'OWNER_APPROVED_SELECTION', place);
+    assert.equal(resolveAutomaticPlaceAiId(edition, catalogue.entries), id, place);
+    assert.equal(resolveAutomaticPlaceAiId({ ...edition, region: 'Napačna regija' }, catalogue.entries), null);
+    assert.equal(resolveAutomaticPlaceAiId({ ...edition, place: `${place} / drug kraj` }, catalogue.entries), null);
+    for (const lang of ['sl', 'en']) {
+      const selected = selectRacePlaceAi(edition, [], [], catalogue.entries, lang, []);
+      assert.equal(selected?.placeId, id, place);
+      assert.equal(selected?.match, 'place');
+      assert.deepEqual(selected?.image.responsive, { thumbnail: item.thumbnailPath, width: 960, height: 540 });
+    }
+  }
+  for (const [place, region] of [
+    ['Ponikve', 'Posavska'], ['Ponikve', 'Osrednjeslovenska'], ['Zaplana', 'Gorenjska'],
+    ['Volčje', 'Primorsko-notranjska'], ['Retje', 'Jugovzhodna'], ['Sebenje', 'Gorenjska'],
+    ['Podgorje', 'Gorenjska'], ['Kališče', 'Osrednjeslovenska'],
+  ]) {
+    assert.equal(resolveAutomaticPlaceAiId({ place, region }, catalogue.entries), null,
+      `${place}/${region} must not inherit a similar place photo`);
+  }
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Retje (Loški Potok)', region: 'Jugovzhodna Slovenija' }, catalogue.entries), 'Q1807158');
 });
 
 test('image-only bindings match full Master snapshots and fail closed without modifying DEV-056 locations', () => {

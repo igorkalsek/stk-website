@@ -52,6 +52,18 @@ const imageCredits = [
   ['Kotlje', 'Ursska', 'Pogled%20na%20Ur%C5%A1ljo%20goro%20iz%20Kotelj.JPG', 'by-sa/3.0'],
   ['Dobeno', 'Sl-Ziga', 'Dobeno.jpg', null],
   ['Gradišče pri Lukovici', 'Doremo', 'Lake%20Gradisce%20Slovenia.jpg', 'by-sa/4.0'],
+  ['Peče pri Moravčah', 'Doremo', 'Pece_Slovenia.jpg', 'by-sa/4.0'],
+  ['Sebenje (Tržič)', 'Doremo', 'Sebenje_Slovenia.jpg', 'by-sa/4.0'],
+  ['Podgorje pri Kamniku', 'Doremo', 'Podgorje_Kamnik_Slovenia.JPG', 'by-sa/3.0'],
+  ['Zaplana (Vrhnika)', 'Doremo', 'Zaplana_Vrhnika_Slovenia_1.jpg', 'by/4.0'],
+  ['Bušeča vas', 'Janezdrilc', 'Our_Lady_of_Sorrows_Church_%28Bu%C5%A1e%C4%8Da_vas%29_08.jpg', 'cc0'],
+  ['Vrbljene (Ig)', 'Doremo', 'Vrbljene_Slovenia.JPG', 'by-sa/3.0'],
+  ['Retje (Loški Potok)', 'Žiga', 'Retje-HribLoskiPotok2018.jpg', 'by-sa/3.0'],
+  ['Kozarišče', 'Doremo', 'Kozarisce_Slovenia_1.jpg', 'by-sa/4.0'],
+  ['Ponikve (Šentviška planota)', 'Luka Peternel', 'Ponikve-Tolmin-2021-Luka-Peternel.jpg', 'by-sa/4.0'],
+  ['Volčje (Bloke) – Bloško jezero', 'Doremo', 'Lake_Bloke.jpg', 'by-sa/4.0'],
+  ['Selo pri Vodicah', 'Doremo', 'Selo_pri_Vodicah_Slovenia.JPG', 'by-sa/3.0'],
+  ['Kališče – planinski dom', 'Mich973', 'Planinski_dom_na_Kali%C5%A1%C4%8Du.jpg', 'by-sa/3.0'],
 ] as const;
 
 const sections = [
@@ -130,7 +142,9 @@ const sections = [
         {imageCredits.map(([place, author, file, licence]) => (
           <li>
             <a href={`https://commons.wikimedia.org/wiki/File:${file}`}>{place}</a> · {author} ·
-            {licence ? (
+            {licence === 'cc0' ? (
+              <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>
+            ) : licence ? (
               <a href={`https://creativecommons.org/licenses/${licence}/`}>
                 CC {licence.toUpperCase().replace('/', ' ')}
               </a>
