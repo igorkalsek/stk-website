@@ -2931,6 +2931,18 @@ main {
   margin-bottom: 0.5rem;
 }
 
+/* When native sharing is available, the button is the visible section label.
+   Keep the heading accessible; otherwise show it above the fallback options. */
+.event-detail-share-panel:has([data-native-share]:not([hidden])) .event-detail-share-heading {
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
 .event-detail-copy-description-button {
   justify-content: center;
   width: 100%;
@@ -6032,6 +6044,12 @@ main {
 [data-race-profile]:not([data-past-profile]) [data-race-archive-only],
 [data-past-profile] :is([data-race-upcoming-only], [data-deadline-v2-source]),
 [data-past-profile] .event-detail-highlights:not(:has(.event-detail-highlight-card:not([data-race-upcoming-only]))) {
+  display: none;
+}
+
+/* The compact deadline's inline display has higher specificity than the
+   generic archive rule above; keep obsolete relative dates hidden. */
+[data-past-profile] .event-detail-panel .registration-deadline-detail [data-race-upcoming-only] {
   display: none;
 }
 
