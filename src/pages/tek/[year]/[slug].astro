@@ -182,9 +182,7 @@ const jsonLd = event ? {
         <section class="section container event-detail-top-section" aria-labelledby="event-detail-title">
           <div class="event-detail-profile-hero">
             <nav class="event-detail-breadcrumb" aria-label="Navigacija">
-              <a href={searchPath} data-finder-return-link>Iskalnik tekov</a>
-              <span aria-hidden="true">›</span>
-              <span>{event.title}</span>
+              <a href={searchPath} data-finder-return-link><span aria-hidden="true">←</span> Iskalnik tekov</a>
             </nav>
             <div class="event-detail-language-switch">{!heroDateParts && <span class="eyebrow">Profil teka · {year}</span>}<a href={englishPath} hreflang="en">English</a></div>
             <div class="event-detail-hero-layout">

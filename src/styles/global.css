@@ -2562,7 +2562,14 @@ main {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-soft);
   color: #fff;
+  column-gap: 0.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   padding: clamp(1.25rem, 3.2vw, 2.1rem);
+}
+
+.event-detail-profile-hero > :not(.event-detail-breadcrumb, .event-detail-language-switch) {
+  grid-column: 1 / -1;
 }
 
 .event-detail-profile-hero .eyebrow,
@@ -2578,7 +2585,7 @@ main {
   flex-wrap: wrap;
   gap: 0.75rem;
   justify-content: space-between;
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.55rem;
 }
 
 .event-detail-language-switch a {
@@ -2962,7 +2969,7 @@ main {
   flex-wrap: wrap;
   font-size: 0.95rem;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 0.55rem;
 }
 
 .event-detail-breadcrumb a {

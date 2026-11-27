@@ -187,9 +187,7 @@ const jsonLd = event ? {
         <section class="section container event-detail-top-section" aria-labelledby="event-detail-title">
           <div class="event-detail-profile-hero">
             <nav class="event-detail-breadcrumb" aria-label="Navigation">
-              <a href={searchPath} data-finder-return-link>Race finder</a>
-              <span aria-hidden="true">›</span>
-              <span>{event.title}</span>
+              <a href={searchPath} data-finder-return-link><span aria-hidden="true">←</span> Race finder</a>
             </nav>
             <div class="event-detail-language-switch">{!heroDateParts && <span class="eyebrow">Race profile · {year}</span>}<a href={slovenePath} hreflang="sl">Slovenščina</a></div>
             <div class="event-detail-hero-layout">
