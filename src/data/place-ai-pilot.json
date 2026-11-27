@@ -2776,6 +2776,37 @@
       "selectedVersion": "V1",
       "profileWidth": 960,
       "profileHeight": 540
+    },
+    {
+      "placeId": "Q15899",
+      "place": "Murska Sobota – grad",
+      "masterLocalityAliases": ["Murska Sobota"],
+      "masterRegion": "Pomurska",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-11-27",
+      "assetPath": "/images/places/ai/murska-sobota-grad.webp",
+      "thumbnailPath": "/images/places/ai/murska-sobota-grad-thumb.webp",
+      "altSl": "AI-upodobitev južnega krila murskosoboškega gradu; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of the south wing of Murska Sobota Castle; not the race start or route",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540
+    },
+    {
+      "placeId": "Q554024",
+      "place": "Štorje",
+      "masterRegion": "Obalno-kraška",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-11-27",
+      "assetPath": "/images/places/ai/storje-aerial.webp",
+      "thumbnailPath": "/images/places/ai/storje-aerial-thumb.webp",
+      "altSl": "AI-panoramska upodobitev naselja Štorje pri Sežani; ne prikazuje štarta ali trase teka",
+      "altEn": "AI aerial depiction of Štorje village near Sežana; not the race start or route",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540
     }
   ],
   "releaseStatus": "PENDING_RELEASE_REVIEW"

@@ -9,11 +9,11 @@ const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.js
 const expected = ['Q1010', 'Q1012', 'Q1021', 'Q12803854', 'Q1378440', 'Q15930', 'Q1944509', 'Q3500293', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q8011202', 'Q903426'];
 const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
 
-test('183 distinct owner-selected places have local WebP pairs and valid release status', () => {
+test('185 distinct owner-selected places have local WebP pairs and valid release status', () => {
   assert.equal(catalogue.releaseStatus, 'PENDING_RELEASE_REVIEW');
-  assert.equal(catalogue.entries.length, 183);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 183);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 183);
+  assert.equal(catalogue.entries.length, 185);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 185);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 185);
   const legacy = catalogue.entries.filter(entry => entry.status === 'OWNER_APPROVED_DRAFT_PILOT');
   assert.deepEqual(legacy.map(entry => entry.placeId).sort(), expected);
   const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'],
@@ -420,6 +420,36 @@ test('twelve selected originals from series 2/4 remain distinct from later dupli
     'Q5286571', 'previously approved Dobeno near Mengeš must retain its own image');
   assert.equal(catalogue.entries.filter(item => item.place === 'Mengeš').length, 1,
     'later Mengeš variants must not create another selected record');
+});
+
+test('two final first-time series 13/14 motifs match Master 2026 without reselecting duplicates', () => {
+  const reviewed = [
+    ['184', '2026-08-18', 'Expano nočni glow tek', 'Murska Sobota', 'Pomurska', 'Q15899'],
+    ['46', '2026-03-21', 'Rogaine Slovenija 2026', 'Štorje', 'Obalno-kraška', 'Q554024'],
+  ];
+  for (const [row, date, rawTitle, place, region, id] of reviewed) {
+    const race = { year: '2026', row, date, rawTitle, place, region };
+    const entry = catalogue.entries.find(item => item.placeId === id);
+    assert.equal(entry?.status, 'OWNER_APPROVED_SELECTION', place);
+    assert.equal(entry?.selectedVersion, 'V1', place);
+    assert.equal(resolveAutomaticPlaceAiId(race, catalogue.entries), id, place);
+    assert.equal(resolveAutomaticPlaceAiId({ ...race, region: 'Napačna regija' }, catalogue.entries), null);
+    assert.equal(resolveAutomaticPlaceAiId({ ...race, place: `${place} – drugi kraj` }, catalogue.entries), null);
+    for (const lang of ['sl', 'en']) {
+      const chosen = selectRacePlaceAi(race, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS,
+        catalogue.entries, lang, imageOnlyBindings.entries);
+      assert.equal(chosen?.placeId, id, place);
+      assert.deepEqual(chosen?.image.responsive, { thumbnail: entry.thumbnailPath, width: 960, height: 540 });
+    }
+  }
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Štore', region: 'Savinjska' }, catalogue.entries), null,
+    'Štorje near Sežana must not match Štore in Savinjska');
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Golte', region: 'Savinjska' }, catalogue.entries), null,
+    'the already selected Žekovec/Golte motif must not be duplicated');
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Col', region: 'Primorsko-notranjska' }, catalogue.entries), null);
+  assert.equal(catalogue.entries.some(item => item.place.includes('Zadlog')), false);
+  assert.equal(catalogue.entries.filter(item => item.placeId === 'Q2198804').length, 1,
+    'Križe pri Tržiču already has an earlier selected motif');
 });
 
 test('image-only bindings match full Master snapshots and fail closed without modifying DEV-056 locations', () => {
