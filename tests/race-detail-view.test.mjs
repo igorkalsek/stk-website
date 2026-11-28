@@ -553,8 +553,8 @@ describe('race detail view model', () => {
 
   it('keeps side-panel DOM order aligned with the visual order', () => {
     const pages = [
-      { source: readFileSync('src/pages/tek/[year]/[slug].astro', 'utf8'), labels: ['Uporabna orodja', 'Koledar', 'Lokacija', 'Deli ta tek', 'Ste organizator tega teka?'] },
-      { source: readFileSync('src/pages/en/races/[year]/[slug].astro', 'utf8'), labels: ['Useful tools', 'Calendar', 'Location', 'Share this race', 'Are you the organizer of this race?'] }
+      { source: readFileSync('src/pages/tek/[year]/[slug].astro', 'utf8'), labels: ['Uporabna orodja', 'Koledar', 'Lokacija', 'Deli ta tek', 'Za organizatorje'] },
+      { source: readFileSync('src/pages/en/races/[year]/[slug].astro', 'utf8'), labels: ['Useful tools', 'Calendar', 'Location', 'Share this race', 'For organizers'] }
     ];
     for (const { source, labels } of pages) {
       const asideStart = source.indexOf('class="info-card event-detail-action-panel"');

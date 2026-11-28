@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildRegistrationDeadlineViews, formatRegistrationDeadlineRelative, getDaysBetweenIsoDates, parseRegistrationDeadlineDate } from '../.cache/dist-test/utils-registration-deadlines.js';
+import { buildRegistrationDeadlineViews, formatRegistrationDeadlineRelative, formatRegistrationDeadlineRelativeCompact, getDaysBetweenIsoDates, parseRegistrationDeadlineDate } from '../.cache/dist-test/utils-registration-deadlines.js';
 
 describe('registration deadline utilities', () => {
   it('accepts only strict valid ISO dates', () => {
@@ -23,6 +23,15 @@ describe('registration deadline utilities', () => {
   it('formats English labels', () => {
     assert.equal(formatRegistrationDeadlineRelative({ kind: 'early', date: '2026-07-20', daysRemaining: 5, state: 'future' }, 'en'), 'Cheaper registration ends in 5 days');
     assert.equal(formatRegistrationDeadlineRelative({ kind: 'registration', date: '2026-07-14', daysRemaining: -1, state: 'past' }, 'en'), 'The registration deadline has passed');
+  });
+  it('uses compact relative text only beside an explicit profile deadline label', () => {
+    const view = (kind, state, daysRemaining) => ({ kind, state, daysRemaining, date: '2027-03-12' });
+    assert.equal(formatRegistrationDeadlineRelativeCompact(view('registration', 'future', 104), 'sl'), 'Čez 104 dni');
+    assert.equal(formatRegistrationDeadlineRelativeCompact(view('early', 'past', -4), 'sl'), 'Rok je potekel');
+    assert.equal(formatRegistrationDeadlineRelativeCompact(view('registration', 'today', 0), 'sl'), 'Danes');
+    assert.equal(formatRegistrationDeadlineRelativeCompact(view('registration', 'tomorrow', 1), 'en'), 'Tomorrow');
+    assert.equal(formatRegistrationDeadlineRelativeCompact(view('early', 'future', 3), 'en'), 'In 3 days');
+    assert.equal(formatRegistrationDeadlineRelativeCompact(view('registration', 'past', -1), 'en'), 'Deadline passed');
   });
   it('orders early before final and deduplicates identical dates as registration', () => {
     assert.deepEqual(buildRegistrationDeadlineViews({ todayIso: '2026-07-01', eventDate: '2026-08-01', earlyRegistrationDeadline: '2026-07-10', registrationDeadline: '2026-07-20' }).map((d) => d.kind), ['early','registration']);

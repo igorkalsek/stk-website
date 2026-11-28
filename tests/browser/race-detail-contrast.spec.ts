@@ -169,7 +169,7 @@ for (const lang of ['sl', 'en']) for (const width of [390, 1440]) {
         expect(confirmationUrl.searchParams.get('eventKey')).toBe(profile.id.toLowerCase());
         const correction = page.locator('.event-detail-organizer-actions a').last();
         await expect(correction).toBeVisible();
-        await expect(correction).toHaveText(lang === 'sl' ? 'Predlagajte popravek ali dopolnitev' : 'Suggest an update or correction');
+        await expect(correction).toHaveText(lang === 'sl' ? 'Predlagajte popravek' : 'Suggest a correction');
         await expect(correction).toHaveAttribute('href', /\S/);
         await expect(page.locator('.event-detail-status-pill')).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

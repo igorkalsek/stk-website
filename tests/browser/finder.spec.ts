@@ -1041,6 +1041,8 @@ for (const language of ['sl', 'en'] as const) {
       page.on('requestfailed', request => {
         // Rapid URL navigations can cancel the previous page's mocked analytics POST.
         if (request.url().startsWith(ANALYTICS_HOST) && request.failure()?.errorText === 'net::ERR_ABORTED') return;
+        // Filtering out cards can also cancel their in-flight lazy thumbnails.
+        if (request.resourceType() === 'image' && request.failure()?.errorText === 'net::ERR_ABORTED') return;
         errors.push(`${request.url()}: ${request.failure()?.errorText}`);
       });
       page.on('response', response => { if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`); });

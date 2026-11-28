@@ -86,6 +86,21 @@ export const formatRegistrationDeadlineRelative = (deadline: RegistrationDeadlin
   return `Rok prijave je čez ${slDays(deadline.daysRemaining)}`;
 };
 
+// On race profiles the adjacent <dt> already names the type of deadline.
+// Keep the original full wording for standalone lists and verified v2 labels.
+export const formatRegistrationDeadlineRelativeCompact = (deadline: RegistrationDeadlineView, language: 'sl' | 'en'): string => {
+  if (language === 'en') {
+    if (deadline.state === 'past') return 'Deadline passed';
+    if (deadline.state === 'today') return 'Today';
+    if (deadline.state === 'tomorrow') return 'Tomorrow';
+    return `In ${deadline.daysRemaining} days`;
+  }
+  if (deadline.state === 'past') return 'Rok je potekel';
+  if (deadline.state === 'today') return 'Danes';
+  if (deadline.state === 'tomorrow') return 'Jutri';
+  return `Čez ${slDays(deadline.daysRemaining)}`;
+};
+
 export const getRegistrationDeadlineCssState = (deadline: RegistrationDeadlineView): 'deadline-future' | 'deadline-soon' | 'deadline-today' | 'deadline-past' => {
   if (deadline.state === 'past') return 'deadline-past';
   if (deadline.state === 'today') return 'deadline-today';

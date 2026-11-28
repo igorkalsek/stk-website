@@ -50,7 +50,7 @@ for (const language of ['sl', 'en'] as const) {
         expect(box).not.toBeNull();
         expect(box!.height).toBeGreaterThanOrEqual(44);
       }
-      await expect(section.locator('.gpx-warning')).toContainText(language === 'sl' ? 'veljavnost za aktualno prireditev ni potrjena' : 'validity for the current event is unconfirmed');
+      await expect(section.locator('.gpx-warning')).toContainText(language === 'sl' ? 'GPX-sledi za trenutno izvedbo niso potrjene' : 'GPX tracks are not confirmed for this edition');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     });
   }

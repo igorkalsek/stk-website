@@ -45,6 +45,8 @@ for (const language of ['sl', 'en']) for (const width of [390, 1440]) {
       await entry.click();
       await expect(page.locator('#race-share')).toBeFocused();
       const button = page.getByRole('button', { name: sl ? 'Deli tek' : 'Share race', exact: true });
+      // One visible sharing label: the accessible heading yields to the native button.
+      await expect(page.locator('.event-detail-share-heading')).toHaveCSS('clip-path', 'inset(50%)');
       const feedback = page.locator('[data-share-feedback]');
       await expect(button).toBeVisible();
       await expect(button).toHaveAttribute('data-analytics-event-type', 'share_clicked');
@@ -94,6 +96,8 @@ for (const language of ['sl', 'en']) for (const width of [390, 1440]) {
         await page.goto(path);
         if (capability === 'no-canShare') await expect(page.locator('[data-native-share]')).toBeVisible();
         else await expect(page.locator('[data-native-share]')).toBeHidden();
+        await expect(page.locator('.event-detail-share-heading')).toHaveCSS(
+          'clip-path', capability === 'no-canShare' ? 'inset(50%)' : 'none');
         for (const action of ['facebook', 'whatsapp', 'x', 'email']) {
           const link = page.locator(`[data-analytics-action-type="share_${action}_click"]`);
           await expect(link).toBeVisible();

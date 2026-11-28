@@ -25,11 +25,11 @@ const openLabel = (kind: GpxLink['kind']) => kind === 'ZIP'
 </ul>
 <p class="gpx-warning">{organizerConfirmedForEdition
       ? (en
-        ? 'The organizer confirmed these older GPX tracks are valid for the 2027 edition. Check for any later course changes before use.'
-        : 'Organizator je potrdil, da so te starejše GPX-sledi veljavne za izvedbo 2027. Pred uporabo preverite morebitne poznejše spremembe tras.')
+        ? 'The organizer confirmed these older GPX tracks for the 2027 edition. Check for later course changes before use.'
+        : 'Organizator je potrdil starejše GPX-sledi za izvedbo 2027. Pred uporabo preverite morebitne poznejše spremembe tras.')
       : (en
-        ? 'These tracks may be from past editions. Their validity for the current event is unconfirmed. Check the organizer’s information before use.'
-        : 'Prikazane sledi so lahko iz preteklih izvedb. Njihova veljavnost za aktualno prireditev ni potrjena. Pred uporabo preverite informacije organizatorja.')}</p>
+        ? 'GPX tracks are not confirmed for this edition. Check with the organizer before use.'
+        : 'GPX-sledi za trenutno izvedbo niso potrjene. Pred uporabo preverite traso pri organizatorju.')}</p>
 
 <style>
   .course-gpx-list { list-style: none; padding: 0; margin: 0; }
@@ -45,6 +45,7 @@ const openLabel = (kind: GpxLink['kind']) => kind === 'ZIP'
   }
   .course-gpx-list li > div { min-width: 0; }
   .gpx-meta, .gpx-warning { margin: 0; font-size: .9rem; }
+  .gpx-warning { color: var(--muted); line-height: 1.45; padding-top: .25rem; }
   .gpx-meta a { text-decoration: underline; text-underline-offset: .15em; }
   .course-gpx-list .button { min-height: 44px; white-space: normal; }
 </style>

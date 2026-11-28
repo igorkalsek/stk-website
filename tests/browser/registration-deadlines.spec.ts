@@ -31,8 +31,8 @@ for (const language of ['sl', 'en']) {
           await expect(deadline).toHaveAttribute('data-deadline-date', scenario.date);
           const text = await deadline.innerText();
           expect(text).not.toMatch(/zapre|closes/i);
-          if (offset === 0) expect(text).toBe(language === 'sl' ? 'Rok prijave je danes' : 'Registration deadline today');
-          const source = deadline.locator('..').getByRole('link', { name: language === 'sl' ? 'Preverite pogoje prijave pri organizatorju' : 'Check registration terms with the organiser' });
+          if (offset === 0) expect(text).toBe(language === 'sl' ? 'Danes' : 'Today');
+          const source = deadline.locator('..').getByRole('link', { name: language === 'sl' ? 'Pogoji prijave' : 'Registration terms' });
           await expect(source).toHaveAttribute('href', /^https:\/\//);
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
           if (scenario.slug.includes('lahinja') && offset === 0) {
@@ -125,7 +125,7 @@ for (const language of ['sl', 'en'] as const) {
       if (scenario === 'timeout') await page.clock.runFor(12001);
       await page.waitForLoadState('networkidle');
       const deadline = page.locator('[data-deadline-kind="registration"]');
-      await expect(deadline).toHaveText(language === 'sl' ? 'Rok prijave je čez 19 dni' : 'Registration deadline in 19 days');
+      await expect(deadline).toHaveText(language === 'sl' ? 'Čez 19 dni' : 'In 19 days');
       await expect(page.locator('[data-deadline-v2-id], [data-deadline-v2-source]')).toHaveCount(0);
       await expect(deadline.locator('../..').locator('dt')).toHaveText(language === 'sl' ? 'Rok prijave' : 'Registration deadline');
     }
@@ -145,7 +145,7 @@ for (const language of ['sl', 'en'] as const) {
     await expect(deadline).toHaveAttribute('data-deadline-v2-id', pilots[0].item.deadline_id);
     await page.clock.runFor(61000);
     await expect(page.locator('[data-deadline-v2-id], [data-deadline-v2-source]')).toHaveCount(0);
-    await expect(deadline).toHaveText(language === 'sl' ? 'Rok prijave je čez 12 dni' : 'Registration deadline in 12 days');
+    await expect(deadline).toHaveText(language === 'sl' ? 'Čez 12 dni' : 'In 12 days');
     await expect(deadline.locator('../..').locator('dt')).toHaveText(language === 'sl' ? 'Rok prijave' : 'Registration deadline');
   });
 }

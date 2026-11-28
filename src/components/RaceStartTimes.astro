@@ -20,21 +20,21 @@ const kindLabels = isEnglish
 const elevationLabel = (value: string) =>
   value.replace(/\B(?=(\d{3})+(?!\d))/g, isEnglish ? ',' : '.') + ' m+';
 ---
-<section class="event-detail-start-times" aria-labelledby="race-start-times-title">
+<section class="event-detail-start-times" aria-labelledby="race-start-times-title" style={`--start-columns: ${starts.length > 4 ? 3 : starts.length}`}>
   <h2 id="race-start-times-title">{isEnglish ? 'Start times' : 'Štarti po disciplinah'}</h2>
   <ol role="list" aria-labelledby="race-start-times-title">
     {starts.map(({ name, elevation, kind, date, time }, index) => (
       <li>
-        <div>
-          <strong lang={isEnglish ? 'sl' : undefined}>{name}</strong>
+        <div class="start-entry">
           <span class="start-details">
             {distances[index]}{elevation && ` · ${elevationLabel(elevation)}`}{kind && (date || kind === 'hike') &&
               (isEnglish || name.toLocaleLowerCase('sl-SI') !== kindLabels[kind]) && ` · ${kindLabels[kind]}`}
           </span>
+          <strong lang={isEnglish ? 'sl' : undefined}>{name}</strong>
         </div>
-        <time datetime={date ? `${date}T${time}` : time}>
+        <time datetime={date ? `${date}T${time}` : time} data-start-label={isEnglish ? 'Start' : 'Štart'}>
           {showDate && date && <span class="start-date">{dateFormatter.format(new Date(`${date}T00:00:00Z`))}</span>}
-          {time}
+          <span class="start-clock">{time}</span>
         </time>
       </li>
     ))}
@@ -43,35 +43,42 @@ const elevationLabel = (value: string) =>
 
 <style>
   .event-detail-start-times {
-    margin-top: 0.75rem;
-    max-width: 29rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+    margin-top: 1rem;
+    padding-top: 0.9rem;
   }
 
   h2 {
-    color: #fff;
-    font-size: 0.8rem;
-    letter-spacing: 0.05em;
-    line-height: 1.25;
-    margin: 0 0 0.25rem;
-    text-transform: uppercase;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
   }
 
   ol {
+    display: grid;
+    gap: 0.9rem 1.1rem;
+    grid-template-columns: repeat(var(--start-columns), minmax(0, 1fr));
     list-style: none;
     margin: 0;
     padding: 0;
   }
 
   li {
-    align-items: center;
-    display: grid;
-    gap: 0.75rem;
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding: 0.25rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
   }
 
-  li + li {
-    border-top: 1px solid rgba(255, 255, 255, 0.18);
+  .start-entry {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
   }
 
   strong,
@@ -81,39 +88,72 @@ const elevationLabel = (value: string) =>
   }
 
   strong {
-    color: #fff;
-    font-size: 1rem;
+    color: rgba(255, 255, 255, 0.83);
+    font-size: 0.85rem;
+    font-weight: 600;
     overflow-wrap: anywhere;
   }
 
   .start-details {
-    color: rgba(255, 255, 255, 0.88);
-    font-size: 0.8rem;
+    color: #fff;
+    font-size: 1.35rem;
+    font-weight: 800;
+    overflow-wrap: anywhere;
   }
 
   .start-date {
-    display: block;
-    font-size: 0.8rem;
-    font-weight: 600;
-    margin-bottom: 0.15rem;
+    font-size: 0.78rem;
+    font-weight: 700;
   }
 
   time {
-    color: #fff8e6;
-    font-size: 1.4rem;
+    align-items: baseline;
+    color: rgba(255, 255, 255, 0.95);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    font-size: 0.95rem;
     font-variant-numeric: tabular-nums;
-    font-weight: 900;
-    line-height: 1;
-    text-align: right;
-    white-space: nowrap;
+    font-weight: 700;
+    line-height: 1.25;
   }
-  @media (max-width: 520px) {
+
+  time::before {
+    color: rgba(255, 255, 255, 0.78);
+    content: attr(data-start-label);
+    font-weight: 500;
+  }
+
+  @media (max-width: 700px) {
     .event-detail-start-times {
-      margin-top: 0.5rem;
+      margin-top: 0.75rem;
+      padding-top: 0.55rem;
+    }
+
+    ol {
+      gap: 0;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     li {
-      padding-block: 0.125rem;
+      align-items: center;
+      display: grid;
+      gap: 0.75rem;
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding: 0.45rem 0;
+    }
+
+    li + li {
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .start-details {
+      font-size: 1.13rem;
+    }
+
+    time {
+      justify-content: flex-end;
+      white-space: nowrap;
     }
   }
 
