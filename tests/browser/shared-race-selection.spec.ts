@@ -65,6 +65,7 @@ test('shares only public upcoming races; recipient can view on mobile without sa
     expect(await recipient.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe(null);
     expect(await recipient.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
+    await recipient.locator('.nav-toggle').click();
     await recipient.locator('[data-language-switch]').click();
     await expect(recipient).toHaveURL(/\/en\/race-selection\/#s=/);
     await expect(recipient.locator('.shared-race-item')).toHaveCount(2);
@@ -72,7 +73,7 @@ test('shares only public upcoming races; recipient can view on mobile without sa
     expect(await recipient.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe(null);
     expect(await recipient.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   } finally {
-    await recipientContext.close();
+    await recipientContext.close().catch(() => {});
   }
 });
 
@@ -97,7 +98,7 @@ test('fails closed for invalid link, hidden/changed events, and failed Master re
 
   await page.unroute(`${API_HOST}/**`);
   await mockApis(page, { status2027: 503 });
-  await page.goto(link);
+  await page.reload();
   await expect(page.locator('[data-shared-race-selection]')).toContainText('trenutno ni mogoče preveriti');
 });
 
