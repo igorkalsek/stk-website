@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Izbor tekov | Slovenski Tekaški Koledar" description="Oglejte si deljen izbor tekaških prireditev v Sloveniji." languageSwitchHref="/en/race-selection/">
+  <main class="page-section shared-race-selection-page">
+    <div class="container narrow-container">
+      <h1>Izbor tekov</h1>
+      <p class="lead">Odkrijte teke, ki jih je nekdo izbral na Slovenskem tekaškem koledarju.</p>
+      <div data-shared-race-selection data-language="sl"><p>Preverjamo izbrane teke …</p></div>
+      <p><a href="/iskalnik-tekov/">Poiščite še druge teke</a></p>
+    </div>
+  </main>
+</BaseLayout>
+
+<script>
+  import { initSharedRaceSelection } from '../shared-race-selection-client';
+  void initSharedRaceSelection();
+</script>
