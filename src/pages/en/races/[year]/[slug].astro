@@ -1,7 +1,7 @@
 ---
 import { getSlovenianSourceLanguage } from '../../../../utils-english';
 import RegistrationFeeValue from '../../../../components/RegistrationFeeValue.astro';
-import { buildNearbyMapLink } from '../../../../utils-nearby-index';
+import { buildEditionMultiStartMapLinks, buildNearbyMapLink } from '../../../../utils-nearby-index';
 import { NEARBY_EDITION_LOCATIONS } from '../../../../finder/nearby-production-index';
 import { NEARBY_EDITION_BINDINGS } from '../../../../data/nearby-geography';
 import placePhotoCatalogue from '../../../../data/place-photo-candidates.json';
@@ -98,7 +98,8 @@ const confirmationUrl = event ? buildRaceConfirmationContextUrl(event, 'en', can
 const slovenePath = event ? buildEventDetailPath(event) : searchPath;
 
 const mapLink = event ? buildNearbyMapLink(event, NEARBY_EDITION_LOCATIONS, 'en') : null;
-const locationUrl = mapLink?.url ?? '';
+const multiStartMap = event ? buildEditionMultiStartMapLinks(event, 'en') : null;
+const locationUrl = multiStartMap ? '' : mapLink?.url ?? '';
 // Reuse DEV-056's current-edition identity guard before resolving illustrative place imagery.
 const locationForPhoto = event ? resolveNearbyEditionLocation(event, NEARBY_EDITION_LOCATIONS) : null;
 const photoBinding = event && locationForPhoto ? NEARBY_EDITION_BINDINGS.find(binding =>
@@ -368,6 +369,18 @@ const jsonLd = event ? {
                       {calendarOptions.icsUrl && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.icsUrl} download={calendarOptions.icsFilename} data-analytics-calendar-type="ics" aria-label="Download iCal file"><span>iCal</span></a>}
                       {calendarOptions.outlookUrl ? <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.outlookUrl} target="_blank" rel="noopener noreferrer" data-analytics-calendar-type="outlook" aria-label="Add to Outlook"><span>Outlook</span></a> : calendarOptions.icsUrl && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.icsUrl} download={calendarOptions.icsFilename} data-analytics-calendar-type="ics" aria-label="Download Outlook iCal file"><span>Outlook</span></a>}
                     </div>
+                  </div>
+                )}
+
+                {multiStartMap && (
+                  <div class="event-detail-location-panel" data-edition-start-maps>
+                    <h3><span class="action-icon" set:html={renderActionIcon('location')}></span> Location</h3>
+                    <div class="event-detail-action-list">
+                      {multiStartMap.links.map((start) => (
+                        <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={start.url} target="_blank" rel="noopener noreferrer" data-analytics-link-type="map_click" data-start-role={start.role} aria-label={`Open map: ${start.label}`}><span class="action-icon" set:html={renderActionIcon('location')}></span><span>{start.label}</span></a>
+                      ))}
+                    </div>
+                    <p class="muted-note event-detail-map-note" data-map-precision>Points on the <a href={multiStartMap.sourceUrl} target="_blank" rel="noopener noreferrer">organiser's venue map</a>. Check updates before travelling.</p>
                   </div>
                 )}
 
