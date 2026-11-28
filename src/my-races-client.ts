@@ -3,7 +3,7 @@ import { trackStkEvent, trackStkPageLoadEventOnce } from './lib/stkAnalytics.js'
 import { buildGoogleCalendarEventUrl, buildIcsCalendar, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput, getRaceCalendarStartTime, type MultiIcsCalendarEventInput } from './utils-calendar.js';
 import { countSavedRaceStatuses, filterSavedRaceResolutionsByStatus, getInitialMyRacesView, getSavedRaceDetailPath, getUpcomingSavedRaceDeadlines, resolveSavedRaces, sortResolvedSavedRaces, type MyRacesStatusFilter } from './utils-my-races.js';
 import { getSavedRaceKey, getSavedRaceStatus, isRaceSaved, isSavedRaceStatus, readSavedRaces, removeSavedRaceFromStorage, SAVED_RACE_STATUSES, SAVED_RACE_STATUS_COPY, SAVED_RACE_STATUS_LABELS, setSavedRaceStatusInStorage, type MinimalStorage, type SavedRace, type SavedRaceStatus } from './utils-saved-races.js';
-import { buildMasterApiPath, DEFAULT_PUBLIC_YEAR, isAdditionalDataEnabledForYear, SUPPORTED_PUBLIC_YEARS, type PublicYear } from './utils-public-year.js';
+import { buildMasterApiPath, DEFAULT_PUBLIC_YEAR, getPublicYearFromSearchParams, isAdditionalDataEnabledForYear, SUPPORTED_PUBLIC_YEARS, type PublicYear } from './utils-public-year.js';
 import { getStableEventId, mapPublicRaceEvent, toApiRecords, type PublicRaceEvent } from './utils-event-detail.js';
 import { buildPrimaryActions } from './utils-race-detail-view.js';
 import { renderActionIcon } from './utils-action-icons.js';
@@ -266,16 +266,16 @@ export const removeSavedRaceFromMyRaces = (storage: MinimalStorage | null, race:
   return true;
 };
 
-export const renderSeason = (items: ReturnType<typeof resolveSavedRaces>, availableRegions: string[], language: 'sl' | 'en') => {
-  const summary = getSeasonSummary(items, DEFAULT_PUBLIC_YEAR);
-  const achievements = getSeasonAchievements(items, DEFAULT_PUBLIC_YEAR);
-  const nextAchievement = getNextAchievement(items, DEFAULT_PUBLIC_YEAR);
-  const regionProgress = getSeasonRegionProgress(items, availableRegions, DEFAULT_PUBLIC_YEAR);
+export const renderSeason = (items: ReturnType<typeof resolveSavedRaces>, availableRegions: string[], language: 'sl' | 'en', year: PublicYear = DEFAULT_PUBLIC_YEAR) => {
+  const summary = getSeasonSummary(items, year);
+  const achievements = getSeasonAchievements(items, year);
+  const nextAchievement = getNextAchievement(items, year);
+  const regionProgress = getSeasonRegionProgress(items, availableRegions, year);
   const regions = getSloveniaMapRegions(regionProgress, language);
   const visitedRegionCount = regions.filter((region) => region.visited).length;
   const copy = language === 'en'
-    ? { title: `My ${DEFAULT_PUBLIC_YEAR} season`, empty: 'Once you complete a race, mark it as Completed in My races. Your running passport will begin here.', passport: 'My running passport', achievements: 'My achievements', exploring: 'Exploring Slovenia', achieved: 'Achieved', active: 'In progress', locked: 'Locked', next: 'Next achievement', old: 'Saved race (details are no longer available)' }
-    : { title: `Moja sezona ${DEFAULT_PUBLIC_YEAR}`, empty: 'Ko tek opravite, ga v Mojih tekih označite kot Opravljen. Tukaj se bo začel vaš tekaški potni list.', passport: 'Moj tekaški potni list', achievements: 'Moji dosežki', exploring: 'Odkrivam Slovenijo', achieved: 'Osvojeno', active: 'V napredku', locked: 'Zaklenjeno', next: 'Naslednji dosežek', old: 'Shranjeni tek (podrobnosti niso več na voljo)' };
+    ? { title: `My ${year} season`, empty: 'Once you complete a race, mark it as Completed in My races. Your running passport will begin here.', passport: 'My running passport', achievements: 'My achievements', exploring: 'Exploring Slovenia', achieved: 'Achieved', active: 'In progress', locked: 'Locked', next: 'Next achievement', old: 'Saved race (details are no longer available)' }
+    : { title: `Moja sezona ${year}`, empty: 'Ko tek opravite, ga v Mojih tekih označite kot Opravljen. Tukaj se bo začel vaš tekaški potni list.', passport: 'Moj tekaški potni list', achievements: 'Moji dosežki', exploring: 'Odkrivam Slovenijo', achieved: 'Osvojeno', active: 'V napredku', locked: 'Zaklenjeno', next: 'Naslednji dosežek', old: 'Shranjeni tek (podrobnosti niso več na voljo)' };
   const terrain = summary.surfaces;
   const progress = (achievement: typeof achievements[number]) => achievement.key === 'all-terrain'
     ? (['road', 'trail', 'mountain'] as BasicSurface[]).map((surface) => `${SURFACE_NAMES[language][surface]} ${terrain.has(surface) ? '✓' : '○'}`).join(' · ')
@@ -314,10 +314,16 @@ export const renderSeason = (items: ReturnType<typeof resolveSavedRaces>, availa
   return `<section class="my-season" aria-labelledby="my-season-title"><div class="my-season-heading"><h2 id="my-season-title">${copy.title}</h2><button class="button button-small button-secondary-light" type="button" data-toggle-past-races>${language === 'en' ? 'Add a past race' : 'Dodaj pretekli tek'}</button></div><section class="past-race-picker" data-past-race-picker hidden><label>${language === 'en' ? 'Search by race name or place' : 'Išči po nazivu teka ali kraju'}<input type="search" data-past-race-search></label><div data-past-race-results></div></section>${summaryStrip}<section class="season-map-panel" aria-labelledby="season-map-heading"><div class="season-map-copy"><span class="eyebrow">${copy.exploring}</span><h3 id="season-map-heading">${language === 'en' ? 'My running Slovenia' : 'Moja tekaška Slovenija'}</h3><strong class="season-map-count">${visitedRegionCount} / ${regions.length} ${language === 'en' ? 'regions' : 'regij'}</strong><p>${escapeHtml(nomadCopy)}</p>${regionCta}</div>${renderSloveniaRegionsMap(regionProgress, language, 'full')}</section>${summary.completedCount ? '' : `<p class="season-empty">${copy.empty}</p>`}<section class="my-season-section season-region-list"><h3>${copy.exploring}</h3>${visitedRegionCards ? `<div class="season-regions season-regions-visited">${visitedRegionCards}</div>` : `<p class="season-regions-start">${language === 'en' ? 'Complete a race to visit your first region.' : 'Opravi tek in obišči svojo prvo regijo.'}</p>`}${regionDisclosure}</section>${summary.completedCount ? `<section class="my-season-section"><h3>${copy.passport}</h3><div class="season-passport">${stamps}</div></section>` : ''}<section class="my-season-section achievements-section"><h3>${copy.achievements}</h3><div class="achievement-grid">${achievements.map((achievement) => { const isNext = nextAchievement?.key === achievement.key; const state = achievement.achieved ? copy.achieved : isNext ? copy.next : achievement.current > 0 ? copy.active : copy.locked; return `<article class="achievement-card${achievement.achieved ? ' is-achieved' : achievement.current > 0 ? ' is-active' : ' is-locked'}${isNext ? ' is-next' : ''}" data-achievement="${achievement.key}" data-achievement-state="${achievement.achieved ? 'achieved' : isNext ? 'next' : achievement.current > 0 ? 'active' : 'locked'}"><div class="achievement-heading"><span class="achievement-icon" aria-hidden="true">${renderAchievementIcon(achievement.key)}</span><div><h4>${ACHIEVEMENT_NAMES[language][achievement.key]}</h4><span class="achievement-status">${state}</span></div><strong class="achievement-value">${achievement.current} / ${achievement.target}</strong></div>${achievement.key === 'all-terrain' ? `<p>${progress(achievement)}</p>` : ''}<progress max="${achievement.target}" value="${achievement.current}" aria-label="${escapeHtml(ACHIEVEMENT_NAMES[language][achievement.key])}: ${achievement.current} / ${achievement.target}"></progress></article>`; }).join('')}</div></section></section>`;
 };
 
-const updateSeasonMount = (root: ParentNode, items: ReturnType<typeof resolveSavedRaces>, availableRegions: string[], language: 'sl' | 'en') => {
+const updateSeasonMount = (root: ParentNode, items: ReturnType<typeof resolveSavedRaces>, availableRegions: string[], language: 'sl' | 'en', year: PublicYear, onYearChange?: (year: PublicYear) => void) => {
   const seasonMount = root.querySelector<HTMLElement>('[data-my-season-app]');
   if (seasonMount && 'mySeasonApp' in seasonMount.dataset) {
-    seasonMount.innerHTML = renderSeason(items, availableRegions, language);
+    seasonMount.innerHTML = renderSeason(items, availableRegions, language, year);
+    const heading = seasonMount.querySelector<HTMLElement>('.my-season-heading h2');
+    heading?.insertAdjacentHTML('afterend', `<label class="season-year-control" for="my-season-year">${language === 'en' ? 'Season' : 'Sezona'} <select id="my-season-year" data-my-season-year>${SUPPORTED_PUBLIC_YEARS.map((option) => `<option value="${option}"${option === year ? ' selected' : ''}>${option}${option === '2026' ? (language === 'en' ? ' · archive' : ' · arhiv') : ''}</option>`).join('')}</select></label>`);
+    seasonMount.querySelector<HTMLSelectElement>('[data-my-season-year]')?.addEventListener('change', (event) => {
+      const nextYear = (event.currentTarget as HTMLSelectElement).value;
+      if (SUPPORTED_PUBLIC_YEARS.includes(nextYear as PublicYear)) onYearChange?.(nextYear as PublicYear);
+    });
     seasonMount.classList.remove('season-loading');
     delete seasonMount.dataset.seasonLoading;
     seasonMount.removeAttribute('aria-label');
@@ -343,11 +349,12 @@ export const initMyRacesTabs = (root = document) => {
     }
   };
   tabs.forEach((button, index) => {
-    button.addEventListener('click', () => selectTab(button));
+    button.addEventListener('click', () => { selectTab(button); if (button.dataset.myRacesTab === 'season') void initMyRacesPage(root); });
     button.addEventListener('keydown', (event) => {
       const nextIndex = event.key === 'ArrowRight' ? (index + 1) % tabs.length : event.key === 'ArrowLeft' ? (index - 1 + tabs.length) % tabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
       if (nextIndex < 0) return;
       event.preventDefault(); tabs[nextIndex].focus(); selectTab(tabs[nextIndex]);
+      if (tabs[nextIndex].dataset.myRacesTab === 'season') void initMyRacesPage(root);
     });
   });
   const initialView = getInitialMyRacesView(typeof window === 'undefined' ? '' : window.location.search);
@@ -379,17 +386,18 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
   const isCurrentRender = beginMyRacesRender(mount);
   const language = mount.dataset.language === 'en' ? 'en' : 'sl';
   const labels = LABELS[language];
+  const todayIso = getTodayIsoInLjubljana();
+  const selectedYear = getPublicYearFromSearchParams(new URLSearchParams(typeof window === 'undefined' ? '' : window.location?.search ?? ''), todayIso);
   const storage = getStorage();
   if (!storage) {
     trackStkPageLoadEventOnce(`my_races_viewed:${language}`, { event_type: 'my_races_viewed', language, placement: 'my_races' });
     mount.innerHTML = `<p class="notice warning">${labels.storageError}</p>${renderLocalNotice(labels, language)}`;
-    updateSeasonMount(root, [], [], language);
+    updateSeasonMount(root, [], [], language, selectedYear);
     return;
   }
 
   const saved = readSavedRaces(storage).state.races;
   trackStkPageLoadEventOnce(`my_races_viewed:${language}`, { event_type: 'my_races_viewed', language, placement: 'my_races', results_count: saved.length });
-  const todayIso = getTodayIsoInLjubljana();
   if (typeof window !== 'undefined' && typeof document !== 'undefined' && !watchExpiryDays.has(mount)) {
     const revalidateDay = () => {
       const now = getTodayIsoInLjubljana();
@@ -430,6 +438,8 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
   const failedMasterYears = requestCache.failedMasterYears;
   let pastEvents: NonNullable<ReturnType<typeof mapPublicRaceEvent>>[] = [];
   let pastEventsState: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
+  // Keep the original lazy-loading contract: changing the season must not
+  // fetch an unsaved year's Master or additional data until the picker opens.
   const requiredYears = [...new Set(saved.map((race) => race.year))].filter((year): year is PublicYear => SUPPORTED_PUBLIC_YEARS.includes(year as PublicYear));
   const pendingRequiredRequests = new Set(requiredYears.flatMap((year) => [payloads[year] === undefined ? `master:${year}` : '', additionalRowsByYear[year] === undefined ? `additional:${year}` : '']).filter(Boolean));
   const masterRequest = (year: PublicYear): Promise<unknown> => {
@@ -490,8 +500,14 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     if (!isCurrentRender()) return;
     const watch = buildRaceWatch({ saved, masters: payloads, recent: watchCache.recent, deadlines: watchCache.deadlines, todayIso, language });
     const viewItems = resolved.map(item => item.event ? { ...item, event: { ...item.event, verifiedDeadlines: watch.deadlines.filter(deadline => deadline.key === item.key) } } : item);
-    const availableRegions = toApiRecords(payloads[DEFAULT_PUBLIC_YEAR]).map((record, index) => mapPublicRaceEvent(record, DEFAULT_PUBLIC_YEAR, index)?.region ?? '').filter(Boolean);
-    updateSeasonMount(root, resolved, availableRegions, language);
+    const availableRegions = toApiRecords(payloads[selectedYear]).map((record, index) => mapPublicRaceEvent(record, selectedYear, index)?.region ?? '').filter(Boolean);
+    updateSeasonMount(root, resolved, availableRegions, language, selectedYear, (year) => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('view', 'season');
+      url.searchParams.set('year', year);
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+      void initMyRacesPage(root);
+    });
     bindPastRacePicker();
     const activeFilter = (mount.dataset.activeStatusFilter && (mount.dataset.activeStatusFilter === 'all' || isSavedRaceStatus(mount.dataset.activeStatusFilter))) ? mount.dataset.activeStatusFilter as MyRacesStatusFilter : 'all';
     const counts = countSavedRaceStatuses(resolved);
@@ -528,10 +544,10 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     pastEventsState = 'loading';
     renderPastRacePickerResults();
     try {
-      const payload = await masterRequest(DEFAULT_PUBLIC_YEAR);
+      const payload = await masterRequest(selectedYear);
       if (!isCurrentRender()) return;
-      payloads[DEFAULT_PUBLIC_YEAR] = payload;
-      pastEvents = toApiRecords(payload).map((record) => mapPublicRaceEvent(record, DEFAULT_PUBLIC_YEAR, 0)).filter((event): event is NonNullable<typeof event> => Boolean(event && isCompletionAllowed(event.date, todayIso)));
+      payloads[selectedYear] = payload;
+      pastEvents = toApiRecords(payload).map((record) => mapPublicRaceEvent(record, selectedYear, 0)).filter((event): event is NonNullable<typeof event> => Boolean(event && isCompletionAllowed(event.date, todayIso)));
       pastEventsState = 'ready';
     } catch {
       if (!isCurrentRender()) return;
