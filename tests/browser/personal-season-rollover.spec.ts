@@ -45,21 +45,26 @@ for (const [language, path, home] of [
     await setup(page);
 
     await page.goto(`${path}?view=season`);
-    await expect(page.locator('#my-season-title')).toHaveText(language === 'en' ? 'My 2026 season' : 'Moja sezona 2026');
+    await expect(page.locator('#my-season-title')).toHaveText(language === 'en' ? 'My season' : 'Moja sezona');
+    await expect(page.locator('#my-season-title')).toHaveAttribute('aria-label', language === 'en' ? 'My 2026 season' : 'Moja sezona 2026');
     await expect(page.locator('[data-my-season-year]')).toHaveValue('2026');
+    await expect(page.locator('[data-my-season-year] option[value="2026"]')).toHaveText('2026');
+    await expect(page.locator('[data-my-season-year]')).toHaveAccessibleName(language === 'en' ? 'Season year' : 'Leto sezone');
     await expect(page.locator('.season-stamp')).toHaveCount(2);
 
     await page.clock.setFixedTime(afterMidnight);
     await page.reload();
-    await expect(page.locator('#my-season-title')).toHaveText(language === 'en' ? 'My 2027 season' : 'Moja sezona 2027');
+    await expect(page.locator('#my-season-title')).toHaveText(language === 'en' ? 'My season' : 'Moja sezona');
+    await expect(page.locator('#my-season-title')).toHaveAttribute('aria-label', language === 'en' ? 'My 2027 season' : 'Moja sezona 2027');
     await expect(page.locator('[data-my-season-year]')).toHaveValue('2027');
+    await expect(page.locator('[data-my-season-year] option[value="2026"]')).toHaveText(language === 'en' ? '2026 · archive' : '2026 · arhiv');
     await expect(page.locator('.season-stamp')).toHaveCount(1);
     await expect(page.locator('.season-stamp')).toContainText('Novoletni tek');
     await expect(page.locator('.season-summary .season-metric-primary strong')).toHaveText('1');
 
     await page.locator('[data-my-season-year]').selectOption('2026');
     await expect(page).toHaveURL(`${path}?view=season&year=2026`);
-    await expect(page.locator('#my-season-title')).toHaveText(language === 'en' ? 'My 2026 season' : 'Moja sezona 2026');
+    await expect(page.locator('#my-season-title')).toHaveAttribute('aria-label', language === 'en' ? 'My 2026 season' : 'Moja sezona 2026');
     await expect(page.locator('.season-stamp')).toHaveCount(2);
     await expect(page.locator('.season-passport')).not.toContainText('Novoletni tek');
     await page.reload();
