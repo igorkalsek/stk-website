@@ -15,6 +15,7 @@ import { formatSeasonRegionLabel, formatSeasonSurfaceLabel, formatSloveneCount, 
 import { dispatchSavedRacesChanged } from './saved-races-events.js';
 import { buildRaceWatch, mergeMyRaceDeadlines, type RaceWatchResult, type VerifiedWatchDeadline } from './utils-race-watch.js';
 import { getSloveniaMapRegions, renderSloveniaRegionsMap } from './utils-slovenia-map.js';
+import { encodeSharedRaceSelection, MAX_SHARED_RACES, toSharedRaceSelectionEntry, type SharedRaceSelectionEntry } from './utils-shared-race-selection.js';
 
 const API_BASE = 'https://stk-master-api.igor-kalsek.workers.dev';
 type WatchKind = 'recent' | 'deadlines';
@@ -189,6 +190,42 @@ export const renderRaceWatch = (watch: RaceWatchResult, savedCount: number, lang
 };
 
 const renderExportToolbar = (events: MultiIcsCalendarEventInput[], labels: Labels) => events.length ? `<div class="my-races-toolbar"><div><button class="button button-small" type="button" data-download-upcoming-races-ics><span class="action-icon">${renderActionIcon('calendar')}</span> ${escapeHtml(labels.downloadAll)}</button><p>${escapeHtml(labels.downloadAllNote)}</p></div><p class="notice warning" data-calendar-export-status aria-live="polite" hidden></p></div>` : '';
+
+const renderShareToolbar = (count: number, language: 'sl' | 'en') => count >= 2
+  ? `<div class="my-races-share-toolbar"><button class="button button-small button-secondary-light" type="button" data-share-my-races><span class="action-icon">${renderActionIcon('share')}</span> ${language === 'en' ? 'Share my selection' : 'Deli moj izbor'}</button><p class="muted-note">${language === 'en' ? 'Only public races are shared, never your personal statuses.' : 'Delijo se le javni teki, brez osebnih statusov.'}${count > MAX_SHARED_RACES ? ` ${language === 'en' ? `The next ${MAX_SHARED_RACES} of ${count} races are included.` : `Vključenih je prvih ${MAX_SHARED_RACES} od ${count} tekov.`}` : ''}</p><div data-my-races-share-status class="my-races-share-status" role="status" aria-live="polite" hidden></div></div>`
+  : '';
+
+const shareMyRacesSelection = async (entries: SharedRaceSelectionEntry[], language: 'sl' | 'en', status: HTMLElement | null) => {
+  const token = encodeSharedRaceSelection(entries);
+  if (!token) return;
+  const url = new URL(language === 'en' ? '/en/race-selection/' : '/izbor-tekov/', window.location.origin);
+  url.hash = `s=${token}`; // The fragment is not sent to servers or analytics.
+  const link = url.href;
+  const setStatus = (message: string) => { if (status) { status.textContent = message; status.hidden = false; } };
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: language === 'en' ? 'My race selection' : 'Moj izbor tekov', url: link });
+      trackStkEvent({ event_type: 'share_clicked', action_type: 'shared_selection', results_count: entries.length, placement: 'my_races', language });
+      if (status) { status.textContent = ''; status.hidden = true; }
+      return;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+    }
+  }
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+    await navigator.clipboard.writeText(link);
+    setStatus(language === 'en' ? 'Selection link copied.' : 'Povezava do izbora je kopirana.');
+    trackStkEvent({ event_type: 'copy_clicked', action_type: 'shared_selection', results_count: entries.length, placement: 'my_races', language });
+  } catch {
+    if (!status) return;
+    status.textContent = language === 'en' ? 'Copy this link:' : 'Kopirajte to povezavo:';
+    const input = document.createElement('input');
+    input.type = 'text'; input.readOnly = true; input.value = link;
+    input.setAttribute('aria-label', language === 'en' ? 'Selection link' : 'Povezava do izbora');
+    status.appendChild(input); status.hidden = false; input.focus(); input.select();
+  }
+};
 
 const downloadUpcomingRacesIcs = (events: MultiIcsCalendarEventInput[], labels: Labels, filename: string, status: HTMLElement | null) => {
   if (!events.length) return;
@@ -525,15 +562,25 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
       return { ...item, thumbnail: renderRacePlaceThumbnail(event, language, escapeHtml) };
     });
     const exportableUpcoming = getExportableUpcomingRaceEvents(resolved, language);
+    const shareable = resolved
+      .filter(item => item.status === 'upcoming' && item.savedRace.status !== 'completed' && item.event &&
+        item.savedRace.date === item.event.date && item.savedRace.title === item.event.title &&
+        !ambiguousRows.get(item.event.year as PublicYear)?.has(item.event.row))
+      .map(item => toSharedRaceSelectionEntry(item.event!))
+      .filter((entry): entry is SharedRaceSelectionEntry => Boolean(entry));
+    const shareEntries = shareable.slice(0, MAX_SHARED_RACES);
     const other = filtered.filter((item) => item.status !== 'upcoming');
     const emptyFiltered = activeFilter !== 'all' && !filtered.length;
     const updateStatusMount = root.querySelector<HTMLElement>('[data-my-races-update-status-mount]');
     if (updateStatusMount) updateStatusMount.innerHTML = pendingRequiredRequests.size ? `<p class="muted-note" role="status" aria-live="polite" data-my-races-update-status>${escapeHtml(labels.updating)}</p>` : '';
     const hasRequiredMasterFailure = requiredYears.some((year) => failedMasterYears.has(year));
     mount.innerHTML = `${hasRequiredMasterFailure ? `<p class="notice warning">${labels.apiError}</p>` : ''}${renderLocalNotice(labels, language)}${renderNextStepSummary(getUpcomingSavedRaceDeadlines({ items: filtered as any, todayIso, windowDays: Number.MAX_SAFE_INTEGER, limit: 1 }), filtered, labels, language)}${renderStatusFilters(counts, activeFilter, resolved.length, language)}${emptyFiltered ? `<p>${labels.emptyFilter}</p>` : ''}${upcoming.length ? `<section><h2>${labels.upcoming}</h2>${renderRaceAgenda(upcoming, labels, language, todayIso, true)}${renderExportToolbar(exportableUpcoming, labels)}</section>` : (!filtered.length && activeFilter === 'all' ? `<p>${labels.empty} <a href="${language === 'en' ? '/en/find-races/' : '/iskalnik-tekov/'}">${labels.search}</a>.</p>` : '')}${other.length ? `<section class="my-races-secondary"><h2>${labels.other}</h2>${renderRaceAgenda(other, labels, language, todayIso)}</section>` : ''}${renderRaceWatch(watch, saved.length, language, watchCache.recent === undefined || watchCache.deadlines === undefined)}`;
+    const shareAnchor = mount.querySelector('.my-races-toolbar') ?? mount.querySelector('.my-race-agenda');
+    shareAnchor?.insertAdjacentHTML('afterend', renderShareToolbar(shareable.length, language));
     observeRacePlaceThumbnails(mount);
     mount.closest<HTMLElement>('[data-my-races-panel="plan"]')?.removeAttribute('aria-busy');
     mount.querySelector<HTMLButtonElement>('[data-download-upcoming-races-ics]')?.addEventListener('click', () => downloadUpcomingRacesIcs(exportableUpcoming, labels, language === 'en' ? 'my-races.ics' : 'moji-teki.ics', mount.querySelector<HTMLElement>('[data-calendar-export-status]')));
+    mount.querySelector<HTMLButtonElement>('[data-share-my-races]')?.addEventListener('click', () => void shareMyRacesSelection(shareEntries, language, mount.querySelector<HTMLElement>('[data-my-races-share-status]')));
     mount.querySelectorAll<HTMLButtonElement>('[data-my-races-status-filter]').forEach((button) => button.addEventListener('click', () => { mount.dataset.activeStatusFilter = button.dataset.myRacesStatusFilter || 'all'; initMyRacesPage(root); }));
     mount.querySelectorAll<HTMLSelectElement>('[data-my-race-status-select]').forEach((select) => select.addEventListener('change', () => { const status = select.value; const race = { eventId: select.dataset.eventId || '', year: select.dataset.eventYear || '', date: select.dataset.eventDate || '', title: select.dataset.eventTitle || '' }; const before = getSavedRaceStatus(readSavedRaces(storage).state, race); if (isSavedRaceStatus(status)) { if (status === 'completed' && !isCompletionAllowed(race.date, todayIso)) { select.value = before || ''; return; } const result = setSavedRaceStatusInStorage(storage, race, status); const event = resolved.find((item) => item.key === `${race.year}:${race.eventId}`)?.event; if (result.persistent && status === 'completed' && event) upsertCompletedRaceSnapshot(storage, event); if (result.persistent && before !== status && getSavedRaceStatus(readSavedRaces(storage).state, race) === status) dispatchSavedRacesChanged(); } else removeSavedRaceFromMyRaces(storage, race, { eventName: race.title, eventDate: race.date, language }); initMyRacesPage(root); }));
     mount.querySelectorAll<HTMLButtonElement>('[data-mark-completed]').forEach((button) => button.addEventListener('click', () => { const item = resolved.find((candidate) => candidate.savedRace.eventId === button.dataset.eventId && candidate.savedRace.year === button.dataset.eventYear); if (!item?.event || !isCompletionAllowed(item.event.date, todayIso)) return; const result = setSavedRaceStatusInStorage(storage, { eventId: item.savedRace.eventId, year: item.savedRace.year, date: item.event.date, title: item.event.title }, 'completed'); if (result.persistent) { upsertCompletedRaceSnapshot(storage, item.event); dispatchSavedRacesChanged(); initMyRacesPage(root); } }));

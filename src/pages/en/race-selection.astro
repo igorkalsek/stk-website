@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Race selection | Slovenski Tekaški Koledar" description="View a shared selection of running events in Slovenia." lang="en" languageSwitchHref="/izbor-tekov/" brandHref="/en/" brandLabel="Slovenski Tekaški Koledar - English home" navLabel="Main navigation" menuLabel="Menu">
+  <main class="page-section shared-race-selection-page">
+    <div class="container narrow-container">
+      <h1>Race selection</h1>
+      <p class="lead">Discover races selected by someone on the Slovenian Running Calendar.</p>
+      <div data-shared-race-selection data-language="en"><p>Checking selected races …</p></div>
+      <p><a href="/en/find-races/">Discover more races</a></p>
+    </div>
+  </main>
+</BaseLayout>
+
+<script>
+  import { initSharedRaceSelection } from '../../shared-race-selection-client';
+  void initSharedRaceSelection();
+</script>
