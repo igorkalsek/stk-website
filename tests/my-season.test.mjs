@@ -5,6 +5,7 @@ import { formatSeasonRegionLabel, formatSeasonSurfaceLabel, formatSloveneCount, 
 import { getInitialMyRacesView } from '../.cache/dist-test/utils-my-races.js';
 import { beginMyRacesRender, renderSeason } from '../.cache/dist-test/my-races-client.js';
 import { attachMyStkAdditionalData, enrichMyStkWhenReady, renderMyStkNextRace } from '../.cache/dist-test/my-stk-client.js';
+import { getPublicYearFromSearchParams } from '../.cache/dist-test/utils-public-year.js';
 
 const item = (id, { year = '2026', status = 'completed', timing = 'past-or-unresolved', region = 'Gorenjska', surface = 'cesta', resolved = true } = {}) => ({ key: `${year}:${id}`, status: timing, savedRace: { version: 2, eventId: id, year, date: `${year}-08-01`, title: id, status }, event: resolved ? { id, year, title: id, date: `${year}-08-01`, dateValue: 1, region, surface, place: 'Kraj' } : null });
 const canonicalRegions = ['Pomurska', 'Podravska', 'Koroška', 'Savinjska', 'Zasavska', 'Posavska', 'Jugovzhodna', 'Primorsko-notranjska', 'Osrednjeslovenska', 'Gorenjska', 'Goriška', 'Obalno-kraška'];
@@ -66,6 +67,27 @@ describe('My STK review regressions', () => {
 });
 
 describe('My STK season', () => {
+  it('defaults personal year at Ljubljana New Year and keeps an explicit 2026 archive link', () => {
+    const chosen = (search, date) => getPublicYearFromSearchParams(new URLSearchParams(search), date);
+    assert.equal(chosen('', '2026-12-31'), '2026');
+    assert.equal(chosen('', '2027-01-01'), '2027');
+    assert.equal(chosen('view=season&year=2026', '2027-01-01'), '2026');
+    assert.equal(chosen('view=season&year=2027', '2026-12-31'), '2027');
+    assert.equal(chosen('year=2028', '2027-01-01'), '2027');
+  });
+  it('keeps the old passport and new season separate without changing saved records', () => {
+    const races = [item('old', { year: '2026' }), item('new', { year: '2027' })];
+    const saved = structuredClone(races.map((race) => race.savedRace));
+    const archive = renderSeason(races, canonicalRegions, 'sl', '2026');
+    const newSeason = renderSeason(races, canonicalRegions, 'en', '2027');
+    assert.match(archive, /Moja sezona 2026/);
+    assert.match(archive, /<strong>old<\/strong>/);
+    assert.doesNotMatch(archive, /<strong>new<\/strong>/);
+    assert.match(newSeason, /My 2027 season/);
+    assert.doesNotMatch(newSeason, /<strong>old<\/strong>/);
+    assert.equal(getSeasonSummary(races, '2027', '2027-08-02').completedCount, 1);
+    assert.deepEqual(races.map((race) => race.savedRace), saved);
+  });
   it('counts only completed races and deduplicates keys', () => assert.equal(getCompletedRaces([item('a'), item('a'), item('b', { status: 'planning' })]).length, 1));
   it('scopes completed races to one public year at a deterministic date', () => {
     const planning2027 = [item('done'), item('plan', { year: '2027', status: 'planning' })];

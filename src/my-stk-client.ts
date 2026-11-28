@@ -2,7 +2,7 @@ import { trackStkEvent, trackStkPageLoadEventOnce } from './lib/stkAnalytics.js'
 import { getSavedRaceDetailPath, resolveSavedRaces, sortResolvedSavedRaces } from './utils-my-races.js';
 import { formatSloveneCount, getNextSavedRace, getSeasonAchievements, getSeasonRegionProgress, getSeasonSummary } from './utils-my-season.js';
 import { readSavedRaces } from './utils-saved-races.js';
-import { DEFAULT_PUBLIC_YEAR, isSupportedPublicYear, type PublicYear } from './utils-public-year.js';
+import { getCurrentPublicYear, isSupportedPublicYear, type PublicYear } from './utils-public-year.js';
 import { getTodayIsoInLjubljana } from './utils-date.js';
 import { getStableEventId, mapPublicRaceEvent, toApiRecords } from './utils-event-detail.js';
 import { SAVED_RACES_CHANGED_EVENT } from './saved-races-events.js';
@@ -64,6 +64,8 @@ export const initMyStk = async (root = document) => {
   let storage: Storage | null = null;
   try { storage = window.localStorage; } catch { /* onboarding is the graceful fallback */ }
   const saved = readSavedRaces(storage).state.races;
+  const todayIso = getTodayIsoInLjubljana();
+  const seasonYear = getCurrentPublicYear(todayIso);
   if (!runtime.viewed) {
     trackStkPageLoadEventOnce(`my_stk_viewed:${language}`, { event_type: 'my_stk_viewed', language, placement: 'home_my_stk', results_count: saved.length });
     runtime.viewed = true;
@@ -73,22 +75,21 @@ export const initMyStk = async (root = document) => {
     content.innerHTML = `<div class="my-stk-heading"><h2 id="my-stk-title">${language === 'en' ? 'My STK' : 'Moj STK'}</h2><h3>${language === 'en' ? 'Build your running season' : 'Ustvarite svojo tekaško sezono'}</h3><p>${language === 'en' ? 'Save interesting races, follow registration deadlines and discover Slovenia through running.' : 'Shranjujte zanimive teke, spremljajte prijavne roke in skozi tek odkrivajte Slovenijo.'}</p><a class="button" href="${finder}">${language === 'en' ? 'Find your first race' : 'Poiščite prvi tek'}</a></div>`;
     return;
   }
-  const years = [...new Set([DEFAULT_PUBLIC_YEAR, ...saved.map((race) => race.year).filter(isSupportedPublicYear)])] as PublicYear[];
+  const years = [...new Set([seasonYear, ...saved.map((race) => race.year).filter(isSupportedPublicYear)])] as PublicYear[];
   const payloads: Record<string, unknown> = {};
   const additionalRequests = new Map(years.map((year) => [year, fetchAdditionalEventData(year).catch(() => [])]));
   await Promise.all(years.map(async (year) => { try { payloads[year] = await fetchPublicMaster(year); } catch { /* unresolved references remain safe */ } }));
   if (runtime.renderVersion !== renderVersion) return;
-  const todayIso = getTodayIsoInLjubljana();
   const resolved = sortResolvedSavedRaces(resolveSavedRaces(saved, payloads, todayIso));
   const snapshotState = backfillCompletedRaceSnapshots(storage, resolved, todayIso);
   const snapshotByKey = new Map(snapshotState.snapshots.map((item) => [getCompletedRaceSnapshotKey(item), item]));
   const items = resolved.map((item) => ({ ...item, snapshot: snapshotByKey.get(item.key) ?? null }));
-  const activeEvents = toApiRecords(payloads[DEFAULT_PUBLIC_YEAR]).map((record, index) => mapPublicRaceEvent(record, DEFAULT_PUBLIC_YEAR, index)).filter(Boolean);
+  const activeEvents = toApiRecords(payloads[seasonYear]).map((record, index) => mapPublicRaceEvent(record, seasonYear, index)).filter(Boolean);
   const availableRegions = activeEvents.map((event) => event!.region).filter(Boolean);
-  const regions = getSeasonRegionProgress(items, availableRegions, DEFAULT_PUBLIC_YEAR);
+  const regions = getSeasonRegionProgress(items, availableRegions, seasonYear);
   const visitedRegionCount = getSloveniaMapRegions(regions, language).filter((region) => region.visited).length;
-  const summary = getSeasonSummary(items, DEFAULT_PUBLIC_YEAR);
-  const achievements = getSeasonAchievements(items, DEFAULT_PUBLIC_YEAR);
+  const summary = getSeasonSummary(items, seasonYear);
+  const achievements = getSeasonAchievements(items, seasonYear);
   const nextRace = getNextSavedRace(items);
   const nomad = achievements.find((item) => item.key === 'nomad')!;
   const totalRegions = 12;
@@ -102,7 +103,7 @@ export const initMyStk = async (root = document) => {
   const completedLabel = completedCopy.replace(/^\d+\s+/, '');
   const distinctLabel = distinctCopy.replace(/^\d+\s+/, '');
   const nextCard = renderMyStkNextRace(nextRace, language, todayIso, finder);
-  content.innerHTML = `<div class="my-stk-heading"><h2 id="my-stk-title">${language === 'en' ? 'My STK' : 'Moj STK'}</h2></div><div class="my-stk-dashboard"><article class="my-stk-next-card"><span class="eyebrow">${language === 'en' ? 'My next race' : 'Naslednji moj tek'}</span>${nextCard}</article><article><span class="eyebrow">${language === 'en' ? `My ${DEFAULT_PUBLIC_YEAR} season` : `Moja sezona ${DEFAULT_PUBLIC_YEAR}`}</span><div class="my-stk-season-summary"><span class="season-metric season-metric-primary"><strong>${summary.completedCount}</strong><span>${escapeHtml(completedLabel)}</span></span><span class="season-metric"><strong>${visitedRegionCount} / ${totalRegions}</strong><span>${language === 'en' ? 'regions' : 'regij'}</span></span><span class="season-metric"><strong>${summary.distinctEventCount}</strong><span>${escapeHtml(distinctLabel)}</span></span></div><progress max="${Math.max(nomad.target, 1)}" value="${nomad.current}" aria-label="${language === 'en' ? 'Progress to Nomad achievement' : 'Napredek do dosežka Nomad'}"></progress><a class="button button-small button-secondary-light" href="${language === 'en' ? '/en/my-races/?view=season' : '/moji-teki/?view=season'}">${language === 'en' ? 'Open my season' : 'Odpri mojo sezono'}</a></article><article class="my-stk-discovery-card"><span class="eyebrow">${language === 'en' ? 'Exploring Slovenia' : 'Odkrivam Slovenijo'}</span><h3>${visitedRegionCount} / ${totalRegions} ${language === 'en' ? 'regions' : 'regij'}</h3>${renderSloveniaRegionsMap(regions, language, 'compact')}${renderSloveniaRegionStatusList(regions, language, 'sr-only')}<p>${regionalCopy}</p><a class="button button-small button-secondary-light" href="${finder}" data-region-discovery>${language === 'en' ? 'Discover a race in a new region' : 'Odkrij tek v novi regiji'}</a></article></div>`;
+  content.innerHTML = `<div class="my-stk-heading"><h2 id="my-stk-title">${language === 'en' ? 'My STK' : 'Moj STK'}</h2></div><div class="my-stk-dashboard"><article class="my-stk-next-card"><span class="eyebrow">${language === 'en' ? 'My next race' : 'Naslednji moj tek'}</span>${nextCard}</article><article><span class="eyebrow">${language === 'en' ? `My ${seasonYear} season` : `Moja sezona ${seasonYear}`}</span><div class="my-stk-season-summary"><span class="season-metric season-metric-primary"><strong>${summary.completedCount}</strong><span>${escapeHtml(completedLabel)}</span></span><span class="season-metric"><strong>${visitedRegionCount} / ${totalRegions}</strong><span>${language === 'en' ? 'regions' : 'regij'}</span></span><span class="season-metric"><strong>${summary.distinctEventCount}</strong><span>${escapeHtml(distinctLabel)}</span></span></div><progress max="${Math.max(nomad.target, 1)}" value="${nomad.current}" aria-label="${language === 'en' ? 'Progress to Nomad achievement' : 'Napredek do dosežka Nomad'}"></progress><a class="button button-small button-secondary-light" href="${language === 'en' ? '/en/my-races/?view=season&year=' + seasonYear : '/moji-teki/?view=season&year=' + seasonYear}">${language === 'en' ? 'Open my season' : 'Odpri mojo sezono'}</a></article><article class="my-stk-discovery-card"><span class="eyebrow">${language === 'en' ? 'Exploring Slovenia' : 'Odkrivam Slovenijo'}</span><h3>${visitedRegionCount} / ${totalRegions} ${language === 'en' ? 'regions' : 'regij'}</h3>${renderSloveniaRegionsMap(regions, language, 'compact')}${renderSloveniaRegionStatusList(regions, language, 'sr-only')}<p>${regionalCopy}</p><a class="button button-small button-secondary-light" href="${finder}" data-region-discovery>${language === 'en' ? 'Discover a race in a new region' : 'Odkrij tek v novi regiji'}</a></article></div>`;
   content.querySelector('[data-region-discovery]')?.addEventListener('click', () => trackStkEvent({ event_type: 'region_discovery_clicked', language, placement: 'home_my_stk' }));
   await enrichMyStkWhenReady(items, additionalRequests, years, () => runtime.renderVersion === renderVersion, (enrichedItems) => {
     const enrichedNextRace = getNextSavedRace(enrichedItems);
