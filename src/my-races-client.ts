@@ -17,6 +17,7 @@ import { dispatchFeatureDiscoveryHint } from './feature-discovery-events.js';
 import { buildRaceWatch, mergeMyRaceDeadlines, type RaceWatchResult, type VerifiedWatchDeadline } from './utils-race-watch.js';
 import { getSloveniaMapRegions, renderSloveniaRegionsMap } from './utils-slovenia-map.js';
 import { encodeSharedRaceSelection, MAX_SHARED_RACES, toSharedRaceSelectionEntry, type SharedRaceSelectionEntry } from './utils-shared-race-selection.js';
+import { applyMyRacesRestore, createMyRacesBackup, MY_RACES_BACKUP_MAX_BYTES, parseMyRacesBackup, planMyRacesRestore, type MyRacesBackup } from './utils-my-races-backup.js';
 
 const API_BASE = 'https://stk-master-api.igor-kalsek.workers.dev';
 type WatchKind = 'recent' | 'deadlines';
@@ -87,6 +88,84 @@ const LABELS: Record<'sl' | 'en', Labels> = {
 
 export const getStorage = (): MinimalStorage | null => {
   try { return window.localStorage; } catch { return null; }
+};
+
+export const initMyRacesBackup = (root = document) => {
+  const panel = root.querySelector<HTMLElement>('[data-my-races-backup]');
+  if (!panel || panel.dataset.backupReady === 'true') return;
+  panel.dataset.backupReady = 'true';
+  const language = panel.dataset.language === 'en' ? 'en' : 'sl';
+  const en = language === 'en';
+  const feedback = panel.querySelector<HTMLElement>('[data-backup-feedback]');
+  const preview = panel.querySelector<HTMLElement>('[data-backup-preview]');
+  const previewText = panel.querySelector<HTMLElement>('[data-backup-preview-text]');
+  const fileInput = panel.querySelector<HTMLInputElement>('[data-backup-file]');
+  const confirm = panel.querySelector<HTMLButtonElement>('[data-backup-confirm]');
+  let pending: MyRacesBackup | null = null;
+  const message = (value: string) => {
+    if (feedback) { feedback.textContent = value; feedback.hidden = !value; }
+  };
+  const reset = () => {
+    pending = null;
+    if (preview) preview.hidden = true;
+    if (fileInput) fileInput.value = '';
+    if (confirm) confirm.disabled = true;
+  };
+  panel.querySelector<HTMLButtonElement>('[data-backup-export]')?.addEventListener('click', () => {
+    const storage = getStorage();
+    const backup = storage ? createMyRacesBackup(storage) : null;
+    if (!backup) { message(en ? 'Unable to read your saved data safely.' : 'Shranjene podatke trenutno ni mogoče varno prebrati.'); return; }
+    try {
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `stk-my-races-backup-${backup.exportedAt.slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      message(en ? 'Backup downloaded. Keep this file private.' : 'Varnostna kopija je prenesena. Datoteko hranite zasebno.');
+    } catch { message(en ? 'The backup could not be downloaded.' : 'Varnostne kopije ni bilo mogoče prenesti.'); }
+  });
+  panel.querySelector<HTMLButtonElement>('[data-backup-import]')?.addEventListener('click', () => fileInput?.click());
+  fileInput?.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    reset();
+    if (!file) return;
+    if (file.size > MY_RACES_BACKUP_MAX_BYTES) {
+      message(en ? 'The selected file is too large.' : 'Izbrana datoteka je prevelika.'); return;
+    }
+    try {
+      const backup = parseMyRacesBackup(await file.text());
+      const storage = getStorage();
+      const plan = backup && storage ? planMyRacesRestore(storage, backup) : null;
+      if (!backup || !plan) throw new Error('Invalid or incompatible backup');
+      pending = backup;
+      if (previewText) previewText.textContent = en
+        ? `${plan.added} new races, ${plan.alreadySaved} already saved (kept unchanged), ${plan.snapshotsAdded} season records to restore. No existing status will be overwritten.`
+        : `${plan.added} novih tekov, ${plan.alreadySaved} že shranjenih (ostanejo nespremenjeni), ${plan.snapshotsAdded} dopolnitev Moje sezone. Obstoječi statusi se ne prepišejo.`;
+      if (preview) preview.hidden = false;
+      if (confirm) confirm.disabled = !plan.added && !plan.snapshotsAdded;
+      message('');
+    } catch {
+      message(en ? 'The file is invalid, incompatible or cannot be restored safely. No data was changed.' : 'Datoteka ni veljavna, ni združljiva ali je ni mogoče varno obnoviti. Podatki niso bili spremenjeni.');
+    }
+  });
+  panel.querySelector<HTMLButtonElement>('[data-backup-cancel]')?.addEventListener('click', () => { reset(); message(''); });
+  confirm?.addEventListener('click', () => {
+    const storage = getStorage();
+    const result = pending && storage ? applyMyRacesRestore(storage, pending) : null;
+    if (!result) {
+      message(en ? 'Restore failed. Check your current saved races before retrying.' : 'Obnovitev ni uspela. Pred ponovnim poskusom preverite obstoječe teke.');
+      reset();
+      return;
+    }
+    reset();
+    message(en ? `Restored ${result.added} races and ${result.snapshotsAdded} season records.` : `Obnovljenih je ${result.added} tekov in ${result.snapshotsAdded} zapisov Moje sezone.`);
+    dispatchSavedRacesChanged();
+    void initMyRacesPage(root);
+  });
 };
 
 const renderLocalNotice = (labels: Labels, language: 'sl' | 'en') => `<div class="my-races-notices"><p class="muted-note my-races-local-note"><span class="action-icon">${renderActionIcon('notes')}</span> ${escapeHtml(labels.local)}</p><p class="muted-note my-races-registration-note">${language === 'en' ? 'Saving a race does not register you. Register with the organizer.' : 'Shranjen tek še ni prijava. Prijavite se pri organizatorju.'}</p></div>`;

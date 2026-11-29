@@ -3526,6 +3526,16 @@ main {
 .my-races-share-status { margin-top: 0.5rem; }
 .my-races-share-status input { display: block; width: 100%; max-width: 100%; margin-top: 0.35rem; }
 
+.my-races-backup { margin: -0.35rem 0 1rem; }
+.my-races-backup details { padding: .75rem .9rem; border: 1px solid rgba(16, 64, 80, .12); border-radius: .9rem; background: rgba(248, 253, 250, .86); }
+.my-races-backup summary { cursor: pointer; font-weight: 700; color: var(--deep-teal); }
+.my-races-backup .muted-note { margin: .65rem 0; }
+.my-races-backup-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.my-races-backup-actions .button { min-height: 44px; }
+.my-races-backup-preview { padding: .65rem 0 .25rem; }
+.my-races-backup-preview p { margin: 0 0 .6rem; }
+.my-races-backup [data-backup-feedback] { margin: .65rem 0 0; }
+
 .shared-races-list {
   list-style: none;
   display: grid;
