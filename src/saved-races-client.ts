@@ -3,6 +3,7 @@ import { getSavedRaceStatus, isRaceSaved, isSavedRaceStatus, readSavedRaces, rem
 import { dispatchSavedRacesChanged } from './saved-races-events.js';
 import { isCompletionAllowed } from './utils-date.js';
 import { ensureCompletedRaceSnapshot, upsertCompletedRaceSnapshot } from './utils-completed-snapshots.js';
+import { dispatchFeatureDiscoveryHint } from './feature-discovery-events.js';
 
 type Language = 'sl' | 'en';
 const LABELS = {
@@ -86,7 +87,10 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
         language: getLanguage(button),
         placement: getPlacement(button)
       });
-      if (result.persistent && isRaceSaved(readSavedRaces(getStorage()).state, clickedRace) === result.saved) dispatchSavedRacesChanged();
+      if (result.persistent && isRaceSaved(readSavedRaces(getStorage()).state, clickedRace) === result.saved) {
+        dispatchSavedRacesChanged();
+        if (result.saved) dispatchFeatureDiscoveryHint('saved');
+      }
     });
   });
   root.querySelectorAll<HTMLSelectElement>('[data-race-status-control]').forEach((control) => {
@@ -109,7 +113,11 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
         syncRaceControls(changedRace, true, nextStatus);
         ensureCompletedSnapshotForControl(control, changedRace, nextStatus, true);
         if (!beforeStatus) trackStkEvent({ event_type: 'race_saved', event_id: changedRace.eventId, event_name: changedRace.title, event_date: changedRace.date, event_year: changedRace.year, language: getLanguage(control), placement: getPlacement(control) });
-        if (beforeStatus !== nextStatus && getSavedRaceStatus(readSavedRaces(getStorage()).state, changedRace) === nextStatus) dispatchSavedRacesChanged();
+        if (beforeStatus !== nextStatus && getSavedRaceStatus(readSavedRaces(getStorage()).state, changedRace) === nextStatus) {
+          dispatchSavedRacesChanged();
+          if (nextStatus === 'completed') dispatchFeatureDiscoveryHint('completed');
+          else if (!beforeStatus) dispatchFeatureDiscoveryHint('saved');
+        }
       } else {
         const result = removeSavedRaceFromStorage(getStorage(), changedRace);
         if (!result.persistent) return;

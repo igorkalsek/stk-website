@@ -6,6 +6,7 @@ import HomeYearStats from '../components/HomeYearStats.astro';
 import HomeUpcomingRaces from '../components/HomeUpcomingRaces.astro';
 import PlaceAiNotice from '../components/PlaceAiNotice.astro';
 import HomeSpotlightRace from '../components/HomeSpotlightRace.astro';
+import FeatureDiscovery from '../components/FeatureDiscovery.astro';
 import { getPublicYearData } from '../utils-build-data';
 import { DEFAULT_PUBLIC_YEAR, getCurrentPublicYear } from '../utils-public-year';
 import { getTodayIsoInLjubljana } from '../utils-date';
@@ -85,6 +86,8 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
 
       </div>
     </div>
+
+    <FeatureDiscovery lang="sl" />
 
     <section class="section container home-secondary-section" aria-labelledby="voted-title">
       <div class="section-heading section-heading-with-action">

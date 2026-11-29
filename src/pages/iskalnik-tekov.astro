@@ -56,7 +56,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         </div>
 
 
-        <section class="finder-nearby-panel" data-nearby-panel hidden aria-labelledby="nearby-heading-sl">
+        <section id="finder-nearby" class="finder-nearby-panel" data-nearby-panel hidden aria-labelledby="nearby-heading-sl" tabindex="-1">
           <h3 id="nearby-heading-sl">Teki v bližini</h3>
           <p class="muted-note finder-nearby-hint">Približne zračne razdalje, ne nujno do štarta.</p>
           <fieldset data-nearby-fields disabled>
@@ -113,7 +113,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           </div>
         </details>
 
-        <section class="race-preferences-panel" data-race-preferences-panel data-preferences-ready="false" aria-labelledby="race-preferences-title-sl">
+        <section id="finder-preferences" class="race-preferences-panel" data-race-preferences-panel data-preferences-ready="false" aria-labelledby="race-preferences-title-sl" tabindex="-1">
           <div class="race-preferences-compact" data-preferences-compact tabindex="-1" hidden>
             <h3 id="race-preferences-title-sl">Teki zame</h3>
             <p class="race-preferences-empty" data-preferences-empty-text></p>

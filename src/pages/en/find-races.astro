@@ -70,7 +70,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         </div>
 
 
-        <section class="finder-nearby-panel" data-nearby-panel hidden aria-labelledby="nearby-heading-en">
+        <section id="finder-nearby" class="finder-nearby-panel" data-nearby-panel hidden aria-labelledby="nearby-heading-en" tabindex="-1">
           <h3 id="nearby-heading-en">Races near you</h3>
           <p class="muted-note finder-nearby-hint">Approximate straight-line distances, not necessarily to a race start.</p>
           <fieldset data-nearby-fields disabled>
@@ -127,7 +127,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           </div>
         </details>
 
-        <section class="race-preferences-panel" data-race-preferences-panel data-preferences-ready="false" aria-labelledby="race-preferences-title-en">
+        <section id="finder-preferences" class="race-preferences-panel" data-race-preferences-panel data-preferences-ready="false" aria-labelledby="race-preferences-title-en" tabindex="-1">
           <div class="race-preferences-compact" data-preferences-compact tabindex="-1" hidden>
             <h3 id="race-preferences-title-en">Races for me</h3>
             <p class="race-preferences-empty" data-preferences-empty-text></p>

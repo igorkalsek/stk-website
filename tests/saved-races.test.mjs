@@ -359,7 +359,22 @@ describe('saved races UI interactions', () => {
     select.change('completed');
     select.change('');
 
-    assert.deepEqual(browserEvents, ['stk:saved-races-changed', 'stk:saved-races-changed', 'stk:saved-races-changed']);
+    assert.deepEqual(browserEvents, [
+      'stk:saved-races-changed', 'stk:feature-discovery-hint',
+      'stk:saved-races-changed', 'stk:feature-discovery-hint',
+      'stk:saved-races-changed'
+    ]);
+  });
+
+  it('does not suggest a feature when saving fails to persist', async () => {
+    const storage = createMemoryStorage();
+    storage.setItem = () => { throw new Error('storage unavailable'); };
+    const button = new FakeButton();
+    const { browserEvents } = await setupSavedRaceUi({ buttons: [button], storage });
+
+    button.click();
+
+    assert.equal(browserEvents.includes('stk:feature-discovery-hint'), false);
   });
 
   it('keeps all controls for the same event synchronized without changing other events', async () => {

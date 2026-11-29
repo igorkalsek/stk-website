@@ -123,8 +123,25 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     });
   };
   const mobileFilterMedia = window.matchMedia('(max-width: 959px)');
+  const getDiscoveryTarget = () => {
+    const hash = window.location.hash;
+    if (hash !== '#finder-nearby' && hash !== '#finder-preferences') return null;
+    const target = document.getElementById(hash.slice(1));
+    return target && !target.hidden ? target : null;
+  };
   const syncMobileFilterPanel = (isMobile = mobileFilterMedia.matches) => {
-    if (mobileFilterPanel) mobileFilterPanel.open = !isMobile;
+    if (mobileFilterPanel) mobileFilterPanel.open = !isMobile || Boolean(getDiscoveryTarget());
+  };
+  const revealDiscoveryTarget = () => {
+    const target = getDiscoveryTarget();
+    if (!target) return;
+    if (mobileFilterPanel) mobileFilterPanel.open = true;
+    window.requestAnimationFrame(() => {
+      target.scrollIntoView({ block: 'start' });
+      // The initial API request leaves all finder controls inert. Wait until
+      // they become interactive before moving keyboard/screen-reader focus.
+      if (!finderControls?.inert) target.focus({ preventScroll: true });
+    });
   };
   const advancedFiltersSummary = document.querySelector<HTMLElement>('[data-advanced-filters-summary]');
   const quickPickButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-quick-pick]')];
@@ -465,8 +482,8 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const syncUrlFromControls = (finderState = getFinderUrlStateForUrl(), push = false) => {
     const nextPath = canonicalPathForState(finderState);
     if (`${window.location.pathname}${window.location.search}` !== nextPath) {
-      if (push) history.pushState(null, '', nextPath);
-      else history.replaceState(null, '', nextPath);
+      if (push) history.pushState(null, '', `${nextPath}${window.location.hash}`);
+      else history.replaceState(null, '', `${nextPath}${window.location.hash}`);
     }
     updateDerivedFinderLinks(finderState);
     renderActiveFilters(finderState);
@@ -1225,6 +1242,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       if (resultsTitle?.dataset.liveResultsTitle) resultsTitle.textContent = resultsTitle.dataset.liveResultsTitle;
       if (finderControls) finderControls.inert = false;
       if (sortSelect) sortSelect.disabled = false;
+      revealDiscoveryTarget();
 
       if (additionalDataEnabled) void loadAdditionalData(generation);
     } catch (error) {
@@ -1391,6 +1409,10 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
 
   window.addEventListener('popstate', restoreFromCurrentUrl);
   window.addEventListener('pageshow', (event) => { if (event.persisted) restoreFromCurrentUrl(); });
+  window.addEventListener('hashchange', () => {
+    syncMobileFilterPanel();
+    revealDiscoveryTarget();
+  });
   mobileFilterMedia.addEventListener('change', (event) => syncMobileFilterPanel(event.matches));
 
   nearbyUi = mountNearbyFinderUi({
@@ -1408,6 +1430,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   });
 
   syncMobileFilterPanel();
+  revealDiscoveryTarget();
   updateAdvancedFiltersSummary();
   initializeYearUi();
   updateDerivedFinderLinks(initialUrlState);

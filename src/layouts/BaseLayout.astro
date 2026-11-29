@@ -2,6 +2,7 @@
 import homeScreenInviteScript from '../home-screen-invite-client.js?raw';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import FeatureHint from '../components/FeatureHint.astro';
 import '../styles/global.css';
 import { getNavItems, type NavItem } from '../navigation';
 
@@ -80,6 +81,7 @@ const openGraphImageAlt = lang === 'en' ? 'Slovenski Tekaški Koledar logo' : 'L
   <body>
     <Header navItems={resolvedNavItems} brandHref={brandHref} brandLabel={brandLabel} navLabel={navLabel} menuLabel={menuLabel} languageSwitchHref={languageSwitchHref} />
     <slot />
+    <FeatureHint lang={lang === 'en' ? 'en' : 'sl'} />
     <Footer lang={lang} languageSwitchHref={languageSwitchHref} />
   </body>
 </html>
