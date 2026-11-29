@@ -442,3 +442,31 @@ export function prepareNearbyFinderView<T extends NearbyEvent>(
   });
   return { status: result.status, matches, coverage, copy };
 }
+
+/**
+ * Find the first wider supported radius with an actual approved, edition-matched
+ * result after the other Finder filters are applied. Never count missing or
+ * unreviewed coordinates as nearby results.
+ */
+export function suggestNextNearbyRadius<T extends NearbyEvent>(
+  fullPublicEvents: readonly T[],
+  filteredEvents: readonly T[],
+  approvedLocations: readonly NearbyEditionLocation[],
+  origin: NearbyPoint,
+  currentRadiusKm: number,
+  locale: 'sl' | 'en'
+): { radiusKm: NearbyRadiusKm; count: number } | null {
+  const currentIndex = NEARBY_RADII_KM.findIndex(radius => radius === currentRadiusKm);
+  if (currentIndex < 0 || currentIndex === NEARBY_RADII_KM.length - 1) return null;
+
+  const widestRadius = NEARBY_RADII_KM[NEARBY_RADII_KM.length - 1];
+  const view = prepareNearbyFinderView(fullPublicEvents, filteredEvents, approvedLocations,
+    origin, widestRadius, locale);
+  if (view.status === 'unavailable') return null;
+
+  for (const radiusKm of NEARBY_RADII_KM.slice(currentIndex + 1)) {
+    const count = view.matches.filter(match => match.distanceKm <= radiusKm).length;
+    if (count > 0) return { radiusKm, count };
+  }
+  return null;
+}

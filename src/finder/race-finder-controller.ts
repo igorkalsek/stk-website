@@ -14,9 +14,9 @@ import { getRegistrationFeeBounds } from '../utils-registration-fees.js';
   import { buildMasterApiPath, getPublicYearFromSearchParams, isAdditionalDataEnabledForYear, isSupportedPublicYear, type PublicYear } from '../utils-public-year';
   import { buildDetailUrlWithFinderReturn, buildFinderUrl, buildFinderUrlForLanguage, buildFinderUrlForYear, clearFinderUrlState, parseFinderUrlState, stateForYear, type FinderUrlState } from '../utils-finder-url-state';
   import { formatActiveFinderFilterCount, formatFinderRecoveryAction, getActiveFinderFilters, getFinderRecoverySuggestions, isActiveFilterKind, removeActiveFinderFilter, type ActiveFilterLabelLookup } from '../utils-finder-active-filters';
-import { mountNearbyFinderUi, type NearbyUiSelection, type NearbyOriginPlace } from './race-finder-nearby-ui';
+import { mountNearbyFinderUi, parseNearbyRadius, type NearbyUiSelection, type NearbyOriginPlace } from './race-finder-nearby-ui';
 import { NEARBY_EDITION_LOCATIONS, NEARBY_ORIGINS } from './nearby-production-index';
-import { editionKey, prepareNearbyFinderView, type NearbyEditionLocation } from '../utils-nearby-races';
+import { editionKey, prepareNearbyFinderView, suggestNextNearbyRadius, type NearbyEditionLocation } from '../utils-nearby-races';
 import { buildPreferenceRegionInputId, buildRaceFinderCalendarEventInput } from './race-finder-locales';
 import type { RaceFinderLocale } from './race-finder-types';
 import { buildRegistrationDeadlineViews } from '../utils-registration-deadlines';
@@ -917,6 +917,30 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     `;
   };
 
+  const renderNearbyRecoveryActions = (suggestion: ReturnType<typeof suggestNextNearbyRadius>) => {
+    const emptyCard = resultsElement?.querySelector('.search-empty-card');
+    if (!emptyCard) return;
+    const actions = document.createElement('div');
+    actions.className = 'event-actions';
+    if (suggestion) {
+      const widen = document.createElement('button');
+      widen.type = 'button';
+      widen.className = 'button button-small button-primary';
+      widen.dataset.nearbyExpand = String(suggestion.radiusKm);
+      widen.textContent = locale.language === 'en'
+        ? `Search within ${suggestion.radiusKm} km (${locale.formatResultCount(suggestion.count)})`
+        : `Poiščite v radiju ${suggestion.radiusKm} km (${locale.formatResultCount(suggestion.count)})`;
+      actions.append(widen);
+    }
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'button button-small button-secondary-light';
+    clear.dataset.nearbyClearResults = '';
+    clear.textContent = locale.language === 'en' ? 'Clear nearby search' : 'Počistite iskanje po bližini';
+    actions.append(clear);
+    emptyCard.append(actions);
+  };
+
 
   const renderEvent = (event: RaceEvent, analyticsPlacement: 'finder_results' | 'personalized_results') => {
     const thumbnail = ambiguousRows.has(event.row) ? '' : renderRacePlaceThumbnail(event, locale.language, escapeHtml);
@@ -1046,6 +1070,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       state.filtered = sortEvents(state.filtered, deferAdditionalSelection && additionalSorts.has(filters.sort) ? 'date' : filters.sort);
     }
 
+    const filteredBeforeNearby = state.filtered;
     nearbyDistances.clear();
     if (nearbySelection) {
       const view = prepareNearbyFinderView(
@@ -1109,6 +1134,10 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
 
     if (!count && nearbySelection) {
       updateQuickPickStates();
+      const suggestion = deferAdditionalSelection ? null : suggestNextNearbyRadius(
+        getEventsInScope(filters.past), filteredBeforeNearby, APPROVED_NEARBY_LOCATIONS,
+        nearbySelection.origin, nearbySelection.radiusKm, locale.language
+      );
       renderEmptyState(
         locale.language === 'en' ? 'No located races in the selected radius'
           : 'V izbranem radiju ni zadetkov med teki z znano lokacijo',
@@ -1117,6 +1146,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
           : 'Nekateri teki še nimajo preverjene lokacije.',
         locale.language === 'en' ? 'Nearby races' : 'Teki v bližini'
       );
+      renderNearbyRecoveryActions(suggestion);
       if (moreElement) moreElement.hidden = true;
       return;
     }
@@ -1329,6 +1359,17 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   document.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target.closest('[data-clear-filters]') : null;
     if (target) clearFilters();
+    const expandNearbyTarget = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-nearby-expand]') : null;
+    if (expandNearbyTarget && nearbySelection) {
+      const radiusKm = parseNearbyRadius(expandNearbyTarget.dataset.nearbyExpand ?? '');
+      if (radiusKm !== null && radiusKm > nearbySelection.radiusKm) {
+        state.userInteracted = true;
+        state.visibleCount = PAGE_SIZE;
+        nearbyUi?.applyRadius(radiusKm);
+      }
+    }
+    const clearNearbyTarget = event.target instanceof Element ? event.target.closest('[data-nearby-clear-results]') : null;
+    if (clearNearbyTarget && nearbySelection) nearbyUi?.clear();
     const removeFilterTarget = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-remove-filter]') : null;
     if (removeFilterTarget) removeActiveFilterChip(removeFilterTarget.dataset.removeFilter ?? '', removeFilterTarget.dataset.removeFilterValue ?? '');
     const editTarget = event.target instanceof Element ? event.target.closest('[data-edit-preferences]') : null;

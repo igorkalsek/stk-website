@@ -109,7 +109,13 @@ for(const scenario of scenarios) {
       scenario.lang==='en'?'No located races in the selected radius':'V izbranem radiju ni zadetkov'
     );
     await expect(panel.locator('[data-nearby-status]')).toContainText(scenario.missing);
-    for(const value of ['25','50','100']) {
+    const expand = page.locator('[data-search-results] [data-nearby-expand="25"]');
+    await expect(expand).toBeVisible();
+    await expect(expand).toContainText('25 km');
+    await expand.click();
+    await expect(radius).toHaveValue('25');
+    await expect(cards).toHaveCount(1);
+    for(const value of ['50','100']) {
       await radius.selectOption(value);
       await expect(cards).toHaveCount(1);
       await expect(cards.first()).toContainText('Synthetic Zalec Race');
@@ -118,6 +124,13 @@ for(const scenario of scenarios) {
     // The geographic selection intersects existing Finder region filters.
     await page.locator('[data-filter="region"]').selectOption('Gorenjska');
     await expect(cards).toHaveCount(0);
+    await expect(page.locator('[data-search-results] [data-nearby-expand]')).toHaveCount(0);
+    await expect(page.locator('[data-search-results] [data-nearby-clear-results]')).toBeVisible();
+    await page.locator('[data-search-results] [data-nearby-clear-results]').click();
+    await expect(cards).toHaveCount(1); // other Finder filters remain active
+    await expect(radius).toHaveValue('25');
+    await town.selectOption('synthetic-test-origin');
+    await expect(cards).toHaveCount(0); // nearby selection is now active again
     await page.locator('[data-filter="region"]').selectOption('');
     await expect(cards).toHaveCount(1);
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
-  NEARBY_RADII_KM, airDistanceKm, editionKey, filterNearbyRaces, isApprovedLocation, isValidWgs84, summarizeNearbyCoverage, nearbyDiscoveryCopy, prepareNearbyFinderView
+  NEARBY_RADII_KM, airDistanceKm, editionKey, filterNearbyRaces, isApprovedLocation, isValidWgs84, summarizeNearbyCoverage, nearbyDiscoveryCopy, prepareNearbyFinderView, suggestNextNearbyRadius
 } from '../.cache/dist-test/utils-nearby-races.js';
 import { parseNearbyOrigin, parseNearbyRadius, mountNearbyFinderUi, isApprovedNearbyOrigin } from '../.cache/dist-test/finder/race-finder-nearby-ui.js';
 import { DEV056_PILOT_EDITION_LOCATIONS, DEV056_PILOT_ORIGIN_PLACES, DEV056_PILOT_AUDIT } from '../.cache/dist-test/finder/dev056-first-release-index.js';
@@ -27,6 +27,26 @@ test('supported radii are explicit and invalid coordinates fail closed', () => {
   assert.equal(isValidWgs84({ latitude: 0, longitude: NaN }), false);
   assert.equal(Number.isNaN(airDistanceKm(zagorje, { latitude: Infinity, longitude: 14 })), true);
   assert.equal(filterNearbyRaces([], [], zagorje, 13).status, 'unavailable');
+});
+
+test('empty nearby search suggests only the first wider radius with real filtered matches', () => {
+  const full = [event('2027', 51), event('2027', 52), event('2027', 53), event('2027', 54)];
+  const origin = { latitude: 46.13, longitude: 14.99 };
+  const locations = [
+    checked('2027', 51, 46.29, 14.99), // about 18 km
+    checked('2027', 52, 46.53, 14.99), // about 44 km
+    checked('2027', 53, 47.53, 14.99), // beyond 100 km
+    { ...checked('2027', 54, 46.13, 14.99), reviewStatus: 'review' }
+  ];
+  assert.deepEqual(suggestNextNearbyRadius(full, full, locations, origin, 10, 'sl'), { radiusKm: 25, count: 1 });
+  assert.deepEqual(suggestNextNearbyRadius(full, [full[1]], locations, origin, 10, 'en'), { radiusKm: 50, count: 1 });
+  assert.deepEqual(suggestNextNearbyRadius(full, [full[0], full[1]], locations, origin, 25, 'sl'), { radiusKm: 50, count: 2 });
+  assert.equal(suggestNextNearbyRadius(full, [full[2], full[3]], locations, origin, 10, 'sl'), null);
+  assert.equal(suggestNextNearbyRadius(full, full, locations, origin, 100, 'sl'), null);
+  assert.equal(suggestNextNearbyRadius(full, full, locations, origin, 13, 'sl'), null);
+  assert.equal(suggestNextNearbyRadius(full, full, locations, { latitude: 91, longitude: 14 }, 10, 'sl'), null);
+  assert.equal(suggestNextNearbyRadius(full, full, [locations[0], locations[0]], origin, 10, 'sl'), null);
+  assert.deepEqual(full.map(x => x.row), ['51', '52', '53', '54']);
 });
 
 test('haversine gives zero for same point and ~111.2 km per latitude degree', () => {
@@ -839,10 +859,18 @@ test('geolocation callback cannot override manually edited coordinates or a clea
   radius.value='10';
   radius.fire('change');
   assert.equal(changes.at(-1).radiusKm,10);
+  mounted.applyRadius(25);
+  assert.equal(radius.value,'25');
+  assert.deepEqual(changes.at(-1),{origin:{latitude:46.1314,longitude:14.9965},radiusKm:25});
+  assert.equal(requested.length,1); // expansion never calls GPS again
+  mounted.applyRadius(13); // forged/out-of-range radius remains inert
+  assert.equal(radius.value,'25');
   // Editing coordinates, then applying an invalid origin, must clear OLD results.
   lat.value='not-valid';
   lat.fire('input');
   assert.equal(changes.at(-1),null); // clear stale valid-origin results immediately
+  mounted.applyRadius(50);
+  assert.equal(radius.value,'25'); // no resurrection of invalid coordinates
   assert.match(controls['[data-nearby-origin-summary]'].textContent,/za posodobitev/);
   controls['[data-nearby-apply]'].fire('click');
   assert.equal(changes.at(-1),null);
