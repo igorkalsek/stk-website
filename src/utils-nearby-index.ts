@@ -1,4 +1,5 @@
-import { isApprovedLocation, resolveNearbyEditionLocation, type NearbyEvent, type NearbyEditionLocation, type NearbyPoint, type NearbyPrecision } from './utils-nearby-races.js';
+import { isApprovedLocation, isValidWgs84, resolveNearbyEditionLocation, type NearbyEvent, type NearbyEditionLocation, type NearbyPoint, type NearbyPrecision } from './utils-nearby-races.js';
+import { EDITION_MULTI_START_MAP, type EditionMultiStartMapEntry } from './data/edition-multi-start-map.js';
 
 /** One CC0 reference per place; editions never duplicate its coordinates. */
 export type NearbyPlace = NearbyPoint & {
@@ -70,5 +71,42 @@ export function buildNearbyMapLink(
       : (en ? 'Verified start' : 'Potrjen štart')) : (en ? 'Search for place' : 'Iskanje kraja'),
     notice: approximate ? (en ? 'Place reference, not a verified start or arrival point.'
       : 'Krajevna referenca, ne potrjen štart ali točka prihoda.') : null
+  };
+}
+
+/**
+ * Separately linked starts on a race profile. This does not promote either
+ * point into the Nearby Finder or replace its strict multi-role validation.
+ * Missing/stale edition identity and incomplete or unsafe markers fail closed.
+ */
+export function buildEditionMultiStartMapLinks(
+  event: NearbyEvent, locale: 'sl' | 'en', entries: readonly EditionMultiStartMapEntry[] = EDITION_MULTI_START_MAP
+): { sourceUrl: string; links: readonly { role: string; label: string; url: string }[] } | null {
+  const candidates = entries.filter(entry => entry.year === event.year && String(entry.masterRow) === event.row);
+  if (candidates.length !== 1) return null;
+  const entry = candidates[0];
+  if (entry.expectedDate !== event.date || entry.expectedTitle !== event.naziv_prireditve ||
+      entry.expectedPlace !== event.place || entry.expectedRegion !== event.region ||
+      !/^https:\/\//i.test(entry.sourceUrl) || !/^\d{4}-\d{2}-\d{2}$/.test(entry.sourceCheckedOn) ||
+      entry.starts.length !== 2) return null;
+  const roles = new Set<string>();
+  const points = new Set<string>();
+  for (const start of entry.starts) {
+    const pointKey = `${start.latitude},${start.longitude}`;
+    if (!/^[a-z][a-z0-9_-]*$/.test(start.role) || roles.has(start.role) ||
+        points.has(pointKey) || !isValidWgs84(start) ||
+        !start.labelSl.trim() || !start.labelEn.trim()) return null;
+    roles.add(start.role);
+    points.add(pointKey);
+  }
+  // This edition has exactly one adult start and one children's start.
+  if (!roles.has('adult_start') || !roles.has('youth_start')) return null;
+  return {
+    sourceUrl: entry.sourceUrl,
+    links: entry.starts.map(start => ({
+      role: start.role,
+      label: locale === 'en' ? start.labelEn : start.labelSl,
+      url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${start.latitude},${start.longitude}`)}`
+    }))
   };
 }

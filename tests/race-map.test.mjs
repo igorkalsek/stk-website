@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { buildNearbyMapLink } from '../.cache/dist-test/utils-nearby-index.js';
+import { buildEditionMultiStartMapLinks, buildNearbyMapLink } from '../.cache/dist-test/utils-nearby-index.js';
+import { EDITION_MULTI_START_MAP } from '../.cache/dist-test/data/edition-multi-start-map.js';
 import { NEARBY_EDITION_LOCATIONS as index } from '../.cache/dist-test/finder/nearby-production-index.js';
 const events = JSON.parse(readFileSync(new URL('../docs/evidence/dev056-release/public-events.json', import.meta.url))).events;
 const event = row => events.find(e => e.year === '2026' && e.row === row);
@@ -53,4 +54,49 @@ test('multi-start approximation stays approximate and multiple approved starts n
   assert.equal(query(buildNearbyMapLink(race, roles, 'sl')), `${race.place}, ${race.region}`);
   const approximate = {...event('260'), startRoles:['adult','youth']};
   assert.equal(buildNearbyMapLink(approximate, index, 'sl').label, 'Približna lokacija');
+});
+
+test('2027 Mali kraški profile alone links both organiser-marked start points in SL/EN', () => {
+  const race = events.find(e => e.year === '2027' && e.row === '22');
+  assert.ok(race);
+  for (const [locale, expectedLabels] of [
+    ['sl', ['Štart odraslih tekov', 'Štart otroških tekov']],
+    ['en', ['Adult races start', "Children's races start"]]
+  ]) {
+    const map = buildEditionMultiStartMapLinks(race, locale);
+    assert.ok(map);
+    assert.equal(map.sourceUrl, 'https://www.kraskimaraton.si/prizorisce/');
+    assert.deepEqual(map.links.map(link => link.role), ['adult_start', 'youth_start']);
+    assert.deepEqual(map.links.map(link => link.label), expectedLabels);
+    assert.deepEqual(map.links.map(link => new URL(link.url).searchParams.get('query')),
+      ['45.7061058,13.8700391', '45.7060532,13.8694383']);
+    assert.ok(map.links.every(link => new URL(link.url).origin === 'https://www.google.com'));
+    // This pilot must not modify DEV-056's approximate Finder reference.
+    assert.equal(buildNearbyMapLink(race, index, locale).label,
+      locale === 'sl' ? 'Približna lokacija' : 'Approximate location');
+  }
+  assert.equal(buildEditionMultiStartMapLinks({...race, row:'23'}, 'sl'), null);
+});
+
+test('2027 multi-start profile links fail closed on identity drift or incomplete/unsafe evidence', () => {
+  const race = events.find(e => e.year === '2027' && e.row === '22');
+  for (const change of [
+    {year:'2026'}, {row:'222'}, {date:'2027-03-22'},
+    {naziv_prireditve:'Drug tek'}, {place:'Drug kraj'}, {region:'Goriška'},
+    {date:undefined}, {naziv_prireditve:undefined}
+  ]) assert.equal(buildEditionMultiStartMapLinks({...race,...change}, 'sl'), null);
+  const entry = EDITION_MULTI_START_MAP[0];
+  for (const changed of [
+    {...entry, sourceUrl:'http://www.kraskimaraton.si/prizorisce/'},
+    {...entry, sourceCheckedOn:'not-a-date'},
+    {...entry, starts:[entry.starts[0]]},
+    {...entry, starts:[entry.starts[0], {...entry.starts[1],role:'adult_start'}]},
+    {...entry, starts:[entry.starts[0], {...entry.starts[1],role:'other_start'}]},
+    {...entry, starts:[{...entry.starts[0],role:'staff_start'}, {...entry.starts[1],role:'service_start'}]},
+    {...entry, starts:[entry.starts[0], {...entry.starts[1],latitude:entry.starts[0].latitude,longitude:entry.starts[0].longitude}]},
+    {...entry, starts:[entry.starts[0], {...entry.starts[1],latitude:91}]},
+    {...entry, starts:[entry.starts[0], {...entry.starts[1],labelEn:''}]}
+  ]) assert.equal(buildEditionMultiStartMapLinks(race, 'sl', [changed]), null);
+  assert.equal(buildEditionMultiStartMapLinks(race, 'sl', [entry,entry]), null);
+  assert.equal(buildEditionMultiStartMapLinks(race, 'sl', []), null);
 });

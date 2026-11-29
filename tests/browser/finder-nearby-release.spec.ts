@@ -247,6 +247,34 @@ for (const lang of ['sl', 'en'] as const) for (const width of [390, 1280]) {
   });
 }
 
+for (const lang of ['sl', 'en'] as const) for (const width of [390, 1280, 1440]) {
+  test(`Mali kraški 2027 has two labelled start map links ${lang}/${width}`, async ({page}) => {
+    await page.setViewportSize({width, height:844});
+    const race = currentEvents.find((e:any) => e.year === '2027' && e.row === '22');
+    expect(race).toMatchObject({date:'2027-03-21', naziv_prireditve:'Mali kraški maraton 2027', place:'Sežana', region:'Obalno-kraška'});
+    const path = lang === 'en' ? buildEnglishEventDetailPath(race) : buildEventDetailPath(race);
+    await page.goto(path);
+    await expect(page.locator('[data-race-profile] h1')).toHaveText('Mali kraški maraton 2027');
+    const panel = page.locator('[data-edition-start-maps]');
+    await expect(panel).toHaveCount(1);
+    await expect(page.locator('.event-detail-location-panel')).toHaveCount(1);
+    const links = panel.locator('[data-analytics-link-type="map_click"]');
+    await expect(links).toHaveCount(2);
+    await expect(links.nth(0)).toContainText(lang === 'sl' ? 'Štart odraslih tekov' : 'Adult races start');
+    await expect(links.nth(1)).toContainText(lang === 'sl' ? 'Štart otroških tekov' : "Children's races start");
+    await expect(links.nth(0)).toHaveAttribute('data-start-role', 'adult_start');
+    await expect(links.nth(1)).toHaveAttribute('data-start-role', 'youth_start');
+    for (const [n, point] of ['45.7061058%2C13.8700391', '45.7060532%2C13.8694383'].entries()) {
+      await expect(links.nth(n)).toHaveAttribute('href', new RegExp(`query=${point}$`));
+      await expect(links.nth(n)).toHaveAttribute('target', '_blank');
+      await expect(links.nth(n)).toHaveAttribute('rel', 'noopener noreferrer');
+    }
+    await expect(panel.getByRole('link', {name: lang === 'sl' ? 'zemljevidu organizatorja' : "organiser's venue map"}))
+      .toHaveAttribute('href', 'https://www.kraskimaraton.si/prizorisce/');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
+
 for (const lang of ['sl','en']) {
   test(`live unlocated data ${lang}: changed identity, new race, safe text and empty year`, async ({page}) => {
     await page.clock.setFixedTime(new Date('2026-11-13T09:00:00Z'));
