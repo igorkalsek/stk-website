@@ -25,6 +25,11 @@ for (const version of versions) for (const width of [390, 1440]) {
     await mockApi(page);
     await page.goto(version.home);
     const discovery = page.locator('.feature-discovery');
+    // Discovery must not push the primary upcoming-race section further down the page.
+    expect(await discovery.evaluate((element) => {
+      const upcoming = document.querySelector('.home-current-sections');
+      return Boolean(upcoming && (upcoming.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING));
+    })).toBe(true);
     await expect(discovery.locator('.feature-discovery-link')).toHaveCount(3);
     await discovery.getByText(version.news).click();
     await expect(discovery.locator('.feature-discovery-news')).toHaveAttribute('open', '');
