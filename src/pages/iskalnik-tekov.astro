@@ -8,11 +8,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <main>
     <section class="page-hero finder-hero container" aria-labelledby="search-title">
       <h1 id="search-title">Poiščite svoj naslednji tek</h1>
-      <div class="year-switcher" aria-label="Izbira leta koledarja">
-        <a class="year-switcher-link" href="/iskalnik-tekov/?year=2026#finder-snapshot-2026" data-year-link="2026">Koledar 2026</a>
-        <a class="year-switcher-link" href="/iskalnik-tekov/?year=2027#finder-snapshot-2027" data-year-link="2027">Koledar 2027</a>
+      <div class="finder-year-row">
+        <div class="year-switcher" aria-label="Izbira leta koledarja">
+          <a class="year-switcher-link" href="/iskalnik-tekov/?year=2026#finder-snapshot-2026" data-year-link="2026">Koledar 2026</a>
+          <a class="year-switcher-link" href="/iskalnik-tekov/?year=2027#finder-snapshot-2027" data-year-link="2027">Koledar 2027</a>
+        </div>
+        <p class="calendar-year-notice" data-year-notice hidden>Koledar 2027 se dopolnjuje.</p>
       </div>
-      <p class="calendar-year-notice" data-year-notice hidden>Koledar 2027 se dopolnjuje.</p>
     </section>
 
 
