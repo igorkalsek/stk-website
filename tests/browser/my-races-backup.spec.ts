@@ -85,3 +85,18 @@ test('preview keeps existing statuses and invalid files never change storage', a
   expect(restored.races.find((race: { eventId: string }) => race.eventId === 'r000101').status).toBe('planning');
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key) || 'null'), SNAPSHOTS)).toEqual({ version: 1, snapshots: [] });
 });
+
+test('corrupted destination state blocks a valid restore before writing', async ({ page }) => {
+  await mock(page);
+  await page.addInitScript(({ key, races }) => {
+    localStorage.setItem(key, JSON.stringify({ version: 2, races: [{ ...races[0], status: 'unsupported' }] }));
+  }, { key: SAVED, races: saved });
+  await page.goto('/moji-teki/');
+  await page.locator('[data-my-races-backup] summary').click();
+  const before = await page.evaluate(key => localStorage.getItem(key), SAVED);
+  const payload = { kind: 'stk-my-races-backup', version: 1, exportedAt: new Date().toISOString(), savedRaces: { version: 2, races: [saved[1]] }, completedSnapshots: { version: 1, snapshots: [] } };
+  await page.locator('[data-backup-file]').setInputFiles({ name: 'valid.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(payload)) });
+  await expect(page.locator('[data-backup-feedback]')).toContainText('ni mogoče varno obnoviti');
+  await expect(page.locator('[data-backup-preview]')).toBeHidden();
+  expect(await page.evaluate(key => localStorage.getItem(key), SAVED)).toBe(before);
+});

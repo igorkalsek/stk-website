@@ -1,11 +1,11 @@
 import {
-  MAX_SAVED_RACES, SAVED_RACES_STORAGE_KEY, getSavedRaceKey, isSavedRaceStatus,
-  parseSavedRacesJson, readSavedRaces, validateSavedRace, validateSavedRacesState,
+  LEGACY_SAVED_RACES_STORAGE_KEY, MAX_SAVED_RACES, SAVED_RACES_STORAGE_KEY, getSavedRaceKey, isSavedRaceStatus,
+  validateSavedRace, validateSavedRacesState,
   type MinimalStorage, type SavedRacesState
 } from './utils-saved-races.js';
 import {
   COMPLETED_RACE_SNAPSHOTS_STORAGE_KEY, getCompletedRaceSnapshotKey,
-  readCompletedRaceSnapshots, validateCompletedRaceSnapshot, validateCompletedRaceSnapshotsState,
+  validateCompletedRaceSnapshot, validateCompletedRaceSnapshotsState,
   type CompletedRaceSnapshotsState
 } from './utils-completed-snapshots.js';
 
@@ -32,32 +32,43 @@ export type MyRacesRestorePlan = {
 const record = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
 
-// The existing storage validators intentionally repair malformed records. A backup
-// must instead fail as a whole so an import never silently loses races or statuses.
+// Normal storage readers are deliberately tolerant. Import/export must be strict
+// even for the destination, or a merge can silently repair and overwrite data.
+const strictSavedState = (value: unknown): SavedRacesState | null => {
+  const input = record(value);
+  if (!input || !Array.isArray(input.races) || input.races.length > MAX_SAVED_RACES) return null;
+  const saved = validateSavedRacesState(input);
+  if (!saved || saved.races.length !== input.races.length) return null;
+  if (!input.races.every((raw: unknown) => {
+    const item = record(raw), valid = validateSavedRace(raw);
+    return Boolean(item && valid && isSavedRaceStatus(item.status) &&
+      ['version', 'eventId', 'year', 'date', 'title', 'status'].every(key => item[key] === valid[key as keyof typeof valid]));
+  })) return null;
+  return saved;
+};
+
+const strictSnapshotState = (value: unknown): CompletedRaceSnapshotsState | null => {
+  const input = record(value);
+  if (!input || !Array.isArray(input.snapshots) || input.snapshots.length > MAX_SAVED_RACES) return null;
+  const snapshots = validateCompletedRaceSnapshotsState(input);
+  if (!snapshots || snapshots.snapshots.length !== input.snapshots.length) return null;
+  if (!input.snapshots.every((raw: unknown) => {
+    const item = record(raw), valid = validateCompletedRaceSnapshot(raw);
+    return Boolean(item && valid &&
+      ['version', 'eventId', 'year', 'date', 'title', 'place', 'region', 'surface'].every(key => item[key] === valid[key as keyof typeof valid]));
+  })) return null;
+  return snapshots;
+};
+
 export const parseMyRacesBackup = (json: string): MyRacesBackup | null => {
   if (!json || json.length > MY_RACES_BACKUP_MAX_BYTES) return null;
   try {
     const input = record(JSON.parse(json));
     if (!input || input.kind !== MY_RACES_BACKUP_KIND || input.version !== MY_RACES_BACKUP_VERSION ||
       typeof input.exportedAt !== 'string' || !Number.isFinite(Date.parse(input.exportedAt))) return null;
-    const savedInput = record(input.savedRaces);
-    const snapshotsInput = record(input.completedSnapshots);
-    if (!savedInput || !snapshotsInput || !Array.isArray(savedInput.races) || !Array.isArray(snapshotsInput.snapshots) ||
-      savedInput.races.length > MAX_SAVED_RACES || snapshotsInput.snapshots.length > MAX_SAVED_RACES) return null;
-    const savedRaces = validateSavedRacesState(savedInput);
-    const completedSnapshots = validateCompletedRaceSnapshotsState(snapshotsInput);
-    if (!savedRaces || !completedSnapshots || savedRaces.races.length !== savedInput.races.length ||
-      completedSnapshots.snapshots.length !== snapshotsInput.snapshots.length) return null;
-    if (!savedInput.races.every((raw: unknown) => {
-      const item = record(raw), valid = validateSavedRace(raw);
-      return Boolean(item && valid && isSavedRaceStatus(item.status) &&
-        ['version', 'eventId', 'year', 'date', 'title', 'status'].every(key => item[key] === valid[key as keyof typeof valid]));
-    })) return null;
-    if (!snapshotsInput.snapshots.every((raw: unknown) => {
-      const item = record(raw), valid = validateCompletedRaceSnapshot(raw);
-      return Boolean(item && valid &&
-        ['version', 'eventId', 'year', 'date', 'title', 'place', 'region', 'surface'].every(key => item[key] === valid[key as keyof typeof valid]));
-    })) return null;
+    const savedRaces = strictSavedState(input.savedRaces);
+    const completedSnapshots = strictSnapshotState(input.completedSnapshots);
+    if (!savedRaces || !completedSnapshots) return null;
     const completed = new Set(savedRaces.races.filter(item => item.status === 'completed').map(getSavedRaceKey));
     if (completedSnapshots.snapshots.some(item => !completed.has(getCompletedRaceSnapshotKey(item)))) return null;
     return { kind: MY_RACES_BACKUP_KIND, version: MY_RACES_BACKUP_VERSION,
@@ -69,11 +80,13 @@ const currentStates = (storage: MinimalStorage) => {
   try {
     const savedRaw = storage.getItem(SAVED_RACES_STORAGE_KEY);
     const snapshotsRaw = storage.getItem(COMPLETED_RACE_SNAPSHOTS_STORAGE_KEY);
-    if ((savedRaw !== null && !parseSavedRacesJson(savedRaw)) ||
-      (snapshotsRaw !== null && !validateCompletedRaceSnapshotsState(JSON.parse(snapshotsRaw)))) return null;
-    const saved = readSavedRaces(storage);
-    if (!saved.persistent) return null;
-    return { saved: saved.state, snapshots: readCompletedRaceSnapshots(storage) };
+    // Never trigger the normal reader's V1 migration as a side effect of a
+    // backup preview. The page can migrate it normally before this workflow.
+    if (savedRaw === null && storage.getItem(LEGACY_SAVED_RACES_STORAGE_KEY) !== null) return null;
+    const saved = savedRaw === null ? { version: 2 as const, races: [] } : strictSavedState(JSON.parse(savedRaw));
+    const snapshots = snapshotsRaw === null ? { version: 1 as const, snapshots: [] } : strictSnapshotState(JSON.parse(snapshotsRaw));
+    if (!saved || !snapshots) return null;
+    return { saved, snapshots };
   } catch { return null; }
 };
 

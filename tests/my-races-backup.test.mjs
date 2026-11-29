@@ -4,7 +4,7 @@ import {
   MY_RACES_BACKUP_KIND, MY_RACES_BACKUP_MAX_BYTES, createMyRacesBackup,
   parseMyRacesBackup, planMyRacesRestore, applyMyRacesRestore
 } from '../.cache/dist-test/utils-my-races-backup.js';
-import { SAVED_RACES_STORAGE_KEY } from '../.cache/dist-test/utils-saved-races.js';
+import { LEGACY_SAVED_RACES_STORAGE_KEY, SAVED_RACES_STORAGE_KEY } from '../.cache/dist-test/utils-saved-races.js';
 import { COMPLETED_RACE_SNAPSHOTS_STORAGE_KEY } from '../.cache/dist-test/utils-completed-snapshots.js';
 
 const storage = (initial = {}) => {
@@ -93,6 +93,37 @@ describe('My races offline backup / restore', () => {
     assert.equal(planMyRacesRestore(corrupted, backup), null);
     assert.equal(applyMyRacesRestore(corrupted, backup), null);
     assert.equal(corrupted.getItem(SAVED_RACES_STORAGE_KEY), '{');
+  });
+
+  it('rejects syntactically valid but damaged destination records without silently normalizing them', () => {
+    const backup = createMyRacesBackup(storage({ [SAVED_RACES_STORAGE_KEY]: savedState(race('r000999')) }));
+    const damagedDestinations = [
+      { [SAVED_RACES_STORAGE_KEY]: savedState(race('r000011', 'unknown')) },
+      { [SAVED_RACES_STORAGE_KEY]: savedState(race('r000011'), race('r000011')) },
+      { [SAVED_RACES_STORAGE_KEY]: savedState({ ...race('r000011'), eventId: '  r000011 ' }) },
+      { [SAVED_RACES_STORAGE_KEY]: savedState({ ...race('r000011'), title: 'x'.repeat(250) }) },
+      { [SAVED_RACES_STORAGE_KEY]: JSON.stringify({ version: 2, races: [race('r000011'), null] }) },
+      { [COMPLETED_RACE_SNAPSHOTS_STORAGE_KEY]: snapshotState({ ...snapshot('r000012'), date: 'bad-date' }) },
+      { [COMPLETED_RACE_SNAPSHOTS_STORAGE_KEY]: snapshotState(snapshot('r000012'), snapshot('r000012')) },
+      { [COMPLETED_RACE_SNAPSHOTS_STORAGE_KEY]: snapshotState({ ...snapshot('r000012'), place: ' x'.repeat(250) }) }
+    ];
+    for (const damaged of damagedDestinations) {
+      const target = storage(damaged);
+      const before = new Map(target.values);
+      assert.equal(createMyRacesBackup(target), null);
+      assert.equal(planMyRacesRestore(target, backup), null);
+      assert.equal(applyMyRacesRestore(target, backup), null);
+      assert.deepEqual(target.values, before);
+    }
+  });
+
+  it('does not migrate old storage merely to display a restore preview', () => {
+    const backup = createMyRacesBackup(storage({ [SAVED_RACES_STORAGE_KEY]: savedState(race('r000999')) }));
+    const target = storage({ [LEGACY_SAVED_RACES_STORAGE_KEY]: JSON.stringify({ version: 1, races: [] }) });
+    const before = new Map(target.values);
+    assert.equal(planMyRacesRestore(target, backup), null);
+    assert.equal(applyMyRacesRestore(target, backup), null);
+    assert.deepEqual(target.values, before);
   });
 
   it('rolls back both storage keys when the second write fails', () => {
