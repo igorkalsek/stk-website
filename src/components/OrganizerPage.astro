@@ -55,7 +55,10 @@ const promoPaidHref = `mailto:${promoEmail}?subject=${encodeURIComponent(promoPa
         : 'Predstavite svoj tek brezplačno v STK ali izrazite zanimanje za prihodnjo sponzorirano izpostavitev na naslovnici.'}</p>
 
       <div class="organizer-promo-proof" aria-labelledby="promotion-proof-title">
-        <h3 id="promotion-proof-title">{en ? 'STK at a glance' : 'STK v številkah'}</h3>
+        <div class="organizer-promo-proof-heading">
+          <h3 id="promotion-proof-title">{en ? 'STK at a glance' : 'STK v številkah'}</h3>
+          <span class="organizer-promo-asof">{en ? 'Figures through 2 Nov 2026' : 'Podatki do 2. 11. 2026'}</span>
+        </div>
         <ul class="organizer-promo-metrics">
           <li><strong>{en ? '120,000+' : '120.000+'}</strong><span>{en ? 'Google Search impressions' : 'prikazov v Googlu'}</span></li>
           <li><strong>{en ? '20,000+' : '20.000+'}</strong><span>{en ? 'Facebook post impressions' : 'prikazov na Facebooku'}</span></li>

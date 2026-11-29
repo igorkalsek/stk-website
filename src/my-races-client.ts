@@ -94,6 +94,10 @@ export const initMyRacesBackup = (root = document) => {
   const panel = root.querySelector<HTMLElement>('[data-my-races-backup]');
   if (!panel || panel.dataset.backupReady === 'true') return;
   panel.dataset.backupReady = 'true';
+  if (window.location.hash === '#my-races-backup') {
+    const disclosure = panel.querySelector<HTMLDetailsElement>('details');
+    if (disclosure) disclosure.open = true;
+  }
   const language = panel.dataset.language === 'en' ? 'en' : 'sl';
   const en = language === 'en';
   const feedback = panel.querySelector<HTMLElement>('[data-backup-feedback]');
