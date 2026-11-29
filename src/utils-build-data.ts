@@ -2,7 +2,7 @@ import { attachAdditionalDataByMasterRow, fetchAdditionalEventData, type Additio
 import { buildEventDetailSlug, mapPublicRaceEvent, mapPublicRaceEventForDetail, toApiRecords, type PublicRaceEvent } from './utils-event-detail.js';
 import { buildMasterApiPath, DEFAULT_PUBLIC_YEAR, SUPPORTED_PUBLIC_YEARS, type PublicYear } from './utils-public-year.js';
 import { getTodayIsoInLjubljana } from './utils-date.js';
-import { buildRelatedRaceCards, buildRelatedRaces, type RelatedRaceCard } from './utils-related-races.js';
+import { buildRelatedRaceCards, buildRelatedRaces, findCrossYearSeriesContinuation, type RelatedRaceCard } from './utils-related-races.js';
 import { enrichEventsWithVoteUrls } from './utils-vote.js';
 
 type Language = 'sl' | 'en';
@@ -154,8 +154,8 @@ export const assertRequiredDetailPaths = (data: YearData, language: Language) =>
   }
 };
 
-export const getDetailStaticPaths = async (language: Language) => {
-  const data = await Promise.all(SUPPORTED_PUBLIC_YEARS.map((year) => getPublicYearData(year).catch((error) => {
+export const getDetailStaticPaths = async (language: Language, todayIso?: string) => {
+  const data = await Promise.all(SUPPORTED_PUBLIC_YEARS.map((year) => getPublicYearData(year, todayIso).catch((error) => {
     if (year === DEFAULT_PUBLIC_YEAR) throw error;
     console.warn(`[build-data] detail paths skipped ${year}: ${error instanceof Error ? error.message : String(error)}`);
     return null;
@@ -163,7 +163,15 @@ export const getDetailStaticPaths = async (language: Language) => {
   const requiredYearData = data.find((item) => item?.year === DEFAULT_PUBLIC_YEAR);
   if (!requiredYearData) throw new Error(`[build-data] required year ${DEFAULT_PUBLIC_YEAR} produced no build data`);
   assertRequiredDetailPaths(requiredYearData, language);
-  return data.flatMap((item) => item ? (language === 'en' ? item.enPaths : item.slPaths) : []);
+  const upcoming = data.flatMap((item) => item?.upcomingEvents ?? []);
+  const comparisonTodayIso = todayIso ?? getTodayIsoInLjubljana();
+  return data.flatMap((item) => item ? (language === 'en' ? item.enPaths : item.slPaths) : []).map((path) => {
+    const continuation = findCrossYearSeriesContinuation({ currentEvent: path.props.event, candidates: upcoming, todayIso: comparisonTodayIso });
+    if (!continuation) return path;
+    const card = buildRelatedRaceCards([continuation], language)[0];
+    card.reasonLabels = [language === 'en' ? `Series continues in ${card.year}` : `Nadaljevanje serije v ${card.year}`];
+    return { ...path, props: { ...path.props, relatedRaces: [card, ...path.props.relatedRaces].slice(0, 3) } };
+  });
 };
 
 export const getAdditionalEventDataCached = (year: PublicYear) => {

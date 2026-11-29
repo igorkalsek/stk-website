@@ -219,6 +219,32 @@ test('Slovenian and English detail paths reuse the same year data cache', async 
   }
 });
 
+test('SL and EN detail pages show a same-series continuation across 2026/2027', async () => {
+  __resetBuildDataCachesForTests();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => jsonResponse({ rows: String(url).includes('year=2027') ? [{
+    row: '60', datum: '2027-01-03', naziv_prireditve: 'KZTL 2026/27 - Krvavec (2. krog)',
+    kraj: 'Krvavec', pokal_serija: 'KZTL 2026/27', status_dogodka: 'potrjeno', vidno_v_javnem_koledarju: 'DA',
+  }] : [{
+    row: '312', datum: '2026-11-29', naziv_prireditve: 'KZTL 2026/27 - Krvavec (1. krog)',
+    kraj: 'Krvavec', pokal_serija: 'KZTL 2026/27', status_dogodka: 'potrjeno', vidno_v_javnem_koledarju: 'DA',
+  }] });
+
+  try {
+    for (const language of ['sl', 'en']) {
+      const paths = await getDetailStaticPaths(language, '2026-11-29');
+      const first = paths.find((path) => path.params.year === '2026');
+      assert.equal(first.props.relatedRaces.length, 1);
+      assert.equal(first.props.relatedRaces[0].year, '2027');
+      assert.deepEqual(first.props.relatedRaces[0].reasonLabels, [language === 'sl' ? 'Nadaljevanje serije v 2027' : 'Series continues in 2027']);
+      assert.match(first.props.relatedRaces[0].detailPath, language === 'sl' ? /^\/tek\/2027\// : /^\/en\/races\/2027\//);
+      assert.deepEqual(paths.find((path) => path.params.year === '2027').props.relatedRaces, []);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 
 test('keeps past public events in detail paths but out of homepage-safe upcoming data', async () => {
   __resetBuildDataCachesForTests();

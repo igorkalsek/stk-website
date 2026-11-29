@@ -145,6 +145,31 @@ export const buildRelatedRaces = ({ currentEvent, candidates, todayIso, limit = 
     .map(({ candidate, scored }) => ({ event: candidate.event, score: scored.score, reasonKeys: REASON_PRIORITY.filter((key) => scored.reasonKeys.includes(key)) }));
 };
 
+/** Link to the earliest future race in another year of the same exact series, without claiming it is the next overall round. */
+export const findCrossYearSeriesContinuation = ({ currentEvent, candidates, todayIso }: { currentEvent: PublicRaceEvent; candidates: PublicRaceEvent[]; todayIso: string }): RelatedRaceResult | null => {
+  const current = toCandidate(currentEvent);
+  const todayValue = parsePublicDateValue(todayIso);
+  if (!current?.normalizedCup || Number.isNaN(todayValue)) return null;
+
+  const seen = new Set<string>([`${current.event.year}:${current.identity}`]);
+  const continuation = candidates
+    .map(toCandidate)
+    .filter((candidate): candidate is RelatedRaceCandidate => Boolean(candidate))
+    .filter((candidate) => {
+      const identity = `${candidate.event.year}:${candidate.identity}`;
+      if (candidate.event.year === current.event.year || candidate.normalizedCup !== current.normalizedCup || candidate.dateValue <= current.dateValue
+        || candidate.dateValue < todayValue || seen.has(identity) || !buildEventDetailPath(candidate.event)) return false;
+      seen.add(identity);
+      return true;
+    })
+    .sort((a, b) => a.dateValue - b.dateValue
+      || a.titleKey.localeCompare(b.titleKey, 'sl-SI')
+      || `${a.event.year}:${a.identity}`.localeCompare(`${b.event.year}:${b.identity}`, 'sl-SI'))[0];
+
+  if (!continuation) return null;
+  return { event: continuation.event, score: 8, reasonKeys: ['same-cup'] };
+};
+
 
 export const getRelatedRaceReasonLabels = (reasonKeys: RelatedRaceReasonKey[], language: RelatedRaceLanguage) => {
   const labels: Record<RelatedRaceLanguage, Record<RelatedRaceReasonKey, string>> = {
