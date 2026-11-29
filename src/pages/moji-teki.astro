@@ -12,6 +12,25 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <button id="my-races-plan-tab" type="button" role="tab" aria-controls="my-races-plan-panel" aria-selected="true" data-my-races-tab="plan">Načrt</button>
         <button id="my-races-season-tab" type="button" role="tab" aria-controls="my-races-season-panel" aria-selected="false" tabindex="-1" data-my-races-tab="season">Moja sezona</button>
       </div>
+      <section class="my-races-backup" data-my-races-backup data-language="sl">
+        <details>
+          <summary>Prenos in varnostna kopija</summary>
+          <p class="muted-note">Prenesite svoje shranjene teke, statuse in opravljene teke v datoteko. Obnovite jih lahko v drugem brskalniku ali na drugi napravi. Datoteka ostane pri vas in se ne pošilja STK.</p>
+          <div class="my-races-backup-actions">
+            <button class="button button-small button-secondary-light" type="button" data-backup-export>Izvozi moje teke</button>
+            <button class="button button-small button-secondary-light" type="button" data-backup-import>Obnovi iz datoteke</button>
+            <input data-backup-file type="file" accept=".json,application/json" aria-label="Izberite varnostno kopijo Mojih tekov" hidden />
+          </div>
+          <div data-backup-preview class="my-races-backup-preview" hidden>
+            <p data-backup-preview-text></p>
+            <div class="my-races-backup-actions">
+              <button class="button button-small" type="button" data-backup-confirm disabled>Dodaj manjkajoče</button>
+              <button class="button button-small button-secondary-light" type="button" data-backup-cancel>Prekliči</button>
+            </div>
+          </div>
+          <p role="status" aria-live="polite" data-backup-feedback hidden></p>
+        </details>
+      </section>
       <div id="my-races-plan-panel" role="tabpanel" aria-labelledby="my-races-plan-tab" data-my-races-panel="plan">
         <RacePlaceThumbnails lang="sl" />
         <div data-my-races-app data-language="sl" class="my-races-app"></div>
@@ -22,7 +41,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 </BaseLayout>
 
 <script>
-  import { initMyRacesPage, initMyRacesTabs } from '../my-races-client';
+  import { initMyRacesBackup, initMyRacesPage, initMyRacesTabs } from '../my-races-client';
   initMyRacesTabs();
+  initMyRacesBackup();
   initMyRacesPage();
 </script>

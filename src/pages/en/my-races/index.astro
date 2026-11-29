@@ -13,6 +13,25 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         <button id="my-races-plan-tab" type="button" role="tab" aria-controls="my-races-plan-panel" aria-selected="true" data-my-races-tab="plan">Plan</button>
         <button id="my-races-season-tab" type="button" role="tab" aria-controls="my-races-season-panel" aria-selected="false" tabindex="-1" data-my-races-tab="season">My season</button>
       </div>
+      <section class="my-races-backup" data-my-races-backup data-language="en">
+        <details>
+          <summary>Transfer and backup</summary>
+          <p class="muted-note">Download your saved races, statuses and completed-race history to a file. Restore them in another browser or on another device. The file stays with you and is never sent to STK.</p>
+          <div class="my-races-backup-actions">
+            <button class="button button-small button-secondary-light" type="button" data-backup-export>Export my races</button>
+            <button class="button button-small button-secondary-light" type="button" data-backup-import>Restore from file</button>
+            <input data-backup-file type="file" accept=".json,application/json" aria-label="Choose a My races backup file" hidden />
+          </div>
+          <div data-backup-preview class="my-races-backup-preview" hidden>
+            <p data-backup-preview-text></p>
+            <div class="my-races-backup-actions">
+              <button class="button button-small" type="button" data-backup-confirm disabled>Add missing races</button>
+              <button class="button button-small button-secondary-light" type="button" data-backup-cancel>Cancel</button>
+            </div>
+          </div>
+          <p role="status" aria-live="polite" data-backup-feedback hidden></p>
+        </details>
+      </section>
       <div id="my-races-plan-panel" role="tabpanel" aria-labelledby="my-races-plan-tab" data-my-races-panel="plan">
         <RacePlaceThumbnails lang="en" />
         <div data-my-races-app data-language="en" class="my-races-app"></div>
@@ -23,7 +42,8 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 </BaseLayout>
 
 <script>
-  import { initMyRacesPage, initMyRacesTabs } from '../../../my-races-client';
+  import { initMyRacesBackup, initMyRacesPage, initMyRacesTabs } from '../../../my-races-client';
   initMyRacesTabs();
+  initMyRacesBackup();
   initMyRacesPage();
 </script>
