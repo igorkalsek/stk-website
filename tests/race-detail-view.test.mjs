@@ -25,6 +25,7 @@ import { formatRaceDistanceLabels } from '../.cache/dist-test/utils-distance-for
 import { getSlovenianSourceLanguage } from '../.cache/dist-test/utils-english.js';
 import { buildEnglishEventDetailPath } from '../.cache/dist-test/utils-event-detail.js';
 import { mapAdditionalRow, renderAdditionalDataChips } from '../.cache/dist-test/utils-additional.js';
+import { buildEventJsonLd } from '../.cache/dist-test/utils-event-schema.js';
 
 const baseEvent = {
   id: 'r1', row: '1', year: '2026', date: '2026-05-10', dateValue: 0,
@@ -180,12 +181,40 @@ describe('race detail view model', () => {
     assert.equal(buildOrganizerView({ ...baseEvent, additionalData: null }), null);
   });
 
-  it('adds an Organization organizer to JSON-LD only when name and URL exist', () => {
+  it('shares one Event JSON-LD builder for SL and EN', () => {
     for (const path of ['src/pages/tek/[year]/[slug].astro', 'src/pages/en/races/[year]/[slug].astro']) {
       const page = readFileSync(path, 'utf8');
-      assert.match(page, /organizer\?\.name && organizer\.url/);
-      assert.match(page, /organizer: \{ '@type': 'Organization', name: organizer\.name, url: organizer\.url \}/);
+      assert.match(page, /buildEventJsonLd\(\{ event, shareUrl, description, country:/);
     }
+  });
+
+  it('marks a named organizer even when its separate website link is absent', () => {
+    const event = { ...baseEvent, additionalData: { ...richAdditional, organizerName: 'Športno društvo', organizerUrl: '' } };
+    const organizer = buildOrganizerView(event);
+    const ld = buildEventJsonLd({ event, organizer, shareUrl: 'https://tekaski-koledar.si/tek/2026/r000001-testni-tek/', description: 'Tek', country: 'Slovenija' });
+    assert.deepEqual(ld.organizer, { '@type': 'Organization', name: 'Športno društvo' });
+    assert.equal('offers' in ld, false);
+    assert.equal('image' in ld, false);
+    assert.equal('performer' in ld, false);
+  });
+
+  it('includes the organizer website when it is safe and distinct', () => {
+    const event = { ...baseEvent, additionalData: { ...richAdditional, organizerName: 'Športno društvo', organizerUrl: 'https://example.com/club' } };
+    const ld = buildEventJsonLd({ event, organizer: buildOrganizerView(event), shareUrl: 'https://tekaski-koledar.si/tek/2026/r000001-testni-tek/', description: 'Tek', country: 'Slovenia' });
+    assert.deepEqual(ld.organizer, { '@type': 'Organization', name: 'Športno društvo', url: 'https://example.com/club' });
+    assert.equal(ld.location.address, 'Ljubljana, Osrednjeslovenska, Slovenia');
+  });
+
+  it('publishes fixed-price offers only with an explicit registration link, never guessed availability', () => {
+    const additionalData = { ...richAdditional, registrationMinEur: '60', registrationMaxEur: '60', registrationDescription: '' };
+    const input = { event: { ...baseEvent, additionalData, noticeUrl: 'https://example.com/notice' }, organizer: null, shareUrl: 'https://tekaski-koledar.si/profile', description: 'Tek', country: 'Slovenija' };
+    assert.equal('offers' in buildEventJsonLd(input), false);
+    const withLink = buildEventJsonLd({ ...input, event: { ...input.event, registrationUrl: 'https://example.com/register' } });
+    assert.deepEqual(withLink.offers, { '@type': 'Offer', price: 60, priceCurrency: 'EUR', url: 'https://example.com/register' });
+    assert.equal('availability' in withLink.offers, false);
+    assert.equal('validFrom' in withLink.offers, false);
+    assert.equal('offers' in buildEventJsonLd({ ...input, event: { ...input.event, registrationUrl: 'https://example.com/register', additionalData: richAdditional } }), false);
+    assert.equal('offers' in buildEventJsonLd({ ...input, event: { ...input.event, registrationUrl: 'https://example.com/register', additionalData: { ...additionalData, registrationDescription: 'Prostovoljni prispevki' } } }), false);
   });
 
   it('omits registration and course sections when optional data is absent', () => {
