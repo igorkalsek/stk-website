@@ -13,7 +13,7 @@ import PlaceAiNotice from '../../../components/PlaceAiNotice.astro';
 import { resolveNearbyEditionLocation } from '../../../utils-nearby-races';
 import { selectPublicPlacePhoto, selectRacePlaceAi } from '../../../utils-place-photo';
 import { formatRaceDateStatus, getEventDatePhase } from '../../../utils-date';
-import { getRegistrationFeeBounds } from '../../../utils-registration-fees';
+import { buildEventJsonLd } from '../../../utils-event-schema';
 import RaceCourse from '../../../components/RaceCourse.astro';
 import RaceProfileNotes from '../../../components/RaceProfileNotes.astro';
 import { getGpxLinks } from '../../../utils-gpx';
@@ -139,39 +139,7 @@ const deadlineCalendarOptions = event ? registrationDeadlineViews.toSorted((a, b
 const routeItems = event ? buildCourseRows(event, 'sl') : [];
 const gpxLinks = event ? getGpxLinks(event) : [];
 const organizer = event ? buildOrganizerView(event) : null;
-const { registrationMinEur, registrationMaxEur, registrationDescription } = event?.additionalData ?? {};
-const feeBounds = getRegistrationFeeBounds(registrationMinEur, registrationMaxEur, registrationDescription);
-const offerPrice = feeBounds.min === feeBounds.max ? feeBounds.min : null;
-const jsonLd = event ? {
-  '@context': 'https://schema.org',
-  '@type': 'Event',
-  name: event.title,
-  startDate: event.date,
-  endDate: event.date,
-  eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-  eventStatus: 'https://schema.org/EventScheduled',
-  ...(event.place ? {
-    location: {
-      '@type': 'Place',
-      name: event.place,
-      address: [event.place, event.region, 'Slovenija'].filter(Boolean).join(', ')
-    }
-  } : {}),
-  url: shareUrl,
-  description,
-  ...(organizer?.name && organizer.url ? {
-    organizer: { '@type': 'Organization', name: organizer.name, url: organizer.url }
-  } : {}),
-  ...(offerPrice !== null ? {
-    offers: {
-      '@type': 'Offer',
-      price: offerPrice,
-      priceCurrency: 'EUR',
-      url: event.registrationUrl || event.noticeUrl || shareUrl,
-      availability: 'https://schema.org/InStock'
-    }
-  } : {})
-} : null;
+const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country: 'Slovenija', organizer }) : null;
 
 ---
 
