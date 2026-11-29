@@ -47,9 +47,9 @@ const strictSavedState = (value: unknown): SavedRacesState | null => {
   return saved;
 };
 
-const strictSnapshotState = (value: unknown): CompletedRaceSnapshotsState | null => {
+const strictSnapshotState = (value: unknown, maxLength = Number.POSITIVE_INFINITY): CompletedRaceSnapshotsState | null => {
   const input = record(value);
-  if (!input || !Array.isArray(input.snapshots) || input.snapshots.length > MAX_SAVED_RACES) return null;
+  if (!input || !Array.isArray(input.snapshots) || input.snapshots.length > maxLength) return null;
   const snapshots = validateCompletedRaceSnapshotsState(input);
   if (!snapshots || snapshots.snapshots.length !== input.snapshots.length) return null;
   if (!input.snapshots.every((raw: unknown) => {
@@ -67,7 +67,9 @@ export const parseMyRacesBackup = (json: string): MyRacesBackup | null => {
     if (!input || input.kind !== MY_RACES_BACKUP_KIND || input.version !== MY_RACES_BACKUP_VERSION ||
       typeof input.exportedAt !== 'string' || !Number.isFinite(Date.parse(input.exportedAt))) return null;
     const savedRaces = strictSavedState(input.savedRaces);
-    const completedSnapshots = strictSnapshotState(input.completedSnapshots);
+    // The file can contain at most 500 completed races; local history may be
+    // longer because removing a race does not erase its retained snapshot.
+    const completedSnapshots = strictSnapshotState(input.completedSnapshots, MAX_SAVED_RACES);
     if (!savedRaces || !completedSnapshots) return null;
     const completed = new Set(savedRaces.races.filter(item => item.status === 'completed').map(getSavedRaceKey));
     if (completedSnapshots.snapshots.some(item => !completed.has(getCompletedRaceSnapshotKey(item)))) return null;

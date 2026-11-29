@@ -126,6 +126,24 @@ describe('My races offline backup / restore', () => {
     assert.deepEqual(target.values, before);
   });
 
+  it('keeps more than 500 retained season snapshots usable after adding another completed race', () => {
+    const oldHistory = Array.from({ length: 500 }, (_, i) => snapshot(`historic-${i}`));
+    const target = storage({ [COMPLETED_RACE_SNAPSHOTS_STORAGE_KEY]: snapshotState(...oldHistory) });
+    const backup = createMyRacesBackup(storage({
+      [SAVED_RACES_STORAGE_KEY]: savedState(race('new-completion', 'completed', '2026')),
+      [COMPLETED_RACE_SNAPSHOTS_STORAGE_KEY]: snapshotState(snapshot('new-completion'))
+    }));
+    const result = applyMyRacesRestore(target, backup);
+    assert.deepEqual([result.added, result.snapshotsAdded], [1, 1]);
+    const after = JSON.parse(target.getItem(COMPLETED_RACE_SNAPSHOTS_STORAGE_KEY));
+    assert.equal(after.snapshots.length, 501);
+    assert.deepEqual(after.snapshots.slice(0, 500), oldHistory);
+    const exportedAgain = createMyRacesBackup(target);
+    assert.deepEqual(exportedAgain.savedRaces, backup.savedRaces);
+    assert.deepEqual(exportedAgain.completedSnapshots, backup.completedSnapshots);
+    assert.deepEqual([planMyRacesRestore(target, backup).added, planMyRacesRestore(target, backup).snapshotsAdded], [0, 0]);
+  });
+
   it('rolls back both storage keys when the second write fails', () => {
     const backup = createMyRacesBackup(storage({ [SAVED_RACES_STORAGE_KEY]: savedState(race('r000011')) }));
     const target = storage({ [SAVED_RACES_STORAGE_KEY]: savedState(race('r000012')) });
