@@ -247,14 +247,17 @@ for (const lang of ['sl', 'en'] as const) for (const width of [390, 1280]) {
   });
 }
 
-for (const lang of ['sl', 'en'] as const) for (const width of [390, 1280]) {
+for (const lang of ['sl', 'en'] as const) for (const width of [390, 1280, 1440]) {
   test(`Mali kraški 2027 has two labelled start map links ${lang}/${width}`, async ({page}) => {
     await page.setViewportSize({width, height:844});
     const race = currentEvents.find((e:any) => e.year === '2027' && e.row === '22');
+    expect(race).toMatchObject({date:'2027-03-21', naziv_prireditve:'Mali kraški maraton 2027', place:'Sežana', region:'Obalno-kraška'});
     const path = lang === 'en' ? buildEnglishEventDetailPath(race) : buildEventDetailPath(race);
     await page.goto(path);
+    await expect(page.locator('[data-race-profile] h1')).toHaveText('Mali kraški maraton 2027');
     const panel = page.locator('[data-edition-start-maps]');
     await expect(panel).toHaveCount(1);
+    await expect(page.locator('.event-detail-location-panel')).toHaveCount(1);
     const links = panel.locator('[data-analytics-link-type="map_click"]');
     await expect(links).toHaveCount(2);
     await expect(links.nth(0)).toContainText(lang === 'sl' ? 'Štart odraslih tekov' : 'Adult races start');
