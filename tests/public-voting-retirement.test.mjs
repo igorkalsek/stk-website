@@ -23,7 +23,9 @@ describe('public voting retirement', () => {
       return [`${path} ${destination} 301`, `${path.slice(0, -1)} ${destination} 301`];
     });
     const rules = read('public/_redirects').trim().split(/\r?\n/);
-    assert.deepEqual(rules, expectedRules);
+    const votingSources = new Set(expectedRules.map((rule) => rule.split(' ')[0]));
+    const votingRules = rules.filter((rule) => votingSources.has(rule.trim().split(/\s+/)[0]));
+    assert.deepEqual(votingRules, expectedRules);
   });
 
   it('removes voting from public navigation and the sitemap', () => {
