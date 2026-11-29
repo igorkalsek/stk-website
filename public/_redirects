@@ -2,3 +2,9 @@
 /najbolj-glasovani-teki /iskalnik-tekov/ 301
 /en/most-voted-races/ /en/find-races/ 301
 /en/most-voted-races /en/find-races/ 301
+
+# 2027 Istrski maraton rename (DEV-005)
+/tek/2027/r000007-istrski-maraton-2027/ /tek/2027/r000007-luka-koper-13-istrski-maraton/ 301
+/tek/2027/r000007-istrski-maraton-2027 /tek/2027/r000007-luka-koper-13-istrski-maraton/ 301
+/en/races/2027/r000007-istrski-maraton-2027/ /en/races/2027/r000007-luka-koper-13-istrski-maraton/ 301
+/en/races/2027/r000007-istrski-maraton-2027 /en/races/2027/r000007-luka-koper-13-istrski-maraton/ 301
