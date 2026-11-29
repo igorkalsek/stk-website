@@ -1,0 +1,81 @@
+---
+interface Props { lang: 'sl' | 'en' }
+const { lang } = Astro.props;
+const nearbyEnabled = import.meta.env.PUBLIC_STK_NEARBY_ENABLED === '1';
+const finderPath = lang === 'en' ? '/en/find-races/' : '/iskalnik-tekov/';
+const myRacesPath = lang === 'en' ? '/en/my-races/?view=season' : '/moji-teki/?view=season';
+const copy = lang === 'en' ? {
+  title: 'Make more of the calendar',
+  nearby: ['Races near you', 'Choose a starting town or use your location.'],
+  general: ['Explore races', 'Find a race that fits your plans.'],
+  preferences: ['Your race preferences', 'Save your favourite distances and terrain.'],
+  season: ['Your running season', 'See your saved races and personal season overview.'],
+  news: 'What’s new for runners?',
+  newsIntro: 'New ways to use STK — separate from race listing updates.',
+  release1: 'Individual start times are now shown when available.',
+  release2: 'Calendar exports include a verified race start time.',
+  release3: 'Find races by distance from a town or your location.'
+} : {
+  title: 'Izkoristite več iz koledarja',
+  nearby: ['Teki v bližini', 'Izberite izhodiščni kraj ali uporabite svojo lokacijo.'],
+  general: ['Raziščite teke', 'Poiščite prireditev po svojih željah.'],
+  preferences: ['Moje tekaške želje', 'Shranite priljubljene razdalje in podlago.'],
+  season: ['Moja tekaška sezona', 'Preglejte shranjene teke in sezonski pregled.'],
+  news: 'Kaj je novega za tekače?',
+  newsIntro: 'Novosti pri uporabi STK, ločeno od sprememb tekaških prireditev.',
+  release1: 'Pri tekih so prikazani ločeni štarti disciplin, kjer so znani.',
+  release2: 'Izvoz teka v koledar upošteva preverjeno uro štarta.',
+  release3: 'Teke lahko poiščete po oddaljenosti od kraja ali svoje lokacije.'
+};
+---
+
+<section class="container feature-discovery" aria-labelledby="feature-discovery-title">
+  <h2 id="feature-discovery-title">{copy.title}</h2>
+  <div class="feature-discovery-links">
+    <a class="feature-discovery-link" href={nearbyEnabled ? `${finderPath}#finder-nearby` : finderPath}>
+      <span class="feature-discovery-icon" aria-hidden="true">⌖</span>
+      <span><strong>{nearbyEnabled ? copy.nearby[0] : copy.general[0]}</strong><small>{nearbyEnabled ? copy.nearby[1] : copy.general[1]}</small></span>
+      <span class="feature-discovery-arrow" aria-hidden="true">→</span>
+    </a>
+    <a class="feature-discovery-link" href={`${finderPath}#finder-preferences`}>
+      <span class="feature-discovery-icon" aria-hidden="true">◈</span>
+      <span><strong>{copy.preferences[0]}</strong><small>{copy.preferences[1]}</small></span>
+      <span class="feature-discovery-arrow" aria-hidden="true">→</span>
+    </a>
+    <a class="feature-discovery-link" href={myRacesPath}>
+      <span class="feature-discovery-icon" aria-hidden="true">✓</span>
+      <span><strong>{copy.season[0]}</strong><small>{copy.season[1]}</small></span>
+      <span class="feature-discovery-arrow" aria-hidden="true">→</span>
+    </a>
+  </div>
+  <details class="feature-discovery-news">
+    <summary>{copy.news}</summary>
+    <p>{copy.newsIntro}</p>
+    <ul>
+      <li><time datetime="2026-11-29">{lang === 'en' ? '29 Nov 2026' : '29. 11. 2026'}</time> — {copy.release1}</li>
+      <li><time datetime="2026-11-21">{lang === 'en' ? '21 Nov 2026' : '21. 11. 2026'}</time> — {copy.release2}</li>
+      {nearbyEnabled && <li><time datetime="2026-11-13">{lang === 'en' ? '13 Nov 2026' : '13. 11. 2026'}</time> — {copy.release3}</li>}
+    </ul>
+  </details>
+</section>
+
+<style>
+  .feature-discovery { margin-top: 16px; margin-bottom: 8px; }
+  .feature-discovery h2 { font-size: clamp(1.1rem, 2vw, 1.3rem); margin: 0 0 10px; }
+  .feature-discovery-links { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .feature-discovery-link { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 13px; border: 1px solid #d6e5e8; border-radius: 12px; background: #f7fbfa; color: #173c46; text-decoration: none; }
+  .feature-discovery-link:hover { background: #eaf6f2; border-color: #87b6ae; }
+  .feature-discovery-link:focus-visible, .feature-discovery-news summary:focus-visible { outline: 3px solid #0f716a; outline-offset: 3px; }
+  .feature-discovery-icon { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 9px; background: #e1efed; font-size: 1.25rem; font-weight: 700; }
+  .feature-discovery-link strong, .feature-discovery-link small { display: block; }
+  .feature-discovery-link strong { line-height: 1.2; }
+  .feature-discovery-link small { margin-top: 4px; color: #49636a; font-size: 0.85rem; line-height: 1.35; }
+  .feature-discovery-arrow { margin-left: auto; font-size: 1.2rem; }
+  .feature-discovery-news { margin-top: 9px; color: #39565e; font-size: 0.9rem; }
+  .feature-discovery-news summary { display: inline-block; padding: 9px 4px; cursor: pointer; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .feature-discovery-news p { margin: 5px 0; }
+  .feature-discovery-news ul { margin: 8px 0 0; padding-left: 22px; }
+  .feature-discovery-news li { margin-bottom: 5px; }
+  .feature-discovery-news time { font-weight: 700; white-space: nowrap; }
+  @media (max-width: 800px) { .feature-discovery-links { grid-template-columns: 1fr; gap: 8px; } .feature-discovery-link { padding: 11px; } }
+</style>

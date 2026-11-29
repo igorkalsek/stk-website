@@ -6,6 +6,7 @@ import HomeYearStats from '../components/HomeYearStats.astro';
 import HomeUpcomingRaces from '../components/HomeUpcomingRaces.astro';
 import PlaceAiNotice from '../components/PlaceAiNotice.astro';
 import HomeSpotlightRace from '../components/HomeSpotlightRace.astro';
+import FeatureDiscovery from '../components/FeatureDiscovery.astro';
 import { getPublicYearData } from '../utils-build-data';
 import { DEFAULT_PUBLIC_YEAR, getCurrentPublicYear } from '../utils-public-year';
 import { getTodayIsoInLjubljana } from '../utils-date';
@@ -53,6 +54,8 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
     <section class="container home-stats-strip" aria-label="Statistika Slovenskega Tekaškega Koledarja">
       <HomeYearStats lang="sl" activeYear={activeYear} />
     </section>
+
+    <FeatureDiscovery lang="sl" />
 
     <div class="section container home-current-sections">
       <div class="home-current-layout">
