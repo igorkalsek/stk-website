@@ -311,3 +311,30 @@ for (const lang of ['sl','en']) {
     await expect(details).toBeHidden();
   });
 }
+
+for (const lang of ['sl', 'en']) for (const width of [390, 1440]) {
+  test(`nearby deep link focuses after delayed API ${lang}/${width}`, async ({page}) => {
+    await page.setViewportSize({width, height:900});
+    let releaseMain!: () => void;
+    const deferredMain = new Promise<void>(resolve => { releaseMain = resolve; });
+    await page.route(`${API}/**`, async route => {
+      const url = new URL(route.request().url());
+      if (url.pathname !== '/') return route.fulfill({json:{data:[]}});
+      await deferredMain;
+      return route.fulfill({json:{data:[]}});
+    });
+    try {
+      await page.goto(`${lang === 'en' ? '/en/find-races/' : '/iskalnik-tekov/'}#finder-nearby`, {waitUntil:'domcontentloaded'});
+      const nearby = page.locator('#finder-nearby');
+      await expect(nearby).toBeVisible();
+      await expect(page.locator('[data-finder-controls]')).toHaveAttribute('inert', '');
+      await expect(nearby).not.toBeFocused();
+      releaseMain();
+      await expect(page.locator('[data-finder-controls]')).not.toHaveAttribute('inert', '');
+      await expect(nearby).toBeFocused();
+      await expect(page.locator('[data-mobile-filter-panel]')).toHaveAttribute('open', '');
+    } finally {
+      releaseMain();
+    }
+  });
+}

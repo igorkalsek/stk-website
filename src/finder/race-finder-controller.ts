@@ -138,7 +138,9 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     if (mobileFilterPanel) mobileFilterPanel.open = true;
     window.requestAnimationFrame(() => {
       target.scrollIntoView({ block: 'start' });
-      target.focus({ preventScroll: true });
+      // The initial API request leaves all finder controls inert. Wait until
+      // they become interactive before moving keyboard/screen-reader focus.
+      if (!finderControls?.inert) target.focus({ preventScroll: true });
     });
   };
   const advancedFiltersSummary = document.querySelector<HTMLElement>('[data-advanced-filters-summary]');
@@ -1240,6 +1242,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       if (resultsTitle?.dataset.liveResultsTitle) resultsTitle.textContent = resultsTitle.dataset.liveResultsTitle;
       if (finderControls) finderControls.inert = false;
       if (sortSelect) sortSelect.disabled = false;
+      revealDiscoveryTarget();
 
       if (additionalDataEnabled) void loadAdditionalData(generation);
     } catch (error) {

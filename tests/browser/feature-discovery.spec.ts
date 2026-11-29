@@ -7,14 +7,17 @@ const versions = [
   { lang: 'en', home: '/en/', finder: '/en/find-races/', preferences: 'Your race preferences', news: 'What’s new for runners?' }
 ];
 
-const mockApi = async (page: Page) => {
-  await page.route(`${API_HOST}/**`, route => {
+const mockApi = async (page: Page, deferMain?: Promise<void>) => {
+  await page.route(`${API_HOST}/**`, async route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/stats') return route.fulfill({ json: { confirmed_public_events_total: 1 } });
-    if (url.pathname === '/') return route.fulfill({ json: { data: [{
-      row: '77', datum: '2026-12-12', naziv_prireditve: 'Discovery Pilot Run', kraj: 'Kranj', regija: 'Gorenjska',
-      tip_podlage: 'cesta', razdalje_km: '10', cas_zacetka: '10:00', status_dogodka: 'potrjeno', vidno_v_javnem_koledarju: 'DA'
-    }] } });
+    if (url.pathname === '/') {
+      if (deferMain) await deferMain;
+      return route.fulfill({ json: { data: [{
+        row: '77', datum: '2026-12-12', naziv_prireditve: 'Discovery Pilot Run', kraj: 'Kranj', regija: 'Gorenjska',
+        tip_podlage: 'cesta', razdalje_km: '10', cas_zacetka: '10:00', status_dogodka: 'potrjeno', vidno_v_javnem_koledarju: 'DA'
+      }] } });
+    }
     return route.fulfill({ json: { data: [] } });
   });
 };
@@ -38,6 +41,28 @@ for (const version of versions) for (const width of [390, 1440]) {
     await expect(page.locator('#finder-preferences')).toBeVisible();
     await expect(page.locator('[data-mobile-filter-panel]')).toHaveAttribute('open', '');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+for (const version of versions) for (const width of [390, 1440]) {
+  test(`${version.lang} delayed API focuses deep-linked preferences at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    let releaseMain!: () => void;
+    const deferredMain = new Promise<void>((resolve) => { releaseMain = resolve; });
+    await mockApi(page, deferredMain);
+    try {
+      await page.goto(`${version.finder}#finder-preferences`);
+      const target = page.locator('#finder-preferences');
+      await expect(target).toBeVisible();
+      await expect(page.locator('[data-finder-controls]')).toHaveAttribute('inert', '');
+      await expect(target).not.toBeFocused();
+      releaseMain();
+      await expect(page.locator('[data-finder-controls]')).not.toHaveAttribute('inert', '');
+      await expect(target).toBeFocused();
+      await expect(page.locator('[data-mobile-filter-panel]')).toHaveAttribute('open', '');
+    } finally {
+      releaseMain();
+    }
   });
 }
 
