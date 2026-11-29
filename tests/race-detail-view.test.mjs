@@ -553,8 +553,8 @@ describe('race detail view model', () => {
 
   it('keeps side-panel DOM order aligned with the visual order', () => {
     const pages = [
-      { source: readFileSync('src/pages/tek/[year]/[slug].astro', 'utf8'), labels: ['Uporabna orodja', 'Koledar', 'Lokacija', 'Deli ta tek', 'Za organizatorje'] },
-      { source: readFileSync('src/pages/en/races/[year]/[slug].astro', 'utf8'), labels: ['Useful tools', 'Calendar', 'Location', 'Share this race', 'For organizers'] }
+      { source: readFileSync('src/pages/tek/[year]/[slug].astro', 'utf8'), labels: ['Uporabna orodja', 'Koledar', 'Lokacija', 'Deljenje', 'Za organizatorje'] },
+      { source: readFileSync('src/pages/en/races/[year]/[slug].astro', 'utf8'), labels: ['Useful tools', 'Calendar', 'Location', 'Sharing', 'For organizers'] }
     ];
     for (const { source, labels } of pages) {
       const asideStart = source.indexOf('class="info-card event-detail-action-panel"');
@@ -777,6 +777,11 @@ describe('race detail view model', () => {
     }, 'sl').map(({ key }) => key), ['short-steep']);
     const partlyFree = { ...baseEvent, distances: '0.5;5;10', familyFriendly: true, additionalData: { ...richAdditional, elevationGain: '', dayOfRegistration: '', registrationMinEur: '0', registrationMaxEur: '60' } };
     assert.deepEqual(buildProfileHighlights(partlyFree, 'sl').map(({ key }) => key), ['free-fee']);
+    const fullyFree = { ...partlyFree, familyFriendly: false, additionalData: { ...partlyFree.additionalData, registrationMaxEur: '0' } };
+    assert.deepEqual(buildProfileHighlights(fullyFree, 'sl'), [], '0 € already communicates a free race');
+    assert.deepEqual(buildProfileHighlights(fullyFree, 'en'), [], 'English free race must not imply a partial-free programme');
+    const unknownMax = { ...fullyFree, additionalData: { ...fullyFree.additionalData, registrationMaxEur: '' } };
+    assert.deepEqual(buildProfileHighlights(unknownMax, 'sl'), [], 'unknown upper fee must not imply a partial-free programme');
   });
 
   it('preserves a single distinct highlight and keeps family details in the dedicated section', () => {

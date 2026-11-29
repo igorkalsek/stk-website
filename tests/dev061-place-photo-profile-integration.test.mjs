@@ -22,12 +22,13 @@ test('both language profiles keep strict edition identity and select AI before p
     assert.match(source, /<PlaceAi image=\{placeAi\} \/>/);
     assert.ok(source.indexOf('<PlaceAi image') < source.indexOf('<PlaceAiNotice'), 'visible AI notice must follow the illustration as a caption');
     assert.match(source, new RegExp(`<PlacePhoto photo=\\{placePhoto\\} lang="${lang}"`));
-    const imagePosition = source.indexOf('class="event-detail-place-image"');
-    assert.ok(imagePosition > source.indexOf('class="event-detail-main-column"'), 'place image must follow the profile hero and primary actions');
+    const imagePosition = source.indexOf('class="event-detail-hero-visual event-detail-place-image"');
+    assert.ok(imagePosition >= 0, 'place image must have the hero visual class');
+    assert.ok(imagePosition > source.indexOf('event-detail-primary-actions'), 'place image must follow primary actions in reading order');
+    assert.ok(imagePosition < source.indexOf('class="event-detail-page-grid"'), 'place image must live inside the profile hero');
     assert.ok(imagePosition < source.indexOf('event-detail-summary-grid'), 'place image must precede optional quick facts');
     assert.ok(imagePosition < source.indexOf('event-detail-info-card-grid'), 'place image must precede registration and route details');
     assert.ok(imagePosition < source.indexOf('event-detail-my-race-panel'), 'place image must precede personal tools');
-    assert.ok(imagePosition > source.indexOf('event-detail-primary-actions'), 'place image must follow event actions');
   }
 });
 

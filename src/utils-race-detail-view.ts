@@ -370,7 +370,10 @@ const collectRaceHighlightCards = (event: DetailEvent, language: DetailLanguage,
   const hasChildren = event.kidsRaces;
   const hasFamily = event.familyFriendly;
   const { registrationMinEur, registrationMaxEur, registrationDescription } = event.additionalData ?? {};
-  const hasFreeFee = getRegistrationFeeBounds(registrationMinEur, registrationMaxEur, registrationDescription).min === 0;
+  const feeBounds = getRegistrationFeeBounds(registrationMinEur, registrationMaxEur, registrationDescription);
+  // A 0 € fee already communicates a fully free race. Only call out a free
+  // option separately when a non-free option is also explicitly bounded.
+  const hasPartlyFreeFee = feeBounds.min === 0 && feeBounds.max !== null && feeBounds.max > 0;
   const hasRaceDayRegistration = isExplicitYes(event.additionalData?.dayOfRegistration);
   const labels = language === 'en'
     ? {
@@ -407,7 +410,7 @@ const collectRaceHighlightCards = (event: DetailEvent, language: DetailLanguage,
   if (distances.length >= 3 && shortestDistance !== null && longestDistance !== null) {
     add({ key: 'distances', label: labels.distances, value: formatDistanceRangeValue(shortestDistance, longestDistance, language), iconKey: 'distances' });
   }
-  if (hasFreeFee) {
+  if (hasPartlyFreeFee) {
     add({ key: 'free-fee', label: labels.free, value: language === 'en' ? 'Listed for part of the programme' : 'Za del programa', iconKey: 'free' });
   }
   if (hasRaceDayRegistration) {

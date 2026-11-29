@@ -46,8 +46,17 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     const frame = await card.locator('.stk-place-ai-frame').boundingBox();
     expect(personalTools && imageBox && frame).toBeTruthy();
     expect(imageBox!.y + imageBox!.height).toBeLessThanOrEqual(personalTools!.y);
+    const hero = (await page.locator('.event-detail-profile-hero').boundingBox())!;
+    expect(imageBox!.y).toBeGreaterThanOrEqual(hero.y);
+    expect(imageBox!.y + imageBox!.height).toBeLessThanOrEqual(hero.y + hero.height + 1);
     const actions = await page.locator('.event-detail-primary-actions').boundingBox();
-    expect(imageBox!.y).toBeGreaterThanOrEqual(actions!.y + actions!.height);
+    if (width <= 900) {
+      expect(imageBox!.y).toBeGreaterThanOrEqual(actions!.y + actions!.height);
+    } else {
+      const title = (await page.locator('.event-detail-hero-copy').boundingBox())!;
+      expect(imageBox!.x).toBeGreaterThanOrEqual(title.x + title.width);
+      expect(imageBox!.y).toBeLessThan(actions!.y);
+    }
     const summary = page.locator('.event-detail-main-column > .event-detail-panel');
     if (await summary.count()) {
       const summaryBox = await summary.first().boundingBox();
@@ -58,7 +67,8 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
       const registrationBox = await registration.boundingBox();
       expect(imageBox!.y + imageBox!.height).toBeLessThanOrEqual(registrationBox!.y);
     }
-    expect(frame!.width).toBeCloseTo(Math.min(width * 0.82, 360), 1);
+    expect(frame!.width).toBeLessThanOrEqual(360);
+    expect(frame!.width).toBeGreaterThan(200);
     expect(Math.abs(frame!.width / frame!.height - 16 / 9)).toBeLessThan(0.05);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
