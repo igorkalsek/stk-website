@@ -86,7 +86,7 @@ for (const language of ['sl', 'en']) for (const width of [390, 768, 1440]) {
     await page.locator('[data-year-link="2027"]').click();
     await expect(page).toHaveURL(/year=2027/);
     await page.locator('[data-year-link="2026"]').click();
-    await expect(page).toHaveURL(/\/(?:iskalnik-tekov|en\/find-races)\/\?year=2026$/);
+    await expect(page).toHaveURL(/\/(?:iskalnik-tekov|en\/find-races)\/\?year=2026#finder-snapshot-2026$/);
     await expect(page.locator('[data-year-link="2026"]')).toHaveAttribute('aria-current', 'page');
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     expect(errors).toEqual([]);
@@ -223,7 +223,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     await expect(fee.locator('p')).toContainText('obdobij ni mogoče zanesljivo potrditi');
     await expect(family.locator('p')).toContainText('otroški tek (3–10 let) ob 11:00');
     await expect(page.getByText(/otroški tek \(3–10 let\) ob 11:00/)).toHaveCount(1);
-    await expect(notes).toHaveCount(0);
+    await expect(notes).toContainText('Najnaj21 21,098 km ob 10:00');
 
     await visit('r000010-8-trail-celje');
     const routeLink = course.getByRole('link', { name: sl ? 'Odpri traso ali zemljevid' : 'Open route or map' });
