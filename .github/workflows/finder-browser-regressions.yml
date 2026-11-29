@@ -10,6 +10,7 @@ on:
       - 'src/styles/global.css'
       - 'tests/browser/finder.spec.ts'
       - 'tests/browser/finder-nearby-pilot.spec.ts'
+      - 'tests/browser/feature-discovery.spec.ts'
       - 'tests/browser/finder-nearby-integration.spec.ts'
       - 'tests/dev056-private-astro.config.mjs'
       - 'tests/browser/finder-nearby-release.spec.ts'
@@ -51,6 +52,9 @@ jobs:
 
       - name: Run finder browser regressions
         run: npm run test:browser:finder
+
+      - name: Run feature discovery pilot in SL/EN and mobile/desktop
+        run: npx playwright test tests/browser/feature-discovery.spec.ts --project=chromium
 
       - name: Run DEV-056 private card integration (never deploy)
         run: npm run test:browser:nearby-private
