@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { formatRaceDistances } from '../.cache/dist-test/utils-distance-format.js';
-import { buildRelatedRaceCards, buildRelatedRaces, getRelatedRaceReasonLabels } from '../.cache/dist-test/utils-related-races.js';
+import { buildRelatedRaceCards, buildRelatedRaces, findCrossYearSeriesContinuation, getRelatedRaceReasonLabels } from '../.cache/dist-test/utils-related-races.js';
 
 const ev = (overrides = {}) => ({
   id: overrides.id ?? `id-${overrides.title ?? 'Race'}`,
@@ -73,6 +73,40 @@ describe('buildRelatedRaces', () => {
 
   it('supports sparse 2027 candidate sets', () => {
     assert.deepEqual(related(ev({ year: '2027', date: '2027-05-01' }), [ev({ year: '2027', title: 'Sparse', date: '2027-06-01', surface: 'road', distances: '100' })], '2027-01-01'), []);
+  });
+});
+
+describe('cross-year continuation of a verified series', () => {
+  const current = ev({ id: 'r000312', year: '2026', title: 'KZTL - Krvavec (1. krog)', date: '2026-11-29', cup: 'KZTL 2026/27' });
+  const nextYear = ev({ id: 'r000060', year: '2027', title: 'KZTL - Krvavec (2. krog)', date: '2027-01-03', cup: 'KZTL 2026/27' });
+  const next = (candidates, race = current, todayIso = '2026-11-29') => findCrossYearSeriesContinuation({ currentEvent: race, candidates, todayIso });
+
+  it('offers the first following-year race with correct SL/EN URLs', () => {
+    const result = next([current, nextYear]);
+    assert.equal(result?.event.title, nextYear.title);
+    assert.deepEqual(result.reasonKeys, ['same-cup']);
+    assert.match(buildRelatedRaceCards([result], 'sl')[0].detailPath, /^\/tek\/2027\//);
+    assert.match(buildRelatedRaceCards([result], 'en')[0].detailPath, /^\/en\/races\/2027\//);
+  });
+
+  it('preserves a cross-year continuation even when earlier same-year rounds exist', () => {
+    const december = ev({ title: 'KZTL - December', date: '2026-12-06', cup: 'KZTL 2026/27' });
+    assert.equal(next([nextYear, december])?.event.title, nextYear.title);
+    assert.equal(next([nextYear, december], december)?.event.title, nextYear.title);
+  });
+
+  it('never matches a series based solely on surface, region, similar title, or a missing cup', () => {
+    const similar = ev({ ...nextYear, title: 'Similar KZTL', cup: 'KZTL 2027/28' });
+    assert.equal(next([similar]), null);
+    assert.equal(next([nextYear], ev({ ...current, cup: '' })), null);
+    assert.equal(next([nextYear], ev({ ...current, cup: 'Druga liga' })), null);
+  });
+
+  it('rejects past, current and backward-year candidates and handles duplicate candidates', () => {
+    assert.equal(next([nextYear], current, '2027-01-04'), null);
+    assert.equal(next([current]), null);
+    assert.equal(next([current], nextYear, '2026-11-29'), null);
+    assert.equal(next([nextYear, nextYear])?.event.title, nextYear.title);
   });
 });
 
