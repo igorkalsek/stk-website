@@ -34,7 +34,9 @@ async function record(page: Page, name: string, data: unknown, target: Locator) 
 // panel over the hero gradient; avoids assuming an opaque white background.
 async function contrast(page: Page, link: Locator) {
   const color = await link.evaluate(e => getComputedStyle(e).color);
-  const style = await page.addStyleTag({ content: '.event-detail-copy-description-button { color: transparent !important; }' });
+  // Prevent smooth scrolling from moving the screenshot crop while contrast is sampled.
+  const style = await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; } .event-detail-copy-description-button { color: transparent !important; }' });
+  await link.scrollIntoViewIfNeeded();
   const png = (await link.screenshot()).toString('base64');
   await style.evaluate(e => e.remove());
   return page.evaluate(async ({ color, png }) => {
