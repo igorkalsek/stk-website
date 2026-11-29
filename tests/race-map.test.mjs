@@ -91,6 +91,8 @@ test('2027 multi-start profile links fail closed on identity drift or incomplete
     {...entry, sourceCheckedOn:'not-a-date'},
     {...entry, starts:[entry.starts[0]]},
     {...entry, starts:[entry.starts[0], {...entry.starts[1],role:'adult_start'}]},
+    {...entry, starts:[entry.starts[0], {...entry.starts[1],role:'other_start'}]},
+    {...entry, starts:[{...entry.starts[0],role:'staff_start'}, {...entry.starts[1],role:'service_start'}]},
     {...entry, starts:[entry.starts[0], {...entry.starts[1],latitude:entry.starts[0].latitude,longitude:entry.starts[0].longitude}]},
     {...entry, starts:[entry.starts[0], {...entry.starts[1],latitude:91}]},
     {...entry, starts:[entry.starts[0], {...entry.starts[1],labelEn:''}]}

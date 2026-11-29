@@ -99,6 +99,8 @@ export function buildEditionMultiStartMapLinks(
     roles.add(start.role);
     points.add(pointKey);
   }
+  // This edition has exactly one adult start and one children's start.
+  if (!roles.has('adult_start') || !roles.has('youth_start')) return null;
   return {
     sourceUrl: entry.sourceUrl,
     links: entry.starts.map(start => ({
