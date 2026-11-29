@@ -34,7 +34,7 @@ async function record(page: Page, name: string, data: unknown, target: Locator) 
 // panel over the hero gradient; avoids assuming an opaque white background.
 async function contrast(page: Page, link: Locator) {
   const color = await link.evaluate(e => getComputedStyle(e).color);
-  const style = await page.addStyleTag({ content: '.event-detail-my-race-heading a { color: transparent !important; }' });
+  const style = await page.addStyleTag({ content: '.event-detail-copy-description-button { color: transparent !important; }' });
   const png = (await link.screenshot()).toString('base64');
   await style.evaluate(e => e.remove());
   return page.evaluate(async ({ color, png }) => {
@@ -62,12 +62,12 @@ async function contrast(page: Page, link: Locator) {
 
 for (const lang of ['sl', 'en']) {
   for (const width of [390, 768, 1440]) {
-    test(`U01 share contrast and keyboard ${lang} ${width}`, async ({ page }) => {
+    test(`U01 single share panel contrast and keyboard ${lang} ${width}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(`${lang === 'sl' ? '/tek' : '/en/races'}/2026/r000256-go4trail/`);
-      const link = page.locator('.event-detail-my-race-heading a');
-      await expect(link).toHaveText(lang === 'sl' ? 'Deli tek' : 'Share race');
-      await expect(link).toHaveAttribute('href', '#race-share');
+      await expect(page.locator('.event-detail-my-race-heading a')).toHaveCount(0);
+      const link = page.locator('.event-detail-copy-description-button');
+      await expect(link).toHaveText(lang === 'sl' ? 'Kopiraj opis teka' : 'Copy race summary');
       await page.mouse.move(0, 0);
       const normal = await contrast(page, link);
       await link.hover();
@@ -87,7 +87,7 @@ for (const lang of ['sl', 'en']) {
       expect(outline.style).not.toBe('none');
       expect(parseFloat(outline.width)).toBeGreaterThanOrEqual(2);
       await page.keyboard.press('Enter');
-      await expect(page.locator('#race-share')).toBeFocused();
+      await expect(page.locator('[data-share-feedback]')).not.toBeEmpty();
       await expect(page.locator('[data-copy-share-url]')).toBeVisible();
     });
   }

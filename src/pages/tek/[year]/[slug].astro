@@ -237,22 +237,22 @@ const jsonLd = event ? {
               </div>
               {affiliateDisclosure && <p class="event-detail-affiliate-disclosure" data-race-upcoming-only>{affiliateDisclosure}</p>}
             </div>
+            {(placeAi || placePhoto) && (
+              <div class="event-detail-hero-visual event-detail-place-image">
+                {placeAi ? (
+                  <>
+                    <PlaceAi image={placeAi} />
+                    <PlaceAiNotice lang="sl" class="event-detail-place-ai-note" />
+                  </>
+                ) : <PlacePhoto photo={placePhoto} lang="sl" />}
+              </div>
+            )}
           </div>
         </section>
 
         <section class="section container event-detail-section" aria-label="Podrobnosti teka">
           <div class="event-detail-page-grid" data-event-row={event.row} data-stk-event-id={event.row ? 'R' + event.row.padStart(6, '0') : ''} data-analytics-event-id={event.id} data-analytics-event-name={event.title} data-analytics-event-date={event.date} data-analytics-event-year={event.year} data-analytics-placement="race_detail" data-event-detail-view>
             <div class="event-detail-main-column">
-              {(placeAi || placePhoto) && (
-                <div class="event-detail-place-image">
-                  {placeAi ? (
-                    <>
-                      <PlaceAi image={placeAi} />
-                      <PlaceAiNotice lang="sl" class="event-detail-place-ai-note" />
-                    </>
-                  ) : <PlacePhoto photo={placePhoto} lang="sl" />}
-                </div>
-              )}
               {detailItems.length > 0 && (
                 <article class="info-card event-detail-panel">
                   <h2><span class="action-icon" set:html={renderActionIcon('facts')}></span> Hitri podatki</h2>
@@ -314,7 +314,6 @@ const jsonLd = event ? {
               <section class="event-detail-my-race-panel" aria-labelledby="race-my-tools-title">
                 <div class="event-detail-my-race-heading">
                   <h2 id="race-my-tools-title">Moj tek</h2>
-                  {shareLinks && <a href="#race-share">Deli tek</a>}
                 </div>
                 <div class="event-detail-my-race-actions">
                   <button class="button button-secondary-light saved-race-button" type="button" data-saved-race-button data-analytics-placement="race_detail" data-event-id={savedRaceEventId} data-event-year={event.year} data-event-date={event.date} data-event-title={event.title} data-event-place={event.place} data-event-region={event.region} data-event-surface={event.surface} data-language="sl" aria-pressed="false" aria-label="Shrani tek"><span class="action-icon" aria-hidden="true">☆</span><span data-saved-race-label>Shrani tek</span></button>
@@ -389,12 +388,12 @@ const jsonLd = event ? {
 
                 {shareLinks && (
                   <div class="event-detail-share-panel" id="race-share" tabindex="-1">
-                    <h3 class="event-detail-share-heading"><span class="action-icon" set:html={renderActionIcon('share')}></span> Deli ta tek</h3>
+                    <h3 class="event-detail-share-heading"><span class="action-icon" set:html={renderActionIcon('share')}></span> Deljenje</h3>
                     <button class="button button-secondary-light" type="button" hidden data-native-share data-share-title={event.title} data-share-text={`${event.title} – ${[formatDate(event.date), event.place].filter(Boolean).join(', ')}`} data-share-url={shareUrl} data-analytics-event-type="share_clicked" data-analytics-action-type="share_native_click" data-analytics-target-url={shareUrl}>Deli tek</button>
-                    <button class="button button-small button-secondary-light event-detail-copy-description-button" type="button" data-copy-share-text={copyDescription} data-analytics-event-type="copy_clicked" data-analytics-action-type="copy_description_click" data-analytics-target-url={shareUrl}>Kopiraj besedilo za objavo</button>
+                    <button class="button button-small button-secondary-light event-detail-copy-description-button" type="button" data-copy-share-text={copyDescription} data-analytics-event-type="copy_clicked" data-analytics-action-type="copy_description_click" data-analytics-target-url={shareUrl}>Kopiraj opis teka</button>
                     <div class="event-detail-share-options" aria-label="Možnosti deljenja">
                       <button class="button button-small button-secondary-light event-detail-icon-button" type="button" data-copy-share-url={shareUrl} data-analytics-event-type="copy_clicked" data-analytics-action-type="copy_url_click" data-analytics-target-url={shareUrl} aria-label="Kopiraj povezavo"><span class="action-icon" set:html={renderActionIcon('link')}></span></button>
-                      <a class="button button-small button-secondary-light event-detail-icon-button" href={shareLinks.facebook} target="_blank" rel="noopener noreferrer" data-facebook-share-button data-copy-share-text={copyDescription} data-facebook-copy-success="Besedilo je kopirano. Na Facebooku ga ročno prilepite in dokončajte objavo." data-facebook-copy-failure="Besedila ni bilo mogoče kopirati. Na Facebooku lahko delite povezavo; za besedilo poskusite Kopiraj besedilo za objavo." data-analytics-event-type="share_clicked" data-analytics-action-type="share_facebook_click" data-analytics-target-url={shareUrl} aria-label="Deli na Facebooku"><span aria-hidden="true">f</span></a>
+                      <a class="button button-small button-secondary-light event-detail-icon-button" href={shareLinks.facebook} target="_blank" rel="noopener noreferrer" data-facebook-share-button data-copy-share-text={copyDescription} data-facebook-copy-success="Besedilo je kopirano. Na Facebooku ga ročno prilepite in dokončajte objavo." data-facebook-copy-failure="Besedila ni bilo mogoče kopirati. Na Facebooku lahko delite povezavo; za besedilo poskusite Kopiraj opis teka." data-analytics-event-type="share_clicked" data-analytics-action-type="share_facebook_click" data-analytics-target-url={shareUrl} aria-label="Deli na Facebooku"><span aria-hidden="true">f</span></a>
                       <a class="button button-small button-secondary-light event-detail-icon-button" href={shareLinks.whatsapp} target="_blank" rel="noopener noreferrer" data-analytics-event-type="share_clicked" data-analytics-action-type="share_whatsapp_click" data-analytics-target-url={shareUrl} aria-label="Deli na WhatsApp"><span aria-hidden="true">WA</span></a>
                       <a class="button button-small button-secondary-light event-detail-icon-button" href={shareLinks.twitter} target="_blank" rel="noopener noreferrer" data-analytics-event-type="share_clicked" data-analytics-action-type="share_x_click" data-analytics-target-url={shareUrl} aria-label="Deli na X"><span aria-hidden="true">𝕏</span></a>
                       <a class="button button-small button-secondary-light event-detail-icon-button" href={shareLinks.email} data-analytics-event-type="share_clicked" data-analytics-action-type="share_email_click" data-analytics-target-url={shareUrl} aria-label="Pošlji po e-pošti"><span aria-hidden="true">✉</span></a>

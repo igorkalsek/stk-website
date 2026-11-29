@@ -2846,6 +2846,64 @@ main {
   width: min(100%, 82vw, 360px);
 }
 
+/* The place illustration belongs to the race header, not to a separate row
+   above registration details. Source order keeps the main CTAs before it. */
+.event-detail-hero-visual.event-detail-place-image {
+  justify-self: center;
+  margin-top: 0.85rem;
+  width: min(100%, 360px);
+}
+
+.event-detail-hero-visual.event-detail-place-image .event-detail-place-ai-note,
+.event-detail-hero-visual.event-detail-place-image .stk-place-photo figcaption {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.event-detail-hero-visual.event-detail-place-image .stk-place-photo-frame {
+  aspect-ratio: 16 / 9;
+}
+
+.event-detail-hero-visual a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+@media (min-width: 901px) {
+  .event-detail-profile-hero:has(> .event-detail-hero-visual) {
+    align-items: start;
+    column-gap: clamp(1rem, 2vw, 1.5rem);
+    grid-template-columns: minmax(0, 1fr) minmax(13rem, 18rem);
+  }
+
+  .event-detail-profile-hero:has(> .event-detail-hero-visual) > .event-detail-hero-layout {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .event-detail-profile-hero:has(> .event-detail-hero-visual) > .event-detail-hero-badges {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .event-detail-profile-hero:has(> .event-detail-hero-visual) > .event-detail-status-row {
+    grid-column: 1;
+    grid-row: 4;
+  }
+
+  .event-detail-profile-hero:has(> .event-detail-hero-visual) > .event-detail-primary-actions {
+    grid-column: 1 / -1;
+    grid-row: 5;
+  }
+
+  .event-detail-profile-hero:has(> .event-detail-hero-visual) > .event-detail-hero-visual {
+    align-self: center;
+    grid-column: 2;
+    grid-row: 2 / 5;
+    margin-top: 0;
+    width: 100%;
+  }
+}
+
 .event-detail-action-panel {
   border-radius: 18px;
   padding: clamp(1rem, 2vw, 1.3rem);
@@ -6527,25 +6585,12 @@ main {
 .race-watch-updates span { display: block; margin-top: .15rem; font-size: .9rem; }
 .race-watch a { font-weight: 700; text-underline-offset: .15em; }
 
-/* A short path to the existing sharing controls from the profile hero. */
+/* Personal race controls are separate from sharing tools. */
 .event-detail-my-race-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-}
-
-.event-detail-my-race-heading a {
-  color: var(--deep-teal);
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-weight: 700;
-}
-
-.event-detail-my-race-heading a:focus-visible {
-  outline: 2px solid var(--deep-teal);
-  outline-offset: 3px;
 }
 
 #race-share,

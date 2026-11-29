@@ -38,12 +38,9 @@ for (const language of ['sl', 'en']) for (const width of [390, 1440]) {
 
     test('native payload, pending, resolution, cancellation and errors', async ({ page }) => {
       await page.goto(path);
-      const entry = page.locator('.event-detail-my-race-heading a');
-      await expect(entry).toHaveText(sl ? 'Deli tek' : 'Share race');
-      await expect(entry).toHaveAttribute('href', '#race-share');
-      expect((await entry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      await entry.click();
-      await expect(page.locator('#race-share')).toBeFocused();
+      await expect(page.locator('.event-detail-my-race-heading a')).toHaveCount(0);
+      await expect(page.locator('.event-detail-share-heading')).toHaveText(sl ? 'Deljenje' : 'Sharing');
+      await expect(page.locator('[data-copy-share-text]').first()).toHaveText(sl ? 'Kopiraj opis teka' : 'Copy race summary');
       const button = page.getByRole('button', { name: sl ? 'Deli tek' : 'Share race', exact: true });
       // One visible sharing label: the accessible heading yields to the native button.
       await expect(page.locator('.event-detail-share-heading')).toHaveCSS('clip-path', 'inset(50%)');

@@ -12,12 +12,17 @@ const { familyInfo, publicNotes, language, sourceLanguage } = Astro.props;
 const en = language === 'en';
 const paragraphs = splitProfileNoteParagraphs(publicNotes);
 const languageLabel = sourceLanguage ? ' (Slovenian)' : '';
+// The section title already conveys family-friendliness. Keep the original
+// programme details, removing only an identical introductory label.
+const visibleFamilyInfo = familyInfo.map((text) =>
+  text.replace(/^(?:družinam prijazno|family-friendly)\s*:\s*/iu, '')
+);
 ---
 
 {familyInfo.length > 0 && (
   <article class="info-card event-detail-panel event-detail-family-callout profile-note">
     <h2><span class="action-icon" set:html={renderActionIcon('family')}></span> {en ? 'Families and children' : 'Družine in otroci'}{languageLabel}</h2>
-    {familyInfo.map((text) => <p lang={sourceLanguage}>{text}</p>)}
+    {visibleFamilyInfo.map((text) => <p lang={sourceLanguage}>{text}</p>)}
   </article>
 )}
 
