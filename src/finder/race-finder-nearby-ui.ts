@@ -23,6 +23,7 @@ export type NearbyUiSelection = { origin: NearbyPoint; radiusKm: NearbyRadiusKm 
 export type NearbyUi = {
   updateNotice: (message: string) => void;
   updateUnlocated: (races: readonly { date: string; title: string; place: string; href: string }[]) => void;
+  applyRadius: (radiusKm: NearbyRadiusKm) => void;
   clear: () => void;
 };
 
@@ -230,5 +231,10 @@ export function mountNearbyFinderUi(options: {
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 }
     );
   });
-  return { updateNotice: setStatus, updateUnlocated, clear: clearSelection };
+  const applyRadius: NearbyUi['applyRadius'] = (radiusKm) => {
+    if (!hasAppliedSelection || parseNearbyRadius(String(radiusKm)) === null) return;
+    radius.value = String(radiusKm);
+    applySelection();
+  };
+  return { updateNotice: setStatus, updateUnlocated, applyRadius, clear: clearSelection };
 }
