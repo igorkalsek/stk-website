@@ -120,6 +120,40 @@ test.beforeEach(async ({ page }) => {
   await freezeFinderDate(page);
 });
 
+for (const { path, language } of [
+  { path: '/iskalnik-tekov/', language: 'sl' },
+  { path: '/en/find-races/', language: 'en' }
+] as const) {
+  for (const width of [390, 1366]) {
+    test(`keeps the ${language} 2027 finder heading compact at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await mockFinderApis(page);
+      await page.goto(`${path}?year=2027`);
+
+      const hero = page.locator('.finder-hero');
+      const notice = hero.locator('[data-year-notice]');
+      const switcher = hero.locator('.year-switcher');
+      await expect(page.locator('[data-year-link="2027"]')).toHaveAttribute('aria-current', 'page');
+      await expect(notice).toBeVisible();
+      await expect(page.locator('[data-filter="search"]')).toBeEditable();
+      expect(await hero.evaluate((element) => element.getBoundingClientRect().height)).toBeLessThan(width === 390 ? 190 : 165);
+
+      const switcherBox = (await switcher.boundingBox())!;
+      const noticeBox = (await notice.boundingBox())!;
+      if (width === 390) {
+        expect(noticeBox.y).toBeGreaterThanOrEqual(switcherBox.y + switcherBox.height - 1);
+      } else {
+        expect(Math.abs(noticeBox.y + noticeBox.height / 2 - switcherBox.y - switcherBox.height / 2)).toBeLessThan(8);
+      }
+      expect(await page.locator('body').evaluate((body) => body.scrollWidth)).toBeLessThanOrEqual(width);
+
+      await page.locator('[data-year-link="2026"]').click();
+      await expect(page.locator('[data-year-link="2026"]')).toHaveAttribute('aria-current', 'page');
+      await expect(notice).toBeHidden();
+    });
+  }
+}
+
 type FinderLanguage = 'sl' | 'en';
 
 const snapshotCases = [
