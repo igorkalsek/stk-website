@@ -95,10 +95,10 @@ test('free race listing uses the existing form and only sponsored interest uses 
   assert.match(component, /Help more runners discover your race/);
   assert.match(component, /Brezplačna predstavitev teka/);
   assert.match(component, /Free race listing/);
-  assert.match(component, /rubrika »V ospredju« na naslovnici že deluje/);
-  assert.match(component, /editorial “Featured” section is already live/);
-  assert.match(component, /Brezplačna vključitev ne zagotavlja izpostavitve/);
-  assert.match(component, /A free listing does not guarantee a feature/);
+  assert.match(component, /Rubrika »V ospredju« na naslovnici že deluje/);
+  assert.match(component, /“Featured” section is live/);
+  assert.match(component, /izpostavitev ni zagotovljena/);
+  assert.match(component, /a free listing does not guarantee a feature/);
   assert.doesNotMatch(component, /Po uvedbi načrtovane rubrike|Once the planned/);
   assert.match(component, /Sponzorirana izpostavitev/);
   assert.match(component, /Sponsored feature/);
