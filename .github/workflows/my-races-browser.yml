@@ -43,6 +43,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm test
+      - run: npx playwright test tests/browser/aud-prd-fu-20261129.spec.ts --project=chromium
       - run: npx playwright test tests/browser/gpx-links.spec.ts --project=chromium
       - run: npx playwright test tests/browser/planning-comparison.spec.ts --project=chromium
       - run: npm run test:browser:my-races

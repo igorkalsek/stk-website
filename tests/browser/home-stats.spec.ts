@@ -35,6 +35,8 @@ for (const lang of ['sl', 'en']) {
       await expect(current.locator('[data-stat]')).toHaveText(['281', '138', '22']);
       await expect(page.locator('[data-my-stk-global-stats] [data-stat]')).toHaveText(['281', '138', '22']);
       await expect(future.locator('[data-year-stat]')).toHaveText(['4', '2']);
+      const labelGap = await future.locator('p > span').first().evaluate(element => Number.parseFloat(getComputedStyle(element).columnGap));
+      expect(labelGap).toBeGreaterThanOrEqual(4);
       // Count initial concurrent reads before keyboard focus can legitimately refresh DEV-037.
       expect([yearRequests, statsRequests, groupRequests]).toEqual([1, 1, 1]);
       await expect(future).toContainText(lang === 'sl' ? 'Koledar se dopolnjuje' : 'Calendar in progress');

@@ -276,8 +276,8 @@ describe('my races page source contract', () => {
   });
 
   it('keeps the compact local-only note and card order localized', () => {
-    assert.match(client, /Shranjeno samo v tem brskalniku · brez računa in sinhronizacije med napravami\./);
-    assert.match(client, /Stored only in this browser · no account or cross-device sync\./);
+    assert.match(client, /Teki so shranjeni v tem brskalniku\. Shranjen tek ni prijava\./);
+    assert.match(client, /Races are saved in this browser\. Saving is not registration\./);
     assert.match(client, /Moj tekaški načrt/);
     assert.match(client, /My race plan/);
     assert.match(client, /Prikaži v načrtu/);

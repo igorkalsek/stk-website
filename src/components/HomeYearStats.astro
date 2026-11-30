@@ -26,8 +26,8 @@ const years: PublicYear[] = activeYear === '2027' ? ['2027', '2026'] : ['2026', 
       <small>{en ? 'Calendar in progress' : 'Koledar se dopolnjuje'}</small>
     </header>
     <p>
-      <span><strong data-year-stat="confirmed">{missing}</strong> {en ? 'confirmed races' : 'potrjenih tekov'}</span>
-      <span><strong data-year-stat="family">{missing}</strong> {en ? 'family-friendly' : 'družinam prijaznih'}</span>
+      <span><strong class="stat-loading" data-year-stat="confirmed" aria-label={loading}></strong> {en ? 'confirmed races' : 'potrjenih tekov'}</span>
+      <span><strong class="stat-loading" data-year-stat="family" aria-label={loading}></strong> {en ? 'family-friendly' : 'družinam prijaznih'}</span>
     </p>
     <a href={`${finder}?year=2027`}>{en ? 'Explore races in 2027' : 'Raziščite teke 2027'}</a>
   </article>

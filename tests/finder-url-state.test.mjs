@@ -41,6 +41,11 @@ describe('finder URL state utility', () => {
     const input = parseFinderUrlState(new URLSearchParams('year=2027&fee=20&deadline=within-14&raceDay=1&route=1&elevation=max-800&quick=deadlines-soon,budget,route'));
     assert.equal(qs(stateForYear(input, '2027')), 'year=2027&fee=20&deadline=within-14&raceDay=1&route=1&elevation=max-800&quick=deadlines-soon%2Cbudget%2Croute');
   });
+  it('preserves the upcoming-deadlines view across both languages and years', () => {
+    const sl = parseFinderUrlState(new URLSearchParams('year=2027&deadline=upcoming&sort=registration-deadline'));
+    assert.equal(buildFinderUrlForLanguage(sl, 'sl'), '/iskalnik-tekov/?year=2027&deadline=upcoming&sort=registration-deadline');
+    assert.equal(buildFinderUrlForLanguage(stateForYear(sl, '2026'), 'en'), '/en/find-races/?year=2026&deadline=upcoming&sort=registration-deadline');
+  });
   it('preserves parameters during language switching', () => assert.equal(buildFinderUrlForLanguage({ month: '08', surface: 'trail', family: true }, 'en'), '/en/find-races/?month=08&surface=trail&family=1'));
   it('clear keeps only active 2027', () => assert.equal(buildFinderUrl('/iskalnik-tekov/', clearFinderUrlState('2027')), '/iskalnik-tekov/?year=2027'));
   it('year URL builder keeps additional filters for 2027', () => assert.equal(buildFinderUrlForYear('/iskalnik-tekov/', { q: 'tek', fee: '20', quick: ['budget', 'trail'] }, '2027'), '/iskalnik-tekov/?year=2027&q=tek&fee=20&quick=budget%2Ctrail'));
