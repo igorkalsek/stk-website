@@ -66,7 +66,12 @@ for (const lang of ['sl', 'en']) for (const width of [390, 1440]) {
       await expect(button).toHaveAccessibleName(lang === 'sl' ? 'Poglejte več sprememb' : 'Show more updates');
       const status = section.getByRole('status');
       if (state === 'initial-down') {
-        await expect(cards).toContainText(lang === 'sl' ? 'trenutno niso dosegljive' : 'currently unavailable');
+        if (await section.locator('[data-static-recent-updates="true"]').count()) {
+          await expect(status).toContainText(lang === 'sl' ? 'zadnji objavi' : 'last publication');
+          await expect(cards.first()).not.toBeEmpty();
+        } else {
+          await expect(cards).toContainText(lang === 'sl' ? 'trenutno niso dosegljive' : 'currently unavailable');
+        }
       } else {
         await expect(cards).toHaveCount(4);
         await expect(cards.locator('h3')).toHaveText(events.slice(0, 4).map(e => e.naziv_prireditve));

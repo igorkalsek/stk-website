@@ -7,7 +7,9 @@ import HomeUpcomingRaces from '../../components/HomeUpcomingRaces.astro';
 import PlaceAiNotice from '../../components/PlaceAiNotice.astro';
 import HomeSpotlightRace from '../../components/HomeSpotlightRace.astro';
 import FeatureDiscovery from '../../components/FeatureDiscovery.astro';
+import HomeRecentUpdateSnapshot from '../../components/HomeRecentUpdateSnapshot.astro';
 import { getPublicYearData } from '../../utils-build-data';
+import { getHomepageRecentSnapshot } from '../../utils-home-recent-snapshot';
 import { DEFAULT_PUBLIC_YEAR, getCurrentPublicYear } from '../../utils-public-year';
 import { getTodayIsoInLjubljana } from '../../utils-date';
 import { selectUpcomingHomepageEvents, selectHomepageSpotlightRace } from '../../utils-home-events';
@@ -16,6 +18,7 @@ const today = getTodayIsoInLjubljana();
 const activeYear = getCurrentPublicYear(today);
 const archiveData = await getPublicYearData(DEFAULT_PUBLIC_YEAR);
 const data2027 = await getPublicYearData('2027').catch(() => null);
+const recentSnapshot = await getHomepageRecentSnapshot();
 const allUpcomingEvents = [...archiveData.upcomingEvents, ...(data2027?.upcomingEvents ?? [])];
 const initialUpcomingEvents = selectUpcomingHomepageEvents(allUpcomingEvents);
 const initialSpotlightRace = selectHomepageSpotlightRace(
@@ -124,11 +127,8 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
           <span class="eyebrow eyebrow-light">Latest updates</span>
           <h2 id="updates-title">Fresh calendar changes</h2>
         </div>
-        <div id="recent-updates" class="card-grid" data-recent-updates>
-          <article class="update-card">
-            <h3>Loading data</h3>
-            <p>Latest changes will appear here.</p>
-          </article>
+        <div id="recent-updates" class="card-grid" data-recent-updates data-static-recent-updates={recentSnapshot ? 'true' : undefined} data-snapshot-day={recentSnapshot?.asOfDay}>
+          <HomeRecentUpdateSnapshot lang="en" events={[...archiveData.events, ...(data2027?.events ?? [])]} snapshot={recentSnapshot} />
         </div>
         <p data-updates-status role="status" aria-live="polite" aria-atomic="true"></p>
         <button type="button" class="button updates-toggle" data-updates-toggle aria-expanded="false" aria-controls="recent-updates" hidden>Show more updates</button>
@@ -1372,6 +1372,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
             <p>There were no new public calendar updates in the last ${expanded ? 30 : 7} days.</p>
           </article>
         `;
+        delete container.dataset.staticRecentUpdates;
         setStatus('updates', '');
         return true;
       }
@@ -1422,6 +1423,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
           </article>
         `;
       }).join('');
+      delete container.dataset.staticRecentUpdates;
       initializeRaceCardImpressionTracking(container);
       setStatus('updates', '');
       return true;
@@ -1432,8 +1434,12 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
       }
       logDebugError('Recent updates failed', error);
       setDebug('recent', 'no');
-      container.innerHTML = '<article class="update-card"><p>Fresh calendar changes are currently unavailable. Please try again later.</p></article>';
-      setStatus('updates', 'Latest updates are currently unavailable, so the fallback view remains.');
+      if (container.dataset.staticRecentUpdates === 'true') {
+        setStatus('updates', 'Showing updates from the last publication. Live refresh is currently unavailable.');
+      } else {
+        container.innerHTML = '<article class="update-card"><p>Fresh calendar changes are currently unavailable. Please try again later.</p></article>';
+        setStatus('updates', 'Latest updates are currently unavailable, so the fallback view remains.');
+      }
     }
   }
 

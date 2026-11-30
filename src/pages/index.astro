@@ -7,7 +7,9 @@ import HomeUpcomingRaces from '../components/HomeUpcomingRaces.astro';
 import PlaceAiNotice from '../components/PlaceAiNotice.astro';
 import HomeSpotlightRace from '../components/HomeSpotlightRace.astro';
 import FeatureDiscovery from '../components/FeatureDiscovery.astro';
+import HomeRecentUpdateSnapshot from '../components/HomeRecentUpdateSnapshot.astro';
 import { getPublicYearData } from '../utils-build-data';
+import { getHomepageRecentSnapshot } from '../utils-home-recent-snapshot';
 import { DEFAULT_PUBLIC_YEAR, getCurrentPublicYear } from '../utils-public-year';
 import { getTodayIsoInLjubljana } from '../utils-date';
 import { selectUpcomingHomepageEvents, selectHomepageSpotlightRace } from '../utils-home-events';
@@ -16,6 +18,7 @@ const today = getTodayIsoInLjubljana();
 const activeYear = getCurrentPublicYear(today);
 const archiveData = await getPublicYearData(DEFAULT_PUBLIC_YEAR);
 const data2027 = await getPublicYearData('2027').catch(() => null);
+const recentSnapshot = await getHomepageRecentSnapshot();
 const allUpcomingEvents = [...archiveData.upcomingEvents, ...(data2027?.upcomingEvents ?? [])];
 const initialUpcomingEvents = selectUpcomingHomepageEvents(allUpcomingEvents);
 const initialSpotlightRace = selectHomepageSpotlightRace(
@@ -118,11 +121,8 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
           <span class="eyebrow eyebrow-light">Zadnje posodobitve</span>
           <h2 id="updates-title">Sveže spremembe v koledarju</h2>
         </div>
-        <div id="recent-updates" class="card-grid" data-recent-updates>
-          <article class="update-card">
-            <h3>Podatke še nalagamo</h3>
-            <p>Zadnje spremembe se bodo prikazale tukaj.</p>
-          </article>
+        <div id="recent-updates" class="card-grid" data-recent-updates data-static-recent-updates={recentSnapshot ? 'true' : undefined} data-snapshot-day={recentSnapshot?.asOfDay}>
+          <HomeRecentUpdateSnapshot lang="sl" events={[...archiveData.events, ...(data2027?.events ?? [])]} snapshot={recentSnapshot} />
         </div>
         <p data-updates-status role="status" aria-live="polite" aria-atomic="true"></p>
         <button type="button" class="button updates-toggle" data-updates-toggle aria-expanded="false" aria-controls="recent-updates" hidden>Poglejte več sprememb</button>
@@ -1360,6 +1360,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
             <p>${expanded ? 'V zadnjih 30 dneh' : 'V zadnjih 7 dneh'} ni bilo novih javnih sprememb v koledarju.</p>
           </article>
         `;
+        delete container.dataset.staticRecentUpdates;
         setStatus('updates', '');
         return true;
       }
@@ -1415,6 +1416,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
           </article>
         `;
       }).join('');
+      delete container.dataset.staticRecentUpdates;
       initializeRaceCardImpressionTracking(container);
       setStatus('updates', '');
       return true;
@@ -1424,8 +1426,12 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         return false;
       }
       setDebug('recent', 'no');
-      container.innerHTML = '<article class="update-card"><p>Sveže spremembe trenutno niso dosegljive. Poskusite znova pozneje.</p></article>';
-      setStatus('updates', 'Zadnje posodobitve trenutno niso dosegljive, zato ostaja nadomestni prikaz.');
+      if (container.dataset.staticRecentUpdates === 'true') {
+        setStatus('updates', 'Prikazane so spremembe ob zadnji objavi. Osvežitev trenutno ni dosegljiva.');
+      } else {
+        container.innerHTML = '<article class="update-card"><p>Sveže spremembe trenutno niso dosegljive. Poskusite znova pozneje.</p></article>';
+        setStatus('updates', 'Zadnje posodobitve trenutno niso dosegljive, zato ostaja nadomestni prikaz.');
+      }
     }
   }
 
