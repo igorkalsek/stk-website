@@ -56,6 +56,8 @@ for (const [language, source, labels] of [
     it('uses the shared formatter with the actual update_type in the homepage', () => {
       assert.ok(source.includes(`formatHomepageRecentUpdateMeta(update.update_type, recentUpdateDate, '${language}')`));
       assert.match(source, /class="update-event-meta".*<time datetime=/);
+      assert.match(source, /renderRecentUpdateIcon\(update\.update_type\)/);
+      assert.doesNotMatch(source, /<span>Datum teka<\/span>|<span>Race date<\/span>/);
     });
     for (const [type, label] of Object.entries(labels)) {
       it(`renders ${type} as ${label} separately from the event date`, () => {

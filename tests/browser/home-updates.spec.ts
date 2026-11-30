@@ -104,7 +104,9 @@ for (const lang of ['sl', 'en']) for (const width of [390, 1440]) {
         await expect(cards.first().locator('.update-event-meta time')).toHaveAttribute('datetime', '2026-12-28');
         await expect(cards.first().locator('.update-meta')).toContainText(lang === 'sl' ? '12. nov.' : '12 Nov');
         const snapshot = await cards.first().ariaSnapshot();
-        expect(snapshot.indexOf(lang === 'sl' ? 'Datum teka' : 'Race date')).toBeLessThan(snapshot.indexOf('Race 0'));
+        expect(snapshot).not.toContain(lang === 'sl' ? 'Datum teka' : 'Race date');
+        const eventDateText = await cards.first().locator('.update-event-meta time').innerText();
+        expect(snapshot.indexOf(eventDateText)).toBeLessThan(snapshot.indexOf('Race 0'));
         expect(await cards.first().locator('.update-event-meta').evaluate(e => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThan(await cards.first().locator('.update-meta').evaluate(e => parseFloat(getComputedStyle(e).fontSize)));
         await expect(cards.nth(1).locator('h3 a')).toHaveCount(state === 'master-down' ? 0 : 1);
         if (state !== 'master-down') await expect(cards.nth(1)).toHaveAttribute('data-analytics-event-year', '2027');

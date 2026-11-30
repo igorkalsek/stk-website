@@ -1,6 +1,6 @@
 const routePath = '<path d="M4 19V5l5-2 6 2 5-2v14l-5 2-6-2-5 2Z"/><path d="M9 3v14M15 5v14"/>';
 
-export type RaceActionIcon = 'registration' | 'notice' | 'calendar' | 'facts' | 'ticket' | 'route' | 'family' | 'notes' | 'vote' | 'link' | 'location' | 'share' | 'ultra' | 'elevation' | 'cup' | 'distances' | 'free' | 'race-day-registration' | 'remove';
+export type RaceActionIcon = 'registration' | 'notice' | 'calendar' | 'facts' | 'ticket' | 'route' | 'family' | 'notes' | 'vote' | 'link' | 'location' | 'share' | 'ultra' | 'elevation' | 'cup' | 'distances' | 'free' | 'race-day-registration' | 'remove' | 'added' | 'confirmed' | 'updated';
 
 const paths: Record<RaceActionIcon, string> = {
   registration: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
@@ -21,8 +21,19 @@ const paths: Record<RaceActionIcon, string> = {
   distances: routePath,
   free: '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 11h6"/>',
   'race-day-registration': '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8.5 16l2 2 5-5"/>',
-  remove: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/>'
+  remove: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/>',
+  added: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  confirmed: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  updated: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12.5-2l2 5M4 12l2 5a7 7 0 0 0 12.5-2"/>'
 };
 
 export const renderActionIcon = (icon: RaceActionIcon): string =>
   `<svg class="action-icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[icon]}</svg>`;
+
+export const renderRecentUpdateIcon = (updateType: unknown): string => {
+  const icons: Record<string, RaceActionIcon> = { new: 'added', confirmed: 'confirmed', updated: 'updated' };
+  const type = String(updateType ?? '').trim().toLowerCase();
+  return Object.hasOwn(icons, type)
+    ? `<span class="action-icon" aria-hidden="true">${renderActionIcon(icons[type])}</span>`
+    : '';
+};

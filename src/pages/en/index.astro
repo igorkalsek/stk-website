@@ -193,7 +193,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   import { formatEnglishDateBadge } from '../../utils-english';
   import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, getRaceCalendarStartTime } from '../../utils-calendar';
   import { buildPrimaryActions } from '../../utils-race-detail-view';
-  import { renderActionIcon } from '../../utils-action-icons';
+  import { renderActionIcon, renderRecentUpdateIcon } from '../../utils-action-icons';
   import { getDisplayEventTitle } from '../../utils-events';
   import { getStableEventId } from '../../utils-event-detail';
   import { buildEnglishHomepageEventDetailPath, getCanonicalHomepageEvent, buildHomepageMasterEventIndex, matchRecentUpdateToMasterEvent, selectCanonicalHomepageRecentUpdates, hasMultiYearRecentUpdatesContract, formatHomepageRecentUpdateMeta } from '../../utils-home-events';
@@ -667,8 +667,11 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   const getRecentUpdateDescription = (value: string, updateType: unknown) => {
     if (!value) return '';
     const description = RECENT_UPDATE_DESCRIPTIONS[normalizeDescription(value)] ?? '';
-    const hasUpdatedLabel = String(updateType ?? '').trim().toLowerCase() === 'updated';
-    return hasUpdatedLabel && description === 'Calendar details for this race were updated.' ? '' : description;
+    const type = String(updateType ?? '').trim().toLowerCase();
+    const isGenericSummary = (type === 'new' && description === 'New event in the calendar.')
+      || (type === 'confirmed' && description === 'The event was confirmed.')
+      || (type === 'updated' && description === 'Calendar details for this race were updated.');
+    return isGenericSummary ? '' : description;
   };
 
   const normalize = (value: string) => value.toLocaleLowerCase('sl-SI').normalize('NFKC');
@@ -1411,10 +1414,10 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
 
         return `
           <article class="update-card"${analyticsAttributes}>
-            <p class="update-event-meta"><span>Race date</span> ${eventDate ? `<time datetime="${escapeHtml(eventDateValue)}">${escapeHtml(eventDate)}</time>` : 'Date not yet known'}</p>
+            <p class="update-event-meta">${eventDate ? `<time datetime="${escapeHtml(eventDateValue)}">${escapeHtml(eventDate)}</time>` : 'Date not yet known'}</p>
             <h3>${detailPath ? `<a href="${escapeHtml(detailPath)}">${escapeHtml(title)}</a>` : escapeHtml(title)}</h3>
             ${place ? `<p>${escapeHtml(place)}</p>` : ''}
-            ${updateDateMeta ? `<p class="update-meta">${escapeHtml(updateDateMeta)}</p>` : ''}
+            ${updateDateMeta ? `<p class="update-meta">${renderRecentUpdateIcon(update.update_type)}<span>${escapeHtml(updateDateMeta)}</span></p>` : ''}
             ${changed ? `<p class="update-description">${escapeHtml(changed)}</p>` : ''}
           </article>
         `;
