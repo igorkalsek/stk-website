@@ -293,6 +293,9 @@ for (const home of homes) {
         if (state === 'recent-down' || state === 'old-api' || state === 'missing-events') {
           if (await page.locator('[data-static-recent-updates="true"]').count()) {
             await expect(page.locator('[data-updates-status]')).toContainText(home.path === '/' ? 'zadnji objavi' : 'last publication');
+            const snapshotDay = await page.locator('[data-snapshot-day]').getAttribute('data-snapshot-day');
+            expect(snapshotDay).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+            await expect(page.locator('[data-updates-status]')).toContainText(snapshotDay!.slice(0, 4));
             await expect(cards.first()).not.toBeEmpty();
           } else {
             await expect(cards).toContainText(home.path === '/' ? 'trenutno niso dosegljive' : 'currently unavailable');

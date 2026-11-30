@@ -130,7 +130,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         <div id="recent-updates" class="card-grid" data-recent-updates data-static-recent-updates={recentSnapshot ? 'true' : undefined} data-snapshot-day={recentSnapshot?.asOfDay}>
           <HomeRecentUpdateSnapshot lang="en" events={[...archiveData.events, ...(data2027?.events ?? [])]} snapshot={recentSnapshot} />
         </div>
-        <p data-updates-status role="status" aria-live="polite" aria-atomic="true"></p>
+        <p data-updates-status data-status="updates" role="status" aria-live="polite" aria-atomic="true"></p>
         <button type="button" class="button updates-toggle" data-updates-toggle aria-expanded="false" aria-controls="recent-updates" hidden>Show more updates</button>
       </article>
     </section>
@@ -1435,10 +1435,11 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
       logDebugError('Recent updates failed', error);
       setDebug('recent', 'no');
       if (container.dataset.staticRecentUpdates === 'true') {
-        setStatus('updates', 'Showing updates from the last publication. Live refresh is currently unavailable.');
+        const snapshotDate = formatRecentDate(container.dataset.snapshotDay ?? '');
+        setStatus('updates', `Showing updates from the last publication${snapshotDate ? ` (${snapshotDate})` : ''}. Live refresh is currently unavailable.`);
       } else {
         container.innerHTML = '<article class="update-card"><p>Fresh calendar changes are currently unavailable. Please try again later.</p></article>';
-        setStatus('updates', 'Latest updates are currently unavailable, so the fallback view remains.');
+        setStatus('updates', '');
       }
     }
   }

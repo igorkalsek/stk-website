@@ -68,6 +68,9 @@ for (const lang of ['sl', 'en']) for (const width of [390, 1440]) {
       if (state === 'initial-down') {
         if (await section.locator('[data-static-recent-updates="true"]').count()) {
           await expect(status).toContainText(lang === 'sl' ? 'zadnji objavi' : 'last publication');
+          const snapshotDay = await section.locator('[data-snapshot-day]').getAttribute('data-snapshot-day');
+          expect(snapshotDay).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+          await expect(status).toContainText(snapshotDay!.slice(0, 4));
           await expect(cards.first()).not.toBeEmpty();
         } else {
           await expect(cards).toContainText(lang === 'sl' ? 'trenutno niso dosegljive' : 'currently unavailable');

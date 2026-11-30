@@ -124,7 +124,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         <div id="recent-updates" class="card-grid" data-recent-updates data-static-recent-updates={recentSnapshot ? 'true' : undefined} data-snapshot-day={recentSnapshot?.asOfDay}>
           <HomeRecentUpdateSnapshot lang="sl" events={[...archiveData.events, ...(data2027?.events ?? [])]} snapshot={recentSnapshot} />
         </div>
-        <p data-updates-status role="status" aria-live="polite" aria-atomic="true"></p>
+        <p data-updates-status data-status="updates" role="status" aria-live="polite" aria-atomic="true"></p>
         <button type="button" class="button updates-toggle" data-updates-toggle aria-expanded="false" aria-controls="recent-updates" hidden>Poglejte več sprememb</button>
       </article>
     </section>
@@ -1427,10 +1427,11 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
       }
       setDebug('recent', 'no');
       if (container.dataset.staticRecentUpdates === 'true') {
-        setStatus('updates', 'Prikazane so spremembe ob zadnji objavi. Osvežitev trenutno ni dosegljiva.');
+        const snapshotDate = formatRecentDate(container.dataset.snapshotDay ?? '');
+        setStatus('updates', `Prikazane so spremembe ob zadnji objavi${snapshotDate ? ` (${snapshotDate})` : ''}. Osvežitev trenutno ni dosegljiva.`);
       } else {
         container.innerHTML = '<article class="update-card"><p>Sveže spremembe trenutno niso dosegljive. Poskusite znova pozneje.</p></article>';
-        setStatus('updates', 'Zadnje posodobitve trenutno niso dosegljive, zato ostaja nadomestni prikaz.');
+        setStatus('updates', '');
       }
     }
   }
