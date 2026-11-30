@@ -105,8 +105,10 @@ test('free race listing uses the existing form and only sponsored interest uses 
   assert.match(component, /Dodajte ali popravite tek/);
   assert.match(component, /Add or correct a race/);
   assert.match(component, /href=\{formHref\} data-organizer-action="add_race" data-organizer-placement="promotion"/);
-  assert.match(component, /Zanima me Featured Race/);
-  assert.match(component, /I’m interested in Featured Race/);
+  assert.match(component, /Zanima me sponzorirana izpostavitev/);
+  assert.match(component, /I’m interested in a sponsored feature/);
+  assert.match(component, /»Potrdite podatke«/);
+  assert.match(component, /“Confirm details”/);
   assert.match(component, /mailto:\$\{promoEmail\}/);
   assert.match(component, /encodeURIComponent\(promoPaidSubject\)/);
   assert.match(component, /href=\{promoPaidHref\}/);

@@ -202,15 +202,14 @@ for (const home of homes) {
     const labels = home.path === '/' ? ['Dodano', 'Potrjeno', 'Posodobljeno'] : ['Added', 'Confirmed', 'Updated'];
     await expect(cards.nth(0).locator('.update-meta')).not.toContainText(/Updated|Posodobljeno/);
     if (home.path === '/en/') await expect(cards.nth(0)).not.toContainText('Calendar details for this race were updated.');
-    const translatedSummaries = home.path === '/' ? [summaries.new, summaries.confirmed] : ['New event in the calendar.', 'The event was confirmed.'];
     for (const [index, label] of labels.entries()) {
       await expect(cards.nth(index + 1).locator('.update-meta')).toContainText(label);
-      const description = cards.nth(index + 1).locator('.update-description');
-      if (index < translatedSummaries.length) await expect(description).toHaveText(translatedSummaries[index]);
-      else await expect(description).toHaveCount(0);
+      await expect(cards.nth(index + 1).locator('.update-description')).toHaveCount(0);
+      await expect(cards.nth(index + 1).locator('.update-meta svg')).toHaveCount(1);
       await expect(cards.nth(index + 1).locator('.update-meta')).not.toContainText(home.path === '/' ? 'dogodek' : 'event');
       await expect(cards.nth(index + 1).locator('.update-event-meta time')).toHaveAttribute('datetime', '2026-12-17');
     }
+    await expect(cards.nth(0).locator('.update-meta svg')).toHaveCount(0);
   });
 
   test(`${home.path} keeps key paths and the compact section hierarchy`, async ({ page }) => {

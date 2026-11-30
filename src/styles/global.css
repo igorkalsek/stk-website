@@ -5240,13 +5240,6 @@ main {
   margin-bottom: 5px;
 }
 
-.home-update-panel .update-card .update-event-meta span {
-  display: block;
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 400;
-}
-
 .updates-toggle {
   justify-self: start;
   color: var(--deep-teal);
@@ -5260,10 +5253,18 @@ main {
 .updates-toggle[aria-disabled="true"] { cursor: wait; }
 
 .home-update-panel .update-card .update-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   color: var(--muted);
   font-size: 0.78rem;
   font-weight: 600;
   margin-bottom: 5px;
+}
+
+.home-update-panel .update-meta .action-icon-svg {
+  width: 14px;
+  height: 14px;
 }
 
 .home-utility-section {

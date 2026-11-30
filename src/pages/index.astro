@@ -186,7 +186,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   import { millisecondsToNextLjubljanaDay } from '../utils-home-spotlight';
   import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, getRaceCalendarStartTime } from '../utils-calendar';
   import { buildPrimaryActions } from '../utils-race-detail-view';
-  import { renderActionIcon } from '../utils-action-icons';
+  import { renderActionIcon, renderRecentUpdateIcon } from '../utils-action-icons';
   import { buildEventDetailPath, getStableEventId } from '../utils-event-detail';
   import { initSavedRaceButtons } from '../saved-races-client';
   import { fetchPublicMaster } from '../utils-public-master';
@@ -1377,9 +1377,12 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         const eventDate = formatRecentDate(eventDateValue);
         const recentUpdateDate = formatRecentDate(pickPath(update, ['recent_update_date', 'event.recent_update_date']));
         const updateDateMeta = formatHomepageRecentUpdateMeta(update.update_type, recentUpdateDate, 'sl');
-        const summary = pickPath(update, ['public_summary', 'event.public_summary', 'zadnja_sprememba', 'event.zadnja_sprememba', 'updated_at', 'updated', 'modified_at', 'changed_at', 'last_updated']);
-        const hasUpdatedLabel = String(update.update_type ?? '').trim().toLowerCase() === 'updated';
-        const changed = hasUpdatedLabel && /^Podatki dogodka so bili posodobljeni\.$/i.test(summary.trim()) ? '' : formatDate(summary);
+        const updateType = String(update.update_type ?? '').trim().toLowerCase();
+        const summary = pickPath(update, ['public_summary', 'event.public_summary', 'zadnja_sprememba', 'event.zadnja_sprememba']);
+        const isGenericSummary = (updateType === 'new' && /^Nov dogodek v koledarju\.$/i.test(summary.trim()))
+          || (updateType === 'confirmed' && /^Dogodek je bil potrjen\.$/i.test(summary.trim()))
+          || (updateType === 'updated' && /^Podatki dogodka so bili posodobljeni\.$/i.test(summary.trim()));
+        const changed = isGenericSummary ? '' : formatDate(summary);
         const location = pickPath(update, ['kraj', 'event.kraj', 'place', 'city', 'location'], '');
         const region = pickPath(update, ['regija', 'event.regija', 'region'], '');
         const place = joinParts([location, region && region !== location ? region : '']);
@@ -1404,10 +1407,10 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
 
         return `
           <article class="update-card"${analyticsAttributes}>
-            <p class="update-event-meta"><span>Datum teka</span> ${eventDate ? `<time datetime="${escapeHtml(eventDateValue)}">${escapeHtml(eventDate)}</time>` : 'Datum še ni znan'}</p>
+            <p class="update-event-meta">${eventDate ? `<time datetime="${escapeHtml(eventDateValue)}">${escapeHtml(eventDate)}</time>` : 'Datum še ni znan'}</p>
             <h3>${detailPath ? `<a href="${escapeHtml(detailPath)}">${escapeHtml(title)}</a>` : escapeHtml(title)}</h3>
             ${place ? `<p>${escapeHtml(place)}</p>` : ''}
-            ${updateDateMeta ? `<p class="update-meta">${escapeHtml(updateDateMeta)}</p>` : ''}
+            ${updateDateMeta ? `<p class="update-meta">${renderRecentUpdateIcon(update.update_type)}<span>${escapeHtml(updateDateMeta)}</span></p>` : ''}
             ${changed ? `<p class="update-description">${escapeHtml(changed)}</p>` : ''}
           </article>
         `;
