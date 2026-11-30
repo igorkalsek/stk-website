@@ -1,0 +1,91 @@
+---
+import { renderRecentUpdateIcon } from '../utils-action-icons';
+import { buildEnglishEventDetailPath, buildEventDetailPath, getStableEventId, type PublicRaceEvent } from '../utils-event-detail';
+import { getDisplayEventTitle } from '../utils-events';
+import { buildHomepageMasterEventIndex, formatHomepageRecentUpdateMeta, matchRecentUpdateToMasterEvent, type HomepageApiRecord } from '../utils-home-events';
+import type { HomepageRecentSnapshot } from '../utils-home-recent-snapshot';
+
+interface Props {
+  lang: 'sl' | 'en';
+  events: PublicRaceEvent[];
+  snapshot: HomepageRecentSnapshot | null;
+}
+
+const { lang, events, snapshot } = Astro.props;
+const masterIndex = buildHomepageMasterEventIndex(events as unknown as HomepageApiRecord[]);
+const detailPath = lang === 'en' ? buildEnglishEventDetailPath : buildEventDetailPath;
+const dateFormatter = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'sl-SI', {
+  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
+});
+
+const getText = (item: HomepageApiRecord, paths: string[]) => {
+  for (const path of paths) {
+    let value: unknown = item;
+    for (const key of path.split('.')) {
+      value = value && typeof value === 'object' && !Array.isArray(value)
+        ? (value as Record<string, unknown>)[key]
+        : undefined;
+    }
+    if (value !== undefined && value !== null && String(value).trim()) return String(value).trim();
+  }
+  return '';
+};
+
+const formatDate = (day: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return '';
+  const date = new Date(`${day}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day
+    ? dateFormatter.format(date)
+    : '';
+};
+
+const cards = snapshot?.items.map((update) => {
+  const title = getText(update, ['naziv_prireditve', 'naziv', 'event.naziv_prireditve', 'event.naziv', 'title', 'name']) ||
+    (lang === 'en' ? 'Calendar update' : 'Posodobitev koledarja');
+  const eventDate = getText(update, ['datum', 'event.datum', 'date', 'event_date', 'Datum']);
+  const updateDate = getText(update, ['recent_update_date', 'event.recent_update_date']);
+  const location = getText(update, ['kraj', 'event.kraj', 'place', 'city', 'location']);
+  const region = getText(update, ['regija', 'event.regija', 'region']);
+  const summary = getText(update, ['public_summary', 'event.public_summary', 'zadnja_sprememba', 'event.zadnja_sprememba']);
+  const type = String(update.update_type ?? '').trim().toLowerCase();
+  const generic = (type === 'new' && /^Nov dogodek v koledarju\.$/i.test(summary)) ||
+    (type === 'confirmed' && /^Dogodek je bil potrjen\.$/i.test(summary)) ||
+    (type === 'updated' && /^Podatki dogodka so bili posodobljeni\.$/i.test(summary));
+  const match = matchRecentUpdateToMasterEvent(update, masterIndex).event as unknown as PublicRaceEvent | null;
+  const path = match ? detailPath(match) : '';
+  const eventId = match ? getStableEventId(match) : '';
+  const tracked = Boolean(path && /^r\d{6}$/.test(eventId));
+  const tracking = path && match ? {
+    'data-analytics-placement': 'home_updates',
+    'data-analytics-event-id': eventId,
+    'data-analytics-event-name': getDisplayEventTitle(match.naziv_prireditve),
+    'data-analytics-event-date': match.date,
+    'data-analytics-event-year': match.year,
+    ...(tracked ? { 'data-analytics-race-card-impression': 'true' } : {})
+  } : {};
+  return {
+    title, eventDate, formattedDate: formatDate(eventDate), path, tracking,
+    place: [location, region && region !== location ? region : ''].filter(Boolean).join(' · '),
+    meta: formatHomepageRecentUpdateMeta(update.update_type, formatDate(updateDate), lang),
+    icon: renderRecentUpdateIcon(update.update_type),
+    summary: generic ? '' : summary
+  };
+});
+---
+
+{snapshot === null ? (
+  <article class="update-card">
+    <h3>{lang === 'en' ? 'Loading data' : 'Podatke še nalagamo'}</h3>
+    <p>{lang === 'en' ? 'Latest changes will appear here.' : 'Zadnje spremembe se bodo prikazale tukaj.'}</p>
+  </article>
+) : cards?.length ? cards.map((card) => (
+  <article class="update-card" {...card.tracking}>
+    <p class="update-event-meta">{card.formattedDate ? <time datetime={card.eventDate}>{card.formattedDate}</time> : (lang === 'en' ? 'Date not yet known' : 'Datum še ni znan')}</p>
+    <h3>{card.path ? <a href={card.path}>{card.title}</a> : card.title}</h3>
+    {card.place && <p>{card.place}</p>}
+    {card.meta && <p class="update-meta"><Fragment set:html={card.icon} /><span>{card.meta}</span></p>}
+    {card.summary && <p class="update-description">{card.summary}</p>}
+  </article>
+)) : (
+  <article class="update-card"><p>{lang === 'en' ? 'No new public calendar changes in the past 7 days.' : 'V zadnjih 7 dneh ni bilo novih javnih sprememb v koledarju.'}</p></article>
+)}

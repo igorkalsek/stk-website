@@ -66,7 +66,15 @@ for (const lang of ['sl', 'en']) for (const width of [390, 1440]) {
       await expect(button).toHaveAccessibleName(lang === 'sl' ? 'Poglejte več sprememb' : 'Show more updates');
       const status = section.getByRole('status');
       if (state === 'initial-down') {
-        await expect(cards).toContainText(lang === 'sl' ? 'trenutno niso dosegljive' : 'currently unavailable');
+        if (await section.locator('[data-static-recent-updates="true"]').count()) {
+          await expect(status).toContainText(lang === 'sl' ? 'zadnji objavi' : 'last publication');
+          const snapshotDay = await section.locator('[data-snapshot-day]').getAttribute('data-snapshot-day');
+          expect(snapshotDay).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+          await expect(status).toContainText(snapshotDay!.slice(0, 4));
+          await expect(cards.first()).not.toBeEmpty();
+        } else {
+          await expect(cards).toContainText(lang === 'sl' ? 'trenutno niso dosegljive' : 'currently unavailable');
+        }
       } else {
         await expect(cards).toHaveCount(4);
         await expect(cards.locator('h3')).toHaveText(events.slice(0, 4).map(e => e.naziv_prireditve));
@@ -75,6 +83,7 @@ for (const lang of ['sl', 'en']) for (const width of [390, 1440]) {
       await expect(button).toHaveAttribute('aria-expanded', 'false');
       expect(extendedRequests).toBe(0);
       const initial = await section.locator('[data-recent-updates]').innerHTML();
+      const initialStatus = await status.innerText();
       await button.focus();
       await page.keyboard.press('Enter');
       if (state === 'success') {
@@ -124,7 +133,7 @@ for (const lang of ['sl', 'en']) for (const width of [390, 1440]) {
       await page.keyboard.press('Space');
       await expect(button).toHaveAttribute('aria-expanded', 'false');
       expect(await section.locator('[data-recent-updates]').innerHTML()).toBe(initial);
-      if (state === 'initial-down') await expect(status).toBeEmpty();
+      if (state === 'initial-down') await expect(status).toHaveText(initialStatus);
       await expect(button).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(button).toHaveAttribute('aria-expanded', 'true');

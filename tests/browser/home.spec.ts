@@ -291,11 +291,19 @@ for (const home of homes) {
         await page.goto(home.path);
         const cards = page.locator('[data-recent-updates] .update-card');
         if (state === 'recent-down' || state === 'old-api' || state === 'missing-events') {
-          await expect(cards).toContainText(home.path === '/' ? 'trenutno niso dosegljive' : 'currently unavailable');
-          await expect(cards.locator('a')).toHaveCount(0);
-          await expect(page.locator('[data-recent-updates] [data-analytics-event-year]')).toHaveCount(0);
-          await expect(cards).not.toContainText('Dodano');
-          await expect(cards).not.toContainText('Added');
+          if (await page.locator('[data-static-recent-updates="true"]').count()) {
+            await expect(page.locator('[data-updates-status]')).toContainText(home.path === '/' ? 'zadnji objavi' : 'last publication');
+            const snapshotDay = await page.locator('[data-snapshot-day]').getAttribute('data-snapshot-day');
+            expect(snapshotDay).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+            await expect(page.locator('[data-updates-status]')).toContainText(snapshotDay!.slice(0, 4));
+            await expect(cards.first()).not.toBeEmpty();
+          } else {
+            await expect(cards).toContainText(home.path === '/' ? 'trenutno niso dosegljive' : 'currently unavailable');
+            await expect(cards.locator('a')).toHaveCount(0);
+            await expect(page.locator('[data-recent-updates] [data-analytics-event-year]')).toHaveCount(0);
+            await expect(cards).not.toContainText('Dodano');
+            await expect(cards).not.toContainText('Added');
+          }
           return;
         }
         await expect(cards).toHaveCount(4);

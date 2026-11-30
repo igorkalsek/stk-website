@@ -8,6 +8,13 @@ const slSource = readFileSync(new URL('../src/pages/index.astro', import.meta.ur
 const enSource = readFileSync(new URL('../src/pages/en/index.astro', import.meta.url), 'utf8');
 
 describe('homepage recent updates rendering', () => {
+  it('shows a dated fallback status in the live region and keeps recent dates stable across time zones', () => {
+    for (const source of [slSource, enSource]) {
+      assert.match(source, /<p data-updates-status data-status="updates" role="status" aria-live="polite"/);
+      assert.match(source, /const snapshotDate = formatRecentDate\(container\.dataset\.snapshotDay \?\? ''\);/);
+      assert.match(source, /recentDateFormatter = new Intl\.DateTimeFormat\([^\n]*timeZone: 'UTC'/);
+    }
+  });
   it('renders Slovenian recent update titles as links when matched', () => {
     assert.match(slSource, /Promise\.allSettled\(\[\s*loadJson\(expanded \? '\/recent_updates\?days=30&limit=20&years=2026,2027' : '\/recent_updates\?days=7&limit=4&years=2026,2027', expanded \? AbortSignal\.timeout\(12000\) : undefined\),\s*loadJson\('\/'\),\s*loadJson\('\/\?year=2027'\)/s);
     assert.match(slSource, /buildHomepageEventDetailPath\(matchedEvent\.event/);
