@@ -20,6 +20,7 @@ import { getGpxLinks } from '../../../utils-gpx';
 import RelatedRaceCards from '../../../components/RelatedRaceCards.astro';
 import OrganizerConfirmationBadge from '../../../components/OrganizerConfirmationBadge.astro';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { selectRaceSocialPreview } from '../../../race-social-preview.mjs';
 import { type AdditionalEventData } from '../../../utils-additional';
 import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput, getRaceCalendarStartTime } from '../../../utils-calendar';
 import { buildEnglishEventDetailPath, buildEventDetailPath, getStableEventId, slugMatchesEvent, type PublicRaceEvent } from '../../../utils-event-detail';
@@ -86,6 +87,7 @@ const description = event
   ? `${event.title} – ${formatDate(event.date)}${event.place ? `, ${event.place}` : ''}. Razdalje: ${event.distances ? formatRaceDistances(event.distances, 'sl') : 'niso dodane'}. Podrobnosti, razpis, prijava in koledar na Slovenskem Tekaškem Koledarju.`
   : 'Podrobnosti teka trenutno niso na voljo. Preverite iskalnik tekov.';
 const title = event ? `${event.title} | Slovenski Tekaški Koledar` : 'Tek ni najden | Slovenski Tekaški Koledar';
+const openGraphImagePath = selectRaceSocialPreview(event);
 const canonicalPath = event ? buildEventDetailPath(event) : `/iskalnik-tekov/${year === '2027' ? '?year=2027' : ''}`;
 const searchPath = `/iskalnik-tekov/?year=${year}`;
 const copyDescription = event ? buildRaceCopyDescription({ event, language: 'sl', formatDate }) : '';
@@ -143,7 +145,7 @@ const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country:
 
 ---
 
-<BaseLayout title={title} description={description} canonicalPath={canonicalPath} canonicalUrl={event ? shareUrl : undefined} alternateLinks={event ? [{ lang: 'sl', href: buildEventDetailPath(event) }, { lang: 'en', href: englishPath }] : []} languageSwitchHref={englishPath}>
+<BaseLayout title={title} description={description} canonicalPath={canonicalPath} canonicalUrl={event ? shareUrl : undefined} openGraphImagePath={openGraphImagePath} openGraphImageAlt={openGraphImagePath && event ? `Grafični predogled teka: ${event.title}, ${formatDate(event.date)}, ${event.place}` : undefined} alternateLinks={event ? [{ lang: 'sl', href: buildEventDetailPath(event) }, { lang: 'en', href: englishPath }] : []} languageSwitchHref={englishPath}>
   {jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   <main data-race-profile data-past-profile={isPastRace ? true : undefined} data-finder-return-root data-finder-return-language="sl" data-finder-return-year={year} data-finder-language-detail-path={englishPath}>
     {event ? (

@@ -17,6 +17,8 @@ interface Props {
   lang?: string;
   canonicalPath?: string;
   canonicalUrl?: string;
+  openGraphImagePath?: string | null;
+  openGraphImageAlt?: string;
   alternateLinks?: AlternateLink[];
   navItems?: NavItem[];
   brandHref?: string;
@@ -32,6 +34,8 @@ const {
   lang = 'sl',
   canonicalPath,
   canonicalUrl: canonicalUrlOverride,
+  openGraphImagePath,
+  openGraphImageAlt: openGraphImageAltOverride,
   alternateLinks = [],
   navItems,
   brandHref,
@@ -44,8 +48,10 @@ const pageTitle = title === 'Slovenski Tekaški Koledar' || title.includes('|') 
 const canonicalUrl = canonicalUrlOverride ?? new URL(canonicalPath ?? Astro.url.pathname, Astro.site).href;
 const resolvedNavItems = navItems ?? getNavItems(lang);
 const openGraphLocale = lang === 'en' ? 'en_US' : 'sl_SI';
-const openGraphImageUrl = 'https://tekaski-koledar.si/stk-logo.jpeg';
-const openGraphImageAlt = lang === 'en' ? 'Slovenski Tekaški Koledar logo' : 'Logotip Slovenskega Tekaškega Koledarja';
+const openGraphImageUrl = openGraphImagePath
+  ? new URL(openGraphImagePath, Astro.site).href
+  : 'https://tekaski-koledar.si/stk-logo.jpeg';
+const openGraphImageAlt = openGraphImageAltOverride ?? (lang === 'en' ? 'Slovenski Tekaški Koledar logo' : 'Logotip Slovenskega Tekaškega Koledarja');
 ---
 
 <!doctype html>
@@ -73,7 +79,10 @@ const openGraphImageAlt = lang === 'en' ? 'Slovenski Tekaški Koledar logo' : 'L
     <meta property="og:locale" content={openGraphLocale} />
     <meta property="og:image" content={openGraphImageUrl} />
     <meta property="og:image:alt" content={openGraphImageAlt} />
-    <meta name="twitter:card" content="summary" />
+    {openGraphImagePath && <meta property="og:image:width" content="1200" />}
+    {openGraphImagePath && <meta property="og:image:height" content="630" />}
+    <meta name="twitter:card" content={openGraphImagePath ? 'summary_large_image' : 'summary'} />
+    {openGraphImagePath && <meta name="twitter:image" content={openGraphImageUrl} />}
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
     <title>{pageTitle}</title>

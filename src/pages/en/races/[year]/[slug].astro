@@ -21,6 +21,7 @@ import { getGpxLinks } from '../../../../utils-gpx';
 import RelatedRaceCards from '../../../../components/RelatedRaceCards.astro';
 import OrganizerConfirmationBadge from '../../../../components/OrganizerConfirmationBadge.astro';
 import BaseLayout from '../../../../layouts/BaseLayout.astro';
+import { selectRaceSocialPreview } from '../../../../race-social-preview.mjs';
 import { type AdditionalEventData } from '../../../../utils-additional';
 import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput, getRaceCalendarStartTime } from '../../../../utils-calendar';
 import { buildEnglishEventDetailPath, buildEventDetailPath, getStableEventId, slugMatchesEvent, type PublicRaceEvent } from '../../../../utils-event-detail';
@@ -88,6 +89,7 @@ const description = event
   ? `${event.title} – ${formatDate(event.date)}${event.place ? `, ${event.place}` : ''}. Distances: ${event.distances ? formatRaceDistances(event.distances, 'en') : 'not listed'}. Details, official notice, registration and calendar links on Slovenski Tekaški Koledar.`
   : 'Race details are currently unavailable. Check the race finder.';
 const title = event ? `${event.title} | Run Slovenia Race Calendar` : 'Race not found | Run Slovenia Race Calendar';
+const openGraphImagePath = selectRaceSocialPreview(event);
 const canonicalPath = event ? buildEnglishEventDetailPath(event) : `/en/find-races/${year === '2027' ? '?year=2027' : ''}`;
 const searchPath = `/en/find-races/?year=${year}`;
 const copyDescription = event ? buildRaceCopyDescription({ event, language: 'en', formatDate }) : '';
@@ -148,7 +150,7 @@ const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country:
 
 ---
 
-<BaseLayout title={title} description={description} lang="en" canonicalPath={canonicalPath} canonicalUrl={event ? shareUrl : undefined} alternateLinks={event ? [{ lang: 'sl', href: slovenePath }, { lang: 'en', href: buildEnglishEventDetailPath(event) }] : []} languageSwitchHref={slovenePath} brandHref="/en/" brandLabel="Slovenski Tekaški Koledar - English home" navLabel="Main navigation" menuLabel="Menu">
+<BaseLayout title={title} description={description} lang="en" canonicalPath={canonicalPath} canonicalUrl={event ? shareUrl : undefined} openGraphImagePath={openGraphImagePath} openGraphImageAlt={openGraphImagePath && event ? `Race preview: ${event.title}, ${formatDate(event.date)}, ${event.place}` : undefined} alternateLinks={event ? [{ lang: 'sl', href: slovenePath }, { lang: 'en', href: buildEnglishEventDetailPath(event) }] : []} languageSwitchHref={slovenePath} brandHref="/en/" brandLabel="Slovenski Tekaški Koledar - English home" navLabel="Main navigation" menuLabel="Menu">
   {jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   <main data-race-profile data-past-profile={isPastRace ? true : undefined} data-finder-return-root data-finder-return-language="en" data-finder-return-year={year} data-finder-language-detail-path={slovenePath}>
     {event ? (
