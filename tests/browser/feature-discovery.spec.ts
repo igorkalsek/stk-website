@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 const API_HOST = 'https://stk-master-api.igor-kalsek.workers.dev';
 
 const versions = [
-  { lang: 'sl', home: '/', finder: '/iskalnik-tekov/', preferences: 'Moje tekaške želje', news: 'Kaj je novega za tekače?' },
-  { lang: 'en', home: '/en/', finder: '/en/find-races/', preferences: 'Your race preferences', news: 'What’s new for runners?' }
+  { lang: 'sl', home: '/', finder: '/iskalnik-tekov/', preferences: 'Moje tekaške želje', news: 'Novosti STK', latest: 'Izvoz in obnova Mojih tekov', myRaces: '/moji-teki/', backupLink: 'Odpri Moje teke' },
+  { lang: 'en', home: '/en/', finder: '/en/find-races/', preferences: 'Your race preferences', news: 'What’s new in STK', latest: 'Export and restore your saved races', myRaces: '/en/my-races/', backupLink: 'Open My races' }
 ];
 
 const mockApi = async (page: Page, deferMain?: Promise<void>) => {
@@ -34,12 +34,31 @@ for (const version of versions) for (const width of [390, 1440]) {
       return Boolean(upcoming && (upcoming.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING));
     })).toBe(true);
     await expect(discovery.locator('.feature-discovery-link')).toHaveCount(3);
+    await expect(discovery.locator('.feature-discovery-news summary')).toContainText(version.latest);
     await discovery.getByText(version.news).click();
     await expect(discovery.locator('.feature-discovery-news')).toHaveAttribute('open', '');
     await discovery.getByText(version.preferences, { exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${version.finder}#finder-preferences$`));
     await expect(page.locator('#finder-preferences')).toBeVisible();
     await expect(page.locator('[data-mobile-filter-panel]')).toHaveAttribute('open', '');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+for (const version of versions) for (const width of [390, 1440]) {
+  test(`${version.lang} latest news opens backup controls at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mockApi(page);
+    await page.goto(version.home);
+    const news = page.locator('.feature-discovery-news');
+    await expect(news).not.toHaveAttribute('open', '');
+    await news.locator('summary').click();
+    const link = news.getByRole('link', { name: version.backupLink });
+    await expect(link).toHaveAttribute('href', `${version.myRaces}#my-races-backup`);
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`${version.myRaces}#my-races-backup$`));
+    await expect(page.locator('#my-races-backup details')).toHaveAttribute('open', '');
+    await expect(page.locator('[data-backup-export]')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }

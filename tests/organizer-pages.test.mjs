@@ -84,6 +84,8 @@ test('organizer journey keeps existing routes and honestly dated promotional met
   assert.match(component, /28 dni/);
   assert.match(component, /Google: 5\. 8\.–2\. 11\. 2026/);
   assert.match(component, /Facebook: 6\. 10\.–2\. 11\. 2026/);
+  assert.match(component, /Podatki do 2\. 11\. 2026/);
+  assert.match(component, /Figures through 2 Nov 2026/);
   assert.doesNotMatch(component, /2\.318|1\.662|Prikazi niso unikatne osebe|kliki niso prijave/);
   assert.doesNotMatch(component, /V pilotu še ni javnega cenika|There is no public price list/);
 });
