@@ -1125,6 +1125,7 @@ for (const locale of [
     await expect(filter(page, 'all')).toContainText('0');
     await expect(page.locator('[data-my-races-app]').getByText(locale.empty)).toBeVisible();
     await expect(page.locator('.my-race-card')).toHaveCount(0);
+    await expect(page.locator('[data-download-registered-races-ics]')).toHaveCount(0);
   });
 
   test('DEV-050 regression: unresolved and past races persist during slow Master (' + locale.path + ')', async ({ page }) => {
@@ -1191,5 +1192,93 @@ for (const [language, path] of [['sl', '/moji-teki/'], ['en', '/en/my-races/']])
     expect(bulkIcs).toContain('DTSTART:20261231T130000Z\r\nDTEND:20261231T140000Z');
     expect(bulkIcs).toContain('DTSTART:20270815T070000Z\r\nDTEND:20270815T080000Z');
     expect(bulkIcs.match(/BEGIN:VEVENT/g)).toHaveLength(3);
+  });
+}
+
+for (const locale of [
+  { path: '/moji-teki/', width: 390, label: 'Prenesi prijavljene (.ics)', note: /Enkraten uvoz.*brez sinhronizacije.*javni koledar STK.*dvakrat/, filename: 'prijavljeni-teki.ics' },
+  { path: '/en/my-races/', width: 1440, label: 'Download registered (.ics)', note: /One-time import.*without sync.*public STK calendar.*twice/, filename: 'registered-races.ics' }
+]) {
+  test(`downloads just upcoming registered races and keeps the bulk export at ${locale.width}px (${locale.path})`, async ({ page }) => {
+    await page.setViewportSize({ width: locale.width, height: 900 });
+    const { analytics, pageErrors } = await mockMyRacesApis(page, {
+      additional: [],
+      races2026: [
+        { ...races2026[0], datum: '2026-12-31', cas_zacetka: '14:00' },
+        { ...races2026[1], datum: '2026-12-20' },
+        { ...races2026[2], datum: '2026-12-22' },
+        races2026[3],
+        { ...races2026[3], row: '105', datum: '2026-11-21', naziv_prireditve: 'Completed Test Run' }
+      ],
+      races2027: [{ ...races2026[0], datum: '2027-08-15', naziv_prireditve: byId.r000101_2027.title, cas_zacetka: '09:00' }]
+    });
+    const winterRace = { ...v2Race('r000101', 'planning'), date: '2026-12-31' };
+    const summerRace = v2Race('r000101_2027', 'registered');
+    await seedV2SavedRaces(page, [
+      winterRace,
+      { ...v2Race('r000102', 'following'), date: '2026-12-20' },
+      { ...v2Race('r000103', 'planning'), date: '2026-12-22' },
+      v2Race('r000104', 'registered'),
+      { ...v2Race('r000104', 'completed'), eventId: 'r000105', date: '2026-11-21', title: 'Completed Test Run' },
+      summerRace,
+      summerRace
+    ]);
+    await openMyRaces(page, locale.path, '2026-11-30');
+    const registered = page.getByRole('button', { name: locale.label, exact: true });
+    const all = page.locator('[data-download-upcoming-races-ics]');
+    const getUids = (ics: string) => [...ics.matchAll(/^UID:(.+)\r$/gm)].map((match) => match[1]);
+    const uid = (edition: string) => `${edition}@slovenski-tekaski-koledar`;
+    const winterUid = uid('2026-r000101-20261231');
+    const summerUid = uid('2027-r000101-20270815');
+    const downloadIcs = async (button: typeof registered, filename?: string) => {
+      const filePromise = page.waitForEvent('download');
+      await button.press('Enter');
+      const file = await filePromise;
+      if (filename) expect(file.suggestedFilename()).toBe(filename);
+      return new Response(await file.createReadStream()).text();
+    };
+
+    await expect(registered).toHaveAccessibleDescription(locale.note);
+    await expect(page.locator('[data-my-races-update-status]')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(locale.width);
+    expect((await registered.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await all.focus();
+    await page.keyboard.press('Tab');
+    await expect(registered).toBeFocused();
+    await expect(registered).toHaveCSS('outline-style', 'solid');
+    expect(getUids(await downloadIcs(registered, locale.filename))).toEqual([summerUid]);
+    await filter(page, 'completed').click();
+    await expect(all).toHaveCount(0);
+    await expect(registered).toBeVisible();
+    await filter(page, 'all').click();
+
+    const winterStatus = card(page, '2026:r000101').locator('[data-my-race-status-select]');
+    const summerStatus = card(page, '2027:r000101').locator('[data-my-race-status-select]');
+    await winterStatus.selectOption('registered');
+    await expect(winterStatus).toHaveValue('registered');
+    const ics = await downloadIcs(registered, locale.filename);
+    expect(ics).toMatch(/^BEGIN:VCALENDAR\r\nVERSION:2\.0\r\n/);
+    expect(ics).toMatch(/END:VCALENDAR\r\n$/);
+    expect(ics).not.toMatch(/(?<!\r)\n/);
+    expect(ics.match(/BEGIN:VEVENT\r\n/g)).toHaveLength(2);
+    expect(ics.match(/END:VEVENT\r\n/g)).toHaveLength(2);
+    expect(getUids(ics)).toEqual([winterUid, summerUid]);
+    expect(ics).toContain('DTSTART:20261231T130000Z\r\nDTEND:20261231T140000Z');
+    expect(ics).toContain('DTSTART:20270815T070000Z\r\nDTEND:20270815T080000Z');
+
+    await winterStatus.selectOption('planning');
+    await expect(winterStatus).toHaveValue('planning');
+    expect(getUids(await downloadIcs(registered))).toEqual([summerUid]);
+    await summerStatus.selectOption('following');
+    await expect(registered).toHaveCount(0);
+    await expect(all).toBeVisible();
+
+    const bulkEvents = () => analytics.filter((event: any) => event.event_type === 'my_races_bulk_ics_exported');
+    expect(bulkEvents()).toHaveLength(0);
+    const bulkIcs = await downloadIcs(all, locale.path.startsWith('/en/') ? 'my-races.ics' : 'moji-teki.ics');
+    expect(getUids(bulkIcs)).toEqual([uid('2026-r000102-20261220'), uid('2026-r000103-20261222'), winterUid, summerUid]);
+    await expect.poll(bulkEvents).toMatchObject([{ results_count: 4, calendar_type: 'ics', placement: 'my_races' }]);
+    expectNoPersonalStatusInAnalytics(analytics);
+    await expectNoUnexpectedErrors(pageErrors);
   });
 }
