@@ -1499,6 +1499,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   void loadRecentUpdates().then((initialLoaded) => {
     if (!updatesToggle || !updatesStatus || !updatesContainer) return;
     const initialHtml = updatesContainer.innerHTML;
+    const initialStatus = initialLoaded ? 'Showing the latest updates from 7 days.' : updatesStatus.textContent ?? '';
     let expandedHtml: string | null = null;
     updatesToggle.hidden = false;
     updatesToggle.addEventListener('click', async () => {
@@ -1522,7 +1523,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
       }
       updatesToggle.setAttribute('aria-expanded', String(expanding));
       updatesToggle.textContent = expanding ? 'Show fewer updates' : 'Show more updates';
-      updatesStatus.textContent = expanding ? expandedUpdatesPeriod : initialLoaded ? 'Showing the latest updates from 7 days.' : '';
+      updatesStatus.textContent = expanding ? expandedUpdatesPeriod : initialStatus;
     });
   });
 </script>

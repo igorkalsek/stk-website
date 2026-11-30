@@ -1491,6 +1491,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   void loadRecentUpdates().then((initialLoaded) => {
     if (!updatesToggle || !updatesStatus || !updatesContainer) return;
     const initialHtml = updatesContainer.innerHTML;
+    const initialStatus = initialLoaded ? 'Prikazane so zadnje spremembe iz 7 dni.' : updatesStatus.textContent ?? '';
     let expandedHtml: string | null = null;
     updatesToggle.hidden = false;
     updatesToggle.addEventListener('click', async () => {
@@ -1514,7 +1515,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
       }
       updatesToggle.setAttribute('aria-expanded', String(expanding));
       updatesToggle.textContent = expanding ? 'Pokažite manj' : 'Poglejte več sprememb';
-      updatesStatus.textContent = expanding ? expandedUpdatesPeriod : initialLoaded ? 'Prikazane so zadnje spremembe iz 7 dni.' : '';
+      updatesStatus.textContent = expanding ? expandedUpdatesPeriod : initialStatus;
     });
   });
 </script>
