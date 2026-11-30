@@ -47,6 +47,26 @@ export const countSavedRaceStatuses = (items: { savedRace: SavedRace }[] | Saved
 };
 export const filterSavedRaceResolutionsByStatus = <T extends { savedRace: SavedRace }>(items: T[], filter: MyRacesStatusFilter): T[] => filter === 'all' ? items : items.filter((item) => item.savedRace.status === filter);
 
+// A same-day note is advisory, not proof that two start times actually overlap.
+// Fail closed on missing or changed public editions and deduplicate saved keys.
+export const groupPlannedRacesOnSameDay = <T extends SavedRaceResolution>(items: T[]): Array<{ date: string; races: T[] }> => {
+  const dates = new Map<string, Map<string, T>>();
+  items.forEach((item) => {
+    const { event, savedRace } = item;
+    if (item.status !== 'upcoming' || !event ||
+      (savedRace.status !== 'planning' && savedRace.status !== 'registered') ||
+      event.year !== savedRace.year || event.date !== savedRace.date || event.title !== savedRace.title ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(event.date)) return;
+    const group = dates.get(event.date) ?? new Map<string, T>();
+    group.set(item.key, item);
+    dates.set(event.date, group);
+  });
+  return [...dates.entries()]
+    .filter(([, races]) => races.size > 1)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, races]) => ({ date, races: [...races.values()].sort((a, b) => a.event!.title.localeCompare(b.event!.title, 'sl-SI')) }));
+};
+
 export type MyRacesView = 'plan' | 'season';
 export const getInitialMyRacesView = (search: string): MyRacesView => {
   try { return new URLSearchParams(search).get('view') === 'season' ? 'season' : 'plan'; }
