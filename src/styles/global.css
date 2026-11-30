@@ -2569,6 +2569,16 @@ main {
   padding: 0.55rem 0.65rem;
 }
 
+.event-detail-panel .registration-checked-status {
+  margin: 0.5rem 0 0.7rem;
+  padding: 0.55rem 0.7rem;
+  border-left: 3px solid var(--color-warning, #aa5a12);
+  border-radius: 0.3rem;
+  background: var(--color-background-subtle, #fff8ed);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 .event-detail-panel .registration-deadline-detail dd {
   align-items: baseline;
   display: flex;

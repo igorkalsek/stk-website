@@ -107,3 +107,34 @@ export const getRegistrationDeadlineCssState = (deadline: RegistrationDeadlineVi
   if (deadline.daysRemaining <= 7) return 'deadline-soon';
   return 'deadline-future';
 };
+
+// Promote only an explicit, dated STK verification note to the registration panel.
+// An absent registration link or a deadline date is never proof of closed registration.
+const checkedRaceResultClosure = /^Prijave za (20\d{2}) so trenutno zaprte \(preverjeno (\d{1,2})\. (\d{1,2})\. (20\d{2}) v prijavnem sistemu RaceResult\)\.$/u;
+const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export const extractCheckedRegistrationClosure = (
+  year: string,
+  publicNotes: string,
+  language: 'sl' | 'en'
+): { notice: string; remainingNotes: string } | null => {
+  const lines = publicNotes.split(/\r?\n/);
+  const matches = lines.map((line, index) => ({ index, parts: checkedRaceResultClosure.exec(line.trim()) }))
+    .filter((entry) => entry.parts !== null && entry.parts[1] === year);
+  if (matches.length !== 1) return null;
+
+  const { index, parts } = matches[0];
+  const [, , dayText, monthText, checkedYear] = parts!;
+  const day = Number(dayText);
+  const month = Number(monthText);
+  const date = new Date(Date.UTC(Number(checkedYear), month - 1, day));
+  if (date.getUTCDate() !== day || date.getUTCMonth() !== month - 1 || date.getUTCFullYear() !== Number(checkedYear)) return null;
+
+  const dateLabel = language === 'sl'
+    ? `${day}. ${month}. ${checkedYear}`
+    : `${day} ${monthsEn[month - 1]} ${checkedYear}`;
+  const notice = language === 'sl'
+    ? `Prijave zaprte ob preverjanju ${dateLabel} (RaceResult)`
+    : `Registration closed when checked on ${dateLabel} (RaceResult)`;
+  return { notice, remainingNotes: lines.filter((_, i) => i !== index).join('\n').trim() };
+};

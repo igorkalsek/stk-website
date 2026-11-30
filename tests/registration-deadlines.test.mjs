@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildRegistrationDeadlineViews, formatRegistrationDeadlineRelative, formatRegistrationDeadlineRelativeCompact, getDaysBetweenIsoDates, parseRegistrationDeadlineDate } from '../.cache/dist-test/utils-registration-deadlines.js';
+import { buildRegistrationDeadlineViews, extractCheckedRegistrationClosure, formatRegistrationDeadlineRelative, formatRegistrationDeadlineRelativeCompact, getDaysBetweenIsoDates, parseRegistrationDeadlineDate } from '../.cache/dist-test/utils-registration-deadlines.js';
 
 describe('registration deadline utilities', () => {
   it('accepts only strict valid ISO dates', () => {
@@ -41,6 +41,30 @@ describe('registration deadline utilities', () => {
     assert.deepEqual(buildRegistrationDeadlineViews({ todayIso: '2026-07-01', eventDate: '2026-07-10', registrationDeadline: '2026-07-11' }), []);
     assert.equal(buildRegistrationDeadlineViews({ todayIso: '2026-07-01', registrationDeadline: '2026-07-11' })[0].date, '2026-07-11');
     assert.deepEqual(buildRegistrationDeadlineViews({ todayIso: '2026-07-01' }), []);
+  });
+});
+
+describe('checked registration-closure note on profiles', () => {
+  const notice = 'Prijave za 2027 so trenutno zaprte (preverjeno 30. 11. 2026 v prijavnem sistemu RaceResult).';
+  const notes = `Uradni razpis 2027: štarti po trasah.\n${notice}`;
+
+  it('presents the explicitly verified snapshot once and translates the short status', () => {
+    assert.deepEqual(extractCheckedRegistrationClosure('2027', notes, 'sl'), {
+      notice: 'Prijave zaprte ob preverjanju 30. 11. 2026 (RaceResult)',
+      remainingNotes: 'Uradni razpis 2027: štarti po trasah.'
+    });
+    assert.deepEqual(extractCheckedRegistrationClosure('2027', notes, 'en'), {
+      notice: 'Registration closed when checked on 30 Nov 2026 (RaceResult)',
+      remainingNotes: 'Uradni razpis 2027: štarti po trasah.'
+    });
+  });
+
+  it('does not infer closure from an absent link, a deadline or an unverified claim', () => {
+    assert.equal(extractCheckedRegistrationClosure('2027', 'Prijave so zaprte.', 'sl'), null);
+    assert.equal(extractCheckedRegistrationClosure('2027', 'Rok cenejše prijave: 15. 12. 2026.', 'sl'), null);
+    assert.equal(extractCheckedRegistrationClosure('2026', notes, 'sl'), null);
+    assert.equal(extractCheckedRegistrationClosure('2027', notice.replace('30. 11.', '31. 11.'), 'sl'), null);
+    assert.equal(extractCheckedRegistrationClosure('2027', `${notice}\n${notice}`, 'sl'), null);
   });
 });
 
