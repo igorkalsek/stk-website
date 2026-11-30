@@ -21,7 +21,7 @@ const promoPaidHref = `mailto:${promoEmail}?subject=${encodeURIComponent(promoPa
   </section>
 
   <section class="section container" aria-labelledby="steps-title">
-    <div class="section-heading"><span class="eyebrow">{en ? 'ORGANISER WORKFLOW' : 'POT ORGANIZATORJA'}</span><h2 id="steps-title">{en ? 'Plan, present, monitor' : 'Načrtujte, predstavite, spremljajte'}</h2></div>
+    <div class="section-heading"><h2 id="steps-title">{en ? 'Get started' : 'Kako začeti'}</h2></div>
     <OrganizerWorkflow {lang} />
   </section>
 
@@ -29,16 +29,15 @@ const promoPaidHref = `mailto:${promoEmail}?subject=${encodeURIComponent(promoPa
     <div>
       <span class="eyebrow">{en ? 'AVAILABLE NOW' : 'NA VOLJO ZDAJ'}</span>
       <h2 id="race-title">{en ? 'No website for your race?' : 'Nimate spletne strani za svoj tek?'}</h2>
-      <p>{en ? 'Get a free public race profile with verified date, location, distances and useful links. Share it with runners or suggest a correction.' : 'Vaš tek lahko dobi brezplačen javni profil s preverjenimi podatki o terminu, kraju, razdaljah in povezavah. Profil lahko delite ali predlagate popravek.'}</p>
+      <p>{en ? 'Showcase your race in a free profile with verified details and official links.' : 'Svoj tek lahko brezplačno predstavite s preverjenimi podatki in uradnimi povezavami.'}</p>
     </div>
     <div class="cta-row"><a class="button organizer-dark-button" href={finderHref} data-organizer-action="find_race" data-organizer-placement="main">{en ? 'Find your race' : 'Poiščite svoj tek'}</a><a class="button button-primary" href={formHref} data-organizer-action="add_race" data-organizer-placement="main">{en ? 'Add or correct a race' : 'Dodajte ali popravite tek'}</a></div>
   </section>
 
   <section class="section container organizer-actions organizer-confirmation-card" aria-labelledby="organizer-confirmation-title">
     <div>
-      <span class="eyebrow">{en ? 'AVAILABLE NOW' : 'NA VOLJO ZDAJ'}</span>
       <h2 id="organizer-confirmation-title">{en ? 'Confirm your race information' : 'Potrdite podatke svojega teka'}</h2>
-      <p>{en ? 'On the race profile, choose “Confirm details”. The “Data confirmed by organizer” badge is shown only after verification for the correct edition; a verified email alone is not enough.' : 'Na profilu teka izberite »Potrdite podatke«. Oznaka »Podatke potrdil organizator« je na voljo šele po preverjanju potrditve za pravo izvedbo; samo potrjen e-naslov ni dovolj.'}</p>
+      <p>{en ? 'On the race profile, select “Confirm details”. The “Data confirmed by organizer” badge appears only after verification for that edition. Verifying your email address alone does not confirm the race information.' : 'Na profilu izberite »Potrdite podatke«. Oznaka »Podatke potrdil organizator« se prikaže šele po preverjanju za to izvedbo; sam e-naslov ne zadošča.'}</p>
       <p>{en ? 'Verified organisers may request a free basic overview of interest in their race on STK over the last 30 days, where sufficient data is available.' : 'Potrjeni organizatorji lahko ob zadostnih podatkih prejmejo brezplačen osnovni pregled zanimanja za tek na STK v zadnjih 30 dneh.'}</p>
     </div>
     <div class="cta-row"><a class="button button-primary" href={finderHref} data-organizer-action="find_race" data-organizer-placement="confirmation">{en ? 'Find and confirm your race' : 'Poiščite in potrdite svoj tek'}</a></div>
@@ -73,8 +72,8 @@ const promoPaidHref = `mailto:${promoEmail}?subject=${encodeURIComponent(promoPa
         <div class="organizer-promo-option">
           <h3>{en ? 'Free race listing' : 'Brezplačna predstavitev teka'}</h3>
           <p>{en
-            ? 'Present your race for free in STK. The editorial “Featured” section is already live on the homepage and may automatically highlight selected confirmed public races. A free listing does not guarantee a feature.'
-            : 'Predstavite svoj tek brezplačno v koledarju STK. Uredniška rubrika »V ospredju« na naslovnici že deluje in lahko samodejno izpostavi izbrane potrjene javne teke. Brezplačna vključitev ne zagotavlja izpostavitve.'}</p>
+            ? 'List your race for free. The “Featured” section is live and may highlight confirmed races; a free listing does not guarantee a feature.'
+            : 'Svoj tek lahko predstavite brezplačno. Rubrika »V ospredju« na naslovnici že deluje in lahko izpostavi potrjene teke; izpostavitev ni zagotovljena.'}</p>
           <a class="button button-primary" href={formHref} data-organizer-action="add_race" data-organizer-placement="promotion">{en ? 'Add or correct a race' : 'Dodajte ali popravite tek'}</a>
         </div>
         <div class="organizer-promo-option">
