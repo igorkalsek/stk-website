@@ -431,6 +431,7 @@ for (const home of homes) for (const width of [390, 1440]) {
       }
       if (scenario === 'full') {
         await expect(deadlines).toBeVisible();
+        await expect(deadlines.locator('.registration-deadlines-cta')).toHaveAttribute('href', `${home.finderHref}?year=2026&deadline=upcoming&sort=registration-deadline`);
         expect(await next.evaluate(e => e.nextElementSibling?.hasAttribute('data-registration-deadlines-section'))).toBe(true);
         // Read both viewport-relative rectangles in one frame: focus/clicks above
         // may still be smoothly scrolling the page between separate protocol calls.

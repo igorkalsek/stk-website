@@ -1,0 +1,118 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const api = 'https://stk-master-api.igor-kalsek.workers.dev';
+const languages = [
+  { lang: 'sl', home: '/', finder: '/iskalnik-tekov/', myRaces: '/moji-teki/', calendar: 'V koledar', save: 'Shrani tek', notice: 'Teki so shranjeni v tem brskalniku. Shranjen tek ni prijava.' },
+  { lang: 'en', home: '/en/', finder: '/en/find-races/', myRaces: '/en/my-races/', calendar: 'Add to calendar', save: 'Save race', notice: 'Races are saved in this browser. Saving is not registration.' }
+] as const;
+
+const events = [
+  { row: '101', datum: '2027-04-10', naziv_prireditve: 'First 2027 race', kraj: 'Kranj', regija: 'Gorenjska', status_dogodka: 'potrjeno', vidno_v_javnem_koledarju: 'DA', povezava_prijava: 'https://example.com/registration' },
+  { row: '102', datum: '2027-05-10', naziv_prireditve: 'Second 2027 race', kraj: 'Celje', regija: 'Savinjska', status_dogodka: 'potrjeno', vidno_v_javnem_koledarju: 'DA', povezava_prijava: 'https://example.com/registration' },
+  { row: '103', datum: '2027-06-10', naziv_prireditve: 'No known deadline', kraj: 'Bled', regija: 'Gorenjska', status_dogodka: 'potrjeno', vidno_v_javnem_koledarju: 'DA' }
+];
+const additional = [
+  { leto: '2027', master_sheet: '2027', master_row: '101', datum: '2027-04-10', naziv_prireditve: 'First 2027 race', zanesljivost: 'visoka', rok_cenejse_prijave: '2026-12-03', rok_prijave: '2027-04-01' },
+  { leto: '2027', master_sheet: '2027', master_row: '102', datum: '2027-05-10', naziv_prireditve: 'Second 2027 race', zanesljivost: 'visoka', rok_prijave: '2026-12-04' }
+];
+
+async function mockApi(page: Page, release2027?: Promise<void>) {
+  await page.clock.setFixedTime(new Date('2026-11-30T12:00:00Z'));
+  await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
+  await page.route(`${api}/**`, async route => {
+    const url = new URL(route.request().url());
+    const year = url.searchParams.get('year');
+    if (url.pathname === '/' && year === '2027' && release2027) await release2027;
+    if (url.pathname === '/') return route.fulfill({ json: { data: year === '2027' ? events : [] } });
+    if (url.pathname === '/additional') return route.fulfill({ json: { data: year === '2027' ? additional : [] } });
+    if (url.pathname === '/stats') return route.fulfill({ json: { confirmed_public_events_total: 303, family_friendly_total: 144 } });
+    if (url.pathname === '/group-runs') return route.fulfill({ json: { row_count: 24 } });
+    return route.fulfill({ json: { data: [] } });
+  });
+  await page.route('**/api/interest-preview*', route => route.fulfill({ json: { ok: true, type: 'interest_preview', items: [] } }));
+}
+
+for (const language of languages) for (const width of [320, 390, 768, 1440]) {
+  test(`${language.lang} home actions and deadline jump at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mockApi(page);
+    await page.goto(language.home);
+    const card = page.locator('[data-nearest-events] .event-card[data-analytics-event-year="2027"]').first();
+    await expect(card).toBeVisible();
+    const calendar = card.locator('.calendar-menu summary');
+    const save = card.locator('[data-saved-race-button]');
+    for (const element of [calendar, save]) {
+      const rect = (await element.boundingBox())!;
+      expect(rect.width).toBeGreaterThanOrEqual(44);
+      expect(rect.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect(calendar).toHaveAccessibleName(language.calendar);
+    await expect(save).toHaveAccessibleName(language.save);
+    if (width <= 520) {
+      expect((await calendar.locator('span:last-child').boundingBox())!.width).toBeGreaterThan(28);
+      expect((await save.locator('[data-saved-race-label]').boundingBox())!.width).toBeGreaterThan(28);
+    }
+    const labelContrast = await save.evaluate(element => {
+      const match = getComputedStyle(element).color.match(/[\d.]+/g);
+      if (!match) return 0;
+      const channels = match.slice(0, 3).map(Number).map(value => {
+        const linear = value / 255;
+        return linear <= 0.04045 ? linear / 12.92 : ((linear + 0.055) / 1.055) ** 2.4;
+      });
+      const luminance = channels.reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
+      return 1.05 / (luminance + 0.05);
+    });
+    expect(labelContrast).toBeGreaterThanOrEqual(4.5);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await calendar.click();
+    await expect(card.locator('.calendar-menu')).toHaveAttribute('open', '');
+    // Finish the calendar interaction before testing the neighbouring save
+    // action: the expanded options menu intentionally overlays adjacent UI.
+    await calendar.click();
+    await expect(card.locator('.calendar-menu')).not.toHaveAttribute('open', '');
+    await save.click();
+    await expect(save).toHaveAttribute('aria-pressed', 'true');
+
+    const cta = page.locator('[data-registration-deadlines-section] .registration-deadlines-cta');
+    await expect(cta).toBeVisible();
+    await expect(cta).toHaveAttribute('href', `${language.finder}?year=2027&deadline=upcoming&sort=registration-deadline`);
+    await cta.click();
+    await expect(page).toHaveURL(new RegExp(`${language.finder.replaceAll('/', '\\/')}\\?year=2027&deadline=upcoming&sort=registration-deadline`));
+    await expect(page.locator('[data-filter="deadline"]')).toHaveValue('upcoming');
+    await expect(page.locator('[data-filter="sort"]')).toHaveValue('registration-deadline');
+    const results = page.locator('[data-search-results]');
+    await expect(results).toContainText('First 2027 race');
+    await expect(results).toContainText('Second 2027 race');
+    await expect(results).not.toContainText('No known deadline');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+
+  test(`${language.lang} My races keeps one concise safety notice at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mockApi(page);
+    await page.goto(language.myRaces);
+    const notices = page.locator('[data-my-races-panel="plan"] .my-races-notices p');
+    await expect(notices).toHaveCount(1);
+    await expect(notices.first()).toHaveText(language.notice);
+    await expect(page.locator('[data-my-races-backup] details')).not.toHaveAttribute('open', '');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+for (const language of languages) {
+  test(`${language.lang} pending 2027 stats do not display unavailable data`, async ({ page }) => {
+    let release!: () => void;
+    const hold = new Promise<void>(resolve => { release = resolve; });
+    await mockApi(page, hold);
+    try {
+      await page.goto(language.home);
+      const stats = page.locator('[data-home-year-stats="2027"] [data-year-stat]');
+      await expect(stats).toHaveCount(2);
+      await expect(stats).toHaveText(['', '']);
+      await expect(stats.first()).toHaveClass(/stat-loading/);
+      release();
+      await expect(stats).toHaveText(['3', '0']);
+      await expect(stats.first()).not.toHaveClass(/stat-loading/);
+    } finally { release(); }
+  });
+}

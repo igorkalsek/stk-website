@@ -857,7 +857,7 @@ test('supports English labels, filters and persistence', async ({ page }) => {
   await expect(count(page, 'completed')).toHaveText('0');
   await expect(filter(page, 'completed')).toContainText('Completed 0');
   await expect(filter(page, 'all')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('Stored only in this browser · no account or cross-device sync.')).toBeVisible();
+  await expect(page.getByText('Races are saved in this browser. Saving is not registration.')).toBeVisible();
   await expect(deadlineGroup(page, '2026:r000101')).toBeVisible();
   await expect(deadlineGroup(page, '2026:r000102')).toBeVisible();
   await expect(deadlineGroup(page, '2026:r000103')).toBeVisible();

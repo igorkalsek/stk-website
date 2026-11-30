@@ -172,7 +172,7 @@ export const initMyRacesBackup = (root = document) => {
   });
 };
 
-const renderLocalNotice = (labels: Labels, language: 'sl' | 'en') => `<div class="my-races-notices"><p class="muted-note my-races-local-note"><span class="action-icon">${renderActionIcon('notes')}</span> ${escapeHtml(labels.local)}</p><p class="muted-note my-races-registration-note">${language === 'en' ? 'Saving a race does not register you. Register with the organizer.' : 'Shranjen tek še ni prijava. Prijavite se pri organizatorju.'}</p></div>`;
+const renderLocalNotice = (_labels: Labels, language: 'sl' | 'en') => `<div class="my-races-notices"><p class="muted-note my-races-local-note"><span class="action-icon">${renderActionIcon('notes')}</span> ${language === 'en' ? 'Races are saved in this browser. Saving is not registration.' : 'Teki so shranjeni v tem brskalniku. Shranjen tek ni prijava.'}</p></div>`;
 
 export const renderPrimaryActionLinks = (event: Parameters<typeof buildPrimaryActions>[0], language: 'sl' | 'en') => buildPrimaryActions(event, language)
   .map((action) => `<a class="button button-small ${action.kind === 'registration' ? 'my-race-action-registration' : 'button-secondary-light my-race-action-notice'}" href="${escapeHtml(action.url)}" target="_blank" rel="noopener noreferrer"><span class="action-icon">${renderActionIcon(action.kind === 'registration' ? 'registration' : 'notice')}</span> ${escapeHtml(action.label)}</a>`)

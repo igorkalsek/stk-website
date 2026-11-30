@@ -281,6 +281,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
 
   const matchesDeadlineFilter = (event: RaceEvent, filter: string) => {
     if (!filter) return true;
+    if (filter === 'upcoming') return !event.isPast && getUpcomingDeadlineDates(event).length > 0;
     if (filter === 'race-day') return hasDayOfRegistration(event);
     if (filter === 'early-ending') return hasEarlyRegistrationEndingSoon(event);
     if (filter === 'within-7') return hasDeadlineWithinDays(event, 7);

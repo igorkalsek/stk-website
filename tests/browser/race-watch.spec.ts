@@ -303,10 +303,10 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     const first = page.locator('[data-next-race]');
     await expect(next).toContainText('4. Lahinja Trail');
     await expect(deadline).toContainText('Go4trail');
-    await expect(page.locator('.my-races-local-note')).toBeVisible();
-    await expect(page.locator('.my-races-registration-note')).toHaveText(language === 'sl'
-      ? 'Shranjen tek še ni prijava. Prijavite se pri organizatorju.'
-      : 'Saving a race does not register you. Register with the organizer.');
+    await expect(page.locator('.my-races-notices p')).toHaveCount(1);
+    await expect(page.locator('.my-races-local-note')).toHaveText(language === 'sl'
+      ? 'Teki so shranjeni v tem brskalniku. Shranjen tek ni prijava.'
+      : 'Races are saved in this browser. Saving is not registration.');
     await expect(first.locator('[data-my-race-status-select]')).toHaveValue('following');
     const layout = await page.evaluate(() => {
       const y = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().top + scrollY;

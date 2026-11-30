@@ -24,7 +24,7 @@ export interface FinderUrlState {
 const MONTHS = new Set(Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, '0')));
 const DISTANCES = new Set(['all', 'up-to-5', 'over-5-to-10', 'over-10-to-half', 'over-half-to-marathon', 'ultra']);
 const FEES = new Set(['free-option', '10', '20', '30', '50']);
-const DEADLINES = new Set(['within-7', 'within-14', 'within-30', 'early-ending', 'race-day']);
+const DEADLINES = new Set(['upcoming', 'within-7', 'within-14', 'within-30', 'early-ending', 'race-day']);
 const SORTS = new Set(['date', 'registration-deadline', 'registration-min', 'registration-max']);
 const ELEVATIONS = new Set(['max-300', 'max-800', 'max-1500', 'over-1500']);
 export const FINDER_QUICK_ORDER = ['deadlines-soon', 'budget', 'first-race', 'trail', 'kids', 'route'] as const;

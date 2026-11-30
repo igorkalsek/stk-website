@@ -86,7 +86,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
             </div>
           </div>
           <ol class="registration-deadlines-list" data-registration-deadlines></ol>
-          <a class="registration-deadlines-cta" href="/en/find-races/">View all registration deadlines</a>
+          <a class="registration-deadlines-cta" href="/en/find-races/?year=2027&amp;deadline=upcoming&amp;sort=registration-deadline">All deadlines</a>
         </article>
       </section>
 
@@ -1047,6 +1047,12 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
       if (!deadlineEvents.length) return;
 
       list.innerHTML = renderRegistrationDeadlineItems(deadlineEvents);
+      const targetYear = getEventYear(deadlineEvents[0].event);
+      const cta = section.querySelector<HTMLAnchorElement>('.registration-deadlines-cta');
+      if (cta) {
+        cta.href = `/en/find-races/?year=${targetYear}&deadline=upcoming&sort=registration-deadline`;
+        cta.setAttribute('aria-label', `All upcoming deadlines ${targetYear}`);
+      }
       section.hidden = false;
     } catch (error) {
       logDebugError('Registration deadlines failed', error);
@@ -1198,7 +1204,11 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
     const values = await loadPublicYearStats('2027', loadJson);
     for (const key of ['confirmed', 'family'] as const) {
       const element = block.querySelector(`[data-year-stat="${key}"]`);
-      if (element) element.textContent = values ? numberFormatter.format(values[key]) : block.dataset.missing ?? '—';
+      if (element) {
+        element.textContent = values ? numberFormatter.format(values[key]) : block.dataset.missing ?? '—';
+        element.classList.remove('stat-loading');
+        element.removeAttribute('aria-label');
+      }
     }
   }
 

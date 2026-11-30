@@ -63,7 +63,7 @@ for (const version of versions) for (const width of [390, 1440]) {
   });
 }
 
-for (const version of versions) for (const width of [390, 1440]) {
+for (const version of versions) for (const width of [320, 390, 768, 1440]) {
   test(`${version.lang} delayed API focuses deep-linked preferences at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     let releaseMain!: () => void;
@@ -79,6 +79,13 @@ for (const version of versions) for (const width of [390, 1440]) {
       await expect(page.locator('[data-finder-controls]')).not.toHaveAttribute('inert', '');
       await expect(target).toBeFocused();
       await expect(page.locator('[data-mobile-filter-panel]')).toHaveAttribute('open', '');
+      const geometry = await target.evaluate((element) => ({
+        top: element.getBoundingClientRect().top,
+        headerBottom: document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 68,
+        nearbyMargin: Number.parseFloat(getComputedStyle(document.querySelector('#finder-nearby')!).scrollMarginTop)
+      }));
+      expect(geometry.top).toBeGreaterThanOrEqual(geometry.headerBottom + 8);
+      expect(geometry.nearbyMargin).toBeGreaterThanOrEqual(100);
     } finally {
       releaseMain();
     }
