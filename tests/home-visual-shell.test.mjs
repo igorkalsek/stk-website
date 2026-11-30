@@ -8,11 +8,20 @@ test('both homepage heroes retain spotlight and show three concise icon benefits
   for (const page of ['../src/pages/index.astro', '../src/pages/en/index.astro']) {
     const markup = source(page);
     assert.match(markup, /<HomeSpotlightRace /);
+    assert.match(markup, /class="home-hero-lockup"/);
+    assert.match(markup, /class="home-hero-brandmark" aria-hidden="true"><img src="\/stk-logo\.jpeg"/);
     assert.match(markup, /class="hero-lead home-hero-benefits"/);
     for (const kind of ['confirmed', 'deadline', 'official']) {
       assert.match(markup, new RegExp(`<HomeUiIcon kind="${kind}" \\/>`));
     }
   }
+});
+
+test('spotlight remains keyboard-accessible with a compact icon action', () => {
+  const component = source('../src/components/HomeSpotlightRace.astro');
+  assert.match(component, /class="home-spotlight-foot"/);
+  assert.match(component, /class="home-spotlight-cta" data-spotlight-cta/);
+  assert.match(component, /class="sr-only">\{en \? 'Explore this race' : 'Oglejte si tek'\}/);
 });
 
 test('both years use icon chips and keep the original live-data hooks', () => {

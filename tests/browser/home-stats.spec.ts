@@ -55,10 +55,16 @@ for (const lang of ['sl', 'en']) {
       const heroBenefits = page.locator('.home-hero-benefits > span');
       await expect(heroBenefits).toHaveCount(3);
       await expect(page.locator('.home-hero-benefits svg')).toHaveCount(3);
+      await expect(page.locator('.home-hero-brandmark img')).toHaveAttribute('src', '/stk-logo.jpeg');
       const boxes = await Promise.all([current.boundingBox(), future.boundingBox()]);
       expect(boxes.every(Boolean)).toBe(true);
-      if (width > 640) expect(boxes[0]!.y).toBe(boxes[1]!.y);
-      else expect(boxes[1]!.y).toBeGreaterThan(boxes[0]!.y + boxes[0]!.height);
+      if (width >= 1000) {
+        expect(boxes[0]!.y).toBe(boxes[1]!.y);
+        expect(boxes[0]!.width).toBeLessThan(560);
+        expect(boxes[1]!.width).toBeLessThan(410);
+      } else if (boxes[0]!.y !== boxes[1]!.y) {
+        expect(boxes[1]!.y).toBeGreaterThanOrEqual(boxes[0]!.y + boxes[0]!.height);
+      }
       const overlaps = await strip.evaluate((element) => {
         const intersects = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
         const problems: string[] = [];

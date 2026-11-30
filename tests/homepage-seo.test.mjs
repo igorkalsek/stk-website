@@ -11,8 +11,8 @@ const pages = {
 test('homepages have one exact, language-specific hero heading', () => {
   assert.equal(pages.sl.match(/<h1\b/g)?.length, 1);
   assert.equal(pages.en.match(/<h1\b/g)?.length, 1);
-  assert.match(pages.sl, /<h1 id="hero-title">Tek se začne tukaj<\/h1>/);
-  assert.match(pages.en, /<h1 id="hero-title">Your race starts here<\/h1>/);
+  assert.match(pages.sl, /<h1 id="hero-title"><span>Tek se začne<\/span> <em>tukaj<\/em><\/h1>/);
+  assert.match(pages.en, /<h1 id="hero-title"><span>Your race<\/span> <em>starts here<\/em><\/h1>/);
 });
 
 test('homepages provide distinct SEO titles, canonicals, and all language alternates', () => {

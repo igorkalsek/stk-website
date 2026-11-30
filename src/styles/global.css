@@ -4499,6 +4499,62 @@ main {
   max-width: 740px;
 }
 
+.home-hero-lockup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(86px, 10vw, 126px);
+  align-items: center;
+  gap: clamp(12px, 2vw, 24px);
+  max-width: 680px;
+}
+
+.home-hero-lockup h1 {
+  font-size: clamp(2.35rem, 4.5vw, 4.45rem);
+  line-height: 0.97;
+}
+
+.home-hero-lockup h1 > span {
+  display: block;
+}
+
+.home-hero-lockup h1 em {
+  position: relative;
+  display: inline-block;
+  color: #ffbf54;
+  font-style: normal;
+}
+
+.home-hero-lockup h1 em::after {
+  position: absolute;
+  right: 3%;
+  bottom: -7px;
+  left: 2%;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f8a432 0%, #ffc66b 75%, transparent 100%);
+  content: "";
+  transform: rotate(-2deg);
+}
+
+.home-hero-brandmark {
+  display: block;
+  overflow: hidden;
+  padding: 5px;
+  border: 3px solid rgba(255, 190, 84, 0.72);
+  border-radius: 28% 42% 28% 42%;
+  background: #fffdf6;
+  box-shadow: 0 16px 34px rgba(0, 23, 31, 0.24), 0 0 0 6px rgba(255, 255, 255, 0.07);
+  transform: rotate(5deg);
+}
+
+.home-hero-brandmark img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  transform: rotate(-5deg) scale(1.05);
+}
+
 .home-hero-benefits.hero-lead {
   display: flex;
   flex-wrap: wrap;
@@ -4560,9 +4616,11 @@ main {
 }
 
 .home-stats-strip {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: 9px;
   margin-top: 10px;
 }
 
@@ -4572,13 +4630,15 @@ main {
   grid-template-rows: auto auto;
   align-content: center;
   align-items: center;
+  width: max-content;
+  max-width: 100%;
   min-width: 0;
   border: 1px solid rgba(16, 64, 80, 0.16);
-  border-radius: 14px;
+  border-radius: 16px;
   background: rgba(255, 255, 255, 0.82);
-  padding: 10px 12px;
+  padding: 7px 10px;
   color: var(--muted);
-  gap: 4px 8px;
+  gap: 1px 5px;
 }
 
 .home-year-stats-primary {
@@ -4610,12 +4670,12 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 33px;
+  min-height: 31px;
   min-width: 0;
   border: 1px solid rgba(16, 64, 80, 0.13);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.84);
-  padding: 4px 9px;
+  padding: 3px 8px;
   color: var(--deep-teal);
   font-size: 0.78rem;
   font-weight: 600;
@@ -4672,7 +4732,12 @@ main {
 
 @media (max-width: 640px) {
   .home-stats-strip {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .home-year-stats {
+    width: 100%;
   }
 }
 
@@ -6499,7 +6564,27 @@ main {
 
   .home-hero-copy.hero-content {
     gap: 11px;
-    padding: 20px;
+    padding: 19px;
+  }
+
+  .home-hero-lockup {
+    grid-template-columns: minmax(0, 1fr) 73px;
+    gap: 10px;
+  }
+
+  .home-hero-lockup h1 {
+    font-size: clamp(2.05rem, 8.3vw, 2.6rem);
+  }
+
+  .home-hero-lockup h1 em::after {
+    bottom: -5px;
+    height: 3px;
+  }
+
+  .home-hero-brandmark {
+    border-width: 2px;
+    border-radius: 22px 30px 23px 30px;
+    padding: 3px;
   }
 
   .home-hero-benefits.hero-lead {
@@ -6773,15 +6858,17 @@ main {
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
+  width: calc(100% - 12px);
+  max-width: 365px;
   min-width: 0;
   margin: 0 16px 16px;
-  padding: 14px;
+  padding: 13px 15px;
   color: #103b42;
   background: linear-gradient(150deg, #f7f8ee 0%, #edf6e8 66%, #d9eddb 100%);
   border: 1px solid rgba(255,255,255,.78);
-  border-radius: 20px;
-  box-shadow: 0 16px 34px rgba(4,33,40,.2);
+  border-radius: 17px;
+  box-shadow: 0 12px 28px rgba(4,33,40,.18);
   overflow: hidden;
 }
 .home-spotlight-card[hidden] { display: none !important; }
@@ -6799,15 +6886,16 @@ main {
 .home-spotlight-card h2 {
   margin: 0;
   color: #315e59;
-  font-size: .98rem;
+  font-size: .75rem;
   line-height: 1.25;
   font-weight: 800;
+  letter-spacing: .045em;
 }
 .home-spotlight-card h3 {
   margin: 0;
-  font-size: clamp(1.5rem, 2.9vw, 2.15rem);
+  font-size: clamp(1.26rem, 2vw, 1.56rem);
   line-height: 1.17;
-  letter-spacing: -.04em;
+  letter-spacing: -.025em;
   overflow-wrap: anywhere;
 }
 .home-spotlight-card h3 a {
@@ -6819,13 +6907,19 @@ main {
 }
 .home-spotlight-card h3 a:hover,
 .home-spotlight-card h3 a:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+.home-spotlight-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
 .home-spotlight-meta {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: 3px 8px;
   color: #315e59;
-  font-size: .9rem;
+  font-size: .8rem;
   font-weight: 650;
 }
 .home-spotlight-meta time { font-weight: 850; }
@@ -6839,18 +6933,19 @@ main {
   font-weight: 750;
 }
 .home-spotlight-cta {
-  margin-top: auto;
   display: inline-flex;
-  justify-content: space-between;
+  flex: 0 0 44px;
+  justify-content: center;
   align-items: center;
-  gap: 12px;
+  width: 44px;
   min-height: 44px;
-  padding: 9px 12px;
-  border-radius: 11px;
+  padding: 0;
+  border-radius: 50%;
   background: #104050;
   color: #fff;
   text-decoration: none;
   font-weight: 850;
+  font-size: 1.27rem;
 }
 .home-spotlight-cta:hover,
 .home-spotlight-cta:focus-visible { background: #23636b; color: #fff; }
@@ -6858,19 +6953,19 @@ main {
 @media (min-width: 960px) {
   .home-page .home-hero-with-featured.hero-card {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
-    min-height: 335px;
+    min-height: 315px;
   }
   .home-hero-with-featured .home-hero-copy.hero-content {
     padding-right: clamp(18px, 3vw, 42px);
   }
-  .home-spotlight-card { align-self: center; margin: 22px 22px 22px 0; }
+  .home-spotlight-card { align-self: center; justify-self: center; margin: 16px 18px 16px 0; }
 }
 @media (max-width: 959px) {
   .home-spotlight-card { margin-top: 0; }
 }
 @media (max-width: 520px) {
-  .home-spotlight-card { margin: 0 14px 8px; padding: 12px 14px; }
-  .home-spotlight-card h3 { font-size: 1.45rem; }
+  .home-spotlight-card { width: calc(100% - 28px); max-width: none; margin: 0 14px 10px; padding: 11px 13px; }
+  .home-spotlight-card h3 { font-size: 1.28rem; }
 }
 
 /* DEV-059 U05: a single, compact heading directly above the chronological list. */

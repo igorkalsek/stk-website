@@ -30,14 +30,16 @@ const dateLabel = initialRace
 >
   <h2 data-spotlight-label>{spotlightLabel('automatic', en)}</h2>
   <h3><a data-spotlight-title href={detailHref}>{initialRace?.displayTitle ?? ''}</a></h3>
-  <div class="home-spotlight-meta">
-    <time data-spotlight-date datetime={initialRace?.date ?? ''}>{dateLabel}</time>
-    <span data-spotlight-place hidden={!initialRace?.place}>{initialRace?.place ?? ''}</span>
-    <span class="home-spotlight-surface" data-spotlight-surface hidden={!initialRace?.surface}>{en ? formatEnglishSurface(initialRace?.surface ?? '') : initialRace?.surface ?? ''}</span>
+  <div class="home-spotlight-foot">
+    <div class="home-spotlight-meta">
+      <time data-spotlight-date datetime={initialRace?.date ?? ''}>{dateLabel}</time>
+      <span data-spotlight-place hidden={!initialRace?.place}>{initialRace?.place ?? ''}</span>
+      <span class="home-spotlight-surface" data-spotlight-surface hidden={!initialRace?.surface}>{en ? formatEnglishSurface(initialRace?.surface ?? '') : initialRace?.surface ?? ''}</span>
+    </div>
+    <a class="home-spotlight-cta" data-spotlight-cta href={detailHref}>
+      <span class="sr-only">{en ? 'Explore this race' : 'Oglejte si tek'}</span><span aria-hidden="true">↗</span>
+    </a>
   </div>
-  <a class="home-spotlight-cta" data-spotlight-cta href={detailHref}>
-    <span>{en ? 'Explore this race' : 'Oglejte si tek'}</span><span aria-hidden="true">↗</span>
-  </a>
 </aside>
 
 <script>
