@@ -31,7 +31,7 @@ import { type RelatedRaceCard } from '../../../utils-related-races';
 import { attachAdditionalDataCached, getDetailStaticPaths, maybePrintBuildTiming } from '../../../utils-build-data';
 import { buildRaceConfirmationContextUrl, buildRaceCorrectionContextUrl } from '../../../proposal-form/race-correction-context';
 import { getProfileDeadlineEdition } from '../../../profile-deadline-v2';
-import { buildRegistrationDeadlineViews, formatRegistrationDeadlineRelativeCompact, getRegistrationDeadlineCssState } from '../../../utils-registration-deadlines';
+import { buildRegistrationDeadlineViews, extractCheckedRegistrationClosure, formatRegistrationDeadlineRelativeCompact, getRegistrationDeadlineCssState } from '../../../utils-registration-deadlines';
 import { renderActionIcon } from '../../../utils-action-icons';
 import { buildCourseRows, buildKeyFacts, buildOrganizerView, buildProfileActions, buildProfileHighlights, buildProfileNotes, buildRegistrationRows, formatDetailSurface, hasStartNote } from '../../../utils-race-detail-view';
 
@@ -117,6 +117,7 @@ const { actions: primaryActions, affiliateDisclosure } = event
 const savedRaceEventId = event ? getStableEventId(event) : '';
 const heroDateParts = event ? formatDateParts(event.date) : null;
 const { familyInfo, publicNotes, starts, hideStartTime, hideDistances } = buildProfileNotes(event, 'sl');
+const registrationClosure = event ? extractCheckedRegistrationClosure(event.year, publicNotes, 'sl') : null;
 const heroFacts: HeroFact[] = event ? [
   ...(event.startTime && !hideStartTime ? [{ label: 'Ura', value: event.startTime }] : []),
   ...(event.place || event.region ? [{ label: event.place ? 'Kraj / regija' : 'Regija', value: [event.place, event.region !== event.place ? event.region : ''].filter(Boolean).join(' · ') }] : []),
@@ -130,7 +131,7 @@ const raceHighlights = event ? buildProfileHighlights(event, 'sl') : [];
 const registrationItems = event ? buildRegistrationRows(event, 'sl', formatDate) : [];
 const registrationDeadlineViews = event ? buildRegistrationDeadlineViews({ todayIso: event.date, eventDate: event.date, registrationDeadline: event.additionalData?.registrationDeadline, earlyRegistrationDeadline: event.additionalData?.earlyRegistrationDeadline }) : [];
 const deadlineCalendarLabels = { add: 'Dodaj rok v koledar', google: 'Google koledar', apple: 'Apple/iCal', outlook: 'Outlook' };
-const deadlineKindLabels = { early: 'Cenejša prijava', registration: 'Rok prijave' };
+const deadlineKindLabels = { early: registrationClosure ? 'Cenovni rok' : 'Cenejša prijava', registration: 'Rok prijave' };
 const deadlineCalendarOptions = event ? registrationDeadlineViews.toSorted((a, b) => Number(b.kind === 'registration') - Number(a.kind === 'registration')).map((deadline) => {
   const input = buildRegistrationDeadlineCalendarInput({ eventId: getStableEventId(event), eventYear: event.year, eventTitle: event.title, deadlineKind: deadline.kind, deadlineDate: deadline.date, detailUrl: canonicalPath, registrationUrl: event.registrationUrl, language: 'sl' });
   return { deadline, googleUrl: buildGoogleCalendarEventUrl(input), icsUrl: buildIcsDataUrl(input), icsFilename: buildIcsFilename(input), outlookUrl: buildOutlookCalendarEventUrl(input) };
@@ -243,6 +244,7 @@ const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country:
                   {(registrationItems.length > 0 || deadlineCalendarOptions.length > 0) && (
                     <article class="info-card event-detail-panel">
                       <h2><span class="action-icon" set:html={renderActionIcon('ticket')}></span> <span data-race-upcoming-only>Prijava in udeležba</span><span data-race-archive-only>Arhiv prijav</span></h2>
+                      {registrationClosure && <p class="registration-checked-status" role="status">{registrationClosure.notice}</p>}
                       <dl class="event-detail-list">
                         {registrationItems.map((item) => (
                           <div>
@@ -277,7 +279,7 @@ const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country:
                 </div>
               )}
 
-              <RaceProfileNotes familyInfo={familyInfo} publicNotes={publicNotes} language="sl" />
+              <RaceProfileNotes familyInfo={familyInfo} publicNotes={registrationClosure?.remainingNotes ?? publicNotes} language="sl" />
 
               <section class="event-detail-my-race-panel" aria-labelledby="race-my-tools-title">
                 <div class="event-detail-my-race-heading">

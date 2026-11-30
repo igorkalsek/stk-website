@@ -1,6 +1,24 @@
 import { expect, test } from '@playwright/test';
 import v2 from '../fixtures/profile-deadlines-v2.json' with { type: 'json' };
 
+for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
+  test(`2027 Knap: verified closure and price deadline stay distinct (${language}, ${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.clock.setFixedTime(new Date('2026-11-30T12:00:00Z'));
+    await page.route('**/*', route => ['GET', 'HEAD'].includes(route.request().method()) && new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+    await page.goto(`${language === 'sl' ? '/tek' : '/en/races'}/2027/r000002-knap-trail-2027-slovenski-zimski-trail/`);
+    const registration = page.getByRole('heading', { name: language === 'sl' ? 'Prijava in udeležba' : 'Registration and participation' }).locator('..');
+    await expect(registration.locator('.registration-checked-status')).toHaveText(language === 'sl'
+      ? 'Prijave zaprte ob preverjanju 30. 11. 2026 (RaceResult)'
+      : 'Registration closed when checked on 30 Nov 2026 (RaceResult)');
+    await expect(registration.locator('.registration-deadline-detail dt')).toHaveText([language === 'sl' ? 'Cenovni rok' : 'Price deadline']);
+    await expect(registration.locator('.registration-deadline-relative')).toHaveText(language === 'sl' ? 'Čez 15 dni' : 'In 15 days');
+    await expect(page.locator('#race-notes')).not.toContainText('Prijave za 2027 so trenutno zaprte');
+    await expect(page.locator('.event-detail-official-actions')).not.toContainText(language === 'sl' ? 'Prijava' : 'Registration');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
+
 const cases = [
   { slug: 'r000254-4-lahinja-trail', date: '2026-11-04', name: 'Lahinja online cutoff' },
   { slug: 'r000255-obala-ultra-trail-powered-by-i-feel-slovenia', date: '2026-10-15', name: 'actual final cutoff' },

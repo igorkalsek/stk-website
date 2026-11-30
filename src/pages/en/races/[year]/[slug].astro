@@ -32,7 +32,7 @@ import { type RelatedRaceCard } from '../../../../utils-related-races';
 import { attachAdditionalDataCached, getDetailStaticPaths, maybePrintBuildTiming } from '../../../../utils-build-data';
 import { buildRaceConfirmationContextUrl, buildRaceCorrectionContextUrl } from '../../../../proposal-form/race-correction-context';
 import { getProfileDeadlineEdition } from '../../../../profile-deadline-v2';
-import { buildRegistrationDeadlineViews, formatRegistrationDeadlineRelativeCompact, getRegistrationDeadlineCssState } from '../../../../utils-registration-deadlines';
+import { buildRegistrationDeadlineViews, extractCheckedRegistrationClosure, formatRegistrationDeadlineRelativeCompact, getRegistrationDeadlineCssState } from '../../../../utils-registration-deadlines';
 import { renderActionIcon } from '../../../../utils-action-icons';
 import { buildCourseRows, buildKeyFacts, buildOrganizerView, buildProfileActions, buildProfileHighlights, buildProfileNotes, buildRegistrationRows, formatDetailSurface, hasStartNote } from '../../../../utils-race-detail-view';
 
@@ -121,6 +121,7 @@ const heroDateParts = event ? formatDateParts(event.date) : null;
 // Keep Slovenian source conditions together, without partial word-by-word translation.
 const detectedNotesLanguage = getSlovenianSourceLanguage(event?.publicNotes ?? '');
 const { familyInfo, publicNotes, starts, hideStartTime, hideDistances } = buildProfileNotes(event, detectedNotesLanguage ?? 'en');
+const registrationClosure = event ? extractCheckedRegistrationClosure(event.year, publicNotes, 'en') : null;
 const sourceNotesLanguage = detectedNotesLanguage ?? (hideStartTime && event?.publicNotes ? 'sl' : undefined);
 const heroFacts: HeroFact[] = event ? [
   ...(event.startTime && !hideStartTime ? [{ label: 'Time', value: event.startTime }] : []),
@@ -135,7 +136,7 @@ const raceHighlights = event ? buildProfileHighlights(event, 'en') : [];
 const registrationItems = event ? buildRegistrationRows(event, 'en', formatDate) : [];
 const registrationDeadlineViews = event ? buildRegistrationDeadlineViews({ todayIso: event.date, eventDate: event.date, registrationDeadline: event.additionalData?.registrationDeadline, earlyRegistrationDeadline: event.additionalData?.earlyRegistrationDeadline }) : [];
 const deadlineCalendarLabels = { add: 'Add deadline to calendar', google: 'Google Calendar', apple: 'Apple/iCal', outlook: 'Outlook' };
-const deadlineKindLabels = { early: 'Cheaper registration', registration: 'Registration deadline' };
+const deadlineKindLabels = { early: registrationClosure ? 'Price deadline' : 'Cheaper registration', registration: 'Registration deadline' };
 const deadlineCalendarOptions = event ? registrationDeadlineViews.toSorted((a, b) => Number(b.kind === 'registration') - Number(a.kind === 'registration')).map((deadline) => {
   const input = buildRegistrationDeadlineCalendarInput({ eventId: getStableEventId(event), eventYear: event.year, eventTitle: event.title, deadlineKind: deadline.kind, deadlineDate: deadline.date, detailUrl: canonicalPath, registrationUrl: event.registrationUrl, language: 'en' });
   return { deadline, googleUrl: buildGoogleCalendarEventUrl(input), icsUrl: buildIcsDataUrl(input), icsFilename: buildIcsFilename(input), outlookUrl: buildOutlookCalendarEventUrl(input) };
@@ -248,6 +249,7 @@ const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country:
                   {(registrationItems.length > 0 || deadlineCalendarOptions.length > 0) && (
                     <article class="info-card event-detail-panel">
                       <h2><span class="action-icon" set:html={renderActionIcon('ticket')}></span> <span data-race-upcoming-only>Registration and participation</span><span data-race-archive-only>Registration archive</span></h2>
+                      {registrationClosure && <p class="registration-checked-status" role="status">{registrationClosure.notice}</p>}
                       <dl class="event-detail-list">
                         {registrationItems.map((item) => (
                           <div>
@@ -282,7 +284,7 @@ const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country:
                 </div>
               )}
 
-              <RaceProfileNotes familyInfo={familyInfo} publicNotes={publicNotes} language="en" sourceLanguage={sourceNotesLanguage} />
+              <RaceProfileNotes familyInfo={familyInfo} publicNotes={registrationClosure?.remainingNotes ?? publicNotes} language="en" sourceLanguage={sourceNotesLanguage} />
 
               <section class="event-detail-my-race-panel" aria-labelledby="race-my-tools-title">
                 <div class="event-detail-my-race-heading">
