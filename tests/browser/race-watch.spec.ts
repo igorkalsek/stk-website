@@ -10,7 +10,7 @@ const race = (row: number, year = '2026', status = 'following') => {
 const defaults = [race(254), race(256, '2026', 'planning'), race(265, '2026', 'registered'), race(37, '2027')];
 
 type Scenario = 'ready' | 'outage' | 'partial' | 'conflict' | 'ambiguous' | 'duplicate' | 'unresolved';
-async function setup(page: Page, scenario: Scenario = 'ready', saved = defaults, clockDate = '2026-10-19T10:00:00+02:00') {
+async function setup(page: Page, scenario: Scenario = 'ready', saved = defaults, clockDate = '2026-10-19T10:00:00+02:00', show2027Deadline = false) {
   await page.clock.install({ time: new Date(clockDate) });
   const initial = JSON.stringify({ version: 2, races: saved });
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), { key: KEY, value: initial });
@@ -24,18 +24,36 @@ async function setup(page: Page, scenario: Scenario = 'ready', saved = defaults,
       expect(url.searchParams.get('years')).toBe('2026,2027');
       expect(url.searchParams.get('days')).toBe('60');
       const payload = structuredClone(fixture.recent);
+      if (show2027Deadline) {
+        payload.recent_updates_last_days.period.from = '2026-10-02';
+        payload.recent_updates_last_days.period.to = '2026-11-30';
+      }
       if (scenario === 'partial') payload.recent_updates_last_days.stats.updated_events_total = 90;
       if (scenario === 'duplicate') payload.recent_updates_last_days.events.push(structuredClone(payload.recent_updates_last_days.events[0]));
       if (scenario === 'conflict') payload.recent_updates_last_days.events[0].row = '999';
       return route.fulfill({ json: payload });
     }
     if (url.pathname === '/deadlines') {
+      if (url.searchParams.has('years')) {
+        expect(url.searchParams.get('years')).toBe('2026,2027');
+        expect(url.searchParams.get('contract')).toBeNull();
+        const from = url.searchParams.get('from')!;
+        const to = url.searchParams.get('to')!;
+        expect(Date.parse(to) - Date.parse(from)).toBe(30 * 86400000);
+        const event = fixture.masters[2027].data[0];
+        const items = show2027Deadline ? [{ deadline_id: '2027|37|2026-12-15|cheaper', deadline_date: '2026-12-15', deadline_type: 'cheaper', deadline_label: 'Rok cenejše prijave', master_sheet: '2027', master_row: '37', datum: event.datum, naziv_prireditve: event.naziv_prireditve, kraj: event.kraj, zanesljivost: 'visoka', zadnja_preveritev: '2026-11-25', vir_dodatno: 'https://example.org/race-2027/' }] : [];
+        return route.fulfill({ json: { ok: true, type: 'deadlines', period: { from, to }, filters: { kind: 'next', limit: 50 }, stats: { eligible_total: items.length, returned_total: items.length }, items } });
+      }
       expect(url.searchParams.get('contract')).toBe('2');
       const from = url.searchParams.get('from')!;
       const to = url.searchParams.get('to')!;
-      expect(from).toMatch(/^2026-10-\d{2}$/);
+      expect(from).toMatch(show2027Deadline ? /^2026-11-30$/ : /^2026-10-\d{2}$/);
       expect(Date.parse(to) - Date.parse(from)).toBe(30 * 86400000);
       const payload = structuredClone(fixture.deadlines);
+      if (show2027Deadline) {
+        payload.period.from = from;
+        payload.period.to = to;
+      }
       if (scenario === 'ambiguous') payload.items[1].deadline_components[0].type = 'registration';
       return route.fulfill({ json: payload });
     }
@@ -55,6 +73,33 @@ async function setup(page: Page, scenario: Scenario = 'ready', saved = defaults,
   await page.route('https://script.google.com/**', route => route.fulfill({ status: 204 }));
   return { initial, requests, errors };
 }
+
+for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
+  test(`2027 v1 cheaper deadline: ${language} at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const { initial, errors, requests } = await setup(page, 'ready', [race(37, '2027', 'planning')], '2026-11-30T10:00:00+01:00', true);
+    await page.goto(language === 'sl' ? '/moji-teki/' : '/en/my-races/');
+    const watch = page.locator('[data-watch-deadlines-2027]');
+    await expect(watch.locator('[data-watch-deadline-2027]')).toHaveCount(1);
+    await expect(watch).toContainText(language === 'sl' ? 'Rok cenejše prijave' : 'Cheaper registration deadline');
+    await expect(watch.locator('time')).toHaveAttribute('datetime', '2026-12-15');
+    await expect(watch.locator('a')).toHaveAttribute('href', language === 'sl' ? /^\/tek\/2027\/r000037-/ : /^\/en\/races\/2027\/r000037-/);
+    await expect(page.locator('[data-race-watch-unavailable]')).toHaveCount(0);
+    await expect(page.locator('[data-deadline-v2-id]')).toHaveCount(0); // never promotes legacy v1 to v2
+    expect(await page.evaluate(key => localStorage.getItem(key), KEY)).toBe(initial);
+    expect(requests.filter(path => path === '/deadlines')).toHaveLength(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('2027 v1 requests are skipped when only completed or registered races are saved', async ({ page }) => {
+  const { requests } = await setup(page, 'ready', [race(37, '2027', 'registered')]);
+  await page.goto('/en/my-races/');
+  await expect(page.locator('[data-race-watch]')).toBeVisible();
+  await expect(page.locator('[data-watch-deadlines-2027]')).toHaveCount(0);
+  expect(requests.filter(path => path === '/deadlines')).toHaveLength(1);
+});
 
 for (const language of ['sl', 'en'] as const) for (const viewport of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop', width: 1440, height: 1000 }]) {
   test(`${language} ${viewport.name}: updates and verified deadlines share the existing plan`, async ({ page }) => {
@@ -154,11 +199,16 @@ async function revisitTab(page: Page) {
   });
 }
 
+// Refresh/cancellation tests below isolate the reviewed v2 stream; the added
+// v1 calendar feed is independently mocked by setup() and must not inflate it.
+const isV2WatchRoute = (url: URL) => url.pathname === '/recent_updates' ||
+  (url.pathname === '/deadlines' && url.searchParams.get('contract') === '2');
+
 for (const failure of ['503', 'timeout'] as const) test(`retries Race Watch after ${failure} on same-day tab return without changing saved races`, async ({ page }) => {
   const { initial } = await setup(page);
   const calls = { recent: 0, deadlines: 0 };
   const release: Array<() => void> = [];
-  await page.route(url => ['/recent_updates', '/deadlines'].includes(url.pathname), async route => {
+  await page.route(isV2WatchRoute, async route => {
     const kind = new URL(route.request().url()).pathname === '/recent_updates' ? 'recent' : 'deadlines';
     calls[kind]++;
     if (calls[kind] === 1) {
@@ -183,7 +233,7 @@ test('refreshes both watch sources on day rollover with the new deadline range',
   await page.clock.pauseAt(new Date('2026-10-19T23:59:59+02:00'));
   const ranges: string[] = [];
   let recentCalls = 0;
-  await page.route(url => ['/recent_updates', '/deadlines'].includes(url.pathname), route => {
+  await page.route(isV2WatchRoute, route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/deadlines') {
       ranges.push(`${url.searchParams.get('from')}/${url.searchParams.get('to')}`);
@@ -222,7 +272,7 @@ test('hidden midnight waits for a visit, coalesces concurrent visits and rejects
   let releaseNew!: () => void;
   const oldGate = new Promise<void>(resolve => { releaseOld = resolve; });
   const newGate = new Promise<void>(resolve => { releaseNew = resolve; });
-  await page.route(url => ['/recent_updates', '/deadlines'].includes(url.pathname), async route => {
+  await page.route(isV2WatchRoute, async route => {
     const url = new URL(route.request().url());
     const kind = url.pathname === '/recent_updates' ? 'recent' : 'deadlines';
     const attempt = ++calls[kind];
@@ -274,7 +324,7 @@ test('hidden midnight waits for a visit, coalesces concurrent visits and rejects
 test('a same-day visit refreshes successful cached data once, with no polling', async ({ page }) => {
   await setup(page);
   const calls = { recent: 0, deadlines: 0 };
-  await page.route(url => ['/recent_updates', '/deadlines'].includes(url.pathname), route => {
+  await page.route(isV2WatchRoute, route => {
     const kind = new URL(route.request().url()).pathname === '/recent_updates' ? 'recent' : 'deadlines';
     calls[kind]++;
     const payload = structuredClone(fixture[kind]);

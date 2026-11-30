@@ -13,6 +13,94 @@ const saved = (row, year = '2026', status = 'following') => {
 };
 const run = (f = fixture, races = [saved(265)], todayIso = '2026-10-19', language = 'sl') => buildRaceWatch({ saved: races, masters: f.masters, recent: f.recent, deadlines: f.deadlines, todayIso, language });
 
+const calendar2027Case = () => {
+  const f = clone();
+  const event = { ...f.masters[2027].data[0], row: 4, datum: '2027-03-06', naziv_prireditve: 'Primer teka 2027', kraj: 'Trbovlje–Hrastnik' };
+  f.masters[2027].data.push(event); f.masters[2027].row_count++;
+  const deadline = { deadline_id: '2027|4|2026-12-15|cheaper', deadline_date: '2026-12-15', deadline_type: 'cheaper', deadline_label: 'Rok cenejše prijave', master_sheet: '2027', master_row: '4', datum: event.datum, naziv_prireditve: event.naziv_prireditve, kraj: event.kraj, zanesljivost: 'visoka', zadnja_preveritev: '2026-11-25', vir_dodatno: 'https://example.org/2027/; https://example.org/prijave/' };
+  const deadlines2027 = { ok: true, type: 'deadlines', generated_at: '2026-11-30T11:00:00+01:00', period: { from: '2026-11-30', to: '2026-12-30' }, filters: { kind: 'next', limit: 50 }, stats: { eligible_total: 1, returned_total: 1 }, items: [deadline] };
+  const race = { version: 2, eventId: 'r000004', year: '2027', date: event.datum, title: event.naziv_prireditve, status: 'planning' };
+  const runCase = (language = 'sl') => buildRaceWatch({ saved: [race], masters: f.masters, recent: f.recent, deadlines: f.deadlines, deadlines2027, todayIso: '2026-11-30', language });
+  return { f, event, deadline, deadlines2027, race, runCase };
+};
+
+test('v1 2027 cheaper deadline matches a saved exact edition across the calendar-year boundary', () => {
+  const { runCase } = calendar2027Case();
+  const result = runCase();
+  assert.equal(result.calendar2027Available, true);
+  assert.equal(result.calendar2027Deadlines.length, 1);
+  assert.equal(result.calendar2027Deadlines[0].deadline.daysRemaining, 15);
+  assert.equal(result.calendar2027Deadlines[0].deadlineId, '2027|4|2026-12-15|cheaper');
+  assert.equal(result.deadlines.length, 0); // v1 must never masquerade as v2 verified evidence
+  const sl = renderRaceWatch(result, 1, 'sl');
+  const en = renderRaceWatch(runCase('en'), 1, 'en');
+  assert.match(sl, /data-watch-deadlines-2027/);
+  assert.match(sl, /Rok cenejše prijave/);
+  assert.match(sl, /informativni roki iz koledarja/);
+  assert.match(sl, /href="\/tek\/2027\/r000004-/);
+  assert.match(en, /Cheaper registration deadline/);
+  assert.match(en, /informational/);
+  assert.match(en, /href="\/en\/races\/2027\/r000004-/);
+  assert.doesNotMatch(sl, /pokrivajo le izbrane teke 2026/);
+});
+
+for (const [name, change] of Object.entries({
+  'wrong year': ({ deadline }) => { deadline.master_sheet = '2026'; },
+  'wrong master row': ({ deadline }) => { deadline.master_row = '5'; },
+  'wrong event date': ({ deadline }) => { deadline.datum = '2027-03-07'; },
+  'wrong event title': ({ deadline }) => { deadline.naziv_prireditve = 'Drug tek'; },
+  'wrong place': ({ deadline }) => { deadline.kraj = 'Ljubljana'; },
+  'wrong deadline ID': ({ deadline }) => { deadline.deadline_id = '2026|4|2026-12-15|cheaper'; },
+  'reused saved row and title': ({ race }) => { race.title = 'Stara prireditev'; },
+  'duplicate': ({ deadlines2027 }) => { deadlines2027.items.push({ ...deadlines2027.items[0] }); deadlines2027.stats.eligible_total++; deadlines2027.stats.returned_total++; },
+  'unknown semantic type': ({ deadline }) => { deadline.deadline_type = 'combined'; },
+  'misleading semantic label': ({ deadline }) => { deadline.deadline_label = 'Končni rok prijave'; },
+  'medium reliability': ({ deadline }) => { deadline.zanesljivost = 'srednja'; },
+  'outdated verification': ({ deadline }) => { deadline.zadnja_preveritev = '2026-10-01'; },
+  'future verification': ({ deadline }) => { deadline.zadnja_preveritev = '2026-12-01'; },
+  'invalid source': ({ deadline }) => { deadline.vir_dodatno = 'javascript:alert(1)'; },
+  'missing source': ({ deadline }) => { deadline.vir_dodatno = ''; },
+  'non-v1 contract': ({ deadlines2027 }) => { deadlines2027.contract_version = 2; },
+  'truncated results': ({ deadlines2027 }) => { deadlines2027.stats.eligible_total = 5; },
+  'wrong period': ({ deadlines2027 }) => { deadlines2027.period.to = '2026-12-13'; },
+  'wrong kind': ({ deadlines2027 }) => { deadlines2027.filters.kind = 'other'; },
+  'not a saved planning status': ({ race }) => { race.status = 'registered'; },
+  'completed race': ({ race }) => { race.status = 'completed'; }
+})) test(`2027 v1 fail-closed: ${name}`, () => {
+  const sample = calendar2027Case(); change(sample);
+  const result = sample.runCase();
+  assert.equal(result.calendar2027Deadlines.length, 0);
+  if (['truncated results', 'wrong period', 'non-v1 contract', 'wrong kind'].includes(name)) {
+    assert.equal(result.calendar2027Available, false);
+    assert.match(renderRaceWatch(result, 1, 'sl'), /Nekaterih novosti trenutno ni mogoče preveriti/);
+  }
+});
+
+test('2027 v1 duplicates and mismatched public snapshots cannot leak into another edition', () => {
+  const sample = calendar2027Case();
+  sample.deadlines2027.items.push({ ...sample.deadline, master_sheet: '2026', deadline_id: '2026|4|2026-12-15|cheaper' });
+  sample.deadlines2027.stats.eligible_total++; sample.deadlines2027.stats.returned_total++;
+  assert.equal(sample.runCase().calendar2027Deadlines.length, 1);
+  sample.f.masters[2027].data.push({ ...sample.event }); sample.f.masters[2027].row_count++;
+  assert.equal(sample.runCase().calendar2027Deadlines.length, 0);
+});
+
+test('2027 v1 date freshness tightens to seven days near the deadline', () => {
+  const sample = calendar2027Case();
+  sample.deadline.deadline_date = '2026-11-30'; sample.deadline.deadline_id = '2027|4|2026-11-30|cheaper';
+  assert.equal(sample.runCase().calendar2027Deadlines.length, 1);
+  sample.deadline.zadnja_preveritev = '2026-11-22';
+  assert.equal(sample.runCase().calendar2027Deadlines.length, 0);
+});
+
+test('2027 v1 compares the source title exactly even when the visible title normalizes dashes', () => {
+  const sample = calendar2027Case();
+  sample.event.naziv_prireditve = 'Primer–teka 2027';
+  sample.race.title = 'Primer-teka 2027';
+  sample.deadline.naziv_prireditve = sample.event.naziv_prireditve;
+  assert.equal(sample.runCase().calendar2027Deadlines.length, 1);
+});
+
 test('canonical public updates match exact current year and row, without a family ID requirement', () => {
   const result = run();
   assert.equal(result.updates.length, 1);
