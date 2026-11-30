@@ -4202,6 +4202,13 @@ main {
 .my-races-app > section > h2 { margin: .75rem 0; }
 .my-races-app .my-races-status-filter { min-height: 44px; }
 
+.my-races-same-day { display: grid; gap: .45rem; margin: .25rem 0 .9rem; }
+.my-races-same-day-item { border: 1px solid #e8dcc5; border-left: 3px solid #b78131; border-radius: 12px; padding: .65rem .8rem; background: #fffaf1; }
+.my-races-same-day-item p { margin: 0; }
+.my-races-same-day-title { display: flex; align-items: center; gap: .35rem; color: #6c4b20; font-size: .9rem; font-weight: 700; }
+.my-races-same-day-item .my-races-same-day-links { margin-top: .25rem; font-size: .88rem; line-height: 1.5; overflow-wrap: anywhere; }
+.my-races-same-day-links a { text-decoration: underline; text-underline-offset: 2px; }
+
 @media (min-width: 720px) {
   .my-races-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

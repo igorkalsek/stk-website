@@ -1,7 +1,7 @@
 import { findAmbiguousRaceRows, observeRacePlaceThumbnails, renderRacePlaceThumbnail } from './race-place-thumbnails.js';
 import { trackStkEvent, trackStkPageLoadEventOnce } from './lib/stkAnalytics.js';
 import { buildGoogleCalendarEventUrl, buildIcsCalendar, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput, getRaceCalendarStartTime, type MultiIcsCalendarEventInput } from './utils-calendar.js';
-import { countSavedRaceStatuses, filterSavedRaceResolutionsByStatus, getInitialMyRacesView, getSavedRaceDetailPath, getUpcomingSavedRaceDeadlines, resolveSavedRaces, sortResolvedSavedRaces, type MyRacesStatusFilter } from './utils-my-races.js';
+import { countSavedRaceStatuses, filterSavedRaceResolutionsByStatus, getInitialMyRacesView, getSavedRaceDetailPath, getUpcomingSavedRaceDeadlines, groupPlannedRacesOnSameDay, resolveSavedRaces, sortResolvedSavedRaces, type MyRacesStatusFilter } from './utils-my-races.js';
 import { getSavedRaceKey, getSavedRaceStatus, isRaceSaved, isSavedRaceStatus, readSavedRaces, removeSavedRaceFromStorage, SAVED_RACE_STATUSES, SAVED_RACE_STATUS_COPY, SAVED_RACE_STATUS_LABELS, setSavedRaceStatusInStorage, type MinimalStorage, type SavedRace, type SavedRaceStatus } from './utils-saved-races.js';
 import { buildMasterApiPath, DEFAULT_PUBLIC_YEAR, getPublicYearFromSearchParams, isAdditionalDataEnabledForYear, SUPPORTED_PUBLIC_YEARS, type PublicYear } from './utils-public-year.js';
 import { getStableEventId, mapPublicRaceEvent, toApiRecords, type PublicRaceEvent } from './utils-event-detail.js';
@@ -377,6 +377,13 @@ export const renderRaceAgenda = (items: PlanItem[], labels: Labels, language: 's
   }).join('')}</ol>`;
 };
 
+export const renderSameDayNotes = (items: PlanItem[], language: 'sl' | 'en') => {
+  const groups = groupPlannedRacesOnSameDay(items);
+  if (!groups.length) return '';
+  const en = language === 'en';
+  return `<aside class="my-races-same-day" data-my-races-same-day aria-label="${en ? 'Same-day races in my plan' : 'Teki na isti dan v mojem načrtu'}">${groups.map(({ date, races }) => `<div class="my-races-same-day-item"><p class="my-races-same-day-title"><span class="action-icon">${renderActionIcon('calendar')}</span> ${races.length} ${en ? 'races on the same day' : races.length === 2 ? 'teka na isti dan' : 'tekov na isti dan'} · ${escapeHtml(formatDate(date, language))}</p><p class="my-races-same-day-links">${races.map((item) => `<a href="#${escapeHtml(getRaceCardId(item.key))}">${escapeHtml(item.event!.title)}</a>`).join(' · ')}</p></div>`).join('')}</aside>`;
+};
+
 
 export const removeSavedRaceFromMyRaces = (storage: MinimalStorage | null, race: Pick<SavedRace, 'eventId' | 'year'>, context: { eventName?: string; eventDate?: string; language: 'sl' | 'en' }) => {
   const before = readSavedRaces(storage).state;
@@ -671,7 +678,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     const updateStatusMount = root.querySelector<HTMLElement>('[data-my-races-update-status-mount]');
     if (updateStatusMount) updateStatusMount.innerHTML = pendingRequiredRequests.size ? `<p class="muted-note" role="status" aria-live="polite" data-my-races-update-status>${escapeHtml(labels.updating)}</p>` : '';
     const hasRequiredMasterFailure = requiredYears.some((year) => failedMasterYears.has(year));
-    mount.innerHTML = `${hasRequiredMasterFailure ? `<p class="notice warning">${labels.apiError}</p>` : ''}${renderLocalNotice(labels, language)}${renderNextStepSummary(getUpcomingSavedRaceDeadlines({ items: filtered as any, todayIso, windowDays: Number.MAX_SAFE_INTEGER, limit: 1 }), filtered, labels, language)}${renderStatusFilters(counts, activeFilter, resolved.length, language)}${emptyFiltered ? `<p>${labels.emptyFilter}</p>` : ''}${upcoming.length ? `<section><h2>${labels.upcoming}</h2>${renderRaceAgenda(upcoming, labels, language, todayIso, true)}${exportToolbar}</section>` : (!filtered.length && activeFilter === 'all' ? `<p>${labels.empty} <a href="${language === 'en' ? '/en/find-races/' : '/iskalnik-tekov/'}">${labels.search}</a>.</p>` : '')}${upcoming.length ? '' : exportToolbar}${other.length ? `<section class="my-races-secondary"><h2>${labels.other}</h2>${renderRaceAgenda(other, labels, language, todayIso)}</section>` : ''}${renderRaceWatch(watch, saved.length, language, watchCache.recent === undefined || watchCache.deadlines === undefined || (needs2027Deadlines && watchCache.deadlines2027 === undefined))}`;
+    mount.innerHTML = `${hasRequiredMasterFailure ? `<p class="notice warning">${labels.apiError}</p>` : ''}${renderLocalNotice(labels, language)}${renderNextStepSummary(getUpcomingSavedRaceDeadlines({ items: filtered as any, todayIso, windowDays: Number.MAX_SAFE_INTEGER, limit: 1 }), filtered, labels, language)}${renderStatusFilters(counts, activeFilter, resolved.length, language)}${emptyFiltered ? `<p>${labels.emptyFilter}</p>` : ''}${upcoming.length ? `<section><h2>${labels.upcoming}</h2>${renderSameDayNotes(upcoming.filter(item => !ambiguousRows.get(item.event?.year as PublicYear)?.has(item.event?.row ?? '')), language)}${renderRaceAgenda(upcoming, labels, language, todayIso, true)}${exportToolbar}</section>` : (!filtered.length && activeFilter === 'all' ? `<p>${labels.empty} <a href="${language === 'en' ? '/en/find-races/' : '/iskalnik-tekov/'}">${labels.search}</a>.</p>` : '')}${upcoming.length ? '' : exportToolbar}${other.length ? `<section class="my-races-secondary"><h2>${labels.other}</h2>${renderRaceAgenda(other, labels, language, todayIso)}</section>` : ''}${renderRaceWatch(watch, saved.length, language, watchCache.recent === undefined || watchCache.deadlines === undefined || (needs2027Deadlines && watchCache.deadlines2027 === undefined))}`;
     const shareAnchor = mount.querySelector('[data-download-upcoming-races-ics]')?.closest('.my-races-toolbar') ?? mount.querySelector('.my-race-agenda');
     shareAnchor?.insertAdjacentHTML('afterend', renderShareToolbar(shareable.length, language));
     observeRacePlaceThumbnails(mount);

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { countSavedRaceStatuses, filterSavedRaceResolutionsByStatus, resolveSavedRaces, sortResolvedSavedRaces } from '../.cache/dist-test/utils-my-races.js';
-import { getExportableUpcomingRaceEvents, getStorage, initMyRacesPage, rebuildProgressiveRaceResolutions, removeSavedRaceFromMyRaces, renderPrimaryActionLinks } from '../.cache/dist-test/my-races-client.js';
+import { countSavedRaceStatuses, filterSavedRaceResolutionsByStatus, groupPlannedRacesOnSameDay, resolveSavedRaces, sortResolvedSavedRaces } from '../.cache/dist-test/utils-my-races.js';
+import { getExportableUpcomingRaceEvents, getStorage, initMyRacesPage, rebuildProgressiveRaceResolutions, removeSavedRaceFromMyRaces, renderPrimaryActionLinks, renderSameDayNotes } from '../.cache/dist-test/my-races-client.js';
 import { attachAdditionalDataByMasterRow } from '../.cache/dist-test/utils-additional.js';
 import { getStableEventId } from '../.cache/dist-test/utils-event-detail.js';
 
@@ -70,6 +70,70 @@ describe('my races status helpers', () => {
   const items = [saved('a', '2026', '2026-01-01', 'A', 'following'), saved('b', '2026', '2026-01-02', 'B', 'registered'), saved('c', '2026', '2026-01-03', 'C', 'completed')].map((savedRace) => ({ savedRace, event: null, key: `${savedRace.year}:${savedRace.eventId}`, status: 'past-or-unresolved' }));
   it('counts statuses including unresolved references', () => assert.deepEqual(countSavedRaceStatuses(items), { following: 1, planning: 0, registered: 1, completed: 1 }));
   it('supports All and individual status filters', () => { assert.equal(filterSavedRaceResolutionsByStatus(items, 'all').length, 3); assert.deepEqual(filterSavedRaceResolutionsByStatus(items, 'registered').map((item) => item.savedRace.eventId), ['b']); });
+});
+
+describe('my races same-day advisory', () => {
+  const records = [
+    apiEvent({ row: '171', date: '2026-08-15', title: 'Alpha' }),
+    apiEvent({ row: '172', date: '2026-08-15', title: 'Beta' }),
+    apiEvent({ row: '173', date: '2026-08-15', title: 'Following' }),
+    apiEvent({ row: '174', date: '2026-08-16', title: 'Next day' })
+  ];
+
+  it('groups only separately saved planning and registered races with the same verified future date', () => {
+    const items = resolveSavedRaces([
+      saved('r000172', '2026', '2026-08-15', 'Beta', 'registered'),
+      saved('r000171', '2026', '2026-08-15', 'Alpha', 'planning'),
+      saved('r000173', '2026', '2026-08-15', 'Following', 'following'),
+      saved('r000174', '2026', '2026-08-16', 'Next day', 'planning')
+    ], { 2026: records }, '2026-07-01');
+    assert.deepEqual(groupPlannedRacesOnSameDay(items).map(({ date, races }) => ({ date, titles: races.map(race => race.event.title) })), [
+      { date: '2026-08-15', titles: ['Alpha', 'Beta'] }
+    ]);
+  });
+
+  it('ignores completed, past, stale-name and unresolved references instead of guessing conflicts', () => {
+    const items = resolveSavedRaces([
+      saved('r000171', '2026', '2026-08-15', 'Alpha', 'completed'),
+      saved('r000172', '2026', '2026-08-15', 'Old title', 'registered'),
+      saved('r000173', '2026', '2026-08-15', 'Following', 'planning'),
+      saved('r999999', '2026', '2026-08-15', 'Unresolved', 'planning')
+    ], { 2026: records }, '2026-07-01');
+    assert.deepEqual(groupPlannedRacesOnSameDay(items), []);
+    assert.deepEqual(groupPlannedRacesOnSameDay(resolveSavedRaces([
+      saved('r000171', '2026', '2026-08-15', 'Alpha', 'planning'),
+      saved('r000172', '2026', '2026-08-15', 'Beta', 'registered')
+    ], { 2026: records }, '2026-09-01')), []);
+  });
+
+  it('deduplicates saved race keys and supports 2027 without carrying over 2026 identities', () => {
+    const data2027 = [apiEvent({ row: '171', year: '2027', date: '2027-08-15', title: 'Alpha 2027' }), apiEvent({ row: '172', year: '2027', date: '2027-08-15', title: 'Beta 2027' })];
+    const items = resolveSavedRaces([
+      saved('r000171', '2026', '2026-08-15', 'Alpha', 'planning'),
+      saved('r000171', '2026', '2026-08-15', 'Alpha', 'planning'),
+      saved('r000171', '2027', '2027-08-15', 'Alpha 2027', 'registered'),
+      saved('r000172', '2027', '2027-08-15', 'Beta 2027', 'planning')
+    ], { 2026: records, 2027: data2027 }, '2026-07-01');
+    assert.deepEqual(groupPlannedRacesOnSameDay(items).map(({ date, races }) => [date, races.length]), [['2027-08-15', 2]]);
+  });
+
+  it('renders concise SL/EN notes with links to existing cards and escapes race names', () => {
+    const items = resolveSavedRaces([
+      saved('r000171', '2026', '2026-08-15', 'Alpha', 'planning'),
+      saved('r000172', '2026', '2026-08-15', 'Beta', 'registered')
+    ], { 2026: records }, '2026-07-01');
+    const sl = renderSameDayNotes(items, 'sl');
+    assert.match(sl, /2 teka na isti dan/);
+    assert.match(sl, /href="#my-race-2026-r000171"/);
+    assert.match(sl, /href="#my-race-2026-r000172"/);
+    assert.match(renderSameDayNotes(items, 'en'), /2 races on the same day/);
+    assert.equal(renderSameDayNotes(items.slice(0, 1), 'sl'), '');
+
+    const unsafe = { ...items[0], savedRace: { ...items[0].savedRace, title: '<test>' }, event: { ...items[0].event, title: '<test>' } };
+    const html = renderSameDayNotes([unsafe, items[1]], 'en');
+    assert.match(html, /&lt;test&gt;/);
+    assert.doesNotMatch(html, /<test>/);
+  });
 });
 
 describe('my races primary actions', () => {

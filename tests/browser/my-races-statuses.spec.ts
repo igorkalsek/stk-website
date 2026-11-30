@@ -276,6 +276,50 @@ test('renders a chronological, month-grouped agenda with one accessible next-rac
   await expectNoUnexpectedErrors(pageErrors);
 });
 
+test('shows a compact same-day note for planned/registered races and updates it with filters and statuses', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const sameDayRace = { ...races2026[0], row: '105', naziv_prireditve: 'Second August Race' };
+  const { pageErrors } = await mockMyRacesApis(page, { races2026: [races2026[0], sameDayRace, races2026[1]] });
+  await seedV2SavedRaces(page, [
+    v2Race('r000101', 'planning'),
+    { version: 2, eventId: 'r000105', year: '2026', date: '2026-08-15', title: 'Second August Race', status: 'registered' },
+    v2Race('r000102', 'following')
+  ]);
+  await openMyRaces(page);
+  const note = page.locator('[data-my-races-same-day]');
+  await expect(note).toHaveCount(1);
+  await expect(note).toContainText('2 teka na isti dan');
+  await expect(note.locator('a')).toHaveCount(2);
+  await expect(note.locator('a[href="#my-race-2026-r000101"]')).toHaveCount(1);
+  await expect(note.locator('a[href="#my-race-2026-r000105"]')).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  await filter(page, 'registered').click();
+  await expect(note).toHaveCount(0);
+  await filter(page, 'all').click();
+  await expect(note).toHaveCount(1);
+  await card(page, '2026:r000101').locator('[data-my-race-status-select]').selectOption('following');
+  await expect(note).toHaveCount(0);
+  await expectNoUnexpectedErrors(pageErrors);
+});
+
+test('localizes the same-day note in English on a desktop without adding any alert to the season tab', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const sameDayRace = { ...races2026[0], row: '105', naziv_prireditve: 'Second August Race' };
+  const { pageErrors } = await mockMyRacesApis(page, { races2026: [races2026[0], sameDayRace] });
+  await seedV2SavedRaces(page, [
+    v2Race('r000101', 'planning'),
+    { version: 2, eventId: 'r000105', year: '2026', date: '2026-08-15', title: 'Second August Race', status: 'registered' }
+  ]);
+  await openMyRaces(page, '/en/my-races/');
+  await expect(page.locator('[data-my-races-same-day]')).toContainText('2 races on the same day');
+  await expect(page.locator('[data-my-races-same-day] a')).toHaveCount(2);
+  await page.locator('[data-my-races-tab="season"]').click();
+  await expect(page.locator('[data-my-races-panel="season"]')).toBeVisible();
+  await expect(page.locator('[data-my-races-same-day]')).toBeHidden();
+  await expectNoUnexpectedErrors(pageErrors);
+});
+
 test('skips a completed race today and keeps the next-race summary aligned with the highlighted card', async ({ page }) => {
   const todayRace = { ...races2026[3], datum: '2026-07-15', naziv_prireditve: 'Completed Today Run' };
   const { pageErrors } = await mockMyRacesApis(page, { additional: [], races2026: [races2026[1], todayRace] });
