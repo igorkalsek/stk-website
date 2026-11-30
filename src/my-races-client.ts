@@ -20,8 +20,8 @@ import { encodeSharedRaceSelection, MAX_SHARED_RACES, toSharedRaceSelectionEntry
 import { applyMyRacesRestore, createMyRacesBackup, MY_RACES_BACKUP_MAX_BYTES, parseMyRacesBackup, planMyRacesRestore, type MyRacesBackup } from './utils-my-races-backup.js';
 
 const API_BASE = 'https://stk-master-api.igor-kalsek.workers.dev';
-type WatchKind = 'recent' | 'deadlines';
-type RaceWatchCache = { day: string; recent?: unknown; deadlines?: unknown; requests: Map<WatchKind, Promise<void>>; controller: AbortController };
+type WatchKind = 'recent' | 'deadlines' | 'deadlines2027';
+type RaceWatchCache = { day: string; recent?: unknown; deadlines?: unknown; deadlines2027?: unknown; requests: Map<WatchKind, Promise<void>>; controller: AbortController };
 type MyRacesRequestCache = { master: Map<PublicYear, Promise<unknown>>; additional: Map<PublicYear, Promise<AdditionalEventData[]>>; payloads: Record<string, unknown>; additionalRows: Partial<Record<PublicYear, AdditionalEventData[]>>; failedMasterYears: Set<PublicYear>; watch?: RaceWatchCache };
 const pageDataCache = new WeakMap<HTMLElement, MyRacesRequestCache>();
 const watchExpiryDays = new WeakMap<HTMLElement, string>();
@@ -267,10 +267,13 @@ export const renderRaceWatch = (watch: RaceWatchResult, savedCount: number, lang
   if (!savedCount) return '';
   const en = language === 'en';
   const copy = en
-    ? { title: 'Updates to my races', visit: 'Checked when you visit this page; races are not monitored continuously.', loading: 'Checking available updates …', unavailable: 'Some updates cannot currently be verified.', bounded: 'This is a limited calendar summary, not a complete history of changes.', empty: 'No matching updates are shown in the available summary.', deadlines: 'Verified upcoming deadlines in your plan', coverage: 'Verified deadlines currently cover selected 2026 races only. Other deadlines have not been verified here.', new: 'New in the calendar', confirmed: 'Race confirmed in the calendar', updated: 'Race details have been updated' }
-    : { title: 'Novosti pri mojih tekih', visit: 'Podatke preverimo ob obisku strani; tekov ne spremljamo neprekinjeno.', loading: 'Preverjamo razpoložljive novosti …', unavailable: 'Nekaterih novosti trenutno ni mogoče preveriti.', bounded: 'To je omejen povzetek koledarja, ne popolna zgodovina sprememb.', empty: 'V razpoložljivem povzetku ni prikazanih ujemajočih se posodobitev.', deadlines: 'Preverjeni bližajoči se roki v načrtu', coverage: 'Preverjeni roki trenutno pokrivajo le izbrane teke 2026. Drugi roki tukaj niso preverjeni.', new: 'Nov tek v koledarju', confirmed: 'Tek je potrjen v koledarju', updated: 'Podatki teka so bili posodobljeni' };
+    ? { title: 'Updates to my races', visit: 'Checked when you visit this page; races are not monitored continuously.', loading: 'Checking available updates …', unavailable: 'Some updates cannot currently be verified.', bounded: 'This is a limited calendar summary, not a complete history of changes.', empty: 'No matching updates are shown in the available summary.', deadlines: 'Verified upcoming deadlines in your plan', coverage: 'Only deadlines safely matched to saved races are shown.', new: 'New in the calendar', confirmed: 'Race confirmed in the calendar', updated: 'Race details have been updated' }
+    : { title: 'Novosti pri mojih tekih', visit: 'Podatke preverimo ob obisku strani; tekov ne spremljamo neprekinjeno.', loading: 'Preverjamo razpoložljive novosti …', unavailable: 'Nekaterih novosti trenutno ni mogoče preveriti.', bounded: 'To je omejen povzetek koledarja, ne popolna zgodovina sprememb.', empty: 'V razpoložljivem povzetku ni prikazanih ujemajočih se posodobitev.', deadlines: 'Preverjeni bližajoči se roki v načrtu', coverage: 'Prikazani so le roki, varno povezani s shranjenimi teki.', new: 'Nov tek v koledarju', confirmed: 'Tek je potrjen v koledarju', updated: 'Podatki teka so bili posodobljeni' };
   const links = [...new Map(watch.deadlines.map(item => [item.key, item])).values()];
-  return `<section class="race-watch" aria-labelledby="race-watch-title" data-race-watch><h2 id="race-watch-title">${copy.title}</h2><p class="muted-note">${copy.visit}</p>${loading ? `<p role="status">${copy.loading}</p>` : ''}${!loading && (!watch.recentAvailable || !watch.recentComplete || watch.unresolved || !watch.deadlinesAvailable) ? `<p data-race-watch-unavailable>${copy.unavailable}</p>` : ''}${watch.period ? `<p class="muted-note">${en ? 'Calendar summary' : 'Povzetek koledarja'}: ${escapeHtml(formatDate(watch.period.from, language))} – ${escapeHtml(formatDate(watch.period.to, language))}. ${copy.bounded}</p>` : ''}${watch.updates.length ? `<ul class="race-watch-updates">${watch.updates.map(item => `<li data-watch-update="${item.type}"><a href="${escapeHtml(getSavedRaceDetailPath(item.event, language))}">${escapeHtml(item.event.title)}</a><span>${copy[item.type.toLowerCase() as 'new' | 'confirmed' | 'updated']} · <time datetime="${item.date}">${escapeHtml(formatDate(item.date, language))}</time></span></li>`).join('')}</ul>` : !loading && watch.recentAvailable && watch.recentComplete && !watch.unresolved ? `<p>${copy.empty}</p>` : ''}${links.length ? `<p data-watch-deadlines>${copy.deadlines}: ${links.map(item => `<a href="${escapeHtml(getSavedRaceDetailPath(item.event, language))}">${escapeHtml(item.event.title)}</a>`).join(', ')}.</p>` : ''}<p class="muted-note">${copy.coverage}</p></section>`;
+  const year2027 = watch.calendar2027Deadlines;
+  const year2027Note = en ? 'For 2027, these calendar deadlines are informational; check the organizer\'s terms before registering.' : 'Za leto 2027 so to informativni roki iz koledarja; pred prijavo preverite razpis organizatorja.';
+  if (year2027.length) copy.coverage = `${copy.coverage} ${year2027Note}`;
+  return `<section class="race-watch" aria-labelledby="race-watch-title" data-race-watch><h2 id="race-watch-title">${copy.title}</h2><p class="muted-note">${copy.visit}</p>${loading ? `<p role="status">${copy.loading}</p>` : ''}${!loading && (!watch.recentAvailable || !watch.recentComplete || watch.unresolved || !watch.deadlinesAvailable || !watch.calendar2027Available) ? `<p data-race-watch-unavailable>${copy.unavailable}</p>` : ''}${watch.period ? `<p class="muted-note">${en ? 'Calendar summary' : 'Povzetek koledarja'}: ${escapeHtml(formatDate(watch.period.from, language))} – ${escapeHtml(formatDate(watch.period.to, language))}. ${copy.bounded}</p>` : ''}${watch.updates.length ? `<ul class="race-watch-updates">${watch.updates.map(item => `<li data-watch-update="${item.type}"><a href="${escapeHtml(getSavedRaceDetailPath(item.event, language))}">${escapeHtml(item.event.title)}</a><span>${copy[item.type.toLowerCase() as 'new' | 'confirmed' | 'updated']} · <time datetime="${item.date}">${escapeHtml(formatDate(item.date, language))}</time></span></li>`).join('')}</ul>` : !loading && watch.recentAvailable && watch.recentComplete && !watch.unresolved ? `<p>${copy.empty}</p>` : ''}${links.length ? `<p data-watch-deadlines>${copy.deadlines}: ${links.map(item => `<a href="${escapeHtml(getSavedRaceDetailPath(item.event, language))}">${escapeHtml(item.event.title)}</a>`).join(', ')}.</p>` : ''}${year2027.length ? `<ul class="race-watch-updates" data-watch-deadlines-2027>${year2027.map(item => `<li data-watch-deadline-2027><a href="${escapeHtml(getSavedRaceDetailPath(item.event, language))}">${escapeHtml(item.event.title)}</a><span>${escapeHtml(item.label)} · <time datetime="${item.deadline.date}">${escapeHtml(formatDate(item.deadline.date, language))}</time> · ${escapeHtml(conciseRelative(item.deadline, LABELS[language], language))}</span></li>`).join('')}</ul>` : ''}<p class="muted-note">${copy.coverage}</p></section>`;
 };
 
 const renderExportToolbar = (showAll: boolean, showRegistered: boolean, labels: Labels) => {
@@ -562,9 +565,10 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     requestCache.watch = { day: todayIso, requests: new Map(), controller: new AbortController() };
   }
   const watchCache = requestCache.watch;
-  for (const kind of ['recent', 'deadlines'] as const) {
+  for (const kind of ['recent', 'deadlines', 'deadlines2027'] as const) {
     if (watchCache[kind] === null) watchCache[kind] = undefined;
   }
+  const needs2027Deadlines = saved.some(race => race.year === '2027' && ['following', 'planning'].includes(race.status));
   const payloads = requestCache.payloads;
   const additionalRowsByYear = requestCache.additionalRows;
   const failedMasterYears = requestCache.failedMasterYears;
@@ -630,7 +634,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
 
   const render = () => {
     if (!isCurrentRender()) return;
-    const watch = buildRaceWatch({ saved, masters: payloads, recent: watchCache.recent, deadlines: watchCache.deadlines, todayIso, language });
+    const watch = buildRaceWatch({ saved, masters: payloads, recent: watchCache.recent, deadlines: watchCache.deadlines, deadlines2027: watchCache.deadlines2027, todayIso, language });
     const viewItems = resolved.map(item => item.event ? { ...item, event: { ...item.event, verifiedDeadlines: watch.deadlines.filter(deadline => deadline.key === item.key) } } : item);
     const availableRegions = toApiRecords(payloads[selectedYear]).map((record, index) => mapPublicRaceEvent(record, selectedYear, index)?.region ?? '').filter(Boolean);
     updateSeasonMount(root, resolved, availableRegions, language, selectedYear, (year) => {
@@ -667,7 +671,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     const updateStatusMount = root.querySelector<HTMLElement>('[data-my-races-update-status-mount]');
     if (updateStatusMount) updateStatusMount.innerHTML = pendingRequiredRequests.size ? `<p class="muted-note" role="status" aria-live="polite" data-my-races-update-status>${escapeHtml(labels.updating)}</p>` : '';
     const hasRequiredMasterFailure = requiredYears.some((year) => failedMasterYears.has(year));
-    mount.innerHTML = `${hasRequiredMasterFailure ? `<p class="notice warning">${labels.apiError}</p>` : ''}${renderLocalNotice(labels, language)}${renderNextStepSummary(getUpcomingSavedRaceDeadlines({ items: filtered as any, todayIso, windowDays: Number.MAX_SAFE_INTEGER, limit: 1 }), filtered, labels, language)}${renderStatusFilters(counts, activeFilter, resolved.length, language)}${emptyFiltered ? `<p>${labels.emptyFilter}</p>` : ''}${upcoming.length ? `<section><h2>${labels.upcoming}</h2>${renderRaceAgenda(upcoming, labels, language, todayIso, true)}${exportToolbar}</section>` : (!filtered.length && activeFilter === 'all' ? `<p>${labels.empty} <a href="${language === 'en' ? '/en/find-races/' : '/iskalnik-tekov/'}">${labels.search}</a>.</p>` : '')}${upcoming.length ? '' : exportToolbar}${other.length ? `<section class="my-races-secondary"><h2>${labels.other}</h2>${renderRaceAgenda(other, labels, language, todayIso)}</section>` : ''}${renderRaceWatch(watch, saved.length, language, watchCache.recent === undefined || watchCache.deadlines === undefined)}`;
+    mount.innerHTML = `${hasRequiredMasterFailure ? `<p class="notice warning">${labels.apiError}</p>` : ''}${renderLocalNotice(labels, language)}${renderNextStepSummary(getUpcomingSavedRaceDeadlines({ items: filtered as any, todayIso, windowDays: Number.MAX_SAFE_INTEGER, limit: 1 }), filtered, labels, language)}${renderStatusFilters(counts, activeFilter, resolved.length, language)}${emptyFiltered ? `<p>${labels.emptyFilter}</p>` : ''}${upcoming.length ? `<section><h2>${labels.upcoming}</h2>${renderRaceAgenda(upcoming, labels, language, todayIso, true)}${exportToolbar}</section>` : (!filtered.length && activeFilter === 'all' ? `<p>${labels.empty} <a href="${language === 'en' ? '/en/find-races/' : '/iskalnik-tekov/'}">${labels.search}</a>.</p>` : '')}${upcoming.length ? '' : exportToolbar}${other.length ? `<section class="my-races-secondary"><h2>${labels.other}</h2>${renderRaceAgenda(other, labels, language, todayIso)}</section>` : ''}${renderRaceWatch(watch, saved.length, language, watchCache.recent === undefined || watchCache.deadlines === undefined || (needs2027Deadlines && watchCache.deadlines2027 === undefined))}`;
     const shareAnchor = mount.querySelector('[data-download-upcoming-races-ics]')?.closest('.my-races-toolbar') ?? mount.querySelector('.my-race-agenda');
     shareAnchor?.insertAdjacentHTML('afterend', renderShareToolbar(shareable.length, language));
     observeRacePlaceThumbnails(mount);
@@ -727,12 +731,15 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     reconcileWhenIdle();
   };
 
-  const watchLoads = saved.length && (typeof document === 'undefined' || document.visibilityState !== 'hidden') ? (['recent', 'deadlines'] as const).map(kind => {
+  const watchKinds: WatchKind[] = needs2027Deadlines ? ['recent', 'deadlines', 'deadlines2027'] : ['recent', 'deadlines'];
+  const watchLoads = saved.length && (typeof document === 'undefined' || document.visibilityState !== 'hidden') ? watchKinds.map(kind => {
     const existing = watchCache.requests.get(kind);
     if (existing) return existing.then(rebuildAndReconcile);
     if (watchCache[kind] !== undefined) return Promise.resolve();
     const to = new Date(Date.parse(`${todayIso}T00:00:00Z`) + 30 * 86400000).toISOString().slice(0, 10);
-    const path = kind === 'recent' ? '/recent_updates?years=2026,2027&days=60&limit=100' : `/deadlines?contract=2&year=2026&from=${todayIso}&to=${to}&limit=100`;
+    const path = kind === 'recent' ? '/recent_updates?years=2026,2027&days=60&limit=100'
+      : kind === 'deadlines' ? `/deadlines?contract=2&year=2026&from=${todayIso}&to=${to}&limit=100`
+      : `/deadlines?years=2026,2027&from=${todayIso}&to=${to}&limit=50`;
     const request = fetch(`${API_BASE}${path}`, { headers: { Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.any([watchCache.controller.signal, AbortSignal.timeout(12000)]) })
       .then(response => { if (!response.ok) throw new Error(String(response.status)); return response.json(); })
       .then(payload => {
