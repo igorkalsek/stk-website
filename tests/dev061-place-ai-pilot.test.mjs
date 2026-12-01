@@ -9,11 +9,11 @@ const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.js
 const expected = ['Q1010', 'Q1012', 'Q1021', 'Q12803854', 'Q1378440', 'Q15930', 'Q1944509', 'Q3500293', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q8011202', 'Q903426'];
 const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
 
-test('185 existing places plus one Krško draft have local WebP pairs and valid release status', () => {
+test('185 existing places, Krško and five newly approved places have local WebP pairs and valid release status', () => {
   assert.equal(catalogue.releaseStatus, 'PENDING_RELEASE_REVIEW');
-  assert.equal(catalogue.entries.length, 186);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 186);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 186);
+  assert.equal(catalogue.entries.length, 191);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 191);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 191);
   const legacy = catalogue.entries.filter(entry => entry.status === 'OWNER_APPROVED_DRAFT_PILOT');
   assert.deepEqual(legacy.map(entry => entry.placeId).sort(), [...expected, 'Q15886'].sort());
   const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'],
@@ -39,6 +39,52 @@ test('185 existing places plus one Krško draft have local WebP pairs and valid 
       assert.ok(statSync(asset).size < maxBytes, `${entry.place} exceeds asset budget`);
     }
   }
+});
+
+test('five December owner-approved panoramas match only their Master locality/region and preserve Mozirska koča', () => {
+  const expected = [
+    ['2027', '73', '2027-05-22', '4. Drau Drava Run', 'Lavamünd (Avstrija)', 'Koroška', 'Q875816', 'lavamuend-aerial.webp'],
+    ['2026', '122', '2026-05-31', '23. Tek na Špičasti vrh', 'Zadlog pri Črnem Vrhu', 'Goriška', 'Q2854992', 'zadlog-aerial.webp'],
+    ['2026', '194', '2026-08-29', '3. Trail tek Zelene doline', 'Golte', 'Savinjska', 'Q923063', 'golte-aerial.webp'],
+    ['2027', '87', '2027-01-09', 'Tek z Burjo 2027', 'Tržaški zaliv (IT/SI)', 'Obalno-kraška', 'Q209757', 'trzaski-zaliv-aerial.webp'],
+    ['2026', '167', '2026-06-28', '16. Tek čez Veliko Gradišče', 'Vrhpolje pri Kozini', 'Obalno-kraška', 'Q33347', 'vrhpolje-pri-kozini-aerial.webp'],
+  ];
+  for (const [year, row, date, rawTitle, place, region, id, filename] of expected) {
+    const race = { year, row, date, rawTitle, place, region };
+    const entry = catalogue.entries.find(item => item.placeId === id);
+    assert.equal(entry?.reviewedOn, '2026-12-01');
+    assert.equal(entry.status, 'OWNER_APPROVED_SELECTION');
+    assert.equal(entry.assetPath, `/images/places/ai/${filename}`);
+    assert.equal(resolveAutomaticPlaceAiId(race, catalogue.entries), id);
+    for (const lang of ['sl', 'en']) {
+      const selected = selectRacePlaceAi(race, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS,
+        catalogue.entries, lang, imageOnlyBindings.entries);
+      assert.equal(selected?.placeId, id);
+      assert.equal(selected?.match, 'place');
+      assert.equal(selected.image.src, entry.assetPath);
+      assert.ok(selected.image.alt.includes(lang === 'sl' ? 'AI-upodobitev' : 'AI '));
+      assert.ok(selected.image.alt.includes(lang === 'sl' ? 'ne prikazuje štarta ali trase teka' : 'not the race start or route'));
+      assert.deepEqual(selected.image.responsive, {
+        thumbnail: entry.thumbnailPath, width: 960, height: 540
+      });
+    }
+    for (const incorrect of [
+      { ...race, region: 'Druga regija' },
+      { ...race, place: `${place} – drugo prizorišče` },
+    ]) {
+      assert.equal(selectRacePlaceAi(incorrect, [], [], catalogue.entries, 'sl', []), null);
+    }
+  }
+  const prior = { year: '2026', row: '3', date: '2026-01-04',
+    rawTitle: 'Mozirska liga na Mozirsko kočo 25/26', place: 'Žekovec (Mozirska koča)', region: 'Savinjska' };
+  const preserved = selectRacePlaceAi(prior, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS,
+    catalogue.entries, 'sl', imageOnlyBindings.entries);
+  assert.equal(preserved?.image.src, '/images/places/ai/golte-zekovec.webp');
+  assert.equal(preserved?.placeId, 'Q12797073');
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Vrhpolje', region: 'Goriška' }, catalogue.entries), null,
+    'Vrhpolje near Vipava must not inherit the Vrhpolje pri Kozini photo');
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Vrhpolje', region: 'Obalno-kraška' }, catalogue.entries), null,
+    'the generic place name must not bypass the exact approved locality');
 });
 
 test('six new DEV-061 places inherit only by exact locality and region, also for future years', () => {
@@ -242,7 +288,7 @@ test('12 approved 2026 landscape motifs from series 19/20 match exact Master ali
 
 test('nine new landscape motifs from series 21/22 match exact Master locations without replacing generic city art', () => {
   const reviewed = [
-    ['2026', '3', '2026-01-04', 'Mozirska liga na Mozirsko kočo 25/26', 'Žekovec (Mozirska koča)', 'Savinjska', 'Q923063'],
+    ['2026', '3', '2026-01-04', 'Mozirska liga na Mozirsko kočo 25/26', 'Žekovec (Mozirska koča)', 'Savinjska', 'Q12797073'],
     ['2026', '174', '2026-07-19', '20. Gorski tek na Bevkov vrh – trail 2026', 'Gorenje Jazne', 'Goriška', 'Q5240065'],
     ['2026', '246', '2026-10-11', '5. Tek na Bibo planino 2026', 'Biba planina', 'Osrednjeslovenska', 'Q20521401'],
     ['2026', '277', '2026-09-05', 'Tek dvojk na 4. Ljubljanskem festivalu športa', 'Park Tivoli, Ljubljana', 'Osrednjeslovenska', 'Q2428528'],
@@ -279,8 +325,8 @@ test('nine new landscape motifs from series 21/22 match exact Master locations w
     'Šmaver in Trebnje must not inherit the Sabotin motif');
   assert.equal(resolveAutomaticPlaceAiId({ place: 'Celje – Šmartinsko jezero', region: 'Savinjska' }, catalogue.entries), 'Q19938123');
   assert.equal(resolveAutomaticPlaceAiId({ place: 'Jesenice – Stara Sava', region: 'Gorenjska' }, catalogue.entries), 'Q7427655');
-  assert.equal(catalogue.entries.some(entry => entry.place.includes('Zadlog')), false,
-    'archive photo with unresolved publication date must remain out of the Draft PR');
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Zadlog pri Črnem Vrhu', region: 'Goriška' }, catalogue.entries), 'Q2854992',
+    'owner-approved Zadlog panorama now matches only its specific Master locality');
   const utvv = { year: '2027', row: '8', date: '2027-04-23', rawTitle: 'UTVV I Feel Slovenia 2027',
     place: 'Vipavska dolina', region: 'Goriška' };
   assert.equal(NEARBY_EDITION_BINDINGS.find(item => item.year === '2027' && item.masterRow === 8)?.placeId, 'Q15854',
@@ -371,9 +417,11 @@ test('sixteen approved older series 6/7/12 motifs match their exact 2026 localit
   }
   assert.equal(resolveAutomaticPlaceAiId({ place: 'Col', region: 'Primorsko-notranjska' }, catalogue.entries), null,
     'Col remains REVIEW because the photographed location is in Goriška');
-  assert.equal(resolveAutomaticPlaceAiId({ place: 'Golte', region: 'Savinjska' }, catalogue.entries), null,
-    'Golte cannot silently replace the already-selected Žekovec/Golte illustration');
-  assert.equal(catalogue.entries.find(entry => entry.placeId === 'Q923063')?.assetPath,
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Golte', region: 'Savinjska' }, catalogue.entries), 'Q923063',
+    'Golte has its own approved aerial motif');
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Žekovec (Mozirska koča)', region: 'Savinjska' }, catalogue.entries), 'Q12797073',
+    'the existing Mozirska koča edition keeps its original image');
+  assert.equal(catalogue.entries.find(entry => entry.placeId === 'Q12797073')?.assetPath,
     '/images/places/ai/golte-zekovec.webp');
   assert.equal(resolveAutomaticPlaceAiId({ place: 'Mirna Peč', region: 'Jugovzhodna' }, catalogue.entries), 'Q3444661',
     'the existing Mirna Peč illustration must not be replaced by the Mirna photo');
@@ -444,10 +492,10 @@ test('two final first-time series 13/14 motifs match Master 2026 without reselec
   }
   assert.equal(resolveAutomaticPlaceAiId({ place: 'Štore', region: 'Savinjska' }, catalogue.entries), null,
     'Štorje near Sežana must not match Štore in Savinjska');
-  assert.equal(resolveAutomaticPlaceAiId({ place: 'Golte', region: 'Savinjska' }, catalogue.entries), null,
-    'the already selected Žekovec/Golte motif must not be duplicated');
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Golte', region: 'Savinjska' }, catalogue.entries), 'Q923063',
+    'Golte is deliberately distinct from the existing Mozirska koča scenery');
   assert.equal(resolveAutomaticPlaceAiId({ place: 'Col', region: 'Primorsko-notranjska' }, catalogue.entries), null);
-  assert.equal(catalogue.entries.some(item => item.place.includes('Zadlog')), false);
+  assert.equal(catalogue.entries.filter(item => item.placeId === 'Q2854992').length, 1);
   assert.equal(catalogue.entries.filter(item => item.placeId === 'Q2198804').length, 1,
     'Križe pri Tržiču already has an earlier selected motif');
 });
