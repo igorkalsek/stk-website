@@ -31,7 +31,7 @@ import { type RelatedRaceCard } from '../../../utils-related-races';
 import { attachAdditionalDataCached, getDetailStaticPaths, maybePrintBuildTiming } from '../../../utils-build-data';
 import { buildRaceConfirmationContextUrl, buildRaceCorrectionContextUrl } from '../../../proposal-form/race-correction-context';
 import { getProfileDeadlineEdition } from '../../../profile-deadline-v2';
-import { buildRegistrationDeadlineViews, extractCheckedRegistrationClosure, formatRegistrationDeadlineRelativeCompact, getRegistrationDeadlineCssState } from '../../../utils-registration-deadlines';
+import { buildRegistrationDeadlineViews, extractCheckedRegistrationClosure } from '../../../utils-registration-deadlines';
 import { renderActionIcon } from '../../../utils-action-icons';
 import { buildCourseRows, buildKeyFacts, buildOrganizerView, buildProfileActions, buildProfileHighlights, buildProfileNotes, buildRegistrationRows, formatDetailSurface, hasStartNote } from '../../../utils-race-detail-view';
 
@@ -129,6 +129,8 @@ const heroBadges = event ? [
 const detailItems = event ? buildKeyFacts(event, 'sl') : [];
 const raceHighlights = event ? buildProfileHighlights(event, 'sl') : [];
 const registrationItems = event ? buildRegistrationRows(event, 'sl', formatDate) : [];
+// Build only the edition-bound deadline list. The current countdown state is
+// browser-derived (Europe/Ljubljana), so static HTML never asserts an expired date.
 const registrationDeadlineViews = event ? buildRegistrationDeadlineViews({ todayIso: event.date, eventDate: event.date, registrationDeadline: event.additionalData?.registrationDeadline, earlyRegistrationDeadline: event.additionalData?.earlyRegistrationDeadline }) : [];
 const deadlineCalendarLabels = { add: 'Dodaj rok v koledar', google: 'Google koledar', apple: 'Apple/iCal', outlook: 'Outlook' };
 const deadlineKindLabels = { early: registrationClosure ? 'Cenovni rok' : 'Cenejša prijava', registration: 'Rok prijave' };
@@ -253,21 +255,19 @@ const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country:
                           </div>
                         ))}
                         {deadlineCalendarOptions.map(({ deadline, googleUrl, icsUrl, icsFilename, outlookUrl }) => (
-                          <div class={`registration-deadline-detail ${getRegistrationDeadlineCssState(deadline)}`}>
+                          <div class="registration-deadline-detail">
                             <dt>{deadlineKindLabels[deadline.kind]}</dt>
                             <dd>
                               <span class="registration-deadline-absolute">{formatDate(deadline.date)}</span>
-                              <span class="registration-deadline-relative" data-race-upcoming-only data-registration-deadline data-deadline-compact="true" data-deadline-edition={getProfileDeadlineEdition(event)} data-deadline-kind={deadline.kind} data-deadline-date={deadline.date} data-event-date={event.date} data-language="sl">{formatRegistrationDeadlineRelativeCompact(deadline, 'sl')}</span>
+                              <span class="registration-deadline-relative" data-race-upcoming-only data-registration-deadline data-deadline-compact="true" data-deadline-edition={getProfileDeadlineEdition(event)} data-deadline-kind={deadline.kind} data-deadline-date={deadline.date} data-event-date={event.date} data-language="sl"></span>
                               {deadline.kind === 'registration' && (event.registrationUrl || event.noticeUrl) && (
                                 <a data-race-upcoming-only href={event.registrationUrl || event.noticeUrl} target="_blank" rel="noopener noreferrer">Pogoji prijave</a>
                               )}
-                              {deadline.state !== 'past' && (
-                                <details class="deadline-calendar-menu" data-race-upcoming-only><summary>{deadlineCalendarLabels.add}</summary><div class="deadline-calendar-actions">
+                              <details class="deadline-calendar-menu" data-race-upcoming-only data-registration-deadline-calendar hidden><summary>{deadlineCalendarLabels.add}</summary><div class="deadline-calendar-actions">
                                   {googleUrl && <a href={googleUrl} target="_blank" rel="noopener">{deadlineCalendarLabels.google}</a>}
                                   {icsUrl && <a href={icsUrl} download={icsFilename}>{deadlineCalendarLabels.apple}</a>}
                                   {outlookUrl && <a href={outlookUrl} target="_blank" rel="noopener">{deadlineCalendarLabels.outlook}</a>}
                                 </div></details>
-                              )}
                             </dd>
                           </div>
                         ))}

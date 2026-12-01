@@ -20,6 +20,16 @@ export const initRegistrationDeadlineCountdowns = (root: ParentNode = document) 
     element.textContent = format(view, element.dataset.language === 'en' ? 'en' : 'sl');
     element.classList.remove('deadline-future', 'deadline-soon', 'deadline-today', 'deadline-past');
     element.classList.add(getRegistrationDeadlineCssState(view));
+    const detail = element.closest<HTMLElement>('.registration-deadline-detail');
+    detail?.classList.remove('deadline-future', 'deadline-soon', 'deadline-today', 'deadline-past');
+    detail?.classList.add(getRegistrationDeadlineCssState(view));
+    // Static profiles have no reliable build-time "today". Only reveal the
+    // pre-rendered calendar links for deadlines still current in Ljubljana.
+    const calendarMenu = detail?.querySelector<HTMLDetailsElement>('[data-registration-deadline-calendar]');
+    if (calendarMenu) {
+      calendarMenu.hidden = view.state === 'past';
+      if (calendarMenu.hidden) calendarMenu.open = false;
+    }
     element.dataset.registrationDeadlineInitialized = 'true';
   });
   void initVerifiedProfileDeadlines(root);
