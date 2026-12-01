@@ -35,12 +35,15 @@ for (const lang of ['sl', 'en']) {
       await expect(current.locator('[data-stat]')).toHaveText(['281', '138', '22']);
       await expect(page.locator('[data-my-stk-global-stats] [data-stat]')).toHaveText(['281', '138', '22']);
       await expect(future.locator('[data-year-stat]')).toHaveText(['4', '2']);
+      await expect(current.locator('.home-stat-chip')).toHaveCount(3);
+      await expect(future.locator('.home-stat-chip')).toHaveCount(2);
+      await expect(strip.locator('.home-stat-chip svg')).toHaveCount(5);
       const labelGap = await future.locator('p > span').first().evaluate(element => Number.parseFloat(getComputedStyle(element).columnGap));
       expect(labelGap).toBeGreaterThanOrEqual(4);
       // Count initial concurrent reads before keyboard focus can legitimately refresh DEV-037.
       expect([yearRequests, statsRequests, groupRequests]).toEqual([1, 1, 1]);
-      await expect(future).toContainText(lang === 'sl' ? 'Koledar se dopolnjuje' : 'Calendar in progress');
-      await expect(future).toContainText(lang === 'sl' ? 'družinam prijaznih' : 'family-friendly');
+      await expect(future).not.toContainText(/Koledar se dopolnjuje|Calendar in progress/);
+      await expect(future).toContainText(lang === 'sl' ? 'Družinam prijazni teki' : 'Family-friendly races');
       await expect(future.locator('[data-stat="group_runs_total"]')).toHaveCount(0);
       const finder = lang === 'sl' ? '/iskalnik-tekov/' : '/en/find-races/';
       await expect(current.getByRole('link')).toHaveAttribute('href', `${finder}?year=2026`);
@@ -49,10 +52,19 @@ for (const lang of ['sl', 'en']) {
       await link.focus();
       await expect(link).toBeFocused();
       expect(await link.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
+      const heroBenefits = page.locator('.home-hero-benefits > span');
+      await expect(heroBenefits).toHaveCount(3);
+      await expect(page.locator('.home-hero-benefits svg')).toHaveCount(3);
+      await expect(page.locator('.home-hero-brandmark img')).toHaveAttribute('src', '/stk-logo.jpeg');
       const boxes = await Promise.all([current.boundingBox(), future.boundingBox()]);
       expect(boxes.every(Boolean)).toBe(true);
-      if (width > 640) expect(boxes[0]!.y).toBe(boxes[1]!.y);
-      else expect(boxes[1]!.y).toBeGreaterThan(boxes[0]!.y + boxes[0]!.height);
+      if (width >= 1000) {
+        expect(boxes[0]!.y).toBe(boxes[1]!.y);
+        expect(boxes[0]!.width).toBeLessThan(560);
+        expect(boxes[1]!.width).toBeLessThan(410);
+      } else if (boxes[0]!.y !== boxes[1]!.y) {
+        expect(boxes[1]!.y).toBeGreaterThanOrEqual(boxes[0]!.y + boxes[0]!.height);
+      }
       const overlaps = await strip.evaluate((element) => {
         const intersects = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
         const problems: string[] = [];

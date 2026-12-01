@@ -274,6 +274,7 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
         }
         expect(await card.locator('h3').evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)).toBe(true);
         if (width === 390 && scenario !== 'long') expect((await card.boundingBox())!.height).toBeLessThanOrEqual(205);
+        if (width === 1440 && scenario === 'automatic') expect((await card.boundingBox())!.width).toBeLessThanOrEqual(380);
         if (width === 390) {
           const actions = await page.locator('.home-hero-actions a').evaluateAll(links => links.map(link => link.getBoundingClientRect().toJSON()));
           expect(actions).toHaveLength(2);

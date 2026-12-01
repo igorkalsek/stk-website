@@ -1,5 +1,6 @@
 ---
 import type { PublicYear } from '../utils-public-year';
+import HomeUiIcon from './HomeUiIcon.astro';
 
 interface Props { lang: 'sl' | 'en'; activeYear: PublicYear }
 const { lang, activeYear } = Astro.props;
@@ -11,24 +12,41 @@ const years: PublicYear[] = activeYear === '2027' ? ['2027', '2026'] : ['2026', 
 ---
 {years.map((year) => year === '2026' ? (
   <article class:list={['home-year-stats', { 'home-year-stats-primary': activeYear === year }]} aria-labelledby="home-stats-2026">
-    <header><h2 id="home-stats-2026" class="home-stats-label">STK 2026</h2></header>
-    <p>
-      <span class="home-stats-primary"><strong class="stat-loading" data-stat="confirmed_public_events_total" aria-label={loading}></strong> {en ? 'confirmed races' : 'potrjenih tekov'}</span>
-      <span><strong class="stat-loading" data-stat="family_friendly_total" aria-label={loading}></strong> {en ? 'family-friendly' : 'družinam prijaznih'}</span>
-      <span><strong class="stat-loading" data-stat="group_runs_total" aria-label={loading}></strong> {en ? 'group runs' : 'skupinskih tekov'}</span>
+    <h2 id="home-stats-2026" class="home-stats-label">STK 2026</h2>
+    <p class="home-stat-chips">
+      <span class="home-stat-chip home-stat-chip-confirmed">
+        <HomeUiIcon kind="confirmed" /><span class="sr-only">{en ? 'Confirmed races: ' : 'Potrjeni teki: '}</span>
+        <strong class="stat-loading" data-stat="confirmed_public_events_total" aria-label={loading}></strong>
+        <span aria-hidden="true">{en ? 'races' : 'tekov'}</span>
+      </span>
+      <span class="home-stat-chip">
+        <HomeUiIcon kind="family" /><span class="sr-only">{en ? 'Family-friendly races: ' : 'Družinam prijazni teki: '}</span>
+        <strong class="stat-loading" data-stat="family_friendly_total" aria-label={loading}></strong>
+        <span aria-hidden="true">{en ? 'for families' : 'za družine'}</span>
+      </span>
+      <span class="home-stat-chip">
+        <HomeUiIcon kind="group" /><span class="sr-only">{en ? 'Group runs: ' : 'Skupinski teki: '}</span>
+        <strong class="stat-loading" data-stat="group_runs_total" aria-label={loading}></strong>
+        <span aria-hidden="true">{en ? 'group runs' : 'skupinskih'}</span>
+      </span>
     </p>
-    <a href={`${finder}?year=2026`}>{en ? 'Race calendar 2026' : 'Koledar tekov 2026'}</a>
+    <a class="home-stats-year-link" href={`${finder}?year=2026`} aria-label={en ? 'Race calendar 2026' : 'Koledar tekov 2026'} title={en ? 'Race calendar 2026' : 'Koledar tekov 2026'}><span aria-hidden="true">↗</span></a>
   </article>
 ) : (
   <article class:list={['home-year-stats', { 'home-year-stats-primary': activeYear === year }]} aria-labelledby="home-stats-2027" data-home-year-stats="2027" data-missing={missing}>
-    <header>
-      <h2 id="home-stats-2027" class="home-stats-label">STK 2027</h2>
-      <small>{en ? 'Calendar in progress' : 'Koledar se dopolnjuje'}</small>
-    </header>
-    <p>
-      <span><strong class="stat-loading" data-year-stat="confirmed" aria-label={loading}></strong> {en ? 'confirmed races' : 'potrjenih tekov'}</span>
-      <span><strong class="stat-loading" data-year-stat="family" aria-label={loading}></strong> {en ? 'family-friendly' : 'družinam prijaznih'}</span>
+    <h2 id="home-stats-2027" class="home-stats-label">STK 2027</h2>
+    <p class="home-stat-chips">
+      <span class="home-stat-chip home-stat-chip-confirmed">
+        <HomeUiIcon kind="confirmed" /><span class="sr-only">{en ? 'Confirmed races: ' : 'Potrjeni teki: '}</span>
+        <strong class="stat-loading" data-year-stat="confirmed" aria-label={loading}></strong>
+        <span aria-hidden="true">{en ? 'races' : 'tekov'}</span>
+      </span>
+      <span class="home-stat-chip">
+        <HomeUiIcon kind="family" /><span class="sr-only">{en ? 'Family-friendly races: ' : 'Družinam prijazni teki: '}</span>
+        <strong class="stat-loading" data-year-stat="family" aria-label={loading}></strong>
+        <span aria-hidden="true">{en ? 'for families' : 'za družine'}</span>
+      </span>
     </p>
-    <a href={`${finder}?year=2027`}>{en ? 'Explore races in 2027' : 'Raziščite teke 2027'}</a>
+    <a class="home-stats-year-link" href={`${finder}?year=2027`} aria-label={en ? 'Explore races in 2027' : 'Raziščite teke 2027'} title={en ? 'Explore races in 2027' : 'Raziščite teke 2027'}><span aria-hidden="true">↗</span></a>
   </article>
 ))}

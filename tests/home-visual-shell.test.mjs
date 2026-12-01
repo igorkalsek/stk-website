@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+const source = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+test('both homepage heroes retain spotlight and show three concise icon benefits', () => {
+  for (const page of ['../src/pages/index.astro', '../src/pages/en/index.astro']) {
+    const markup = source(page);
+    assert.match(markup, /<HomeSpotlightRace /);
+    assert.match(markup, /class="home-hero-lockup"/);
+    assert.match(markup, /class="home-hero-brandmark" aria-hidden="true"><img src="\/stk-logo\.jpeg"/);
+    assert.match(markup, /class="hero-lead home-hero-benefits"/);
+    for (const kind of ['confirmed', 'deadline', 'official']) {
+      assert.match(markup, new RegExp(`<HomeUiIcon kind="${kind}" \\/>`));
+    }
+  }
+});
+
+test('spotlight remains keyboard-accessible with a compact icon action', () => {
+  const component = source('../src/components/HomeSpotlightRace.astro');
+  assert.match(component, /class="home-spotlight-foot"/);
+  assert.match(component, /class="home-spotlight-cta" data-spotlight-cta/);
+  assert.match(component, /class="sr-only">\{en \? 'Explore this race' : 'Oglejte si tek'\}/);
+});
+
+test('both years use icon chips and keep the original live-data hooks', () => {
+  const component = source('../src/components/HomeYearStats.astro');
+  assert.doesNotMatch(component, /Koledar se dopolnjuje|Calendar in progress/);
+  assert.equal((component.match(/class="home-stat-chip(?: home-stat-chip-confirmed)?"/g) ?? []).length, 5);
+  for (const hook of ['confirmed_public_events_total', 'family_friendly_total', 'group_runs_total', 'data-year-stat="confirmed"', 'data-year-stat="family"']) {
+    assert.ok(component.includes(hook), hook);
+  }
+  assert.match(component, /data-home-year-stats="2027"/);
+  assert.match(component, /class="home-stats-year-link"/);
+});

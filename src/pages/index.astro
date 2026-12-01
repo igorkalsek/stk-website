@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import HomeScreenInvite from '../components/HomeScreenInvite.astro';
 import SocialLinks from '../components/SocialLinks.astro';
 import HomeYearStats from '../components/HomeYearStats.astro';
+import HomeUiIcon from '../components/HomeUiIcon.astro';
 import HomeUpcomingRaces from '../components/HomeUpcomingRaces.astro';
 import PlaceAiNotice from '../components/PlaceAiNotice.astro';
 import HomeSpotlightRace from '../components/HomeSpotlightRace.astro';
@@ -42,8 +43,15 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
       <div class="home-hero-card hero-card">
         <div class="home-hero-main">
           <div class="home-hero-copy hero-content">
-            <h1 id="hero-title">Tek se začne tukaj</h1>
-            <p class="hero-lead">Potrjeni teki, roki prijav in uradne povezave na enem mestu.</p>
+            <div class="home-hero-lockup">
+              <h1 id="hero-title"><span>Tek se začne</span> <em>tukaj</em></h1>
+              <span class="home-hero-brandmark" aria-hidden="true"><img src="/stk-logo.jpeg" alt="" width="1536" height="1024" decoding="async" /></span>
+            </div>
+            <p class="hero-lead home-hero-benefits">
+              <span><HomeUiIcon kind="confirmed" />Potrjeni teki</span>
+              <span><HomeUiIcon kind="deadline" />Roki prijav</span>
+              <span><HomeUiIcon kind="official" />Uradni razpisi</span>
+            </p>
             <div class="home-hero-actions hero-actions" aria-label="Glavne povezave">
               <a class="button button-primary hero-primary-cta" href="/iskalnik-tekov/">Najdi tek</a>
               <a class="button button-secondary hero-secondary-cta" href="/moji-teki/">Moji teki</a>
