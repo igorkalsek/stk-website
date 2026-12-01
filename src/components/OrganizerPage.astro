@@ -16,8 +16,12 @@ const promoPaidHref = `mailto:${promoEmail}?subject=${encodeURIComponent(promoPa
 <main class="organizer-page">
   <section class="page-hero container" aria-labelledby="organizer-title">
     <span class="eyebrow">{en ? 'FOR ORGANISERS' : 'ZA ORGANIZATORJE'}</span>
-    <h1 id="organizer-title">{en ? 'Plan and present your race' : 'Načrtujte in predstavite svoj tek'}</h1>
-    <div class="cta-row"><a class="button button-primary" href={datesHref} data-organizer-action="check_2027_dates" data-organizer-placement="hero">{en ? 'Check 2027 dates' : 'Preverite termine 2027'}</a><a class="button button-secondary-muted" href="#promotion" data-organizer-action="view_organizer_stats_info" data-organizer-placement="hero">{en ? 'Promote your race' : 'Promovirajte svoj tek'}</a></div>
+    <h1 id="organizer-title">{en ? 'Help runners discover your race' : 'Naj tekači odkrijejo vaš tek'}</h1>
+    <p>{en
+      ? 'A free race profile with essential details and official links. Keep it up to date and share it with runners.'
+      : 'Brezplačen profil s ključnimi podatki in uradnimi povezavami. Posodabljajte ga in delite s tekači.'}</p>
+    <div class="cta-row organizer-hero-actions"><a class="button button-primary" href={finderHref} data-organizer-action="find_race" data-organizer-placement="hero">{en ? 'Find your race' : 'Poiščite svoj tek'}</a><a class="button button-secondary-muted" href={formHref} data-organizer-action="add_race" data-organizer-placement="hero">{en ? 'Add or correct a race' : 'Dodajte ali popravite tek'}</a></div>
+    <a class="organizer-hero-date-link" href={datesHref} data-organizer-action="check_2027_dates" data-organizer-placement="hero">{en ? 'Compare 2027 race dates' : 'Primerjajte termine 2027'}</a>
   </section>
 
   <section class="section container" aria-labelledby="steps-title">
@@ -27,31 +31,42 @@ const promoPaidHref = `mailto:${promoEmail}?subject=${encodeURIComponent(promoPa
 
   <section class="section container organizer-actions" aria-labelledby="race-title">
     <div>
-      <span class="eyebrow">{en ? 'AVAILABLE NOW' : 'NA VOLJO ZDAJ'}</span>
-      <h2 id="race-title">{en ? 'No website for your race?' : 'Nimate spletne strani za svoj tek?'}</h2>
-      <p>{en ? 'Showcase your race in a free profile with verified details and official links.' : 'Svoj tek lahko brezplačno predstavite s preverjenimi podatki in uradnimi povezavami.'}</p>
+      <span class="eyebrow">{en ? 'FREE TO LIST' : 'BREZPLAČNO'}</span>
+      <h2 id="race-title">{en ? 'A public profile for your race' : 'Javni profil vašega teka'}</h2>
+      <p>{en
+        ? 'Show the date, distances and official links in one place. Share your profile on your own channels, even if you already have a website.'
+        : 'Datum, razdalje in uradne povezave na enem mestu. Profil delite na svojih kanalih, tudi če že imate spletno stran.'}</p>
+      <ul class="organizer-benefits">
+        <li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>{en ? 'Discoverable on STK' : 'Najdljiv v STK'}</li>
+        <li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 13 4-4"/><path d="M7 17H5a4 4 0 0 1 0-8h4M17 7h2a4 4 0 0 1 0 8h-4"/></svg>{en ? 'Official race links' : 'Uradne povezave'}</li>
+        <li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="19" r="2"/><path d="m8 11 8-5M8 13l8 5"/></svg>{en ? 'Easy to share' : 'Preprosto deljenje'}</li>
+      </ul>
     </div>
     <div class="cta-row"><a class="button organizer-dark-button" href={finderHref} data-organizer-action="find_race" data-organizer-placement="main">{en ? 'Find your race' : 'Poiščite svoj tek'}</a><a class="button button-primary" href={formHref} data-organizer-action="add_race" data-organizer-placement="main">{en ? 'Add or correct a race' : 'Dodajte ali popravite tek'}</a></div>
   </section>
 
   <section class="section container organizer-actions organizer-confirmation-card" aria-labelledby="organizer-confirmation-title">
     <div>
-      <h2 id="organizer-confirmation-title">{en ? 'Confirm your race information' : 'Potrdite podatke svojega teka'}</h2>
-      <p>{en ? 'On the race profile, select “Confirm details”. The “Data confirmed by organizer” badge appears only after verification for that edition. Verifying your email address alone does not confirm the race information.' : 'Na profilu izberite »Potrdite podatke«. Oznaka »Podatke potrdil organizator« se prikaže šele po preverjanju za to izvedbo; sam e-naslov ne zadošča.'}</p>
-      <p>{en ? 'Verified organisers may request a free basic overview of interest in their race on STK over the last 30 days, where sufficient data is available.' : 'Potrjeni organizatorji lahko ob zadostnih podatkih prejmejo brezplačen osnovni pregled zanimanja za tek na STK v zadnjih 30 dneh.'}</p>
+      <h2 id="organizer-confirmation-title">{en ? 'Keep your race information useful' : 'Naj bodo podatki o teku uporabni'}</h2>
+      <p>{en
+        ? 'Update dates, registration details, distances or routes when they change. Organisers can also confirm the information; the badge appears only after verification for that race edition.'
+        : 'Ko se spremenijo termini, prijave, razdalje ali trase, popravite profil. Podatke lahko tudi potrdite; značka se prikaže šele po preverjanju za to izvedbo.'}</p>
+      <p class="organizer-report-note">{en
+        ? 'Where sufficient data is available, verified organisers may request a free 30-day overview of interest on STK.'
+        : 'Ob zadostnih podatkih lahko potrjeni organizatorji prejmejo brezplačen 30-dnevni pregled zanimanja na STK.'}</p>
     </div>
-    <div class="cta-row"><a class="button button-primary" href={finderHref} data-organizer-action="find_race" data-organizer-placement="confirmation">{en ? 'Find and confirm your race' : 'Poiščite in potrdite svoj tek'}</a></div>
+    <div class="cta-row"><a class="button button-primary" href={finderHref} data-organizer-action="find_race" data-organizer-placement="confirmation">{en ? 'Review your race profile' : 'Preverite profil svojega teka'}</a></div>
   </section>
 
   <section class="section container promotion-section" id="promotion" aria-labelledby="promotion-title">
     <div class="organizer-claim-card">
       <div>
         <span class="organizer-status">{en ? 'RACE PROMOTION' : 'PROMOCIJA TEKOV'}</span>
-        <h2 id="promotion-title">{en ? 'Help more runners discover your race' : 'Naj vaš tek odkrije več tekačev'}</h2>
+        <h2 id="promotion-title">{en ? 'More ways to present your race' : 'Več možnosti za predstavitev teka'}</h2>
       </div>
       <p>{en
-        ? 'Present your race for free in STK or register your interest in a future sponsored homepage feature.'
-        : 'Predstavite svoj tek brezplačno v STK ali izrazite zanimanje za prihodnjo sponzorirano izpostavitev na naslovnici.'}</p>
+        ? 'A free profile is the starting point. We are also gauging interest in clearly labelled sponsored homepage features.'
+        : 'Brezplačen profil je osnova. Preverjamo tudi zanimanje za jasno označeno sponzorirano izpostavitev na naslovnici.'}</p>
 
       <div class="organizer-promo-proof" aria-labelledby="promotion-proof-title">
         <div class="organizer-promo-proof-heading">
@@ -66,22 +81,24 @@ const promoPaidHref = `mailto:${promoEmail}?subject=${encodeURIComponent(promoPa
         <p class="organizer-promo-source">{en
           ? 'Google: 5 Aug–2 Nov 2026 (90 days) · Facebook: 6 Oct–2 Nov 2026 (28 days). Sources: Google Search Console, Buffer.'
           : 'Google: 5. 8.–2. 11. 2026 (90 dni) · Facebook: 6. 10.–2. 11. 2026 (28 dni). Vira: Google Search Console, Buffer.'}</p>
+        <p class="organizer-promo-context">{en ? 'Figures for STK as a whole, not a forecast for any single race.' : 'Podatki za celoten STK, ne napoved dosega posameznega teka.'}</p>
       </div>
 
       <div class="organizer-promo-options">
         <div class="organizer-promo-option">
           <h3>{en ? 'Free race listing' : 'Brezplačna predstavitev teka'}</h3>
           <p>{en
-            ? 'List your race for free. The “Featured” section is live and may highlight confirmed races; a free listing does not guarantee a feature.'
-            : 'Svoj tek lahko predstavite brezplačno. Rubrika »V ospredju« na naslovnici že deluje in lahko izpostavi potrjene teke; izpostavitev ni zagotovljena.'}</p>
+            ? 'The editorial “Featured” section may highlight selected confirmed races. A free listing does not guarantee a feature.'
+            : 'Uredniška rubrika »V ospredju« lahko predstavi izbrane potrjene teke. Brezplačna objava ne zagotavlja izpostavitve.'}</p>
           <a class="button button-primary" href={formHref} data-organizer-action="add_race" data-organizer-placement="promotion">{en ? 'Add or correct a race' : 'Dodajte ali popravite tek'}</a>
         </div>
         <div class="organizer-promo-option">
+          <span class="organizer-coming-soon">{en ? 'IN PLANNING' : 'V PRIPRAVI'}</span>
           <h3>{en ? 'Sponsored feature' : 'Sponzorirana izpostavitev'}</h3>
           <p>{en
-            ? 'Want a prominent spot on the STK homepage? Register your interest in a future, time-limited sponsored feature.'
-            : 'Želite vidnejše mesto na naslovnici STK? Zbiramo neobvezujoče zanimanje za prihodnjo, časovno omejeno sponzorirano izpostavitev.'}</p>
-          <a class="button button-secondary" href={promoPaidHref}>{en ? 'I’m interested in a sponsored feature' : 'Zanima me sponzorirana izpostavitev'}</a>
+            ? 'Want a more prominent spot on the homepage? Enquire about a future, time-limited and clearly labelled sponsored feature, with no obligation.'
+            : 'Želite vidnejše mesto na naslovnici? Neobvezujoče povprašajte o prihodnji, časovno omejeni in jasno označeni sponzorirani predstavitvi.'}</p>
+          <a class="button button-secondary" href={promoPaidHref}>{en ? 'Enquire about options' : 'Povprašajte o možnostih'}</a>
         </div>
       </div>
     </div>
