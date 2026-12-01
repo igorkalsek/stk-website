@@ -65,6 +65,15 @@ for (const home of homes) for (const width of [390, 1440]) {
     await expect(card).toHaveAttribute('data-analytics-event-id', 'r000005');
     await expect(card).toHaveAttribute('data-analytics-event-year', '2026');
     await expect(card).not.toContainText('Sponsored');
+    await expect(card.locator('.home-spotlight-emblem')).toHaveAttribute('aria-hidden', 'true');
+    const premiumDetails = await card.evaluate(el => ({
+      topAccent: getComputedStyle(el, '::after').height,
+      topGradient: getComputedStyle(el, '::after').backgroundImage,
+      divider: getComputedStyle(el.querySelector('.home-spotlight-foot')!).borderTopWidth,
+      emblemSize: getComputedStyle(el.querySelector('.home-spotlight-emblem')!).width
+    }));
+    expect(premiumDetails).toMatchObject({ topAccent: '3px', divider: '1px', emblemSize: '24px' });
+    expect(premiumDetails.topGradient).toContain('linear-gradient');
     await expect(card.locator('[data-spotlight-surface]')).toHaveText(home.path === '/en/' ? 'Road' : 'cesta');
     const bounds = await page.evaluate(() => {
       const left = document.querySelector('.home-hero-copy')?.getBoundingClientRect();
