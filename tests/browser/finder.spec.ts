@@ -1126,18 +1126,25 @@ for (const language of ['sl', 'en'] as const) {
       for (const blocked of blockedFilters) {
         await page.goto(`${path}?${new URLSearchParams({ year, q: 'Caven', ...blocked })}`);
         const kind = Object.keys(blocked)[0];
-        const action = page.locator(`.search-empty-card [data-remove-filter="${kind}"]`);
+        const replacement = kind === 'month' ? '10' : kind === 'distance' ? 'over-5-to-10' : null;
+        const action = page.locator(replacement
+          ? `.search-empty-card [data-replace-recovery-filter="${kind}"][data-replace-recovery-value="${replacement}"]`
+          : `.search-empty-card [data-remove-filter="${kind}"]`);
         await expect(action).toBeVisible();
+        await expect(action).toContainText(language === 'sl' ? '1 dogodek' : '1 race');
         await expect(cards).toHaveCount(0);
         await action.click();
         await expect(cards).toHaveCount(1);
+        await expect(cards).toContainText('Čaven Vertikal & Trail');
         await expect(input).toHaveValue('Caven');
+        await expect.poll(() => new URL(page.url()).searchParams.get('year')).toBe(year);
+        if (replacement) await expect.poll(() => new URL(page.url()).searchParams.get(kind)).toBe(replacement);
       }
       await page.goto(`${path}?${new URLSearchParams({ year, q: 'Caven', month: '11', surface: 'cesta' })}`);
       await expect(page.locator('.search-empty-card')).toBeVisible();
       await expect(page.locator('.search-empty-card [data-remove-filter="q"]')).toBeVisible();
       // Dropping only month or surface still gives zero, so neither is suggested.
-      await expect(page.locator('.search-empty-card [data-remove-filter="month"], .search-empty-card [data-remove-filter="surface"]')).toHaveCount(0);
+      await expect(page.locator('.search-empty-card [data-remove-filter="month"], .search-empty-card [data-replace-recovery-filter="month"], .search-empty-card [data-remove-filter="surface"]')).toHaveCount(0);
 
       // Recovery uses the folded query too, and requires an explicit filter removal.
       await page.goto(`${path}?${new URLSearchParams({ year, q: 'Caven', month: '10', region: 'Goriška', surface: 'cesta' })}`);
