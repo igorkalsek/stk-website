@@ -9,11 +9,11 @@ const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.js
 const expected = ['Q1010', 'Q1012', 'Q1021', 'Q12803854', 'Q1378440', 'Q15930', 'Q1944509', 'Q3500293', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q8011202', 'Q903426'];
 const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
 
-test('185 existing places, Krško and six newly approved places have local WebP pairs and valid release status', () => {
+test('193 approved place illustrations have local WebP pairs and valid release status', () => {
   assert.equal(catalogue.releaseStatus, 'PENDING_RELEASE_REVIEW');
-  assert.equal(catalogue.entries.length, 192);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 192);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 192);
+  assert.equal(catalogue.entries.length, 193);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 193);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 193);
   const legacy = catalogue.entries.filter(entry => entry.status === 'OWNER_APPROVED_DRAFT_PILOT');
   assert.deepEqual(legacy.map(entry => entry.placeId).sort(), [...expected, 'Q15886'].sort());
   const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'], ['Q2409039', 'V2'],
@@ -68,6 +68,35 @@ test('Col V2 is approved for the actual Goriška settlement but fails closed on 
   }
   assert.equal(resolveAutomaticPlaceAiId({ place: 'Col', region: 'Primorsko-notranjska' }, catalogue.entries), null);
   assert.equal(resolveAutomaticPlaceAiId({ place: 'Col pri Idriji', region: 'Goriška' }, catalogue.entries), null);
+});
+
+test('Farbanca V1 depicts the verified hut and serves only exact Savinjska locality matches', () => {
+  const entry = catalogue.entries.find(item => item.placeId === 'Q105739506');
+  assert.equal(entry?.place, 'Farbanca (Nazarje)');
+  assert.equal(entry?.masterRegion, 'Savinjska');
+  assert.equal(entry?.status, 'OWNER_APPROVED_SELECTION');
+  assert.equal(entry?.selectedVersion, 'V1');
+  assert.equal(entry?.assetPath, '/images/places/ai/farbanca-nazarje-hut.webp');
+  assert.equal(entry?.thumbnailPath, '/images/places/ai/farbanca-nazarje-hut-thumb.webp');
+  const editions = [
+    { year: '2026', row: '15', date: '2026-01-24', rawTitle: 'Pol šihta na Farbanco 2026' },
+    { year: '2027', row: '81', date: '2027-01-30', rawTitle: 'Pol šihta na Farbanco 2027' }
+  ];
+  for (const edition of editions) {
+    const race = { ...edition, place: entry.place, region: entry.masterRegion };
+    for (const lang of ['sl', 'en']) {
+      const selected = selectRacePlaceAi(race, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS,
+        catalogue.entries, lang, imageOnlyBindings.entries);
+      assert.equal(selected?.placeId, 'Q105739506');
+      assert.equal(selected?.match, 'place');
+      assert.equal(selected?.image.src, entry.assetPath);
+      assert.equal(selected?.image.alt, lang === 'sl' ? entry.altSl : entry.altEn);
+      assert.deepEqual(selected?.image.responsive, { thumbnail: entry.thumbnailPath, width: 960, height: 540 });
+    }
+    assert.equal(resolveAutomaticPlaceAiId({ ...race, region: 'Podravska' }, catalogue.entries), null);
+    assert.equal(resolveAutomaticPlaceAiId({ ...race, place: 'Nazarje' }, catalogue.entries), null);
+    assert.equal(resolveAutomaticPlaceAiId({ ...race, place: 'Dom na Čreti' }, catalogue.entries), null);
+  }
 });
 
 test('five December owner-approved panoramas match only their Master locality/region and preserve Mozirska koča', () => {
