@@ -1093,7 +1093,6 @@ main {
 .organizer-page .page-hero h1 { max-width: 820px; }
 .organizer-page .page-hero p { max-width: 730px; line-height: 1.55; }
 .organizer-page .page-hero .organizer-hero-actions { margin-top: 14px; }
-.organizer-hero-date-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; color: var(--deep-teal); font-weight: 750; text-decoration-color: rgba(16,64,80,.4); text-underline-offset: 4px; }
 .organizer-page .section-heading .eyebrow,
 .organizer-actions .eyebrow { color: var(--deep-teal); }
 .organizer-dark-button { background: var(--deep-teal); color: var(--white); }

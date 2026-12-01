@@ -37,8 +37,9 @@ test('navigation and footer lead to organiser pages while legacy forms remain li
 });
 
 test('CTAs use stable semantic action and placement values without misusing analytics events', () => {
-  for (const action of ['check_2027_dates', 'find_race', 'add_race']) assert.match(component, new RegExp(`data-organizer-action="${action}"`));
+  for (const action of ['find_race', 'add_race']) assert.match(component, new RegExp(`data-organizer-action="${action}"`));
   for (const action of ['check_2027_dates', 'confirm_race', 'view_organizer_stats_info']) assert.match(workflow, new RegExp(action));
+  assert.doesNotMatch(component, /data-organizer-action="check_2027_dates"/);
   for (const placement of ['hero', 'main']) assert.match(component, new RegExp(`data-organizer-placement="${placement}"`));
   assert.match(workflow, /data-organizer-placement="workflow"/);
   assert.doesNotMatch(component, /external_link_clicked|correction_clicked/);
@@ -141,6 +142,8 @@ test('organizer confirmation remains an active bilingual finder CTA with truthfu
   assert.match(component, /Naj bodo podatki o teku uporabni/);
   assert.match(component, /Preverite profil svojega teka/);
   assert.match(component, /Keep your race information useful/);
+  assert.match(component, /da tekači vedno pridejo do pravih informacij/);
+  assert.match(component, /so runners always find the right information/);
   assert.match(component, /Review your race profile/);
   assert.match(component, /brezplačen 30-dnevni pregled zanimanja na STK/);
   assert.match(component, /free 30-day overview of interest on STK/);
@@ -199,7 +202,7 @@ test('promotion follows confirmation without a public verified-race list', () =>
   assert.doesNotMatch(component, /OrganizerConfirmedRaces|data-confirmed-races/);
   assert.match(component, /href=\{finderHref\} data-organizer-action="find_race" data-organizer-placement="hero"/);
   assert.match(component, /href=\{formHref\} data-organizer-action="add_race" data-organizer-placement="hero"/);
-  assert.match(component, /href=\{datesHref\} data-organizer-action="check_2027_dates" data-organizer-placement="hero"/);
+  assert.doesNotMatch(component, /href=\{datesHref\}/);
   assert.match(component, /Brezplačen profil s ključnimi podatki in uradnimi povezavami/);
   assert.match(component, /A free race profile with essential details and official links/);
   for (const copy of ['Najdljiv v STK', 'Uradne povezave', 'Preprosto deljenje', 'Discoverable on STK', 'Official race links', 'Easy to share']) assert.ok(component.includes(copy));

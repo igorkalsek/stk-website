@@ -5,7 +5,6 @@ const { lang } = Astro.props;
 const en = lang === 'en';
 const finderHref = en ? '/en/find-races/' : '/iskalnik-tekov/';
 const formHref = en ? '/en/add-or-correct-race/' : '/dodaj-ali-popravi-tek/';
-const datesHref = en ? '/en/for-organizers/2027-race-dates/' : '/za-organizatorje/termini-2027/';
 const promoEmail = 'tekaski.koledar@gmail.com';
 const promoPaidSubject = en ? 'STK – sponsored feature enquiry' : 'STK – zanimanje za sponzorirano izpostavitev';
 const promoMailBody = en
@@ -21,7 +20,6 @@ const promoPaidHref = `mailto:${promoEmail}?subject=${encodeURIComponent(promoPa
       ? 'A free race profile with essential details and official links. Keep it up to date and share it with runners.'
       : 'Brezplačen profil s ključnimi podatki in uradnimi povezavami. Posodabljajte ga in delite s tekači.'}</p>
     <div class="cta-row organizer-hero-actions"><a class="button button-primary" href={finderHref} data-organizer-action="find_race" data-organizer-placement="hero">{en ? 'Find your race' : 'Poiščite svoj tek'}</a><a class="button button-secondary-muted" href={formHref} data-organizer-action="add_race" data-organizer-placement="hero">{en ? 'Add or correct a race' : 'Dodajte ali popravite tek'}</a></div>
-    <a class="organizer-hero-date-link" href={datesHref} data-organizer-action="check_2027_dates" data-organizer-placement="hero">{en ? 'Compare 2027 race dates' : 'Primerjajte termine 2027'}</a>
   </section>
 
   <section class="section container" aria-labelledby="steps-title">
@@ -49,8 +47,8 @@ const promoPaidHref = `mailto:${promoEmail}?subject=${encodeURIComponent(promoPa
     <div>
       <h2 id="organizer-confirmation-title">{en ? 'Keep your race information useful' : 'Naj bodo podatki o teku uporabni'}</h2>
       <p>{en
-        ? 'Update dates, registration details, distances or routes when they change. Organisers can also confirm the information; the badge appears only after verification for that race edition.'
-        : 'Ko se spremenijo termini, prijave, razdalje ali trase, popravite profil. Podatke lahko tudi potrdite; značka se prikaže šele po preverjanju za to izvedbo.'}</p>
+        ? 'When a date, registration or route changes, update your profile so runners always find the right information. Organisers can also confirm the information; the badge appears only after verification for that race edition.'
+        : 'Ko spremenite termin, prijave ali traso, posodobite profil, da tekači vedno pridejo do pravih informacij. Podatke lahko tudi potrdite; značka se prikaže šele po preverjanju za to izvedbo.'}</p>
       <p class="organizer-report-note">{en
         ? 'Where sufficient data is available, verified organisers may request a free 30-day overview of interest on STK.'
         : 'Ob zadostnih podatkih lahko potrjeni organizatorji prejmejo brezplačen 30-dnevni pregled zanimanja na STK.'}</p>

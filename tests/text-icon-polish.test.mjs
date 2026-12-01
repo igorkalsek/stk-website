@@ -25,9 +25,10 @@ test('organiser workflow avoids duplicate headings and keeps verification and st
   for (const value of ['120,000+', '20,000+', '6,000+', '120.000+', '20.000+', '6.000+']) {
     assert.ok(component.includes(value), `Changed a verified reach figure: ${value}`);
   }
-  for (const action of ['check_2027_dates', 'find_race', 'add_race']) {
+  for (const action of ['find_race', 'add_race']) {
     assert.ok(component.includes(`data-organizer-action="${action}"`));
   }
+  assert.doesNotMatch(component, /data-organizer-action="check_2027_dates"/);
 });
 
 test('English calendar keeps individual add choices and full-calendar subscription distinct', () => {
