@@ -116,19 +116,17 @@ for (const [lang, home, finder, profile] of [
       const interestYears = await mockCalendar(page);
       await page.goto(home);
 
-      const interest = page.locator('[data-interest-year]');
       const primaryStats = page.locator('.home-stats-strip .home-year-stats').first();
       const cards = page.locator('[data-nearest-events] [data-analytics-event-year]');
       const deadlines = page.locator('[data-registration-deadlines] li');
-      await expect(interest).toHaveValue('2026');
+      await expect(page.locator('[data-interest-year]')).toHaveCount(0);
       await expect(primaryStats).toHaveAttribute('aria-labelledby', 'home-stats-2026');
       await expect(cards.locator('h3')).toHaveText(['Silvestrski tek', 'Novoletni testni tek', 'Januarski testni tek']);
       await expect(deadlines.locator('a')).toHaveText(['Silvestrski tek', 'Novoletni testni tek', 'Januarski testni tek']);
       await expect(deadlines.first().locator('a')).toHaveAttribute('href', `${profile}/2026/r000002-silvestrski-tek/`);
       await expect(deadlines.first().locator('time')).toHaveAttribute('datetime', '2026-12-31');
-      const ranking = page.locator('[data-top-events] h3');
-      await expect(ranking).toHaveText('Silvestrski tek');
-      expect(interestYears).toEqual(['2026']);
+      await expect(page.locator('[data-top-events]')).toHaveCount(0);
+      expect(interestYears).toEqual([]);
 
       const upcoming = cards.nth(1);
       const firstPath = `${profile}/2027/r000002-novoletni-testni-tek/`;
@@ -150,7 +148,6 @@ for (const [lang, home, finder, profile] of [
         await page.clock.setSystemTime(afterMidnight);
         await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
       }
-      await expect(interest).toHaveValue('2027');
       await expect(primaryStats).toHaveAttribute('data-home-year-stats', '2027');
       await expect(primaryStats).toHaveClass(/home-year-stats-primary/);
       await expect(cards.locator('h3')).toHaveText(['Novoletni testni tek', 'Januarski testni tek']);
@@ -158,8 +155,7 @@ for (const [lang, home, finder, profile] of [
       await expect(deadlines.locator('a')).toHaveText(['Novoletni testni tek', 'Januarski testni tek']);
       await expect(deadlines.first().locator('a')).toHaveAttribute('href', firstPath);
       await expect(deadlines.first().locator('time')).toHaveAttribute('datetime', '2027-01-02');
-      await expect(ranking).toHaveText('Novoletni testni tek');
-      expect(interestYears).toEqual(['2026', '2027']);
+      expect(interestYears).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
       await page.goto(finder);
@@ -215,7 +211,7 @@ for (const [lang, home, finder, profile] of [
     await page.route(url => url.origin === api && url.pathname === '/', route => route.fulfill({ status: 503 }));
     await page.goto(home);
 
-    await expect(page.locator('[data-interest-year]')).toHaveValue('2027');
+    await expect(page.locator('[data-interest-year]')).toHaveCount(0);
     const fallback = page.locator('[data-status="nearest"]');
     await expect(fallback).toHaveText(/trenutno ni dosegljiv|currently unavailable/);
     const cards = page.locator('[data-nearest-events] [data-analytics-event-date]');

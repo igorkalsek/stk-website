@@ -4626,7 +4626,7 @@ main {
 
 .home-year-stats {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto;
   align-content: center;
   align-items: center;
@@ -4660,7 +4660,7 @@ main {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  grid-column: 1 / -1;
+  grid-column: 1;
   grid-row: 2;
   gap: 7px;
   margin: 0;
@@ -4670,7 +4670,7 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 31px;
+  min-height: 44px;
   min-width: 0;
   border: 1px solid rgba(16, 64, 80, 0.13);
   border-radius: 999px;
@@ -4680,6 +4680,18 @@ main {
   font-size: 0.78rem;
   font-weight: 600;
   line-height: 1.2;
+  text-decoration: none;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.home-stat-chip:hover {
+  background: #d7ecdc;
+  border-color: rgba(16, 64, 80, 0.4);
+}
+
+.home-stat-chip:focus-visible {
+  outline: 3px solid var(--deep-teal);
+  outline-offset: 3px;
 }
 
 .home-stat-chip svg {
@@ -4703,31 +4715,6 @@ main {
   font-size: 1.12rem;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
-}
-
-.home-year-stats .home-stats-year-link {
-  grid-column: 2;
-  grid-row: 1;
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  justify-self: end;
-  width: 44px;
-  min-height: 44px;
-  color: var(--deep-teal);
-  border-radius: 999px;
-  font-size: 1.24rem;
-  font-weight: 800;
-  text-decoration: none;
-}
-
-.home-year-stats .home-stats-year-link:hover {
-  background: rgba(16, 64, 80, 0.08);
-}
-
-.home-year-stats .home-stats-year-link:focus-visible {
-  outline: 3px solid var(--deep-teal);
-  outline-offset: 3px;
 }
 
 @media (max-width: 640px) {

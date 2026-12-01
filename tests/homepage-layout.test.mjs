@@ -80,9 +80,13 @@ test('homepages keep stats and one chronological calendar before independent int
 });
 
 test('homepages explain recorded interest without overwriting the subtitle', () => {
+  // The DEV-047 frontend remains available for a reviewed reactivation, but neither homepage mounts it.
   assert.match(pages.sl, /data-top-description>Aktivno zanimanje pomenijo kliki na razpise in prijavne povezave, shranitve ter koledarske akcije\. Ogledi profilov niso merilo aktivnega zanimanja\.<\/p>/);
   assert.match(pages.en, /data-top-description>Active interest includes official information and registration link clicks, saves and calendar actions\. Profile views do not count as active interest\.<\/p>/);
   for (const source of Object.values(pages)) {
+    assert.match(source, /const showInterestOnHomepage = false;/);
+    assert.match(source, /\{showInterestOnHomepage && \(/);
+    assert.match(source, /if \(interestYear\) \{[\s\S]*?void loadTopEvents\(\);[\s\S]*?\}/);
     const loader = source.slice(source.indexOf('  async function loadTopEvents()'), source.indexOf('  async function loadRecentUpdates()'));
     assert.doesNotMatch(loader, /description\.textContent|getTopUpcomingRaces|formatVoteCount/);
   }

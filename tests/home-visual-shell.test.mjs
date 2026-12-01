@@ -32,5 +32,9 @@ test('both years use icon chips and keep the original live-data hooks', () => {
     assert.ok(component.includes(hook), hook);
   }
   assert.match(component, /data-home-year-stats="2027"/);
-  assert.match(component, /class="home-stats-year-link"/);
+  assert.doesNotMatch(component, /home-stats-year-link/);
+  for (const path of ['?year=2026', '?year=2027']) assert.ok(component.includes(path), path);
+  assert.match(component, /href=\{groups\}/);
+  assert.match(component, /href=\{`\$\{family\}\?year=2027`\}/);
+  assert.match(component, /'Confirmed races in 2026: '/);
 });

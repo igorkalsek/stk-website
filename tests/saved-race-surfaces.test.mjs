@@ -19,8 +19,8 @@ const allSurfaceSources = [files.homeSl, files.homeEn, files.familySl, files.fam
 describe('saved race button surfaces', () => {
   it('adds saved race buttons to all active Slovenian and English surfaces', () => {
     allSurfaceSources.forEach((source) => assert.match(source, /data-saved-race-button/));
-    assert.match(files.homeSl, /data-nearest-events[\s\S]*data-top-events/);
-    assert.match(files.homeEn, /data-nearest-events[\s\S]*data-top-events/);
+    assert.match(files.homeSl, /data-nearest-events/);
+    assert.match(files.homeEn, /data-nearest-events/);
   });
 
   it('uses stable event IDs and the required data attributes', () => {

@@ -8,45 +8,45 @@ const en = lang === 'en';
 const missing = en ? 'Not available' : 'Ni podatka';
 const loading = en ? 'Loading' : 'Nalaganje';
 const finder = en ? '/en/find-races/' : '/iskalnik-tekov/';
+const family = en ? '/en/family-friendly-races/' : '/druzinam-prijazni-teki/';
+const groups = en ? '/en/group-runs/' : '/skupinski-teki/';
 const years: PublicYear[] = activeYear === '2027' ? ['2027', '2026'] : ['2026', '2027'];
 ---
 {years.map((year) => year === '2026' ? (
   <article class:list={['home-year-stats', { 'home-year-stats-primary': activeYear === year }]} aria-labelledby="home-stats-2026">
     <h2 id="home-stats-2026" class="home-stats-label">STK 2026</h2>
     <p class="home-stat-chips">
-      <span class="home-stat-chip home-stat-chip-confirmed">
-        <HomeUiIcon kind="confirmed" /><span class="sr-only">{en ? 'Confirmed races: ' : 'Potrjeni teki: '}</span>
+      <a class="home-stat-chip home-stat-chip-confirmed" href={`${finder}?year=2026`}>
+        <HomeUiIcon kind="confirmed" /><span class="sr-only">{en ? 'Confirmed races in 2026: ' : 'Potrjeni teki 2026: '}</span>
         <strong class="stat-loading" data-stat="confirmed_public_events_total" aria-label={loading}></strong>
         <span aria-hidden="true">{en ? 'races' : 'tekov'}</span>
-      </span>
-      <span class="home-stat-chip">
-        <HomeUiIcon kind="family" /><span class="sr-only">{en ? 'Family-friendly races: ' : 'Družinam prijazni teki: '}</span>
+      </a>
+      <a class="home-stat-chip" href={`${family}?year=2026`}>
+        <HomeUiIcon kind="family" /><span class="sr-only">{en ? 'Family-friendly races in 2026: ' : 'Družinam prijazni teki 2026: '}</span>
         <strong class="stat-loading" data-stat="family_friendly_total" aria-label={loading}></strong>
         <span aria-hidden="true">{en ? 'for families' : 'za družine'}</span>
-      </span>
-      <span class="home-stat-chip">
+      </a>
+      <a class="home-stat-chip" href={groups}>
         <HomeUiIcon kind="group" /><span class="sr-only">{en ? 'Group runs: ' : 'Skupinski teki: '}</span>
         <strong class="stat-loading" data-stat="group_runs_total" aria-label={loading}></strong>
         <span aria-hidden="true">{en ? 'group runs' : 'skupinskih'}</span>
-      </span>
+      </a>
     </p>
-    <a class="home-stats-year-link" href={`${finder}?year=2026`} aria-label={en ? 'Race calendar 2026' : 'Koledar tekov 2026'} title={en ? 'Race calendar 2026' : 'Koledar tekov 2026'}><span aria-hidden="true">↗</span></a>
   </article>
 ) : (
   <article class:list={['home-year-stats', { 'home-year-stats-primary': activeYear === year }]} aria-labelledby="home-stats-2027" data-home-year-stats="2027" data-missing={missing}>
     <h2 id="home-stats-2027" class="home-stats-label">STK 2027</h2>
     <p class="home-stat-chips">
-      <span class="home-stat-chip home-stat-chip-confirmed">
-        <HomeUiIcon kind="confirmed" /><span class="sr-only">{en ? 'Confirmed races: ' : 'Potrjeni teki: '}</span>
+      <a class="home-stat-chip home-stat-chip-confirmed" href={`${finder}?year=2027`}>
+        <HomeUiIcon kind="confirmed" /><span class="sr-only">{en ? 'Confirmed races in 2027: ' : 'Potrjeni teki 2027: '}</span>
         <strong class="stat-loading" data-year-stat="confirmed" aria-label={loading}></strong>
         <span aria-hidden="true">{en ? 'races' : 'tekov'}</span>
-      </span>
-      <span class="home-stat-chip">
-        <HomeUiIcon kind="family" /><span class="sr-only">{en ? 'Family-friendly races: ' : 'Družinam prijazni teki: '}</span>
+      </a>
+      <a class="home-stat-chip" href={`${family}?year=2027`}>
+        <HomeUiIcon kind="family" /><span class="sr-only">{en ? 'Family-friendly races in 2027: ' : 'Družinam prijazni teki 2027: '}</span>
         <strong class="stat-loading" data-year-stat="family" aria-label={loading}></strong>
         <span aria-hidden="true">{en ? 'for families' : 'za družine'}</span>
-      </span>
+      </a>
     </p>
-    <a class="home-stats-year-link" href={`${finder}?year=2027`} aria-label={en ? 'Explore races in 2027' : 'Raziščite teke 2027'} title={en ? 'Explore races in 2027' : 'Raziščite teke 2027'}><span aria-hidden="true">↗</span></a>
   </article>
 ))}

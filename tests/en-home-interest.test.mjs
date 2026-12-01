@@ -4,8 +4,9 @@ import { describe, it } from 'node:test';
 
 const source = readFileSync(new URL('../src/pages/en/index.astro', import.meta.url), 'utf8');
 
-describe('English home interest section', () => {
+describe('Dormant English home interest section', () => {
   it('uses interest-preview copy and keeps only View all races in the section header', () => {
+    assert.match(source, /const showInterestOnHomepage = false;/);
     assert.match(source, /<h2 id="voted-title">Races attracting the most interest<\/h2>/);
     assert.match(source, /<p data-top-description>Active interest includes official information and registration link clicks, saves and calendar actions\. Profile views do not count as active interest\.<\/p>/);
     assert.match(source, /href="\/en\/find-races\/">View all races<\/a>/);
