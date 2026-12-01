@@ -13,7 +13,7 @@ import { attachAdditionalDataByMasterRow, fetchAdditionalEventData, type Additio
 import { getRegistrationDeadlineCssState, type RegistrationDeadlineView } from './utils-registration-deadlines.js';
 import { formatSeasonRegionLabel, formatSeasonSurfaceLabel, formatSloveneCount, getNextAchievement, getNextSavedRace, getSeasonAchievements, getSeasonRegionProgress, getSeasonSummary, normalizeBasicSurface, type AchievementKey, type BasicSurface } from './utils-my-season.js';
 import { dispatchSavedRacesChanged } from './saved-races-events.js';
-import { dispatchFeatureDiscoveryHint } from './feature-discovery-events.js';
+import { dispatchFeatureDiscoveryHint, markFeatureDiscoveryUsed } from './feature-discovery-events.js';
 import { buildRaceWatch, mergeMyRaceDeadlines, type RaceWatchResult, type VerifiedWatchDeadline } from './utils-race-watch.js';
 import { getSloveniaMapRegions, renderSloveniaRegionsMap } from './utils-slovenia-map.js';
 import { encodeSharedRaceSelection, MAX_SHARED_RACES, toSharedRaceSelectionEntry, type SharedRaceSelectionEntry } from './utils-shared-race-selection.js';
@@ -129,6 +129,7 @@ export const initMyRacesBackup = (root = document) => {
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
+      markFeatureDiscoveryUsed('backup');
       message(en ? 'Backup downloaded. Keep this file private.' : 'Varnostna kopija je prenesena. Datoteko hranite zasebno.');
     } catch { message(en ? 'The backup could not be downloaded.' : 'Varnostne kopije ni bilo mogoče prenesti.'); }
   });
@@ -337,6 +338,7 @@ const downloadUpcomingRacesIcs = (events: MultiIcsCalendarEventInput[], labels: 
     link.remove();
     URL.revokeObjectURL(url);
     if (status) { status.textContent = ''; status.hidden = true; }
+    if (!trackBulkExport) markFeatureDiscoveryUsed('registered');
     if (trackBulkExport) trackStkEvent({ event_type: 'my_races_bulk_ics_exported', results_count: events.length, calendar_type: 'ics', placement: 'my_races' });
   } catch {
     if (status) { status.textContent = labels.calendarError; status.hidden = false; }
@@ -481,6 +483,7 @@ export const initMyRacesTabs = (root = document) => {
     root.querySelectorAll<HTMLElement>('[data-my-races-panel]').forEach((panel) => { panel.hidden = panel.dataset.myRacesPanel !== selected; });
     tabs.forEach((tab) => { const active = tab === button; tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1; });
     if (selected === 'season') {
+      markFeatureDiscoveryUsed('season');
       const seasonMount = root.querySelector<HTMLElement>('[data-my-season-app]');
       if (seasonMount?.dataset.seasonLoading !== undefined) {
         seasonMount.closest<HTMLElement>('[data-my-races-panel="season"]')?.setAttribute('aria-busy', 'true');

@@ -1,9 +1,9 @@
 import { trackStkEvent } from './lib/stkAnalytics.js';
 import { getSavedRaceStatus, isRaceSaved, isSavedRaceStatus, readSavedRaces, removeSavedRaceFromStorage, SAVED_RACE_STATUS_COPY, SAVED_RACE_STATUS_LABELS, setSavedRaceStatusInStorage, toggleSavedRaceInStorage, type MinimalStorage, type SavedRaceInput } from './utils-saved-races.js';
 import { dispatchSavedRacesChanged } from './saved-races-events.js';
-import { isCompletionAllowed } from './utils-date.js';
+import { getEventDatePhase, isCompletionAllowed } from './utils-date.js';
 import { ensureCompletedRaceSnapshot, upsertCompletedRaceSnapshot } from './utils-completed-snapshots.js';
-import { dispatchFeatureDiscoveryHint } from './feature-discovery-events.js';
+import { dispatchFeatureDiscoveryHint, getSavedRaceDiscoveryCandidates } from './feature-discovery-events.js';
 
 type Language = 'sl' | 'en';
 const LABELS = {
@@ -89,7 +89,7 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
       });
       if (result.persistent && isRaceSaved(readSavedRaces(getStorage()).state, clickedRace) === result.saved) {
         dispatchSavedRacesChanged();
-        if (result.saved) dispatchFeatureDiscoveryHint('saved');
+        if (result.saved) dispatchFeatureDiscoveryHint(...getSavedRaceDiscoveryCandidates(readSavedRaces(getStorage()).state.races));
       }
     });
   });
@@ -116,7 +116,8 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
         if (beforeStatus !== nextStatus && getSavedRaceStatus(readSavedRaces(getStorage()).state, changedRace) === nextStatus) {
           dispatchSavedRacesChanged();
           if (nextStatus === 'completed') dispatchFeatureDiscoveryHint('completed');
-          else if (!beforeStatus) dispatchFeatureDiscoveryHint('saved');
+          else if (nextStatus === 'registered' && getEventDatePhase(changedRace.date) === 'future') dispatchFeatureDiscoveryHint('registered');
+          else if (!beforeStatus) dispatchFeatureDiscoveryHint(...getSavedRaceDiscoveryCandidates(readSavedRaces(getStorage()).state.races));
         }
       } else {
         const result = removeSavedRaceFromStorage(getStorage(), changedRace);

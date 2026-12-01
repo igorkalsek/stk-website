@@ -163,3 +163,27 @@ describe('quick-pick derived filter rebuild contract', () => {
     for (const snippet of snippets) assert.equal(sl.includes(snippet), en.includes(snippet));
   });
 });
+
+
+describe('nearby finder alternatives', () => {
+  it('prefers an adjacent existing distance and preserves every other constraint', () => {
+    const input = { year: '2027', q: 'race', month: '06', region: 'Gorenjska', distance: 'over-5-to-10', family: true, quick: ['kids'] };
+    const seen = [];
+    const result = getFinderRecoverySuggestions(input, 'en', (state) => {
+      seen.push(state);
+      return state.distance === 'up-to-5' && state.region === input.region && state.q === input.q && state.month === input.month && state.family && state.quick.includes('kids') ? 1 : state.distance === 'all' ? 8 : 0;
+    }, { distance: { 'up-to-5': 'Up to 5 km', 'over-5-to-10': '5–10 km' } });
+    assert.equal(result[0].replacement, 'up-to-5');
+    assert.equal(result[0].resultCount, 1);
+    assert.ok(seen.every(state => state.year === '2027'));
+  });
+  it('uses only available adjacent months and never changes the year', () => {
+    const result = getFinderRecoverySuggestions({ year: '2027', month: '05', region: 'Podravska' }, 'sl',
+      state => state.month === '06' && state.region === 'Podravska' && state.year === '2027' ? 2 : 0,
+      { month: { '05': 'Maj', '06': 'Junij' } });
+    assert.equal(result[0].replacement, '06');
+    assert.equal(result[0].resultCount, 2);
+    assert.deepEqual(getFinderRecoverySuggestions({ year: '2026', month: '12' }, 'sl',
+      state => state.month === '01' ? 2 : 0, { month: { '01': 'Januar' } }), []);
+  });
+});

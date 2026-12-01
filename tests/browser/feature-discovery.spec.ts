@@ -109,3 +109,40 @@ test('a saved race shows one dismissible contextual hint, without exposing race 
   await save.click(); // a second save in the session never repeats it
   await expect(hint).toBeHidden();
 });
+
+
+for (const version of versions) for (const width of [390, 1440]) {
+  test(`${version.lang} contextual priority and persistence at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mockApi(page);
+    await page.goto(version.home);
+    const hint = page.locator('[data-feature-action-hint]');
+    await expect(hint).toHaveAttribute('data-feature-hint-ready', 'true');
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('stk:feature-discovery-hint', { detail: ['backup', 'season', 'registered'] })));
+    await expect(hint).toBeVisible();
+    await expect(hint.locator('[data-feature-hint-title]')).toHaveText(version.lang === 'sl' ? 'Osebni koledar' : 'Your race calendar');
+    await hint.locator('[data-feature-hint-dismiss]').click();
+    await expect(hint).toBeHidden();
+    await page.reload();
+    await expect(hint).toHaveAttribute('data-feature-hint-ready', 'true');
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('stk:feature-discovery-hint', { detail: 'backup' })));
+    await expect(hint).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+test('storage unavailable suppresses hints safely', async ({ page }) => {
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key.startsWith('stk-feature-discovery-hint-')) throw new Error('storage unavailable');
+      return setItem.call(this, key, value);
+    };
+  });
+  await mockApi(page);
+  await page.goto('/');
+  const hint = page.locator('[data-feature-action-hint]');
+  await expect(hint).toHaveAttribute('data-feature-hint-ready', 'true');
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('stk:feature-discovery-hint', { detail: 'saved' })));
+  await expect(hint).toBeHidden();
+});
