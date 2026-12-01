@@ -28,6 +28,22 @@ test('a verified exact edition renders its approved thumbnail', () => {
   }
 });
 
+test('Farbanca 2027 keeps the approved hut thumbnail in SL and EN without an edition override', () => {
+  const race = { year: '2027', row: '81', date: '2027-01-30',
+    rawTitle: 'Pol šihta na Farbanco 2027', place: 'Farbanca (Nazarje)', region: 'Savinjska' };
+  const entry = catalogue.entries.find(item => item.placeId === 'Q105739506');
+  assert.ok(entry);
+  assert.ok(!imageOnlyBindings.entries.some(item => item.year === '2027' && item.masterRow === 81));
+  for (const lang of ['sl', 'en']) {
+    const selected = selectHomePlaceAiThumbnail(race, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS,
+      catalogue.entries, lang, imageOnlyBindings.entries);
+    assert.deepEqual(selected, { src: entry.thumbnailPath, alt: lang === 'sl' ? entry.altSl : entry.altEn });
+    assert.match(renderHomePlaceAiThumbnail(selected, lang), /data-home-place-ai/);
+  }
+  assert.equal(selectHomePlaceAiThumbnail({ ...race, region: 'Gorenjska' }, NEARBY_EDITION_BINDINGS,
+    NEARBY_EDITION_LOCATIONS, catalogue.entries, 'sl', imageOnlyBindings.entries), null);
+});
+
 test('fail closed on invalid edition keys, stale snapshots and ambiguous bindings', () => {
   for (const change of [
     { year: '28' }, { row: '' }, { date: '2026-11-29' },

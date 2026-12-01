@@ -2915,6 +2915,21 @@
       "selectedVersion": "V2",
       "profileWidth": 960,
       "profileHeight": 540
+    },
+    {
+      "placeId": "Q105739506",
+      "place": "Farbanca (Nazarje)",
+      "masterRegion": "Savinjska",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-12-01",
+      "assetPath": "/images/places/ai/farbanca-nazarje-hut.webp",
+      "thumbnailPath": "/images/places/ai/farbanca-nazarje-hut-thumb.webp",
+      "altSl": "AI-upodobitev Doma planincev na Farbanci na gozdni jasi z oddajnikom; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of the Farbanca mountain hut in a forest clearing with a communications mast; not the race start or route",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540
     }
   ],
   "releaseStatus": "PENDING_RELEASE_REVIEW"
