@@ -571,6 +571,27 @@ test('image-only bindings match full Master snapshots and fail closed without mo
   assert.equal(resolveExactPlaceAiEditionId({ ...edition, date: '2027-05-28' }, imageOnlyBindings.entries, catalogue.entries), null);
 });
 
+test('Ribnica 2027!76 uses the verified Master region and preserves fail-closed matching', () => {
+  const race = {
+    year: '2027', row: '76', date: '2027-01-17', rawTitle: 'Zimska tekaška runda – Ribnica',
+    place: 'Ribnica', region: 'Jugovzhodna'
+  };
+  const binding = imageOnlyBindings.entries.find(item => item.year === '2027' && item.masterRow === 76);
+  assert.equal(binding?.expectedRegion, 'Jugovzhodna');
+  assert.equal(resolveExactPlaceAiEditionId(race, imageOnlyBindings.entries, catalogue.entries), 'Q2596325');
+  for (const lang of ['sl', 'en']) {
+    const selection = selectRacePlaceAi(race, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS,
+      catalogue.entries, lang, imageOnlyBindings.entries);
+    assert.equal(selection?.placeId, 'Q2596325');
+    assert.equal(selection?.match, 'edition');
+    assert.equal(selection?.image?.src, '/images/places/ai/ribnica-aerial.webp');
+  }
+  assert.equal(resolveExactPlaceAiEditionId({ ...race, region: 'Jugovzhodna Slovenija' },
+    imageOnlyBindings.entries, catalogue.entries), null, 'the current Master snapshot must match exactly');
+  assert.equal(resolveExactPlaceAiEditionId({ ...race, date: '2027-01-18' },
+    imageOnlyBindings.entries, catalogue.entries), null, 'a changed edition date must fail closed');
+});
+
 test('all five places pending edition review remain unbound across both image paths', () => {
   const heldPlaces = new Map([
     ['Q15906', 'Ptuj'], ['Q2198804', 'Križe (Tržič)'], ['Q8009642', 'Markovci'],
