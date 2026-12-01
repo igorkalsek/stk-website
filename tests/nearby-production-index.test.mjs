@@ -11,6 +11,7 @@ const read = name => JSON.parse(readFileSync(new URL(`../docs/evidence/dev056-re
 const events = read('public-events').events.map(e => {
   if (e.year === '2026' && e.row === '268' && e.date === '2026-12-05') return {...e, date: '2026-12-12'};
   if (e.year === '2027' && e.row === '17' && e.date === '2027-05-28') return {...e, date: '2027-05-29'};
+  if (e.year === '2027' && e.row === '45' && e.date === '2027-04-27') return {...e, date: '2027-04-24'};
   return e;
 });
 const sources = read('source-verification');
@@ -57,6 +58,19 @@ test('Kočevsko 2027 uses the Saturday competition day for the approved approxim
   assert.equal(binding.expectedDate, '2027-05-29');
   assert.equal(summarizeNearbyCoverage([current], NEARBY_EDITION_LOCATIONS).locatedEditions, 1);
   assert.equal(summarizeNearbyCoverage([{...current, date:'2027-05-28'}], NEARBY_EDITION_LOCATIONS).locatedEditions, 0);
+});
+
+test('Markoton 2027 matches the corrected official date and remains approximate', () => {
+  const race = events.find(e => e.year === '2027' && e.row === '45');
+  const binding = NEARBY_EDITION_BINDINGS.find(e => e.year === '2027' && e.masterRow === 45);
+  const point = NEARBY_EDITION_LOCATIONS.find(e => e.year === '2027' && e.masterRow === 45);
+  assert.equal(race.date, '2027-04-24');
+  assert.equal(binding.expectedDate, race.date);
+  assert.equal(binding.placeId, 'Q8009642');
+  assert.equal(point.precision, 'settlement-approximate');
+  assert.equal(summarizeNearbyCoverage([race], NEARBY_EDITION_LOCATIONS).locatedEditions, 1);
+  assert.equal(summarizeNearbyCoverage([race], NEARBY_EDITION_LOCATIONS).exactStartEditions, 0);
+  assert.equal(summarizeNearbyCoverage([{...race, date:'2027-04-27'}], NEARBY_EDITION_LOCATIONS).locatedEditions, 0);
 });
 
 test('new edition in a reviewed place reuses coordinates with a fresh identity binding', () => {
