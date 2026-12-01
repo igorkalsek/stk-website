@@ -2807,6 +2807,21 @@
       "selectedVersion": "V1",
       "profileWidth": 960,
       "profileHeight": 540
+    },
+    {
+      "placeId": "Q15886",
+      "place": "Krško",
+      "masterRegion": "Posavska",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_DRAFT_PILOT",
+      "reviewedOn": "2026-12-01",
+      "assetPath": "/images/places/ai/krsko-aerial.webp",
+      "thumbnailPath": "/images/places/ai/krsko-aerial-thumb.webp",
+      "altSl": "Ilustrativna AI-upodobitev starega Krškega ob Savi; ne prikazuje štarta ali trase teka",
+      "altEn": "Illustrative AI depiction of Krško old town by the Sava; not the race start or route",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540
     }
   ],
   "releaseStatus": "PENDING_RELEASE_REVIEW"

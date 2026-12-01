@@ -9,13 +9,13 @@ const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.js
 const expected = ['Q1010', 'Q1012', 'Q1021', 'Q12803854', 'Q1378440', 'Q15930', 'Q1944509', 'Q3500293', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q8011202', 'Q903426'];
 const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
 
-test('185 distinct owner-selected places have local WebP pairs and valid release status', () => {
+test('185 existing places plus one Krško draft have local WebP pairs and valid release status', () => {
   assert.equal(catalogue.releaseStatus, 'PENDING_RELEASE_REVIEW');
-  assert.equal(catalogue.entries.length, 185);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 185);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 185);
+  assert.equal(catalogue.entries.length, 186);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 186);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 186);
   const legacy = catalogue.entries.filter(entry => entry.status === 'OWNER_APPROVED_DRAFT_PILOT');
-  assert.deepEqual(legacy.map(entry => entry.placeId).sort(), expected);
+  assert.deepEqual(legacy.map(entry => entry.placeId).sort(), [...expected, 'Q15886'].sort());
   const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'],
     ['Q3437943', 'V2'], ['Q6290738', 'V2'], ['Q4489175', 'V2'], ['Q15870', 'V2']]);
   for (const entry of catalogue.entries) {

@@ -16,6 +16,23 @@ const places = [
   { year: '2027', slug: 'r000048-22-tek-in-pohod-po-zagorski-dolini', asset: 'zagorje-ob-savi-aerial.webp', altSl: 'AI-upodobitev Zagorja ob Savi s pogledom iz zraka; ne prikazuje štarta ali trase teka', altEn: 'AI depiction of Zagorje ob Savi from above; not the race start or route' }
 ];
 
+for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
+  test(`DEV-061 Krško draft image ${language} ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${language === 'sl' ? '/tek' : '/en/races'}/2026/r000323-krsko-tece-2026/`);
+    const image = page.locator('[data-stk-place-ai] img');
+    await expect(image).toHaveAttribute('src', '/images/places/ai/krsko-aerial.webp');
+    await expect(image).toHaveAttribute('srcset', '/images/places/ai/krsko-aerial-thumb.webp 320w, /images/places/ai/krsko-aerial.webp 960w');
+    await expect(image).toHaveAttribute('alt', language === 'sl'
+      ? 'Ilustrativna AI-upodobitev starega Krškega ob Savi; ne prikazuje štarta ali trase teka'
+      : 'Illustrative AI depiction of Krško old town by the Sava; not the race start or route');
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await expect(page.locator('.event-detail-place-ai-note')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
 for (const place of places) for (const lang of ['sl', 'en'] as const) for (const width of [320, 390, 768, 1440]) {
   test(`DEV-061 approved AI card: ${place.slug} ${lang} ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
