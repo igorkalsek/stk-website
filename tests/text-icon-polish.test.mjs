@@ -19,14 +19,16 @@ test('organiser workflow avoids duplicate headings and keeps verification and st
   const component = read('src/components/OrganizerPage.astro');
   assert.match(component, /id="steps-title">\{en \? 'Get started' : 'Kako začeti'/);
   assert.doesNotMatch(component, /Plan, present, monitor|Načrtujte, predstavite, spremljajte/);
-  assert.match(component, /Verifying your email address alone does not confirm the race information/);
-  assert.match(component, /sam e-naslov ne zadošča/);
+  assert.match(component, /značka se prikaže šele po preverjanju za to izvedbo/);
+  assert.match(component, /badge appears only after verification for that race edition/);
+  assert.doesNotMatch(component, /sam e-naslov ne zadošča|Verifying your email address alone/);
   for (const value of ['120,000+', '20,000+', '6,000+', '120.000+', '20.000+', '6.000+']) {
     assert.ok(component.includes(value), `Changed a verified reach figure: ${value}`);
   }
-  for (const action of ['check_2027_dates', 'find_race', 'add_race', 'view_organizer_stats_info']) {
+  for (const action of ['find_race', 'add_race']) {
     assert.ok(component.includes(`data-organizer-action="${action}"`));
   }
+  assert.doesNotMatch(component, /data-organizer-action="check_2027_dates"/);
 });
 
 test('English calendar keeps individual add choices and full-calendar subscription distinct', () => {

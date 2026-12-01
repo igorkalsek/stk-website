@@ -37,8 +37,9 @@ test('navigation and footer lead to organiser pages while legacy forms remain li
 });
 
 test('CTAs use stable semantic action and placement values without misusing analytics events', () => {
-  for (const action of ['check_2027_dates', 'find_race', 'add_race']) assert.match(component, new RegExp(`data-organizer-action="${action}"`));
+  for (const action of ['find_race', 'add_race']) assert.match(component, new RegExp(`data-organizer-action="${action}"`));
   for (const action of ['check_2027_dates', 'confirm_race', 'view_organizer_stats_info']) assert.match(workflow, new RegExp(action));
+  assert.doesNotMatch(component, /data-organizer-action="check_2027_dates"/);
   for (const placement of ['hero', 'main']) assert.match(component, new RegExp(`data-organizer-placement="${placement}"`));
   assert.match(workflow, /data-organizer-placement="workflow"/);
   assert.doesNotMatch(component, /external_link_clicked|correction_clicked/);
@@ -88,27 +89,33 @@ test('organizer journey keeps existing routes and honestly dated promotional met
   assert.match(component, /Figures through 2 Nov 2026/);
   assert.doesNotMatch(component, /2\.318|1\.662|Prikazi niso unikatne osebe|kliki niso prijave/);
   assert.doesNotMatch(component, /V pilotu še ni javnega cenika|There is no public price list/);
+  assert.match(component, /Podatki za celoten STK, ne napoved dosega posameznega teka/);
+  assert.match(component, /Figures for STK as a whole, not a forecast for any single race/);
 });
 
 test('free race listing uses the existing form and only sponsored interest uses mailto', () => {
-  assert.match(component, /Naj vaš tek odkrije več tekačev/);
-  assert.match(component, /Help more runners discover your race/);
+  assert.match(component, /Naj tekači odkrijejo vaš tek/);
+  assert.match(component, /Help runners discover your race/);
   assert.match(component, /Brezplačna predstavitev teka/);
   assert.match(component, /Free race listing/);
-  assert.match(component, /Rubrika »V ospredju« na naslovnici že deluje/);
-  assert.match(component, /“Featured” section is live/);
-  assert.match(component, /izpostavitev ni zagotovljena/);
-  assert.match(component, /a free listing does not guarantee a feature/);
+  assert.match(component, /Uredniška rubrika »V ospredju«/);
+  assert.match(component, /editorial “Featured” section/);
+  assert.match(component, /ne zagotavlja izpostavitve/);
+  assert.match(component, /A free listing does not guarantee a feature/);
   assert.doesNotMatch(component, /Po uvedbi načrtovane rubrike|Once the planned/);
   assert.match(component, /Sponzorirana izpostavitev/);
   assert.match(component, /Sponsored feature/);
+  assert.match(component, /V PRIPRAVI/);
+  assert.match(component, /IN PLANNING/);
+  assert.match(component, /jasno označeni sponzorirani predstavitvi/);
+  assert.match(component, /clearly labelled sponsored feature/);
   assert.match(component, /Dodajte ali popravite tek/);
   assert.match(component, /Add or correct a race/);
   assert.match(component, /href=\{formHref\} data-organizer-action="add_race" data-organizer-placement="promotion"/);
-  assert.match(component, /Zanima me sponzorirana izpostavitev/);
-  assert.match(component, /I’m interested in a sponsored feature/);
-  assert.match(component, /»Potrdite podatke«/);
-  assert.match(component, /“Confirm details”/);
+  assert.match(component, /Povprašajte o možnostih/);
+  assert.match(component, /Enquire about options/);
+  assert.match(component, /značka se prikaže šele po preverjanju za to izvedbo/);
+  assert.match(component, /badge appears only after verification for that race edition/);
   assert.match(component, /mailto:\$\{promoEmail\}/);
   assert.match(component, /encodeURIComponent\(promoPaidSubject\)/);
   assert.match(component, /href=\{promoPaidHref\}/);
@@ -126,17 +133,20 @@ test('promotion keeps metrics readable and stacks options on small screens', () 
   assert.match(styles, /@media \(max-width: 380px\)\s*\{[\s\S]*?\.organizer-promo-metrics li\s*\{\s*grid-template-columns:\s*1fr;/);
   assert.match(styles, /\.organizer-promo-metrics strong\s*\{[^}]*font-size:\s*clamp\(1\.75rem,3vw,2\.45rem\)/);
   assert.match(styles, /\.organizer-promo-option \.button\s*\{[^}]*min-height:\s*44px;/);
+  assert.match(styles, /\.organizer-benefits\s*\{[^}]*flex-wrap:\s*wrap;/);
 });
 
-test('organizer confirmation is presented as an active bilingual finder CTA', () => {
-  assert.match(component, /NA VOLJO ZDAJ/);
-  assert.match(component, /AVAILABLE NOW/);
-  assert.match(component, /Potrdite podatke svojega teka/);
-  assert.match(component, /Poiščite in potrdite svoj tek/);
-  assert.match(component, /Confirm your race information/);
-  assert.match(component, /Find and confirm your race/);
-  assert.match(component, /brezplačen osnovni pregled zanimanja[^<]+zadnjih 30 dneh/);
-  assert.match(component, /free basic overview of interest[^<]+last 30 days/);
+test('organizer confirmation remains an active bilingual finder CTA with truthful reporting', () => {
+  assert.match(component, /BREZPLAČNO/);
+  assert.match(component, /FREE TO LIST/);
+  assert.match(component, /Naj bodo podatki o teku uporabni/);
+  assert.match(component, /Preverite profil svojega teka/);
+  assert.match(component, /Keep your race information useful/);
+  assert.match(component, /da tekači vedno pridejo do pravih informacij/);
+  assert.match(component, /so runners always find the right information/);
+  assert.match(component, /Review your race profile/);
+  assert.match(component, /brezplačen 30-dnevni pregled zanimanja na STK/);
+  assert.match(component, /free 30-day overview of interest on STK/);
   assert.match(component, /const finderHref = en \? '\/en\/find-races\/' : '\/iskalnik-tekov\/'/);
   assert.match(component, /data-organizer-placement="confirmation"/);
 });
@@ -190,9 +200,13 @@ test('promotion follows confirmation without a public verified-race list', () =>
   assert.ok(introIndex < profileIndex && profileIndex < confirmationIndex);
   assert.ok(confirmationIndex < promotionIndex);
   assert.doesNotMatch(component, /OrganizerConfirmedRaces|data-confirmed-races/);
-  assert.match(component, /href="#promotion" data-organizer-action="view_organizer_stats_info" data-organizer-placement="hero"/);
-  assert.match(component, /Promovirajte svoj tek/);
-  assert.match(component, /Promote your race/);
+  assert.match(component, /href=\{finderHref\} data-organizer-action="find_race" data-organizer-placement="hero"/);
+  assert.match(component, /href=\{formHref\} data-organizer-action="add_race" data-organizer-placement="hero"/);
+  assert.doesNotMatch(component, /href=\{datesHref\}/);
+  assert.match(component, /Brezplačen profil s ključnimi podatki in uradnimi povezavami/);
+  assert.match(component, /A free race profile with essential details and official links/);
+  for (const copy of ['Najdljiv v STK', 'Uradne povezave', 'Preprosto deljenje', 'Discoverable on STK', 'Official race links', 'Easy to share']) assert.ok(component.includes(copy));
+  assert.doesNotMatch(component, /Nimate spletne strani za svoj tek|No website for your race/);
   assert.equal((component.match(/<OrganizerWorkflow \{lang\}/g) ?? []).length, 1);
   assert.match(workflow, /Preverite možnosti promocije in doseg STK/);
   assert.match(workflow, /Explore race promotion options and STK reach/);

@@ -18,9 +18,13 @@ test('SL and EN organizer links share the five-action analytics contract', () =>
   for (const action of ['check_2027_dates', 'confirm_race', 'find_race', 'add_race', 'view_organizer_stats_info']) {
     assert.match(`${organizerPage}\n${organizerWorkflow}`, new RegExp(action));
   }
-  for (const route of ['/za-organizatorje/', '/en/for-organizers/', '/iskalnik-tekov/', '/en/find-races/', '/dodaj-ali-popravi-tek/', '/en/add-or-correct-race/']) {
+  for (const route of ['/za-organizatorje/', '/en/for-organizers/']) {
+    assert.match(`${organizerPage}\n${organizerWorkflow}`, new RegExp(route.replaceAll('/', '\\/')));
+  }
+  for (const route of ['/iskalnik-tekov/', '/en/find-races/', '/dodaj-ali-popravi-tek/', '/en/add-or-correct-race/']) {
     assert.match(organizerPage, new RegExp(route.replaceAll('/', '\\/')));
   }
+  assert.doesNotMatch(organizerPage, /data-organizer-action="check_2027_dates"/);
   assert.match(organizerWorkflow, /const steps = en \?/);
   assert.doesNotMatch(organizerWorkflow, /data-analytics-event-type/);
 });

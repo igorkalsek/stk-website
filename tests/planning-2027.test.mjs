@@ -257,6 +257,7 @@ test('planner distinguishes loading, ready and actual error states in both langu
 test('pages remove demo data, provide localized labels and preserve responsive details and analytics contract', () => {
   const component = readFileSync('src/components/RaceDates2027Page.astro', 'utf8');
   const organizer = readFileSync('src/components/OrganizerPage.astro', 'utf8');
+  const workflow = readFileSync('src/components/OrganizerWorkflow.astro', 'utf8');
   const styles = readFileSync('src/styles/global.css', 'utf8');
   assert.doesNotMatch(component, /DEMO 0|demonstracijski podatki|static examples|Srednje zaseden|Moderately busy/);
   for (const label of ['Potrjeno', 'Pričakovano', 'Termin znan', 'Confirmed', 'Expected', 'Date window known', 'Datum še ni znan', 'Date not yet known']) assert.match(component, new RegExp(label));
@@ -280,7 +281,8 @@ test('pages remove demo data, provide localized labels and preserve responsive d
   assert.match(client, /show:'Show'/);
   assert.match(client, /show:'Prikaži'/);
   assert.match(styles, /@media \(max-width: 520px\)/);
-  assert.match(organizer, /data-organizer-action="check_2027_dates"/);
+  assert.match(workflow, /check_2027_dates/);
+  assert.doesNotMatch(organizer, /data-organizer-action="check_2027_dates"/);
   assert.doesNotMatch(organizer, /1\.248|384|127|82/);
 });
 
