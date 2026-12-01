@@ -28,7 +28,10 @@ const dateLabel = initialRace
   aria-label={en ? 'STK race spotlight' : 'Tek v ospredju STK'}
   hidden
 >
-  <h2 data-spotlight-label>{spotlightLabel('automatic', en)}</h2>
+  <div class="home-spotlight-kicker">
+    <span class="home-spotlight-emblem" aria-hidden="true">✦</span>
+    <h2 data-spotlight-label>{spotlightLabel('automatic', en)}</h2>
+  </div>
   <h3><a data-spotlight-title href={detailHref}>{initialRace?.displayTitle ?? ''}</a></h3>
   <div class="home-spotlight-foot">
     <div class="home-spotlight-meta">

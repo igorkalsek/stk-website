@@ -1,4 +1,3 @@
-import { interestContract } from '../fixtures/interest-contract.mjs';
 import { expect, test, type Page } from '@playwright/test';
 
 const API_HOST = 'https://stk-master-api.igor-kalsek.workers.dev';
@@ -13,10 +12,6 @@ const homes = [
     myRacesHref: '/moji-teki/',
     tekobotHref: '/stk-tekobot/',
     upcoming: 'Naslednji teki',
-    interest: 'Največ zanimanja',
-    interestDescription: 'Aktivno zanimanje pomenijo kliki na razpise in prijavne povezave, shranitve ter koledarske akcije. Ogledi profilov niso merilo aktivnega zanimanja.',
-    interestEmpty: 'Trenutno še ni dovolj podatkov o zanimanju.',
-    interestError: 'Podatki o zanimanju trenutno niso na voljo.',
     updates: 'Sveže spremembe v koledarju',
     calendar: 'Navodila za osebni koledar',
     organisers: 'Več za organizatorje'
@@ -29,10 +24,6 @@ const homes = [
     myRacesHref: '/en/my-races/',
     tekobotHref: '/en/stk-tekobot/',
     upcoming: 'Upcoming races',
-    interest: 'Races attracting the most interest',
-    interestDescription: 'Active interest includes official information and registration link clicks, saves and calendar actions. Profile views do not count as active interest.',
-    interestEmpty: 'There is not enough interest data yet.',
-    interestError: 'Interest data is currently unavailable.',
     updates: 'Fresh calendar changes',
     calendar: 'Personal calendar instructions',
     organisers: 'More for organisers'
@@ -40,36 +31,41 @@ const homes = [
 ];
 
 for (const home of homes) for (const width of [390, 1440]) {
-  test(`${home.path} DEV-047 switches 2026/2027 safely at ${width}px and expires old results`, async ({ page }) => {
+  test(`${home.path} hides optional interest and links every statistic at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    const events = await mockHomepageApis(page, false, false, true);
-    const next = { ...events[1], datum: '2027-03-07', naziv_prireditve: '2027 canonical race' };
-    await page.route(`${API_HOST}/?year=2027`, route => route.fulfill({ json: { data: [next] } }));
-    await page.route('**/api/interest-preview*', route => {
-      const year = new URL(route.request().url()).searchParams.get('year') || '2026';
-      const event = year === '2027' ? next : events[1];
-      return route.fulfill({ json: interestContract([{ event_id: 'R000002', event_name: event.naziv_prireditve, event_date: event.datum }],
-        { year, now: new Date('2026-09-13T12:00:00Z') }) });
+    await mockHomepageApis(page);
+    const interestRequests: string[] = [];
+    page.on('request', request => {
+      if (request.url().includes('/api/interest-preview')) interestRequests.push(request.url());
     });
     await page.goto(home.path);
-    const section = page.locator('section[aria-labelledby="voted-title"]');
-    const cards = section.locator('[data-top-events] .event-card');
-    await expect(cards.locator('h3')).toHaveText(['Ranked race two']);
-    await section.locator('[data-interest-year]').selectOption('2027');
-    await expect(cards.locator('h3')).toHaveText(['2027 canonical race']);
-    await expect(cards.locator('h3 a')).toHaveAttribute('href', new RegExp(`${home.path === '/' ? '/tek/' : '/en/races/'}2027/r000002-`));
-    await expect(cards).toHaveAttribute('data-analytics-event-year', '2027');
-    // Returning to a year must read fresh Master rows, not a lifetime-page promise.
-    events[1].naziv_prireditve = 'Updated 2026 canonical race';
-    events[1].datum = '2026-09-28';
-    await section.locator('[data-interest-year]').selectOption('2026');
-    await expect(cards.locator('h3')).toHaveText(['Updated 2026 canonical race']);
-    await expect(cards.locator('time')).toHaveAttribute('datetime', '2026-09-28');
-    await section.locator('[data-interest-year]').selectOption('2027');
-    await expect(cards.locator('h3')).toHaveText(['2027 canonical race']);
-    await page.clock.fastForward(301000);
-    await expect(cards).toHaveCount(0);
-    await expect(section.locator('[data-status="top"]')).toHaveText(home.interestError);
+    await expect(page.locator('#voted-title, [data-interest-year], [data-top-events], [data-status="top"]')).toHaveCount(0);
+    const stats = page.locator('.home-stats-strip');
+    const prefixes = home.path === '/' ? {
+      finder: '/iskalnik-tekov/', family: '/druzinam-prijazni-teki/', groups: '/skupinski-teki/'
+    } : {
+      finder: '/en/find-races/', family: '/en/family-friendly-races/', groups: '/en/group-runs/'
+    };
+    await expect(stats.locator('.home-stat-chip')).toHaveCount(5);
+    const links = await stats.locator('.home-stat-chip').evaluateAll(elements => elements.map(element => element.getAttribute('href')));
+    expect(links).toEqual([
+      `${prefixes.finder}?year=2026`, `${prefixes.family}?year=2026`, prefixes.groups,
+      `${prefixes.finder}?year=2027`, `${prefixes.family}?year=2027`
+    ]);
+    const confirmedLabel = home.path === '/' ? 'Potrjeni teki' : 'Confirmed races in';
+    await expect(stats.locator('.home-stat-chip').first()).toHaveAccessibleName(new RegExp(`${confirmedLabel} 2026: 0`));
+    await expect(stats.locator('.home-stat-chip').nth(3)).toHaveAccessibleName(new RegExp(`${confirmedLabel} 2027:`));
+    await expect(stats.locator('.home-stats-year-link')).toHaveCount(0);
+    await expect(stats.locator('.home-stat-chip strong').first()).toHaveText('0');
+    for (const chip of await stats.locator('.home-stat-chip').all()) {
+      const rect = (await chip.boundingBox())!;
+      expect(rect.height).toBeGreaterThanOrEqual(44);
+      expect(rect.x).toBeGreaterThanOrEqual(0);
+      expect(rect.x + rect.width).toBeLessThanOrEqual(width + 1);
+      await chip.focus();
+      expect(await chip.evaluate(element => getComputedStyle(element).outlineStyle)).not.toBe('none');
+    }
+    expect(interestRequests).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
@@ -88,10 +84,6 @@ async function mockHomepageApis(page: Page, withRecentUpdate = false, longTitle 
     votes_total: row === '2' ? 999 : 1,
     vidno_v_javnem_koledarju: 'DA', povezava_prijava: `https://example.com/register/${row}?private=drop`
   }));
-  await page.route('**/api/interest-preview*', (route) => route.fulfill({ json: interestContract(
-    [events[1], events[2]].map(e => ({ event_id: 'R' + e.row.padStart(6, '0'), event_name: e.naziv_prireditve, event_date: e.datum })),
-    { now: new Date('2026-09-13T12:00:00Z') }
-  ) }));
   await page.route(`${API_HOST}/**`, async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname === '/recent_updates' && withRecentUpdate) {
@@ -110,65 +102,6 @@ async function mockHomepageApis(page: Page, withRecentUpdate = false, longTitle 
 }
 
 for (const home of homes) {
-  for (const width of [1440, 390]) {
-    for (const state of ['success', 'http-error', 'network-error', 'invalid-json', 'invalid-payload', 'invalid-items', 'empty', 'unmatched'] as const) {
-      test(`${home.path} interest ${state} at ${width}px keeps analytic order and truthful states`, async ({ page }) => {
-        await page.setViewportSize({ width, height: 900 });
-        const events = await mockHomepageApis(page);
-        const errors: string[] = [];
-        page.on('pageerror', (error) => errors.push(error.message));
-        await page.route('**/api/interest-preview*', (route) => {
-          if (state === 'http-error') return route.fulfill({ status: 503, json: { ok: false } });
-          if (state === 'network-error') return route.abort('failed');
-          if (state === 'invalid-json') return route.fulfill({ contentType: 'application/json', body: '{' });
-          if (state === 'invalid-payload') return route.fulfill({ json: { ok: true, type: 'wrong', items: [] } });
-          if (state === 'invalid-items') return route.fulfill({ json: { ok: true, type: 'interest_preview', items: 'bad' } });
-          const selected = state === 'empty' ? [] : state === 'unmatched' ? [
-            { event_id: 'R999999', event_name: 'Unknown race', event_date: '2026-12-01' }
-          ] : [events[2], events[1]].map(e => ({ event_id: 'R' + e.row.padStart(6, '0'), event_name: e.naziv_prireditve, event_date: e.datum }));
-          return route.fulfill({ json: interestContract(selected, { now: new Date('2026-09-13T12:00:00Z') }) });
-        });
-        // A viable voted response must never appear as a substitute interest ranking.
-        await page.route(`${API_HOST}/top?**`, (route) => route.fulfill({ json: { events: [{
-          row: '4', datum: '2026-09-14', naziv_prireditve: 'Vote-only fallback', kraj: 'Celje',
-          status_dogodka: 'potrjeno', vidno_v_javnem_koledarju: 'DA', votes_total: 10000
-        }] } }));
-        await page.goto(home.path);
-        const section = page.locator('section[aria-labelledby="voted-title"]');
-        const cards = section.locator('[data-analytics-placement="home_interest"]');
-        if (state === 'success') {
-          await expect(cards.locator('h3')).toHaveText(['Ranked race three', 'Ranked race two']);
-          await expect(cards).toHaveCount(2);
-          expect(await cards.evaluateAll((elements) => elements.map((element) => element.getAttribute('data-analytics-event-id')))).toEqual(['r000003', 'r000002']);
-          await expect(cards.first().locator('time')).toHaveAttribute('datetime', '2026-09-27');
-          await expect(cards.first().locator('h3 a')).toHaveAttribute('href', new RegExp(`${home.path === '/' ? '/tek/' : '/en/races/'}2026/r000003-`));
-          await expect(cards.first().locator('[data-saved-race-button]')).toBeVisible();
-          await expect(section.locator('[data-status="top"]')).toBeEmpty();
-        } else {
-          await expect(section.locator('[data-status="top"]')).toHaveText(state === 'empty' ? home.interestEmpty : home.interestError);
-          await expect(section.locator('[data-top-events]')).toBeEmpty();
-        }
-        await expect(section.locator('[data-top-description]')).toHaveText(home.interestDescription);
-        await expect(section).not.toContainText(/999|10000|Glasovanje odprto|Voting open|Vote-only fallback/);
-        await expect(section.locator('.event-details, .pill-orange')).toHaveCount(0);
-        await expect(section.getByRole('link', { name: home.path === '/' ? 'Poglejte vse teke' : 'View all races' })).toHaveAttribute('href', home.finderHref);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-        expect(errors).toEqual([]);
-      });
-    }
-  }
-
-  test(`${home.path} keeps home_interest tracking on a ranked card click`, async ({ page }) => {
-    await mockHomepageApis(page);
-    await page.goto(home.path);
-    const card = page.locator('[data-top-events] [data-analytics-placement="home_interest"]').first();
-    await expect(card.locator('h3 a')).toBeVisible();
-    const requestPromise = page.waitForRequest((request) => request.url().startsWith(`${ANALYTICS_HOST}/`) && request.method() === 'POST' && JSON.parse(request.postData() ?? '{}').event_type === 'event_card_clicked');
-    await card.locator('h3 a').click();
-    const body = JSON.parse((await requestPromise).postData() ?? '{}');
-    expect(body).toMatchObject({ event_type: 'event_card_clicked', placement: 'home_interest', event_id: 'r000002', event_year: '2026', event_key: '2026:r000002' });
-  });
-
   test(`${home.path} keeps the recent-update card placement in the intercepted click request`, async ({ page }) => {
     await mockHomepageApis(page, true);
     await page.goto(home.path);
@@ -226,7 +159,7 @@ for (const home of homes) {
     await expect(page.locator('.home-entry-grid')).toHaveCount(0);
     await expect(page.locator('.hero-preview')).toHaveCount(0);
 
-    for (const heading of [home.upcoming, home.interest, home.updates]) {
+    for (const heading of [home.upcoming, home.updates]) {
       await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
     }
     await expect(page.locator('.home-stats-strip [data-stat="confirmed_public_events_total"]')).toHaveText('0');
@@ -234,7 +167,7 @@ for (const home of homes) {
     await expect(page.getByRole('link', { name: home.calendar, exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: home.organisers, exact: true })).toBeVisible();
 
-    const tops = await page.locator('#nearest-title, #voted-title, #updates-title, #my-stk-title, #trust-title, #utility-title')
+    const tops = await page.locator('#nearest-title, #updates-title, #my-stk-title, #trust-title, #utility-title')
       .evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().top + window.scrollY)));
     expect(tops).toEqual([...tops].sort((a, b) => a - b));
   });
@@ -335,28 +268,12 @@ for (const home of homes) {
   }
 }
 
-// Geometry is checked against rendered controls, including a long title and absent location.
+// Geometry is checked against rendered updates, including lengthy localized descriptions.
 for (const home of homes) for (const width of [390, 430, 768, 1440]) {
-  test(`${home.path} compact cards keep titles, rank and actions aligned at ${width}px`, async ({ page }) => {
+  test(`${home.path} compact updates keep descriptions readable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     await mockHomepageApis(page, true, true);
     await page.goto(home.path);
-    const interest = page.locator('[data-top-events] .event-card');
-    await expect(interest).toHaveCount(2);
-    for (const card of await interest.all()) {
-      const r = (await card.boundingBox())!;
-      const title = (await card.locator('h3').boundingBox())!;
-      const save = (await card.locator('[data-saved-race-button]').boundingBox())!;
-      expect(save.width).toBeGreaterThanOrEqual(44);
-      expect(save.height).toBeGreaterThanOrEqual(44);
-      expect(save.x).toBeGreaterThanOrEqual(title.x + title.width);
-      expect(save.y + save.height).toBeLessThanOrEqual(r.y + r.height);
-      if (width <= 520) {
-        expect(r.height).toBeLessThan(150);
-        expect(title.width).toBeGreaterThan(240);
-      }
-    }
-    expect(await interest.first().evaluate(e => getComputedStyle(e, '::before').content)).toContain('interest-rank');
     const update = page.locator('.update-card').first();
     await expect(update.locator('.update-meta')).toContainText(home.path === '/' ? 'Posodobljeno ·' : 'Updated ·');
     await expect(update.locator('.update-meta')).not.toContainText(home.path === '/' ? '26. sep.' : '26 Sept');
@@ -460,47 +377,26 @@ for (const home of homes) for (const width of [390, 1440]) {
   }
 }
 
-// A pending or failed optional ranking must not hold the live calendar hostage.
+// The retired optional ranking must not issue requests or delay the live calendar.
 for (const home of homes) for (const width of [390, 1440]) {
-  test(`${home.path} F4 renders fresh upcoming races before a pending interest API at ${width}px`, async ({ page }) => {
+  test(`${home.path} F4 renders upcoming races without interest API at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await mockHomepageApis(page, true);
-    let release!: () => void;
-    const pending = new Promise<void>(resolve => { release = resolve; });
     let requests = 0;
-    await page.route('**/api/interest-preview*', async route => {
+    await page.route('**/api/interest-preview*', route => {
       requests++;
-      await pending;
-      await route.fulfill({ status: 503, json: { ok: false, items: [] } });
+      return route.fulfill({ status: 503, json: { ok: false, items: [] } });
     });
     await page.goto(home.path);
-    try {
-      // Names are absent from the static build: these are freshly rendered Master rows.
-      await expect(page.locator('[data-nearest-events] h3')).toHaveText([
-        'Fallback race', 'Second fallback race', 'Ranked race two', 'Ranked race three'
-      ]);
-      await expect(page.locator('[data-top-events]')).toBeEmpty();
-      await expect(page.locator('[data-status="top"]')).toContainText(home.path === '/' ? 'Nalagamo' : 'Loading');
-      await expect(page.locator('[data-recent-updates] h3')).toHaveText('Ranked race two');
-      await expect(page.locator('[data-nearest-events] [data-saved-race-button]').first()).toBeVisible();
-      expect(requests).toBe(1);
-    } finally { release(); }
-    await expect(page.locator('[data-status="top"]')).toHaveText(home.interestError);
-    await expect(page.locator('[data-top-events]')).toBeEmpty();
+    // Names are absent from the static build: these are freshly rendered Master rows.
+    await expect(page.locator('[data-nearest-events] h3')).toHaveText([
+      'Fallback race', 'Second fallback race', 'Ranked race two', 'Ranked race three'
+    ]);
+    await expect(page.locator('[data-recent-updates] h3')).toHaveText('Ranked race two');
+    await expect(page.locator('[data-nearest-events] [data-saved-race-button]').first()).toBeVisible();
+    await expect(page.locator('[data-top-events], [data-status="top"]')).toHaveCount(0);
+    expect(requests).toBe(0);
     await expect(page.locator('[data-nearest-events] h3')).toHaveCount(4);
-  });
-
-  test(`${home.path} F4 starts interest while Master is pending at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await mockHomepageApis(page);
-    let release!: () => void;
-    const pending = new Promise<void>(resolve => { release = resolve; });
-    await page.route(`${API_HOST}/`, async route => { await pending; await route.fallback(); });
-    const interest = page.waitForRequest(request => request.url().includes('/api/interest-preview'));
-    await page.goto(home.path);
-    try { await interest; await expect(page.locator('[data-top-events]')).toBeEmpty(); }
-    finally { release(); }
-    await expect(page.locator('[data-top-events] .event-card')).toHaveCount(2);
   });
 }
 

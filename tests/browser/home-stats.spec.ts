@@ -38,7 +38,7 @@ for (const lang of ['sl', 'en']) {
       await expect(current.locator('.home-stat-chip')).toHaveCount(3);
       await expect(future.locator('.home-stat-chip')).toHaveCount(2);
       await expect(strip.locator('.home-stat-chip svg')).toHaveCount(5);
-      const labelGap = await future.locator('p > span').first().evaluate(element => Number.parseFloat(getComputedStyle(element).columnGap));
+      const labelGap = await future.locator('.home-stat-chips').evaluate(element => Number.parseFloat(getComputedStyle(element).columnGap));
       expect(labelGap).toBeGreaterThanOrEqual(4);
       // Count initial concurrent reads before keyboard focus can legitimately refresh DEV-037.
       expect([yearRequests, statsRequests, groupRequests]).toEqual([1, 1, 1]);
@@ -46,8 +46,15 @@ for (const lang of ['sl', 'en']) {
       await expect(future).toContainText(lang === 'sl' ? 'Družinam prijazni teki' : 'Family-friendly races');
       await expect(future.locator('[data-stat="group_runs_total"]')).toHaveCount(0);
       const finder = lang === 'sl' ? '/iskalnik-tekov/' : '/en/find-races/';
-      await expect(current.getByRole('link')).toHaveAttribute('href', `${finder}?year=2026`);
-      const link = future.getByRole('link', { name: lang === 'sl' ? 'Raziščite teke 2027' : 'Explore races in 2027' });
+      const family = lang === 'sl' ? '/druzinam-prijazni-teki/' : '/en/family-friendly-races/';
+      const groups = lang === 'sl' ? '/skupinski-teki/' : '/en/group-runs/';
+      expect(await current.locator('.home-stat-chip').evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual([
+        `${finder}?year=2026`, `${family}?year=2026`, groups
+      ]);
+      expect(await future.locator('.home-stat-chip').evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual([
+        `${finder}?year=2027`, `${family}?year=2027`
+      ]);
+      const link = future.locator('.home-stat-chip-confirmed');
       await expect(link).toHaveAttribute('href', `${finder}?year=2027`);
       await link.focus();
       await expect(link).toBeFocused();
@@ -70,7 +77,7 @@ for (const lang of ['sl', 'en']) {
         const problems: string[] = [];
         for (const card of element.querySelectorAll('.home-year-stats')) {
           const bounds = card.getBoundingClientRect();
-          const parts = [...card.querySelectorAll('h2, small, p > span, a')];
+          const parts = [...card.querySelectorAll('h2, .home-stat-chip')];
           for (const [index, part] of parts.entries()) {
             const rect = part.getBoundingClientRect();
             if (rect.left < bounds.left || rect.right > bounds.right || rect.top < bounds.top || rect.bottom > bounds.bottom) problems.push('outside card');

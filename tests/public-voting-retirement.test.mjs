@@ -42,9 +42,10 @@ describe('public voting retirement', () => {
     }
   });
 
-  it('keeps the home interest feed without exposing historical vote totals', () => {
+  it('preserves the dormant interest contract without exposing historical vote totals', () => {
     for (const file of ['src/pages/index.astro', 'src/pages/en/index.astro']) {
       const source = read(file);
+      assert.match(source, /const showInterestOnHomepage = false;/);
       assert.match(source, /['"]\/api\/interest-preview['"]/);
       assert.doesNotMatch(source, /votes_total|vote_count|data-analytics-action=["']vote["']/);
     }

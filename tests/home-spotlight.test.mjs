@@ -51,6 +51,8 @@ test('SL/EN hero share one editorial component and no paid or sponsored state', 
     assert.ok(source.indexOf('HomeSpotlightRace') < source.indexOf('home-stats-strip'));
   }
   assert.match(component, /<h2 data-spotlight-label>\{spotlightLabel\('automatic', en\)\}<\/h2>/);
+  assert.match(component, /class="home-spotlight-kicker"/);
+  assert.match(component, /class="home-spotlight-emblem" aria-hidden="true"/);
   assert.match(component, /data-analytics-placement="home_featured"/);
   assert.match(component, /data-analytics-featured-impression="false"/);
   assert.match(component, /initializeFeaturedRaceImpressionTracking/);
@@ -62,4 +64,6 @@ test('SL/EN hero share one editorial component and no paid or sponsored state', 
   assert.doesNotMatch(component, /SPONZORIRANO|Sponsored|Sponzorirano|mailto:/);
   assert.match(css, /@media \(min-width: 960px\)/);
   assert.match(css, /\.home-spotlight-card\[hidden\]/);
+  assert.match(css, /\.home-spotlight-card::after/);
+  assert.match(css, /\.home-spotlight-card\[data-selection-mode="partner"\] \.home-spotlight-emblem/);
 });

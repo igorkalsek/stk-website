@@ -17,6 +17,8 @@ import { selectUpcomingHomepageEvents, selectHomepageSpotlightRace } from '../ut
 
 const today = getTodayIsoInLjubljana();
 const activeYear = getCurrentPublicYear(today);
+// Reversible UX hold: keep DEV-047 code and API intact, but do not mount its slow optional homepage section.
+const showInterestOnHomepage = false;
 const archiveData = await getPublicYearData(DEFAULT_PUBLIC_YEAR);
 const data2027 = await getPublicYearData('2027').catch(() => null);
 const recentSnapshot = await getHomepageRecentSnapshot();
@@ -100,6 +102,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
 
     <FeatureDiscovery lang="sl" />
 
+    {showInterestOnHomepage && (
     <section class="section container home-secondary-section" aria-labelledby="voted-title">
       <div class="section-heading section-heading-with-action">
         <div>
@@ -122,6 +125,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
       </div>
       <p class="data-note" data-status="top">Podatke o zanimanju nalagamo …</p>
     </section>
+    )}
 
     <section class="section container home-update-section" aria-labelledby="updates-title">
       <article class="home-update-panel">
@@ -1472,7 +1476,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
     void loadRegistrationDeadlines();
     if (yearChanged) {
       applyHomeYearRollover();
-      void loadTopEvents();
+      if (interestYear) void loadTopEvents();
       void loadFutureYearStats();
     }
   }
@@ -1490,8 +1494,10 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   loadFutureYearStats();
   loadNearestEvents();
   loadRegistrationDeadlines();
-  interestYear?.addEventListener('change', () => { void loadTopEvents(); });
-  loadTopEvents();
+  if (interestYear) {
+    interestYear.addEventListener('change', () => { void loadTopEvents(); });
+    void loadTopEvents();
+  }
   let expandedUpdatesPeriod = '';
   const updatesToggle = document.querySelector<HTMLButtonElement>('[data-updates-toggle]');
   const updatesStatus = document.querySelector<HTMLElement>('[data-updates-status]');
