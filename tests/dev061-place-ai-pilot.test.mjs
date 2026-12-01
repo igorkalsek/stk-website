@@ -9,14 +9,14 @@ const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.js
 const expected = ['Q1010', 'Q1012', 'Q1021', 'Q12803854', 'Q1378440', 'Q15930', 'Q1944509', 'Q3500293', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q8011202', 'Q903426'];
 const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
 
-test('185 existing places, Krško and five newly approved places have local WebP pairs and valid release status', () => {
+test('185 existing places, Krško and six newly approved places have local WebP pairs and valid release status', () => {
   assert.equal(catalogue.releaseStatus, 'PENDING_RELEASE_REVIEW');
-  assert.equal(catalogue.entries.length, 191);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 191);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 191);
+  assert.equal(catalogue.entries.length, 192);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 192);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 192);
   const legacy = catalogue.entries.filter(entry => entry.status === 'OWNER_APPROVED_DRAFT_PILOT');
   assert.deepEqual(legacy.map(entry => entry.placeId).sort(), [...expected, 'Q15886'].sort());
-  const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'],
+  const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'], ['Q2409039', 'V2'],
     ['Q3437943', 'V2'], ['Q6290738', 'V2'], ['Q4489175', 'V2'], ['Q15870', 'V2']]);
   for (const entry of catalogue.entries) {
     const sl = selectApprovedPlaceAi(entry.placeId, catalogue.entries, 'sl', 'edition');
@@ -39,6 +39,35 @@ test('185 existing places, Krško and five newly approved places have local WebP
       assert.ok(statSync(asset).size < maxBytes, `${entry.place} exceeds asset budget`);
     }
   }
+});
+
+test('Col V2 is approved for the actual Goriška settlement but fails closed on the current wrong Master region', () => {
+  const entry = catalogue.entries.find(item => item.placeId === 'Q2409039');
+  assert.equal(entry?.place, 'Col');
+  assert.equal(entry?.masterRegion, 'Goriška');
+  assert.equal(entry?.status, 'OWNER_APPROVED_SELECTION');
+  assert.equal(entry?.reviewedOn, '2026-12-01');
+  assert.equal(entry?.selectedVersion, 'V2');
+  assert.equal(entry?.assetPath, '/images/places/ai/col-ajdovscina-aerial.webp');
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Col', region: 'Goriška' }, catalogue.entries), 'Q2409039');
+
+  const masterSnapshot = { year: '2026', row: '109', date: '2026-05-24',
+    rawTitle: '22. Bubin spominski tek na Javornik', place: 'Col', region: 'Primorsko-notranjska' };
+  for (const lang of ['sl', 'en']) {
+    assert.equal(selectRacePlaceAi(masterSnapshot, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS,
+      catalogue.entries, lang, imageOnlyBindings.entries), null,
+    'Wrong Master region must never silently receive the Col image');
+    const corrected = { ...masterSnapshot, region: 'Goriška' };
+    const selection = selectRacePlaceAi(corrected, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS,
+      catalogue.entries, lang, imageOnlyBindings.entries);
+    assert.equal(selection?.placeId, 'Q2409039');
+    assert.equal(selection?.match, 'place');
+    assert.deepEqual(selection?.image.responsive, { thumbnail: entry.thumbnailPath, width: 960, height: 540 });
+    assert.ok(selection?.image.alt.includes(lang === 'sl'
+      ? 'ne prikazuje štarta ali trase teka' : 'not the race start or route'));
+  }
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Col', region: 'Primorsko-notranjska' }, catalogue.entries), null);
+  assert.equal(resolveAutomaticPlaceAiId({ place: 'Col pri Idriji', region: 'Goriška' }, catalogue.entries), null);
 });
 
 test('five December owner-approved panoramas match only their Master locality/region and preserve Mozirska koča', () => {

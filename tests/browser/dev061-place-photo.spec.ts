@@ -137,7 +137,7 @@ for (const lang of ['sl', 'en'] as const) {
     const summary = credits.locator('summary');
     await expect(summary).toBeInViewport();
     await expect(credits.locator('ul')).toBeVisible();
-    await expect(credits.getByRole('listitem')).toHaveCount(124);
+    await expect(credits.getByRole('listitem')).toHaveCount(125);
     await expect(credits.locator('p').first().getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/');
     const izlake = credits.getByRole('listitem').filter({ hasText: 'Izlake' });
     await expect(izlake).toContainText('Z.K.');

@@ -2900,6 +2900,21 @@
       "selectedVersion": "V1",
       "profileWidth": 960,
       "profileHeight": 540
+    },
+    {
+      "placeId": "Q2409039",
+      "place": "Col",
+      "masterRegion": "Goriška",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-12-01",
+      "assetPath": "/images/places/ai/col-ajdovscina-aerial.webp",
+      "thumbnailPath": "/images/places/ai/col-ajdovscina-aerial-thumb.webp",
+      "altSl": "AI-upodobitev naselja Col pri Ajdovščini, z gozdnatimi pobočji in cerkvijo; ne prikazuje štarta ali trase teka",
+      "altEn": "AI depiction of Col village near Ajdovščina, with wooded hills and the church; not the race start or route",
+      "selectedVersion": "V2",
+      "profileWidth": 960,
+      "profileHeight": 540
     }
   ],
   "releaseStatus": "PENDING_RELEASE_REVIEW"
