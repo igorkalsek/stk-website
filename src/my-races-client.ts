@@ -167,6 +167,7 @@ export const initMyRacesBackup = (root = document) => {
       return;
     }
     reset();
+    markFeatureDiscoveryUsed('backup');
     message(en ? `Restored ${result.added} races and ${result.snapshotsAdded} season records.` : `Obnovljenih je ${result.added} tekov in ${result.snapshotsAdded} zapisov Moje sezone.`);
     dispatchSavedRacesChanged();
     void initMyRacesPage(root);

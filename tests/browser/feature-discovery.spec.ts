@@ -146,3 +146,25 @@ test('storage unavailable suppresses hints safely', async ({ page }) => {
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('stk:feature-discovery-hint', { detail: 'saved' })));
   await expect(hint).toBeHidden();
 });
+
+for (const version of versions) for (const kind of ['season', 'backup'] as const) {
+  test(`${version.lang} real save triggers ${kind} discovery`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.clock.setFixedTime(new Date('2026-12-01T10:00:00+01:00'));
+    await page.addInitScript((kind) => {
+      const races = [{ version: 2, year: '2026', eventId: 'r000001', date: '2026-12-11', title: 'Fixture One', status: 'following' }];
+      if (kind === 'backup') {
+        races.push({ version: 2, year: '2027', eventId: 'r000002', date: '2027-01-11', title: 'Fixture Two', status: 'following' });
+        localStorage.setItem('stk-feature-discovery-hint-preferences-v1', JSON.stringify({ lastShown: 0, used: { season: true }, dismissed: {} }));
+      }
+      localStorage.setItem('stkSavedRacesV2', JSON.stringify({ version: 2, races }));
+    }, kind);
+    await mockApi(page);
+    await page.goto(version.finder + '?year=2026');
+    const hint = page.locator('[data-feature-action-hint]');
+    await expect(hint).toHaveAttribute('data-feature-hint-ready', 'true');
+    await page.locator('[data-saved-race-button]').first().click();
+    await expect(hint).toBeVisible();
+    await expect(hint.locator('a')).toHaveAttribute('href', kind === 'season' ? version.myRaces + '?view=season' : version.myRaces + '#my-races-backup');
+  });
+}

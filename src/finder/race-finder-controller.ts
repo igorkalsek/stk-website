@@ -531,20 +531,6 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     `).join('');
   };
 
-  const removeActiveFilterChip = (kind: string, value: string) => {
-    if (!isActiveFilterKind(kind)) {
-      if (import.meta.env.DEV) console.warn('Invalid active filter chip kind', kind);
-      return;
-    }
-    if (searchUrlTimer) window.clearTimeout(searchUrlTimer);
-    state.userInteracted = true;
-    state.visibleCount = PAGE_SIZE;
-    const nextState = removeActiveFinderFilter(getFinderUrlStateForUrl(), kind, value);
-    rebuildControlsFromFinderState(stateForYear(nextState, activeYear));
-    renderResults();
-    syncUrlFromControls();
-  };
-
   const applyFinderRecoveryReplacement = (kind: string, value: string) => {
     if (kind !== 'month' && kind !== 'distance') return;
     if (nearbySelection || getFilters().sort === 'my-races') return;
@@ -558,6 +544,20 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     state.userInteracted = true;
     state.visibleCount = PAGE_SIZE;
     rebuildControlsFromFinderState(stateForYear({ ...finderState, [kind]: value }, activeYear));
+    renderResults();
+    syncUrlFromControls();
+  };
+
+  const removeActiveFilterChip = (kind: string, value: string) => {
+    if (!isActiveFilterKind(kind)) {
+      if (import.meta.env.DEV) console.warn('Invalid active filter chip kind', kind);
+      return;
+    }
+    if (searchUrlTimer) window.clearTimeout(searchUrlTimer);
+    state.userInteracted = true;
+    state.visibleCount = PAGE_SIZE;
+    const nextState = removeActiveFinderFilter(getFinderUrlStateForUrl(), kind, value);
+    rebuildControlsFromFinderState(stateForYear(nextState, activeYear));
     renderResults();
     syncUrlFromControls();
   };
