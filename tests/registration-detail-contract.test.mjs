@@ -26,4 +26,12 @@ describe('race detail registration deadline contract', () => {
     assert.match(sl, /buildRegistrationDeadlineViews/);
     assert.match(en, /buildRegistrationDeadlineViews/);
   });
+  it('keeps build-time deadlines neutral and renders calendars for browser date checks', () => {
+    for (const source of [sl, en]) {
+      assert.match(source, /data-registration-deadline-calendar hidden/);
+      assert.doesNotMatch(source, /deadline\.state !== 'past'/);
+      assert.doesNotMatch(source, /formatRegistrationDeadlineRelativeCompact\(deadline,/);
+      assert.doesNotMatch(source, /getRegistrationDeadlineCssState\(deadline\)/);
+    }
+  });
 });
