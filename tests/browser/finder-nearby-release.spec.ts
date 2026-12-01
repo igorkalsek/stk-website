@@ -16,6 +16,8 @@ const currentEvents = snapshot.events.map((e:any) => {
     return {...e, date:'2026-12-12'};
   if (e.year === '2027' && e.row === '17' && e.date === '2027-05-28')
     return {...e, date:'2027-05-29'};
+  if (e.year === '2027' && e.row === '45' && e.date === '2027-04-27')
+    return {...e, date:'2027-04-24'};
   return e;
 });
 const API = 'https://stk-master-api.igor-kalsek.workers.dev';
