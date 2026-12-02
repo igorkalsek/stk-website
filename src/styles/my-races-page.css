@@ -159,8 +159,7 @@
 
 @media (max-width: 520px) {
   .my-races-page .my-races-status-filters button { padding-inline: .5rem; font-size: .875rem; }
-  .my-races-page .my-races-overview .next-registration-deadline,
-  .my-races-page .next-race-step { padding: .4rem .65rem; }
+  .my-races-page .my-races-overview .next-registration-deadline { padding: .4rem .65rem; }
 
   .my-races-page .race-watch.has-recent-updates {
     display: grid;
@@ -207,4 +206,132 @@
     align-items: center;
   }
   .my-races-page .my-races-header dl { margin: 0; }
+}
+
+.my-races-page .next-race-step {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f7faf6;
+}
+
+.my-races-page .next-race-step a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: .6rem;
+  min-height: 44px;
+  padding: .5rem .75rem;
+  border-radius: inherit;
+  color: var(--deep-teal);
+  text-decoration: none;
+}
+
+.my-races-page .next-race-step .action-icon { grid-row: 1 / span 2; }
+.my-races-page .next-race-label { grid-column: 2; font-size: .8125rem; font-weight: 750; }
+.my-races-page .next-race-step strong { grid-column: 2; grid-row: 2; overflow-wrap: anywhere; }
+.my-races-page .next-race-step time { grid-column: 3; grid-row: 1 / span 2; font-size: .875rem; }
+.my-races-page .next-race-step a:hover { background: #eaf3ec; }
+.my-races-page .next-race-step a:hover strong { text-decoration: underline; }
+.my-races-page .next-race-step a:focus-visible { outline: 2px solid var(--deep-teal); outline-offset: -2px; }
+
+.my-races-page .achievement-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  grid-auto-rows: 1fr;
+  gap: .55rem;
+}
+
+.my-races-page .achievement-card {
+  display: grid;
+  align-content: space-between;
+  gap: .45rem;
+  min-width: 0;
+  padding: .65rem;
+}
+
+.my-races-page .achievement-heading { gap: .55rem; }
+.my-races-page .achievement-icon { flex-basis: 2.15rem; width: 2.15rem; height: 2.15rem; }
+.my-races-page .achievement-symbol { width: 1.4rem; height: 1.4rem; }
+.my-races-page .achievement-status { font-size: .75rem; line-height: 1.2; }
+.my-races-page .achievement-progress { display: grid; align-content: start; gap: .25rem; }
+.my-races-page .achievement-value { margin: 0; font-variant-numeric: tabular-nums; }
+.my-races-page .achievement-card progress {
+  display: block;
+  width: 100%;
+  height: .4rem;
+  accent-color: var(--deep-teal);
+}
+
+.my-races-page .achievement-card .achievement-surfaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .1rem .4rem;
+  margin: 0;
+  font-size: .8125rem;
+  line-height: 1.25;
+}
+
+.my-races-page [data-achievement="phoenix"] {
+  border-color: #b98d52;
+  background: #fffaef;
+}
+
+.my-races-page [data-achievement="phoenix"].is-achieved {
+  border-color: #9c672c;
+  box-shadow: inset 3px 0 0 #9c672c;
+}
+
+.my-races-page [data-achievement="phoenix"] .achievement-icon {
+  border-color: #a77740;
+  background: #f6e8cd;
+  color: #764619;
+}
+
+.my-races-page [data-achievement="phoenix"].is-achieved .achievement-icon {
+  background: #86501f;
+  color: #fff7e6;
+}
+
+.my-races-page .achievement-months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: .2rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.my-races-page .achievement-months li {
+  height: .45rem;
+  border: 1px solid #a77740;
+  border-radius: 2px;
+}
+
+.my-races-page .achievement-months .is-completed { background: #86501f; border-color: #86501f; }
+
+.my-races-page .season-regions-disclosure summary { min-height: 44px; }
+.my-races-page .season-regions-disclosure .season-region {
+  min-height: 46px;
+  padding: .55rem .65rem;
+  border-radius: 10px;
+  font-size: .875rem;
+}
+
+.my-races-page .season-regions-disclosure .season-region strong {
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 750;
+}
+
+.my-races-page .season-regions-disclosure .season-region.is-visited {
+  background: #ebf4eb;
+  border-color: #a4baa8;
+  box-shadow: none;
+}
+
+.my-races-page .season-regions-disclosure .season-region > .sr-only { display: block; }
+.my-races-page .season-regions-disclosure .season-region.has-links { padding: 0; }
+.my-races-page .season-regions-disclosure .season-region-link { padding-inline: .65rem; text-decoration: none; }
+
+@media (min-width: 600px) {
+  .my-races-page .achievement-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

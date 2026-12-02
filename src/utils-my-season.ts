@@ -1,14 +1,17 @@
 import type { SavedRaceResolution } from './utils-my-races.js';
+import { getVerifiedCompletionDate } from './utils-completed-snapshots.js';
 import { DEFAULT_PUBLIC_YEAR, type PublicYear } from './utils-public-year.js';
 import { formatEnglishRegion, formatEnglishSurface } from './utils-english.js';
 import { isCompletionAllowed } from './utils-date.js';
 
-export type AchievementKey = 'debut' | 'five' | 'ten' | 'nomad' | 'all-terrain' | 'veteran';
+export type AchievementKey = 'debut' | 'five' | 'ten' | 'nomad' | 'all-terrain' | 'phoenix';
 export type BasicSurface = 'road' | 'trail' | 'mountain';
-export type SeasonAchievement = { key: AchievementKey; achieved: boolean; current: number; target: number };
+export type SeasonAchievement = { achieved: boolean; current: number; target: number } & (
+  { key: Exclude<AchievementKey, 'phoenix'> } | { key: 'phoenix'; months: Set<number> }
+);
 export type SeasonRegionProgress = { key: string; label: string; visited: boolean; completedEventCount: number };
 
-export const ACHIEVEMENT_ORDER: AchievementKey[] = ['debut', 'five', 'all-terrain', 'ten', 'nomad', 'veteran'];
+export const ACHIEVEMENT_ORDER: AchievementKey[] = ['debut', 'five', 'all-terrain', 'ten', 'nomad', 'phoenix'];
 const normalize = (value: string) => value.trim().toLocaleLowerCase('sl-SI').replace(/\s+/g, ' ');
 const SURFACES: Record<string, BasicSurface> = {
   cesta: 'road', asfalt: 'road', 'cesta/asfalt': 'road', road: 'road',
@@ -68,8 +71,13 @@ export const getSeasonRegionProgress = (items: SavedRaceResolution[], availableR
     .sort((a, b) => a.label.localeCompare(b.label, 'sl-SI'));
 };
 
-export const getSeasonAchievements = (items: SavedRaceResolution[], year: PublicYear = DEFAULT_PUBLIC_YEAR): SeasonAchievement[] => {
-  const { distinctEventCount, regionCount, surfaces } = getSeasonSummary(items, year);
+export const getSeasonAchievements = (items: SavedRaceResolution[], year: PublicYear = DEFAULT_PUBLIC_YEAR, todayIso?: string): SeasonAchievement[] => {
+  const { completed, distinctEventCount, regionCount, surfaces } = getSeasonSummary(items, year, todayIso);
+  const months = new Set<number>();
+  for (const item of completed) {
+    const date = getVerifiedCompletionDate(item, todayIso);
+    if (date) months.add(Number(date.slice(5, 7)));
+  }
   const terrainCount = (['road', 'trail', 'mountain'] as BasicSurface[]).filter((surface) => surfaces.has(surface)).length;
   return [
     { key: 'debut', achieved: distinctEventCount >= 1, current: Math.min(distinctEventCount, 1), target: 1 },
@@ -77,12 +85,12 @@ export const getSeasonAchievements = (items: SavedRaceResolution[], year: Public
     { key: 'ten', achieved: distinctEventCount >= 10, current: Math.min(distinctEventCount, 10), target: 10 },
     { key: 'nomad', achieved: regionCount >= 6, current: Math.min(regionCount, 6), target: 6 },
     { key: 'all-terrain', achieved: terrainCount >= 3, current: terrainCount, target: 3 },
-    { key: 'veteran', achieved: distinctEventCount >= 20, current: Math.min(distinctEventCount, 20), target: 20 }
+    { key: 'phoenix', achieved: months.size >= 10, current: Math.min(months.size, 10), target: 10, months }
   ];
 };
 
-export const getNextAchievement = (items: SavedRaceResolution[], year: PublicYear = DEFAULT_PUBLIC_YEAR) => {
-  const achievements = getSeasonAchievements(items, year);
+export const getNextAchievement = (items: SavedRaceResolution[], year: PublicYear = DEFAULT_PUBLIC_YEAR, todayIso?: string) => {
+  const achievements = getSeasonAchievements(items, year, todayIso);
   return ACHIEVEMENT_ORDER.map((key) => achievements.find((item) => item.key === key)!).find((item) => !item.achieved) ?? null;
 };
 

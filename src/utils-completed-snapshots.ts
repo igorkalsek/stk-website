@@ -1,7 +1,8 @@
 import { getStableEventId, type PublicRaceEvent } from './utils-event-detail.js';
-import type { MinimalStorage } from './utils-saved-races.js';
+import type { MinimalStorage, SavedRace } from './utils-saved-races.js';
 import type { SavedRaceResolution } from './utils-my-races.js';
 import { isCompletionAllowed } from './utils-date.js';
+
 export const COMPLETED_RACE_SNAPSHOTS_STORAGE_KEY = 'stkCompletedRaceSnapshotsV1';
 export type CompletedRaceSnapshot = { version: 1; eventId: string; year: string; date: string; title: string; place: string; region: string; surface: string };
 export type CompletedRaceSnapshotsState = { version: 1; snapshots: CompletedRaceSnapshot[] };
@@ -32,14 +33,35 @@ export const ensureCompletedRaceSnapshot = (storage: MinimalStorage | null | und
   return upsertCompletedRaceSnapshot(storage, event, explicitEventId);
 };
 
+const matchesSavedEdition = (race: SavedRace, edition: Pick<SavedRace, 'year' | 'date' | 'title'>, todayIso?: string) => {
+  const { date } = race;
+  if (!race.title || race.year !== edition.year || date !== edition.date || race.title !== edition.title ||
+    !date.startsWith(`${race.year}-`) || !isCompletionAllowed(date, todayIso)) return false;
+  const time = Date.parse(`${date}T00:00:00Z`);
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === date;
+};
+
+export const getVerifiedCompletedEvent = ({ savedRace, event, ambiguousMasterIdentity }: SavedRaceResolution, todayIso?: string) =>
+  event && !ambiguousMasterIdentity && savedRace.status === 'completed' &&
+  savedRace.eventId === getStableEventId(event) && matchesSavedEdition(savedRace, event, todayIso) ? event : null;
+
+export const getVerifiedCompletionDate = (item: SavedRaceResolution, todayIso?: string) => {
+  if (item.ambiguousMasterIdentity || item.savedRace.status !== 'completed') return null;
+  if (item.event) return getVerifiedCompletedEvent(item, todayIso)?.date ?? null;
+  const { snapshot, savedRace } = item;
+  return snapshot?.version === 1 && snapshot.eventId === savedRace.eventId &&
+    matchesSavedEdition(savedRace, snapshot, todayIso) ? snapshot.date : null;
+};
+
 /** Backfills only missing snapshots for valid, resolved historical completions. Never dispatches or overwrites. */
 export const backfillCompletedRaceSnapshots = (storage: MinimalStorage | null | undefined, items: SavedRaceResolution[], todayIso: string) => {
   const state = readCompletedRaceSnapshots(storage);
   const existing = new Set(state.snapshots.map(getCompletedRaceSnapshotKey));
   const additions: CompletedRaceSnapshot[] = [];
   for (const item of items) {
-    if (item.savedRace.status !== 'completed' || !item.event || !isCompletionAllowed(item.event.date, todayIso) || existing.has(item.key)) continue;
-    const snapshot: CompletedRaceSnapshot = { version: 1, eventId: item.savedRace.eventId, year: item.event.year, date: item.event.date, title: item.event.title, place: item.event.place, region: item.event.region, surface: item.event.surface };
+    const event = getVerifiedCompletedEvent(item, todayIso);
+    if (!event || existing.has(item.key)) continue;
+    const snapshot: CompletedRaceSnapshot = { version: 1, eventId: item.savedRace.eventId, year: event.year, date: event.date, title: event.title, place: event.place, region: event.region, surface: event.surface };
     existing.add(item.key);
     additions.push(snapshot);
   }
