@@ -1,4 +1,5 @@
 import { FINDER_QUICK_ORDER, sanitizeFinderUrlState, type FinderUrlState } from './utils-finder-url-state.js';
+import { DISTANCE_FILTER_VALUES } from './utils-distance-filter.js';
 
 export type FinderLanguage = 'sl' | 'en';
 export const ACTIVE_FILTER_KINDS = ['q', 'month', 'region', 'surface', 'distance', 'fee', 'deadline', 'family', 'raceDay', 'route', 'elevation', 'sort', 'quick'] as const;
@@ -84,14 +85,13 @@ export const removeActiveFinderFilter = (input: Partial<FinderUrlState>, kind: A
 
 // Try a nearby existing option before dropping a constraint altogether.
 const nearbyRecoveryValues = (filter: ActiveFilterChip, lookup: ActiveFilterLabelLookup): string[] => {
-  const values = filter.kind === 'month'
+  if (filter.kind !== 'month' && filter.kind !== 'distance') return [];
+  const values: readonly string[] = filter.kind === 'month'
     ? Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'))
-    : filter.kind === 'distance'
-      ? ['up-to-5', 'over-5-to-10', 'over-10-to-half', 'over-half-to-marathon', 'ultra']
-      : [];
+    : DISTANCE_FILTER_VALUES.slice(1);
   const i = values.indexOf(filter.value);
   if (i < 0) return [];
-  const available = lookup[filter.kind as 'month' | 'distance'] ?? {};
+  const available = lookup[filter.kind] ?? {};
   return [values[i + 1], values[i - 1]].filter((value): value is string => Boolean(value && Object.hasOwn(available, value)));
 };
 

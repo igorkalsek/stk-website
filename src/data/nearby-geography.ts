@@ -1333,7 +1333,7 @@ export const NEARBY_EDITION_BINDINGS: readonly NearbyEditionBinding[] = [
   {
     "year": "2027",
     "masterRow": 45,
-    "expectedDate": "2027-04-27",
+    "expectedDate": "2027-04-24",
     "expectedTitle": "Markoton 2027",
     "expectedPlace": "Markovci",
     "expectedRegion": "Podravska",

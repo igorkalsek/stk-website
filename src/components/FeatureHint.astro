@@ -1,43 +1,54 @@
 ---
 interface Props { lang: 'sl' | 'en' }
 const { lang } = Astro.props;
-const path = lang === 'en' ? '/en/my-races/' : '/moji-teki/';
-const dismiss = lang === 'en' ? 'Dismiss tip' : 'Zapri namig';
 const copy = lang === 'en' ? {
-  saved: { title: 'Race saved', message: 'Keep track of your races in one place.', action: 'Open My races', href: path },
-  completed: { title: 'Well done!', message: 'See your completed races in your season overview.', action: 'View season', href: path + '?view=season' },
-  season: { title: 'Your running season', message: 'See your race plans and season progress.', action: 'View season', href: path + '?view=season' },
-  backup: { title: 'Keep your race list safe', message: 'Back up your saved races on this device.', action: 'Open backup', href: path + '#my-races-backup' },
-  registered: { title: 'Your race calendar', message: 'Download your upcoming registered races to a personal calendar.', action: 'Open My races', href: path }
+  saved: 'Saved! You can find this race in My races and follow its updates.',
+  completed: 'Well done! See your completed races in your season overview.',
+  action: 'Open My races',
+  dismiss: 'Dismiss tip',
+  path: '/en/my-races/'
 } : {
-  saved: { title: 'Tek je shranjen', message: 'Vse izbrane teke spremljajte na enem mestu.', action: 'Odpri Moje teke', href: path },
-  completed: { title: 'Bravo!', message: 'Opravljene teke najdete v pregledu svoje sezone.', action: 'Odpri sezono', href: path + '?view=season' },
-  season: { title: 'Moja tekaška sezona', message: 'Preglejte načrtovane teke in napredek sezone.', action: 'Odpri sezono', href: path + '?view=season' },
-  backup: { title: 'Varno shranjeni teki', message: 'Ustvarite varnostno kopijo svojega izbora.', action: 'Odpri varnostno kopijo', href: path + '#my-races-backup' },
-  registered: { title: 'Osebni koledar', message: 'Prijavljene prihodnje teke prenesite v osebni koledar.', action: 'Odpri Moje teke', href: path }
+  saved: 'Tek je shranjen. V Mojih tekih ga lahko spremljate na enem mestu.',
+  completed: 'Bravo! Opravljene teke najdete v pregledu svoje sezone.',
+  action: 'Odpri Moje teke',
+  dismiss: 'Zapri namig',
+  path: '/moji-teki/'
 };
 ---
 
-<aside class="feature-action-hint" data-feature-action-hint data-feature-hint-copy={JSON.stringify(copy)} hidden role="status" aria-live="polite" aria-atomic="true">
-  <strong class="feature-hint-title"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18M8 15l2 2 4-4"/></svg><span data-feature-hint-title></span></strong>
+<aside class="feature-action-hint" data-feature-action-hint hidden role="status" aria-live="polite" aria-atomic="true">
   <p data-feature-hint-message></p>
-  <a data-feature-hint-link href={path}></a>
-  <button type="button" data-feature-hint-dismiss aria-label={dismiss}>×</button>
+  <a data-feature-hint-link href={copy.path}>{copy.action}</a>
+  <button type="button" data-feature-hint-dismiss aria-label={copy.dismiss}>×</button>
 </aside>
 
-<script>
-  import { initFeatureDiscoveryHint } from '../feature-discovery-events';
-  initFeatureDiscoveryHint();
+<script is:inline define:vars={{ copy }}>
+  // Event carries only a fixed action kind, never race information.
+  const hint = document.querySelector('[data-feature-action-hint]');
+  const message = hint?.querySelector('[data-feature-hint-message]');
+  const link = hint?.querySelector('[data-feature-hint-link]');
+  const storageKey = 'stk-feature-discovery-hint-shown-v1';
+  let shownThisPage = false;
+  const wasShown = () => { try { return sessionStorage.getItem(storageKey) === '1'; } catch { return false; } };
+  const markShown = () => { try { sessionStorage.setItem(storageKey, '1'); } catch { /* private mode: in-page limit still applies */ } };
+  window.addEventListener('stk:feature-discovery-hint', (event) => {
+    const kind = event.detail;
+    if (!hint || !message || !link || shownThisPage || wasShown() || (kind !== 'saved' && kind !== 'completed')) return;
+    message.textContent = copy[kind];
+    link.href = kind === 'completed' ? `${copy.path}?view=season` : copy.path;
+    shownThisPage = true;
+    markShown();
+    hint.hidden = false;
+  });
+  hint?.querySelector('[data-feature-hint-dismiss]')?.addEventListener('click', () => { hint.hidden = true; });
 </script>
 
 <style>
   .feature-action-hint[hidden] { display: none !important; }
   .feature-action-hint { position: fixed; z-index: 80; right: 16px; bottom: 16px; width: min(360px, calc(100vw - 32px)); padding: 15px 49px 15px 16px; border: 1px solid #91bcb5; border-left: 5px solid #14776c; border-radius: 12px; background: #f7fbfa; box-shadow: 0 8px 28px #103c4930; color: #173c46; }
-  .feature-hint-title { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 0.96rem; line-height: 1.3; }
-  .feature-hint-title svg { width: 18px; height: 18px; flex: 0 0 18px; }
   .feature-action-hint p { margin: 0 0 8px; font-size: 0.94rem; line-height: 1.45; }
   .feature-action-hint a { font-weight: 750; color: #105f58; text-underline-offset: 3px; }
   .feature-action-hint button { position: absolute; top: 3px; right: 5px; width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: #173c46; font-size: 1.5rem; cursor: pointer; }
   .feature-action-hint a:focus-visible, .feature-action-hint button:focus-visible { outline: 3px solid #14776c; outline-offset: 2px; }
-  @media (max-width: 480px) { .feature-action-hint { right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: calc(100vw - 20px); box-sizing: border-box; } }
+  @media (max-width: 480px) { .feature-action-hint { right: 10px; bottom: 10px; width: calc(100vw - 20px); } }
 </style>

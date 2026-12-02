@@ -22,12 +22,16 @@ const validFamily = (value: unknown) => typeof value === 'string' && /^R\d{6}$/.
 
 export type WatchIdentity = { key: string; year: string; row: string; event: PublicRaceEvent; raceId?: string; deadlineEdition?: string };
 
+const hasWatchMaster = (payload: unknown, year: string) => {
+  const envelope = asRecord(payload);
+  return envelope?.ok === true && envelope.sheet === year && Array.isArray(envelope.data) &&
+    envelope.data.every(asRecord) && envelope.row_count === envelope.data.length;
+};
+
 /** A bounded locator for this visit. It cannot follow a moved/reused Master row. */
 export const resolveRaceWatchIdentity = (saved: SavedRace, payload: unknown): WatchIdentity | null => {
   if (!['2026', '2027'].includes(saved.year) || !/^r\d{6,}$/.test(saved.eventId)) return null;
-  const envelope = asRecord(payload);
-  if (envelope?.ok !== true || envelope.sheet !== saved.year || !Array.isArray(envelope.data) ||
-    !envelope.data.every(asRecord) || envelope.row_count !== envelope.data.length) return null;
+  if (!hasWatchMaster(payload, saved.year)) return null;
   const rows = toApiRecords(payload).filter(record => `r${String(record.row).padStart(6, '0')}` === saved.eventId);
   if (rows.length !== 1) return null;
   const record = rows[0];
@@ -46,20 +50,34 @@ export const resolveRaceWatchIdentity = (saved: SavedRace, payload: unknown): Wa
 export type RaceWatchUpdate = { key: string; signalId: string; event: PublicRaceEvent; type: 'NEW' | 'CONFIRMED' | 'UPDATED'; date: string };
 export type VerifiedWatchDeadline = { key: string; event: PublicRaceEvent; deadline: RegistrationDeadlineView; label: string; relative: string; source: string; deadlineId: string };
 export type Calendar2027Deadline = { key: string; event: PublicRaceEvent; deadline: RegistrationDeadlineView; label: string; deadlineId: string };
-export type RaceWatchResult = { updates: RaceWatchUpdate[]; deadlines: VerifiedWatchDeadline[]; calendar2027Deadlines: Calendar2027Deadline[]; recentAvailable: boolean; recentComplete: boolean; period: { from: string; to: string } | null; unresolved: boolean; deadlinesAvailable: boolean; calendar2027Available: boolean };
+export type RaceWatchResult = { updates: RaceWatchUpdate[]; deadlines: VerifiedWatchDeadline[]; calendar2027Deadlines: Calendar2027Deadline[]; recentAvailable: boolean; recentComplete: boolean; period: { from: string; to: string } | null; unresolved: boolean; masterUnavailable: boolean; deadlineStatus: 'available' | 'unavailable' | 'not-applicable'; calendar2027Available: boolean };
+
+const WATCH_DEADLINE_YEAR = '2026';
+export const RACE_WATCH_RECENT_LIMIT = 100;
+export const getRaceWatchWindowEnd = (todayIso: string) =>
+  new Date(Date.parse(`${todayIso}T00:00:00Z`) + 30 * 86400000).toISOString().slice(0, 10);
+
+export const getRaceWatchDeadlineWindow = (todayIso: string) => {
+  if (!parseRegistrationDeadlineDate(todayIso)) return null;
+  const start = `${WATCH_DEADLINE_YEAR}-01-01`;
+  const end = `${WATCH_DEADLINE_YEAR}-12-31`;
+  const windowEnd = getRaceWatchWindowEnd(todayIso);
+  if (todayIso > end || windowEnd < start) return null;
+  return { year: WATCH_DEADLINE_YEAR, from: todayIso < start ? start : todayIso, to: windowEnd > end ? end : windowEnd };
+};
 
 /** Legacy v1 has no immutable edition ID. Only accept a fresh, complete, exact
  *  year/row/date/title/place match for a saved 2027 edition, never a family guess.
  *  The result is deliberately separate from the stronger v2 verified contract. */
 export const getCalendar2027Deadlines = (saved: SavedRace[], identities: Array<WatchIdentity | null>, payload: unknown, todayIso: string, language: 'sl' | 'en') => {
-  const empty: { available: boolean; items: Calendar2027Deadline[] } = { available: false, items: [] };
+  const empty = { available: false, unresolved: false, items: [] as Calendar2027Deadline[] };
   const root = asRecord(payload);
   const period = asRecord(root?.period);
   const stats = asRecord(root?.stats);
   const filters = asRecord(root?.filters);
   const rawItems = root?.items;
   if (!parseRegistrationDeadlineDate(todayIso)) return empty;
-  const expectedTo = new Date(Date.parse(`${todayIso}T00:00:00Z`) + 30 * 86400000).toISOString().slice(0, 10);
+  const expectedTo = getRaceWatchWindowEnd(todayIso);
   if (root?.ok !== true || root.type !== 'deadlines' ||
     (root.contract_version !== undefined && root.contract_version !== 1) ||
     period?.from !== todayIso || period?.to !== expectedTo || filters?.kind !== 'next' ||
@@ -70,14 +88,14 @@ export const getCalendar2027Deadlines = (saved: SavedRace[], identities: Array<W
 
   const records = rawItems.map(asRecord) as Array<Record<string, unknown>>;
   const items: Calendar2027Deadline[] = [];
+  let unresolved = false;
   for (const [index, identity] of identities.entries()) {
-    if (!identity || identity.year !== '2027' || !['following', 'planning'].includes(saved[index].status) ||
-      saved[index].title !== identity.event.title) continue;
+    if (!identity || identity.year !== '2027' || !['following', 'planning'].includes(saved[index].status)) continue;
     const matches = records.filter(item => item.master_sheet === '2027' && rowNumber(item.master_row) === identity.row);
     if (!matches.length) continue;
     // A reused row, conflicting edition, or duplicate deadline invalidates this whole group.
     const ids = new Set<string>();
-    if (matches.some(item => {
+    if (saved[index].title !== identity.event.title || matches.some(item => {
       const date = parseRegistrationDeadlineDate(item.deadline_date);
       const id = `2027|${identity.row}|${date}|${item.deadline_type}`;
       if (!date || item.deadline_id !== id || ids.has(id) || item.datum !== identity.event.date ||
@@ -85,7 +103,10 @@ export const getCalendar2027Deadlines = (saved: SavedRace[], identities: Array<W
         !consistentLocator(item, '2027', identity.row, getStableEventId(identity.event))) return true;
       ids.add(id);
       return false;
-    })) continue;
+    })) {
+      unresolved = true;
+      continue;
+    }
     for (const item of matches) {
       // The v1 'final/combined/online' vocabulary cannot prove that all registration closes.
       // Only the separately named cheaper deadline has unambiguous legacy semantics.
@@ -103,16 +124,24 @@ export const getCalendar2027Deadlines = (saved: SavedRace[], identities: Array<W
       items.push({ key: identity.key, event: identity.event, deadline, label: language === 'en' ? 'Cheaper registration deadline' : 'Rok cenejše prijave', deadlineId: item.deadline_id as string });
     }
   }
-  return { available: true, items: items.sort((a, b) => a.deadline.date.localeCompare(b.deadline.date) || a.key.localeCompare(b.key)) };
+  return { available: true, unresolved, items: items.sort((a, b) => a.deadline.date.localeCompare(b.deadline.date) || a.key.localeCompare(b.key)) };
 };
 
 export const buildRaceWatch = ({ saved, masters, recent, deadlines, deadlines2027, todayIso, language }: {
   saved: SavedRace[]; masters: Record<string, unknown>; recent: unknown; deadlines: unknown; deadlines2027?: unknown; todayIso: string; language: 'sl' | 'en';
 }): RaceWatchResult => {
   const identities = saved.map(race => resolveRaceWatchIdentity(race, masters[race.year]));
+  const missingMasters = new Set([...new Set(saved.map(race => race.year))]
+    .filter(year => ['2026', '2027'].includes(year) && !hasWatchMaster(masters[year], year)));
+  const deadlineWindow = getRaceWatchDeadlineWindow(todayIso);
   const needs2027 = saved.some(race => race.year === '2027' && ['following', 'planning'].includes(race.status));
-  const calendar2027 = needs2027 ? getCalendar2027Deadlines(saved, identities, deadlines2027, todayIso, language) : { available: true, items: [] };
-  const result: RaceWatchResult = { updates: [], deadlines: [], calendar2027Deadlines: calendar2027.items, calendar2027Available: calendar2027.available, recentAvailable: false, recentComplete: false, period: null, unresolved: identities.some(identity => !identity), deadlinesAvailable: false };
+  const calendar2027 = needs2027 ? getCalendar2027Deadlines(saved, identities, deadlines2027, todayIso, language) : { available: true, unresolved: false, items: [] };
+  const result: RaceWatchResult = {
+    updates: [], deadlines: [], calendar2027Deadlines: calendar2027.items, calendar2027Available: calendar2027.available,
+    recentAvailable: false, recentComplete: false, period: null, masterUnavailable: missingMasters.size > 0,
+    unresolved: calendar2027.unresolved || identities.some((identity, index) => !identity && !missingMasters.has(saved[index].year)),
+    deadlineStatus: deadlineWindow || !parseRegistrationDeadlineDate(todayIso) ? 'unavailable' : 'not-applicable'
+  };
   if (!parseRegistrationDeadlineDate(todayIso)) return result;
   const root = asRecord(recent);
   const block = asRecord(root?.recent_updates_last_days);
@@ -122,18 +151,21 @@ export const buildRaceWatch = ({ saved, masters, recent, deadlines, deadlines202
   const years = block?.years;
   if (root?.ok === true && root.type === 'recent_updates' && Array.isArray(years) && years.length === 2 && years[0] === '2026' && years[1] === '2027' &&
     from && to === todayIso && from <= to && getDaysBetweenIsoDates(from, to) < 60 && Array.isArray(block?.events)) {
-    result.recentAvailable = true;
     result.period = { from, to };
     const stats = asRecord(block.stats);
     const counts = ['updated_events_total', 'new_events_total', 'confirmed_events_total'].map(key => stats?.[key]);
-    result.recentComplete = counts.every(value => Number.isInteger(value) && Number(value) >= 0) && counts.reduce<number>((sum, value) => sum + Number(value), 0) === block.events.length && block.events.length < 100;
+    const returned = block.events.length;
+    const total = counts.every(value => Number.isInteger(value) && Number(value) >= 0)
+      ? counts.reduce<number>((sum, value) => sum + Number(value), 0) : -1;
+    result.recentAvailable = returned === RACE_WATCH_RECENT_LIMIT ? total >= returned : returned < RACE_WATCH_RECENT_LIMIT && total === returned;
     const byLocator = new Map<string, Array<Record<string, unknown>>>();
     for (const raw of block.events) {
       const update = asRecord(raw);
-      if (!update || !rowNumber(update.master_row) || !['2026', '2027'].includes(String(update.year))) { result.recentComplete = false; continue; }
+      if (!update || !rowNumber(update.master_row) || !['2026', '2027'].includes(String(update.year))) { result.recentAvailable = false; continue; }
       const key = `${update.year}:${update.master_row}`;
       byLocator.set(key, [...(byLocator.get(key) ?? []), update]);
     }
+    result.recentComplete = result.recentAvailable && returned < RACE_WATCH_RECENT_LIMIT;
     for (const identity of identities) {
       if (!identity) continue;
       const candidates = byLocator.get(`${identity.year}:${identity.row}`) ?? [];
@@ -154,19 +186,26 @@ export const buildRaceWatch = ({ saved, masters, recent, deadlines, deadlines202
     }
   }
   const deadlineRoot = asRecord(deadlines);
-  if (deadlineRoot?.ok === true && deadlineRoot.type === 'deadlines' && deadlineRoot.contract_version === 2 && Array.isArray(deadlineRoot.items) && deadlineRoot.items.every(asRecord)) {
+  if (deadlineWindow && deadlineRoot?.ok === true && deadlineRoot.type === 'deadlines' && deadlineRoot.contract_version === 2 && Array.isArray(deadlineRoot.items) && deadlineRoot.items.every(asRecord)) {
     const deadlinePeriod = asRecord(deadlineRoot.period);
     const deadlineStats = asRecord(deadlineRoot.stats);
-    result.deadlinesAvailable = deadlinePeriod?.from === todayIso && Boolean(parseRegistrationDeadlineDate(deadlinePeriod?.to)) && String(deadlinePeriod?.to) >= todayIso &&
-      deadlineStats?.returned_total === deadlineRoot.items.length && deadlineStats?.eligible_total === deadlineRoot.items.length;
+    if (deadlinePeriod?.from === deadlineWindow.from && deadlinePeriod?.to === deadlineWindow.to &&
+      deadlineStats?.returned_total === deadlineRoot.items.length && deadlineStats?.eligible_total === deadlineRoot.items.length) {
+      result.deadlineStatus = 'available';
+    }
     for (const [index, identity] of identities.entries()) {
       if (!identity?.deadlineEdition || saved[index].status === 'completed') continue;
       const items = deadlineRoot.items.map(asRecord).filter(item => item?.edition_id === identity.deadlineEdition || (item?.master_sheet === identity.year && rowNumber(item?.master_row) === identity.row));
       // Validate optional locators as a group; never overlook a conflicting duplicate.
-      if (items.some(item => item!.edition_id !== identity.deadlineEdition || item!.race_id !== identity.deadlineEdition!.split('|')[0] || item!.datum !== identity.event.date || item!.master_sheet !== identity.year || rowNumber(item!.master_row) !== identity.row || !consistentLocator(item!, identity.year, identity.row, getStableEventId(identity.event)))) continue;
+      if (items.some(item => item!.edition_id !== identity.deadlineEdition || item!.race_id !== identity.deadlineEdition!.split('|')[0] || item!.datum !== identity.event.date || item!.master_sheet !== identity.year || rowNumber(item!.master_row) !== identity.row || !consistentLocator(item!, identity.year, identity.row, getStableEventId(identity.event)))) {
+        result.unresolved = true;
+        continue;
+      }
+      const dates = items.map(item => item?.deadline_date);
+      if (new Set(dates).size !== dates.length) result.unresolved = true;
       for (const item of items) {
         const date = parseRegistrationDeadlineDate(item?.deadline_date);
-        if (!date || getDaysBetweenIsoDates(todayIso, date) > 30) continue;
+        if (!date || date < deadlineWindow.from || date > deadlineWindow.to) continue;
         const verified = getVerifiedProfileDeadline(deadlines, identity.deadlineEdition, date, todayIso, language);
         if (!verified) continue;
         const deadline = buildRegistrationDeadlineViews({ todayIso, eventDate: identity.event.date, ...(item?.deadline_type === 'cheaper' ? { earlyRegistrationDeadline: date } : { registrationDeadline: date }) })[0];

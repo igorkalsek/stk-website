@@ -45,8 +45,10 @@ test('shares only public upcoming races; recipient can view on mobile without sa
   await seedSender(page);
   await page.goto('/moji-teki/');
   const shareButton = page.locator('[data-share-my-races]');
-  await expect(shareButton).toBeVisible();
   await expect(page.locator('[data-calendar-export-status]')).toHaveCount(1);
+  await expect(shareButton).toBeHidden();
+  await page.locator('.my-races-tools summary').click();
+  await expect(shareButton).toBeVisible();
   await shareButton.click();
   const link = await page.evaluate(() => (window as any).__sharedLink as string);
   expect(link).toMatch(/^http:\/\/127\.0\.0\.1:4321\/izbor-tekov\/#s=[A-Za-z0-9_-]+$/);
@@ -87,6 +89,7 @@ test('fails closed for invalid link, hidden/changed events, and failed Master re
   // A correct link is made only from the active, verified sender list.
   await seedSender(page);
   await page.goto('/moji-teki/');
+  await page.locator('.my-races-tools summary').click();
   await page.locator('[data-share-my-races]').click();
   const link = await page.evaluate(() => (window as any).__sharedLink as string);
 
@@ -108,5 +111,6 @@ test('does not offer sharing for one upcoming race and ignores completed saved r
   await seedSender(page, [saved[0], saved[2]]);
   await page.goto('/moji-teki/');
   await expect(page.locator('[data-share-my-races]')).toHaveCount(0);
+  await page.locator('.my-races-tools summary').click();
   await expect(page.locator('[data-download-upcoming-races-ics]')).toBeVisible();
 });

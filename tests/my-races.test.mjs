@@ -263,7 +263,7 @@ describe('my races storage fallback', () => {
     globalThis.window = Object.defineProperty({}, 'localStorage', { get() { throw new Error('blocked'); } });
     globalThis.fetch = () => { throw new Error('fetch should not run without storage'); };
     const mount = { dataset: { language: 'en' }, innerHTML: '', querySelectorAll: () => [] };
-    const root = { querySelector: () => mount };
+    const root = { querySelector: (selector) => selector === '[data-my-races-app]' ? mount : null };
     await assert.doesNotReject(() => initMyRacesPage(root));
     assert.match(mount.innerHTML, /The browser currently does not allow access to saved races\./);
     assert.doesNotMatch(mount.innerHTML, /data-remove-saved-race/);
@@ -289,8 +289,10 @@ describe('my races page source contract', () => {
     for (const page of [sl, en]) {
       assert.doesNotMatch(page, /data-my-races-app[^>]*aria-live/);
       assert.doesNotMatch(page, /data-my-season-app[^>]*aria-live/);
-      assert.match(page, /data-my-races-update-status-mount/);
+      assert.match(page, /<MyRacesHeader language=/);
+      assert.match(page, /data-my-races-completion-status role="status"/);
     }
+    assert.match(readFileSync('src/components/MyRacesHeader.astro', 'utf8'), /data-my-races-update-status-mount/);
     assert.match(client, /data-my-races-update-status[^>]*>\$\{escapeHtml\(labels\.updating\)\}/);
     assert.match(client, /role="status" aria-live="polite" data-my-races-update-status/);
     assert.match(client, /seasonMount\.removeAttribute\('aria-live'\)/);
@@ -340,10 +342,10 @@ describe('my races page source contract', () => {
   });
 
   it('keeps the compact local-only note and card order localized', () => {
-    assert.match(client, /Teki so shranjeni v tem brskalniku\. Shranjen tek ni prijava\./);
-    assert.match(client, /Races are saved in this browser\. Saving is not registration\./);
-    assert.match(client, /Moj tekaški načrt/);
-    assert.match(client, /My race plan/);
+    assert.match(client, /Shranjeno v tem brskalniku\. Shranjen tek ni prijava\./);
+    assert.match(client, /Saved in this browser\. Saving is not registration\./);
+    assert.match(client, /Prihodnji teki/);
+    assert.match(client, /Upcoming races/);
     assert.match(client, /Prikaži v načrtu/);
     assert.match(client, /Show in race plan/);
     assert.match(client, /my-race-card-status[\s\S]*renderRaceCardDeadlines\(event, detailPath, labels, language, todayIso\)[\s\S]*my-race-actions/);
