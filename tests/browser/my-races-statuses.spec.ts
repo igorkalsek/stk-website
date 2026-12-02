@@ -1397,6 +1397,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
     await page.locator('[data-my-races-completion-link]').click();
     await expect(page).toHaveURL(/view=season&year=2026/);
     await expect(page.locator('[data-my-season-year]')).toHaveValue('2026');
+    await expect(page.locator('[data-my-races-stats]')).toBeHidden();
     await expect(page.locator('.season-summary .season-metric strong')).toHaveText(['2', '1 / 12', '1']);
     await expect(page.locator('.season-stamp')).toHaveCount(2);
     await expect(page.locator('[data-achievement]')).toHaveCount(6);

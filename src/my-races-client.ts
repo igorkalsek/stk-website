@@ -512,6 +512,8 @@ export const initMyRacesTabs = (root = document) => {
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-my-races-tab]')];
   const selectTab = (button: HTMLButtonElement) => {
     const selected = button.dataset.myRacesTab || 'plan';
+    const overviewStats = root.querySelector<HTMLElement>('[data-my-races-stats]');
+    if (overviewStats) overviewStats.hidden = selected === 'season';
     root.querySelectorAll<HTMLElement>('[data-my-races-panel]').forEach((panel) => { panel.hidden = panel.dataset.myRacesPanel !== selected; });
     tabs.forEach((tab) => { const active = tab === button; tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1; });
     if (selected === 'season') {
