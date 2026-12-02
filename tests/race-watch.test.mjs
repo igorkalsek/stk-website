@@ -70,6 +70,10 @@ for (const [name, change] of Object.entries({
   const sample = calendar2027Case(); change(sample);
   const result = sample.runCase();
   assert.equal(result.calendar2027Deadlines.length, 0);
+  if (['wrong event date', 'wrong event title', 'wrong place', 'wrong deadline ID', 'reused saved row and title', 'duplicate'].includes(name)) {
+    assert.equal(result.unresolved, true);
+    assert.match(renderRaceWatch(result, 1, 'sl'), /ni bilo mogoče zanesljivo povezati/);
+  }
   if (['truncated results', 'wrong period', 'non-v1 contract', 'wrong kind'].includes(name)) {
     assert.equal(result.calendar2027Available, false);
     assert.match(renderRaceWatch(result, 1, 'sl'), /Nekaterih novosti trenutno ni mogoče preveriti/);
@@ -216,15 +220,17 @@ for (const [name, change] of Object.entries({
 
 test('duplicate deadline records are suppressed', () => {
   const f = clone(); f.deadlines.items.push(structuredClone(f.deadlines.items[1]));
-  assert.equal(run(f, [saved(254)]).deadlines.length, 0);
+  const result = run(f, [saved(254)]);
+  assert.equal(result.deadlines.length, 0);
+  assert.equal(result.unresolved, true);
 });
 
-test('outage, partial envelope, stale periods and global limits never mean no changes', () => {
+test('outage, invalid counts and stale periods never mean no changes', () => {
   for (const recent of [undefined, null, {}, { ok: true }, { ...fixture.recent, ok: false }]) {
     const result = run({ ...fixture, recent, deadlines: null });
     assert.equal(result.updates.length, 0); assert.equal(result.recentAvailable, false);
     const html = renderRaceWatch(result, 1, 'en');
-    assert.match(html, /cannot currently be verified/); assert.doesNotMatch(html, /No matching updates|No changes/);
+    assert.match(html, /cannot currently be verified/); assert.doesNotMatch(html, /no recent updates|No changes/i);
   }
   for (const change of [b => { b.stats.updated_events_total = 50; }, b => { b.events.push(null); }]) {
     const f = clone(); change(f.recent.recent_updates_last_days);
@@ -233,6 +239,16 @@ test('outage, partial envelope, stale periods and global limits never mean no ch
   }
   assert.equal(run(fixture, [saved(265)], '2026-10-20').recentAvailable, false);
   assert.equal(renderRaceWatch(run(), 0, 'sl'), '');
+});
+
+test('verified deadline status distinguishes a successful empty check, failure and a skipped check', () => {
+  const deadlines = { ...fixture.deadlines, period: { from: '2026-12-02', to: '2026-12-31' }, stats: { eligible_total: 0, returned_total: 0 }, items: [] };
+  const races = [saved(265)];
+  assert.equal(run({ ...fixture, deadlines }, races, '2026-12-02').deadlineStatus, 'available');
+  assert.equal(run({ ...fixture, deadlines: { ...deadlines, period: { ...deadlines.period, to: '2027-01-01' } } }, races, '2026-12-02').deadlineStatus, 'unavailable');
+  const nextYear = run(fixture, races, '2027-01-01');
+  assert.equal(nextYear.deadlineStatus, 'not-applicable');
+  assert.equal(nextYear.deadlines.length, 0);
 });
 
 test('legacy dates remain neutral, verified same-day components render and export only once', () => {
@@ -250,7 +266,7 @@ test('an API outage does not alter stkSavedRacesV2 or any existing status', () =
   const storage = { getItem: key => key === SAVED_RACES_STORAGE_KEY ? serialized : null, setItem: (...args) => writes.push(args) };
   const before = readSavedRaces(storage).state;
   const result = buildRaceWatch({ saved: before.races, masters: {}, recent: null, deadlines: null, todayIso: '2026-10-19', language: 'sl' });
-  assert.equal(result.unresolved, true); assert.equal(result.updates.length, 0);
+  assert.equal(result.masterUnavailable, true); assert.equal(result.unresolved, false); assert.equal(result.updates.length, 0);
   assert.deepEqual(readSavedRaces(storage).state, before); assert.deepEqual(writes, []);
 });
 
@@ -258,7 +274,7 @@ test('an API outage does not alter stkSavedRacesV2 or any existing status', () =
 test('incomplete deadline metadata reports limited availability even for independently valid items', () => {
   const f = clone(); delete f.deadlines.stats;
   const result = run(f, [saved(254)]);
-  assert.equal(result.deadlinesAvailable, false);
+  assert.equal(result.deadlineStatus, 'unavailable');
   assert.equal(result.deadlines.length, 1);
   assert.match(renderRaceWatch(result, 1, 'en'), /cannot currently be verified/);
 });
