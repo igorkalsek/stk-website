@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 const api = 'https://stk-master-api.igor-kalsek.workers.dev';
 const languages = [
-  { lang: 'sl', home: '/', finder: '/iskalnik-tekov/', myRaces: '/moji-teki/', calendar: 'V koledar', save: 'Shrani tek', notice: 'Teki so shranjeni v tem brskalniku. Shranjen tek ni prijava.' },
-  { lang: 'en', home: '/en/', finder: '/en/find-races/', myRaces: '/en/my-races/', calendar: 'Add to calendar', save: 'Save race', notice: 'Races are saved in this browser. Saving is not registration.' }
+  { lang: 'sl', home: '/', finder: '/iskalnik-tekov/', myRaces: '/moji-teki/', calendar: 'V koledar', save: 'Shrani tek', notice: 'Shranjeno v tem brskalniku. Shranjen tek ni prijava.' },
+  { lang: 'en', home: '/en/', finder: '/en/find-races/', myRaces: '/en/my-races/', calendar: 'Add to calendar', save: 'Save race', notice: 'Saved in this browser. Saving is not registration.' }
 ] as const;
 
 const events = [
@@ -91,7 +91,7 @@ for (const language of languages) for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await mockApi(page);
     await page.goto(language.myRaces);
-    const notices = page.locator('[data-my-races-panel="plan"] .my-races-notices p');
+    const notices = page.locator('[data-my-races-panel="plan"] .my-races-local-note');
     await expect(notices).toHaveCount(1);
     await expect(notices.first()).toHaveText(language.notice);
     await expect(page.locator('[data-my-races-backup] details')).not.toHaveAttribute('open', '');
