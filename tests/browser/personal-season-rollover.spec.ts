@@ -213,3 +213,45 @@ test('shows no regional links while a saved-year Master is pending or unavailabl
     release();
   }
 });
+
+for (const [language, path] of [['sl', '/moji-teki/'], ['en', '/en/my-races/']] as const) {
+  test(`${language}: completes Phoenix by adding the tenth archived month`, async ({ page }) => {
+    const en = language === 'en';
+    const monthly = Array.from({ length: 10 }, (_, index) =>
+      race(index + 2, `2026-${String(index + 1).padStart(2, '0')}-15`, `Mesečni tek ${index + 1}`, 'Gorenjska'));
+    await page.clock.setFixedTime(new Date('2027-01-03T10:00:00+01:00'));
+    await page.addInitScript(({ key, races }) => {
+      localStorage.setItem('stkAnalyticsOptOut', 'true');
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, races }));
+    }, { key: STORAGE_KEY, races: monthly.slice(0, 9).map(event => ({
+      version: 2, year: '2026', eventId: `r${String(event.row).padStart(6, '0')}`,
+      date: event.datum, title: event.naziv_prireditve, status: 'completed'
+    })) });
+    await page.route(`${API}/**`, route => {
+      const url = new URL(route.request().url());
+      return route.fulfill({ json: { data: url.pathname === '/' && url.searchParams.get('year') !== '2027' ? monthly : [] } });
+    });
+    await page.goto(`${path}?view=season&year=2026`);
+    const badge = page.getByRole('article', { name: en ? 'Phoenix' : 'Feniks' });
+    await expect(badge).toHaveAttribute('data-achievement-state', 'active');
+    await expect(badge).toContainText(en ? '9/10 months' : '9/10 mesecev');
+    await expect(badge.getByRole('progressbar')).toHaveAccessibleName(en
+      ? 'At least one completed race in 10 different months of the calendar year'
+      : 'Vsaj en opravljen tek v 10 različnih mesecih koledarskega leta');
+    const months = badge.getByRole('list');
+    await expect(months.getByRole('listitem')).toHaveCount(12);
+    await expect(months.getByRole('listitem').nth(9)).toContainText(en ? 'October: No completed race' : 'oktober: Brez opravljenega teka');
+    await expect(badge.locator('.achievement-status')).toHaveClass(/sr-only/);
+
+    await page.locator('[data-toggle-past-races]').click();
+    await page.locator('[data-past-race-search]').fill('Mesečni tek 10');
+    await page.locator('[data-add-past-race="2026:r000011"]').click();
+    await expect(badge).toHaveAttribute('data-achievement-state', 'achieved');
+    await expect(badge.locator('.achievement-status')).toHaveText(en ? 'Achieved' : 'Osvojeno');
+    await expect(badge).toContainText(en ? '10/10 months' : '10/10 mesecev');
+    await expect(page.locator('[data-my-races-completion]')).toContainText(en ? 'Phoenix' : 'Feniks');
+    await expect(months.getByRole('listitem').nth(9)).toContainText(en ? 'October: Completed' : 'oktober: Opravljen tek');
+    await expect(page.locator('[data-achievement]')).toHaveCount(6);
+    await expect(page.locator('[data-achievement="veteran"]')).toHaveCount(0);
+  });
+}

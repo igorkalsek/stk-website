@@ -19,8 +19,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <button type="button" class="my-races-completion-close" data-dismiss-my-races-completion aria-label="Zapri potrditev">×</button>
       </div>
       <div id="my-races-plan-panel" role="tabpanel" aria-labelledby="my-races-plan-tab" data-my-races-panel="plan">
-        <RacePlaceThumbnails lang="sl" />
         <div data-my-races-app data-language="sl" class="my-races-app"></div>
+        <RacePlaceThumbnails lang="sl" />
       </div>
       <div id="my-races-season-panel" role="tabpanel" aria-labelledby="my-races-season-tab" data-my-races-panel="season" hidden><div data-my-season-app data-season-loading class="my-season-app season-loading"><div class="season-loading-status" role="status" aria-live="polite" aria-atomic="true">Pripravljamo sezono …</div><div class="season-loading-skeleton" aria-hidden="true"><span class="season-loading-summary"></span><span class="season-loading-map"></span><span class="season-loading-card"></span><span class="season-loading-card"></span></div></div></div>
       <section id="my-races-backup" class="my-races-backup" data-my-races-backup data-language="sl">

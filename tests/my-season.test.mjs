@@ -2,15 +2,31 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { formatSeasonRegionLabel, formatSeasonSurfaceLabel, formatSloveneCount, getCompletedRaces, getNextAchievement, getNextSavedRace, getSeasonAchievements, getSeasonRegionProgress, getSeasonSummary, normalizeBasicSurface } from '../.cache/dist-test/utils-my-season.js';
-import { getInitialMyRacesView } from '../.cache/dist-test/utils-my-races.js';
+import { getInitialMyRacesView, resolveSavedRaces } from '../.cache/dist-test/utils-my-races.js';
 import { beginMyRacesRender, renderSeason } from '../.cache/dist-test/my-races-client.js';
 import { attachMyStkAdditionalData, enrichMyStkWhenReady, renderMyStkNextRace } from '../.cache/dist-test/my-stk-client.js';
+import { applyMyRacesRestore, createMyRacesBackup, parseMyRacesBackup } from '../.cache/dist-test/utils-my-races-backup.js';
+import { backfillCompletedRaceSnapshots, getCompletedRaceSnapshotKey, readCompletedRaceSnapshots } from '../.cache/dist-test/utils-completed-snapshots.js';
+import { readSavedRaces, writeSavedRaces } from '../.cache/dist-test/utils-saved-races.js';
 import { getPublicYearFromSearchParams } from '../.cache/dist-test/utils-public-year.js';
 
 const item = (id, { year = '2026', status = 'completed', timing = 'past-or-unresolved', region = 'Gorenjska', surface = 'cesta', resolved = true } = {}) => ({ key: `${year}:${id}`, status: timing, savedRace: { version: 2, eventId: id, year, date: `${year}-08-01`, title: id, status }, event: resolved ? { id, year, title: id, date: `${year}-08-01`, dateValue: 1, region, surface, place: 'Kraj' } : null });
 const canonicalRegions = ['Pomurska', 'Podravska', 'Koroška', 'Savinjska', 'Zasavska', 'Posavska', 'Jugovzhodna', 'Primorsko-notranjska', 'Osrednjeslovenska', 'Gorenjska', 'Goriška', 'Obalno-kraška'];
 const many = (n, options = {}) => Array.from({ length: n }, (_, index) => item(String(index), typeof options === 'function' ? options(index) : options));
-const achievement = (items, key, year = '2026') => getSeasonAchievements(items, year).find((value) => value.key === key);
+const achievement = (items, key, year = '2026', today = '2027-01-01') => getSeasonAchievements(items, year, today).find(value => value.key === key);
+const masterRace = (row, date) => ({ row: String(row), datum: date, naziv_prireditve: `Tek ${row}`, kraj: 'Kranj',
+  regija: 'Gorenjska', tip_podlage: 'cesta', status_dogodka: 'Potrjeno', vidno_v_javnem_koledarju: 'DA' });
+const savedRace = (record, year = record.datum.slice(0, 4), status = 'completed') => ({
+  version: 2, year, eventId: `r${record.row.padStart(6, '0')}`, date: record.datum, title: record.naziv_prireditve, status
+});
+const monthlyRaces = (count, year = '2026') =>
+  Array.from({ length: count }, (_, index) => masterRace(index + 2, `${year}-${String(index + 1).padStart(2, '0')}-15`));
+const resolveSeason = (records, references = records.map(record => savedRace(record)), year = '2026') =>
+  resolveSavedRaces(references, { [year]: records }, '2027-01-01');
+const memoryStorage = () => {
+  const values = new Map();
+  return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
+};
 
 describe('My STK review regressions', () => {
   it('rejects a stale My races render after a newer render begins', async () => {
@@ -127,7 +143,6 @@ describe('My STK season', () => {
     assert.equal(achievement([], 'debut').achieved, false); assert.equal(achievement([item('a')], 'debut').achieved, true);
     assert.equal(achievement(many(4), 'five').achieved, false); assert.equal(achievement(many(5), 'five').achieved, true);
     assert.equal(achievement(many(9), 'ten').achieved, false); assert.equal(achievement(many(10), 'ten').achieved, true);
-    assert.equal(achievement(many(19), 'veteran').achieved, false); assert.equal(achievement(many(20), 'veteran').achieved, true);
   });
   it('requires separate road, trail and mountain events for All-terrain', () => {
     assert.equal(achievement([item('r'), item('t', { surface: 'trail' }), item('m', { surface: 'gorski tek' })], 'all-terrain').achieved, true);
@@ -136,7 +151,9 @@ describe('My STK season', () => {
   });
   it('selects the next achievement deterministically and handles all complete', () => {
     assert.equal(getNextAchievement([])?.key, 'debut'); assert.equal(getNextAchievement(many(1))?.key, 'five');
-    assert.equal(getNextAchievement(many(20, i => ({ region: canonicalRegions[i % canonicalRegions.length], surface: ['cesta', 'trail', 'gorski'][i % 3] }))), null);
+    const races = many(20, i => ({ region: canonicalRegions[i % canonicalRegions.length], surface: ['cesta', 'trail', 'gorski'][i % 3] }));
+    assert.equal(getNextAchievement(races, '2026', '2027-01-01')?.key, 'phoenix');
+    assert.equal(getNextAchievement([...races, ...resolveSeason(monthlyRaces(10))], '2026', '2027-01-01'), null);
   });
   it('formats Slovene race, region and achievement counts', () => {
     for (const [kind, expected] of [['completed-race', ['1 opravljen tek','2 opravljena teka','3 opravljeni teki','5 opravljenih tekov']], ['region', ['1 regija','2 regiji','3 regije','5 regij']], ['achievement', ['1 dosežek','2 dosežka','3 dosežki','5 dosežkov']]]) assert.deepEqual([1,2,3,5].map((n) => formatSloveneCount(n, kind)), expected);
@@ -196,18 +213,25 @@ describe('My STK season', () => {
     const en = renderSeason(races, canonicalRegions, 'en');
     const emptySl = renderSeason([], canonicalRegions, 'sl');
     const emptyEn = renderSeason([], canonicalRegions, 'en');
-    for (const [key, target] of [['debut', 1], ['five', 5], ['ten', 10], ['nomad', 6], ['all-terrain', 3], ['veteran', 20]]) {
-      assert.match(sl, new RegExp(`data-achievement="${key}"[\\s\\S]*?<progress max="${target}"`));
+    for (const [key, target] of [['debut', 1], ['five', 5], ['ten', 10], ['nomad', 6], ['all-terrain', 3], ['phoenix', 10]]) {
+      assert.match(sl, new RegExp(`data-achievement="${key}"[\\s\\S]*?<progress(?: class="sr-only")? max="${target}"`));
     }
     assert.match(sl, /data-achievement-state="achieved"[\s\S]*Osvojeno/);
     assert.match(sl, /data-achievement-state="next"[\s\S]*Naslednji dosežek/);
-    assert.match(sl, /data-achievement-state="active"[\s\S]*V teku/);
-    assert.match(emptySl, /data-achievement-state="locked"[\s\S]*Zaklenjeno/);
+    assert.match(sl, /data-achievement-state="active"[\s\S]*?class="achievement-status sr-only">V teku/);
+    assert.match(emptySl, /data-achievement-state="locked"[\s\S]*?class="achievement-status sr-only">Zaklenjeno/);
     assert.match(en, /data-achievement-state="achieved"[\s\S]*Achieved/);
     assert.match(en, /data-achievement-state="next"[\s\S]*Next achievement/);
-    assert.match(en, /data-achievement-state="active"[\s\S]*In progress/);
-    assert.match(emptyEn, /data-achievement-state="locked"[\s\S]*Locked/);
+    assert.match(en, /data-achievement-state="active"[\s\S]*?class="achievement-status sr-only">In progress/);
+    assert.match(emptyEn, /data-achievement-state="locked"[\s\S]*?class="achievement-status sr-only">Locked/);
     assert.equal((sl.match(/<svg class="achievement-symbol" aria-hidden="true"/g) ?? []).length, 6);
+    assert.doesNotMatch(sl + en, /veteran/i);
+    assert.match(sl, /0\/10 mesecev[\s\S]*Vsaj en opravljen tek v 10 različnih mesecih/);
+    assert.match(en, /0\/10 months[\s\S]*At least one completed race in 10 different months/);
+    assert.match(sl, /januar: Brez opravljenega teka/);
+    assert.match(en, /December: No completed race/);
+    assert.match(sl, /3\/6 regij/);
+    assert.match(en, /3\/6 regions/);
   });
   it('compacts region progress for zero, one and all visited regions in both languages', () => {
     const emptySl = renderSeason([], canonicalRegions, 'sl');
@@ -229,11 +253,11 @@ describe('My STK season', () => {
   it('shows each ordinary achievement value once while retaining the All-terrain breakdown', () => {
     const html = renderSeason([item('road')], canonicalRegions, 'en');
     const five = html.match(/data-achievement="five"[\s\S]*?<\/article>/)?.[0] ?? '';
-    assert.equal((five.match(/class="achievement-value">1 \/ 5/g) ?? []).length, 1);
-    assert.doesNotMatch(five, /<p>1 \/ 5<\/p>/);
-    assert.match(five, /<progress max="5" value="1" aria-label="Five: 1 \/ 5">/);
+    assert.equal((five.match(/class="achievement-value">1\/5/g) ?? []).length, 1);
+    assert.doesNotMatch(five, /<p>1\/5<\/p>/);
+    assert.match(five, /<progress max="5" value="1" aria-label="Five">/);
     const terrain = html.match(/data-achievement="all-terrain"[\s\S]*?<\/article>/)?.[0] ?? '';
-    assert.match(terrain, /Road ✓ · Trail ○ · Mountain ○/);
+    assert.match(terrain, /<span>Road ✓<\/span><span>Trail ○<\/span><span>Mountain ○<\/span>/);
   });
   it('keeps live stats outside async dashboard replacement', () => {
     const client = readFileSync('src/my-stk-client.ts', 'utf8'); const home = readFileSync('src/pages/index.astro', 'utf8');
@@ -360,5 +384,83 @@ describe('Slovenia regional progress map', () => {
     assert.match(seasonClient, /renderSloveniaRegionsMap\(regionProgress, language, 'full'\)/);
     assert.match(homeClient, /renderSloveniaRegionsMap\(regions, language, 'compact'\)/);
     assert.doesNotMatch(renderSloveniaRegionsMap(complete, 'sl', 'compact'), /tabindex=/);
+  });
+});
+
+describe('Phoenix', () => {
+  const phoenix = (items, year, today) => achievement(items, 'phoenix', year, today);
+
+  it('counts calendar months rather than races and caps the displayed fraction at ten', () => {
+    const january = Array.from({ length: 20 }, (_, index) => masterRace(index + 2, '2026-01-15'));
+    assert.equal(phoenix(resolveSeason(january)).current, 1);
+    assert.equal(phoenix(resolveSeason(january)).achieved, false);
+    for (const count of [9, 10, 11, 12]) {
+      const result = phoenix(resolveSeason(monthlyRaces(count)));
+      assert.equal(result.achieved, count >= 10);
+      assert.equal(result.current, Math.min(count, 10));
+      assert.deepEqual([...result.months], Array.from({ length: count }, (_, index) => index + 1));
+      const html = renderSeason(resolveSeason(monthlyRaces(count)), [], 'en', '2026', undefined, '2027-01-01');
+      const card = html.match(/data-achievement="phoenix"[\s\S]*?<\/article>/)[0];
+      assert.match(card, new RegExp(`${Math.min(count, 10)}/10 months`));
+      assert.equal((card.match(/<li class="is-completed"/g) ?? []).length, count);
+    }
+  });
+
+  it('recomputes per calendar year and credits a late-added archived race', () => {
+    const archive = resolveSeason(monthlyRaces(10));
+    const next = resolveSeason(monthlyRaces(1, '2027'), undefined, '2027');
+    assert.equal(phoenix([...archive.slice(0, 9), ...next], '2026', '2027-01-15').achieved, false);
+    assert.equal(phoenix([...archive, ...next], '2026', '2027-01-15').achieved, true);
+    assert.deepEqual([...phoenix([...archive, ...next], '2027', '2027-01-15').months], [1]);
+    assert.equal(phoenix(next, '2027', '2027-01-14').current, 0);
+  });
+
+  it('rejects references without proof and snapshots with conflicting or invalid identities', () => {
+    const live = resolveSeason(monthlyRaces(10));
+    const { savedRace: race } = live[9];
+    const snapshot = { version: 1, eventId: race.eventId, year: race.year, date: race.date, title: race.title,
+      region: 'Gorenjska', surface: 'cesta', place: 'Kranj' };
+    const reference = { ...live[9], event: null };
+    assert.equal(phoenix([...live.slice(0, 9), { ...reference, snapshot }]).achieved, true);
+    assert.equal(phoenix([...live.slice(0, 9), reference]).achieved, false);
+    for (const mismatch of [{ eventId: 'r999999' }, { title: 'Drug tek' }, { date: '2026-10-16' }, { year: '2027' }, { version: 2 }]) {
+      assert.equal(phoenix([{ ...reference, snapshot: { ...snapshot, ...mismatch } }]).current, 0);
+    }
+    for (const date of ['2026-02-30', '2025-10-15', '2026-13-01']) {
+      assert.equal(phoenix([{ ...reference, savedRace: { ...race, date }, snapshot: { ...snapshot, date } }]).current, 0);
+    }
+  });
+
+  it('rejects future dates, non-completed statuses, reused rows and ambiguous Master identities', () => {
+    const records = monthlyRaces(10);
+    const tenth = records[9];
+    const references = records.map(record => savedRace(record));
+    const ninth = records.slice(0, 9);
+    const titleMismatch = { ...tenth, naziv_prireditve: 'Ponovno uporabljena vrstica' };
+    const dateMismatch = { ...tenth, datum: '2026-11-15' };
+    const sameKey = { ...tenth, row: tenth.row.padStart(6, '0'), status_dogodka: 'Preklicano' };
+    for (const payload of [[...ninth, titleMismatch], [...ninth, dateMismatch], [...records, tenth], [...records, sameKey]]) {
+      assert.equal(phoenix(resolveSeason(payload, references)).current, 9);
+    }
+    assert.equal(phoenix(resolveSeason(records, [...references, references[9]])).current, 10);
+    assert.equal(phoenix(resolveSeason(records, [...references.slice(0, 9), savedRace(tenth, '2026', 'registered')])).current, 9);
+    assert.equal(phoenix(resolveSeason(records), '2026', '2026-10-14').current, 9);
+    assert.equal(phoenix(resolveSeason(records), '2026', '2026-10-15').current, 10);
+    const invalid = masterRace(42, '2026-02-30');
+    assert.equal(phoenix(resolveSeason([invalid])).current, 0);
+  });
+
+  it('preserves the Phoenix result through a backup and restore with no Master data', () => {
+    const records = monthlyRaces(10);
+    const references = records.map(record => savedRace(record));
+    const initial = memoryStorage();
+    writeSavedRaces(initial, { version: 2, races: references });
+    backfillCompletedRaceSnapshots(initial, resolveSeason(records), '2027-01-01');
+    const backup = parseMyRacesBackup(JSON.stringify(createMyRacesBackup(initial, '2027-01-01T00:00:00Z')));
+    const restored = memoryStorage();
+    assert.ok(applyMyRacesRestore(restored, backup));
+    const snapshots = new Map(readCompletedRaceSnapshots(restored).snapshots.map(snapshot => [getCompletedRaceSnapshotKey(snapshot), snapshot]));
+    const recovered = resolveSeason([], readSavedRaces(restored).state.races).map(item => ({ ...item, snapshot: snapshots.get(item.key) }));
+    assert.deepEqual(phoenix(recovered), phoenix(resolveSeason(records)));
   });
 });

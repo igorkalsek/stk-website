@@ -1,20 +1,11 @@
-import { pickString, type PublicRaceEvent } from './utils-event-detail.js';
+import { type PublicRaceEvent } from './utils-event-detail.js';
 import { selectHomePlaceAiThumbnail } from './utils-home-place-ai.js';
 import { NEARBY_EDITION_BINDINGS } from './data/nearby-geography.js';
 import { NEARBY_EDITION_LOCATIONS } from './finder/nearby-production-index.js';
 import placeAiPilot from './data/place-ai-pilot.json' with { type: 'json' };
 import placeAiEditionBindings from './data/place-ai-edition-bindings.json' with { type: 'json' };
 
-export function findAmbiguousRaceRows(records: readonly Record<string, unknown>[]) {
-  const seen = new Set<string>();
-  const ambiguous = new Set<string>();
-  for (const record of records) {
-    const row = pickString(record, 'row');
-    if (seen.has(row)) ambiguous.add(row);
-    seen.add(row);
-  }
-  return ambiguous;
-}
+export { findAmbiguousRaceRows } from './utils-event-detail.js';
 
 export function renderRacePlaceThumbnail(
   event: PublicRaceEvent,

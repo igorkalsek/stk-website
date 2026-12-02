@@ -1,4 +1,4 @@
-import { buildEnglishEventDetailPath, buildEventDetailPath, getStableEventId, mapPublicRaceEvent, toApiRecords, type PublicRaceEvent } from './utils-event-detail.js';
+import { buildEnglishEventDetailPath, buildEventDetailPath, findAmbiguousRaceRows, getStableEventId, mapPublicRaceEvent, pickString, toApiRecords, type PublicRaceEvent } from './utils-event-detail.js';
 import { getSavedRaceKey, SAVED_RACE_STATUSES, type SavedRace, type SavedRaceStatus } from './utils-saved-races.js';
 import type { CompletedRaceSnapshot } from './utils-completed-snapshots.js';
 
@@ -8,17 +8,26 @@ export type SavedRaceResolution = {
   key: string;
   status: 'upcoming' | 'past-or-unresolved';
   snapshot?: CompletedRaceSnapshot | null;
+  ambiguousMasterIdentity?: true;
 };
 
 export const resolveSavedRaces = (savedRaces: SavedRace[], payloadsByYear: Record<string, unknown>, todayIso: string): SavedRaceResolution[] => {
   const todayValue = new Date(`${todayIso}T00:00:00`).getTime();
   const eventByKey = new Map<string, PublicRaceEvent>();
 
+  const ambiguousKeys = new Set<string>();
   Object.entries(payloadsByYear).forEach(([year, payload]) => {
-    toApiRecords(payload).forEach((record) => {
+    const records = toApiRecords(payload);
+    const rows = records.map(record => pickString(record, 'row')).filter(Boolean).map(row => ({ row: row.padStart(6, '0') }));
+    for (const row of findAmbiguousRaceRows(rows)) {
+      ambiguousKeys.add(`${year}:r${row}`);
+    }
+    records.forEach((record) => {
       const event = mapPublicRaceEvent(record, year, 0);
       if (!event) return;
-      eventByKey.set(`${year}:${getStableEventId(event)}`, event);
+      const key = `${year}:${getStableEventId(event)}`;
+      if (eventByKey.has(key)) ambiguousKeys.add(key);
+      eventByKey.set(key, event);
     });
   });
 
@@ -26,7 +35,7 @@ export const resolveSavedRaces = (savedRaces: SavedRace[], payloadsByYear: Recor
     const key = getSavedRaceKey(savedRace);
     const event = eventByKey.get(key) ?? null;
     const status = event && event.dateValue >= todayValue ? 'upcoming' : 'past-or-unresolved';
-    return { savedRace, event, key, status };
+    return { savedRace, event, key, status, ...(ambiguousKeys.has(key) ? { ambiguousMasterIdentity: true as const } : {}) };
   });
 };
 

@@ -278,7 +278,11 @@ for (const lang of ['sl', 'en'] as const) {
       await image.scrollIntoViewIfNeeded();
       await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(320);
       await expectThumbnailSize(image, width);
-      await expect(page.locator(notice)).toBeVisible();
+      await expect(image).toHaveAttribute('loading', 'lazy');
+      const planNotice = page.locator(notice);
+      await expect(planNotice).toBeVisible();
+      await expect(planNotice.getByRole('link')).toHaveAccessibleName(lang === 'sl' ? 'Viri podob' : 'Credits (in Slovenian)');
+      expect((await planNotice.boundingBox())!.y).toBeGreaterThan((await cards.last().boundingBox())!.y);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
       await page.locator('[data-my-races-tab="plan"]').focus();

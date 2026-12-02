@@ -1083,7 +1083,7 @@ test('keeps season regions, achievements and stamps compact and accessible', asy
   await expect(page.locator('.slovenia-map')).not.toHaveAttribute('tabindex');
 
   const ordinaryAchievement = page.locator('[data-achievement="five"]');
-  await expect(ordinaryAchievement.locator('.achievement-value')).toHaveText('1 / 5');
+  await expect(ordinaryAchievement.locator('.achievement-value')).toHaveText('1/5');
   await expect(ordinaryAchievement.locator('p')).toHaveCount(0);
   await expect(page.locator('[data-achievement="all-terrain"] p')).toContainText(/Cesta.*Trail.*Gorski/);
 

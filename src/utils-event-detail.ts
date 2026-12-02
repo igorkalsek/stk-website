@@ -67,6 +67,17 @@ export const safeHttpUrl = (value: string) => {
   }
 };
 
+export function findAmbiguousRaceRows(records: readonly Record<string, unknown>[]) {
+  const seen = new Set<string>();
+  const ambiguous = new Set<string>();
+  for (const record of records) {
+    const row = pickString(record, 'row');
+    if (seen.has(row)) ambiguous.add(row);
+    seen.add(row);
+  }
+  return ambiguous;
+}
+
 export const parsePublicDateValue = (value: string) => {
   if (!value) return Number.NaN;
   return new Date(`${value}T00:00:00`).getTime();
