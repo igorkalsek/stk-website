@@ -6769,10 +6769,16 @@ main {
 .season-region-list { padding-top: .8rem; border-top: 1px solid var(--line); }
 .season-region-list > h3 { font-size: 1rem; }
 .season-region-list .season-regions { opacity: .88; }
-.season-regions-disclosure { margin-top: .75rem; border: 1px solid var(--line); border-radius: 11px; background: #f7faf6; }
+.season-regions-disclosure { grid-column: 1 / -1; margin-top: .25rem; border: 1px solid var(--line); border-radius: 11px; background: #f7faf6; }
 .season-regions-disclosure summary { padding: .75rem .9rem; color: var(--deep-teal); font-weight: 800; cursor: pointer; }
 .season-regions-disclosure summary:focus-visible { outline: 3px solid rgba(240, 160, 48, .6); outline-offset: 2px; }
 .season-regions-disclosure .season-regions { padding: 0 .75rem .75rem; }
+.season-regions-disclosure .season-region strong { overflow-wrap: anywhere; }
+.season-region.has-links { min-height: 0; gap: 0; padding: 0; border-color: #91bcb5; background: #edf6f1; }
+.season-region-link { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: .35rem; min-height: 44px; padding: .5rem; border-radius: 10px; color: var(--deep-teal); font-weight: 750; line-height: 1.25; text-decoration: underline; text-underline-offset: .15em; overflow-wrap: anywhere; }
+.season-region-link + .season-region-link { border-top: 1px solid #91bcb5; }
+.season-region-link:hover { background: #dceee4; }
+.season-region-link:focus-visible { outline: 2px solid var(--deep-teal); outline-offset: -2px; }
 .season-regions-start { margin: 0; color: var(--muted); }
 .season-map-cta { margin-top: 1rem; }
 .season-loading-status { margin-bottom: .75rem; color: var(--deep-teal); font-weight: 800; }

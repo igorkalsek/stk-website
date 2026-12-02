@@ -1,4 +1,5 @@
 import { FINDER_QUICK_ORDER, sanitizeFinderUrlState, type FinderUrlState } from './utils-finder-url-state.js';
+import { DISTANCE_FILTER_VALUES } from './utils-distance-filter.js';
 
 export type FinderLanguage = 'sl' | 'en';
 export const ACTIVE_FILTER_KINDS = ['q', 'month', 'region', 'surface', 'distance', 'fee', 'deadline', 'family', 'raceDay', 'route', 'elevation', 'sort', 'quick'] as const;
@@ -15,6 +16,8 @@ export interface ActiveFilterChip {
 export interface FinderRecoverySuggestion {
   filter: ActiveFilterChip;
   resultCount: number;
+  replacement?: string;
+  replacementLabel?: string;
 }
 
 export type ActiveFilterLabelLookup = Partial<Record<Exclude<ActiveFilterKind, 'q' | 'family' | 'raceDay' | 'route' | 'quick'>, Record<string, string>>>;
@@ -80,6 +83,18 @@ export const removeActiveFinderFilter = (input: Partial<FinderUrlState>, kind: A
   return sanitizeFinderUrlState(state);
 };
 
+// Try a nearby existing option before dropping a constraint altogether.
+const nearbyRecoveryValues = (filter: ActiveFilterChip, lookup: ActiveFilterLabelLookup): string[] => {
+  if (filter.kind !== 'month' && filter.kind !== 'distance') return [];
+  const values: readonly string[] = filter.kind === 'month'
+    ? Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'))
+    : DISTANCE_FILTER_VALUES.slice(1);
+  const i = values.indexOf(filter.value);
+  if (i < 0) return [];
+  const available = lookup[filter.kind] ?? {};
+  return [values[i + 1], values[i - 1]].filter((value): value is string => Boolean(value && Object.hasOwn(available, value)));
+};
+
 export const getFinderRecoverySuggestions = (
   input: Partial<FinderUrlState>,
   language: FinderLanguage,
@@ -88,15 +103,27 @@ export const getFinderRecoverySuggestions = (
   limit = 3
 ): FinderRecoverySuggestion[] => getActiveFinderFilters(input, language, lookup)
   .filter((filter) => filter.kind !== 'sort')
-  .map((filter, order) => ({
-    filter,
-    order,
-    resultCount: countResults(removeActiveFinderFilter(input, filter.kind, filter.value))
-  }))
+  .map((filter, order) => {
+    const narrow = nearbyRecoveryValues(filter, lookup)
+      .map((replacement) => ({
+        replacement,
+        replacementLabel: fallbackLabel(language, filter.kind, replacement, lookup),
+        resultCount: countResults(sanitizeFinderUrlState({ ...input, [filter.kind]: replacement }))
+      }))
+      .filter((candidate) => candidate.resultCount > 0)
+      .sort((a, b) => b.resultCount - a.resultCount)[0];
+    const resultCount = narrow?.resultCount ?? countResults(removeActiveFinderFilter(input, filter.kind, filter.value));
+    return { filter, order, resultCount, ...(narrow ?? {}) };
+  })
   .filter((suggestion) => suggestion.resultCount > 0)
-  .sort((a, b) => b.resultCount - a.resultCount || a.order - b.order)
-  .slice(0, Math.max(0, limit))
-  .map(({ filter, resultCount }) => ({ filter, resultCount }));
+  .sort((a, b) => Number(Boolean(b.replacement)) - Number(Boolean(a.replacement)) || b.resultCount - a.resultCount || a.order - b.order)
+  .slice(0, Math.min(3, Math.max(0, limit)))
+  .map(({ order: _order, ...suggestion }) => suggestion);
+
+export const formatFinderRecoveryReplacement = (suggestion: FinderRecoverySuggestion, language: FinderLanguage, resultCountLabel: string) =>
+  language === 'en'
+    ? `Try ${KIND_LABELS.en[suggestion.filter.kind]}: ${suggestion.replacementLabel} · ${resultCountLabel}`
+    : `Poskusite – ${KIND_LABELS.sl[suggestion.filter.kind]}: ${suggestion.replacementLabel} · ${resultCountLabel}`;
 
 export const formatFinderRecoveryAction = (
   filter: ActiveFilterChip,

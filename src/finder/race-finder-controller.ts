@@ -13,7 +13,7 @@ import { getRegistrationFeeBounds } from '../utils-registration-fees.js';
   import { initSavedRaceButtons } from '../saved-races-client';
   import { buildMasterApiPath, getPublicYearFromSearchParams, isAdditionalDataEnabledForYear, isSupportedPublicYear, type PublicYear } from '../utils-public-year';
   import { buildDetailUrlWithFinderReturn, buildFinderUrl, buildFinderUrlForLanguage, buildFinderUrlForYear, clearFinderUrlState, parseFinderUrlState, stateForYear, type FinderUrlState } from '../utils-finder-url-state';
-  import { formatActiveFinderFilterCount, formatFinderRecoveryAction, getActiveFinderFilters, getFinderRecoverySuggestions, isActiveFilterKind, removeActiveFinderFilter, type ActiveFilterLabelLookup } from '../utils-finder-active-filters';
+  import { formatActiveFinderFilterCount, formatFinderRecoveryAction, formatFinderRecoveryReplacement, getActiveFinderFilters, getFinderRecoverySuggestions, isActiveFilterKind, removeActiveFinderFilter, type ActiveFilterLabelLookup } from '../utils-finder-active-filters';
 import { mountNearbyFinderUi, parseNearbyRadius, type NearbyUiSelection, type NearbyOriginPlace } from './race-finder-nearby-ui';
 import { NEARBY_EDITION_LOCATIONS, NEARBY_ORIGINS } from './nearby-production-index';
 import { editionKey, prepareNearbyFinderView, suggestNextNearbyRadius, type NearbyEditionLocation } from '../utils-nearby-races';
@@ -531,6 +531,23 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     `).join('');
   };
 
+  const applyFinderRecoveryReplacement = (kind: string, value: string) => {
+    if (kind !== 'month' && kind !== 'distance') return;
+    if (nearbySelection || getFilters().sort === 'my-races') return;
+    const finderState = getFinderUrlStateForUrl();
+    const available = getActiveFilterLabelLookup();
+    if (!available[kind] || !Object.hasOwn(available[kind]!, value)) return;
+    const suggestions = getFinderRecoverySuggestions(finderState, locale.language,
+      (candidate) => filterFinderEvents(getFiltersForFinderState(candidate), false).length, available);
+    if (!suggestions.some((candidate) => candidate.filter.kind === kind && candidate.replacement === value)) return;
+    if (searchUrlTimer) window.clearTimeout(searchUrlTimer);
+    state.userInteracted = true;
+    state.visibleCount = PAGE_SIZE;
+    rebuildControlsFromFinderState(stateForYear({ ...finderState, [kind]: value }, activeYear));
+    renderResults();
+    syncUrlFromControls();
+  };
+
   const removeActiveFilterChip = (kind: string, value: string) => {
     if (!isActiveFilterKind(kind)) {
       if (import.meta.env.DEV) console.warn('Invalid active filter chip kind', kind);
@@ -923,11 +940,16 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
         </div>
         ${hasSuggestions ? `
           <div class="empty-recovery-actions" aria-label="${escapeHtml(String(locale.messages.recoveryActionsLabel))}" data-recovery-actions>
-            ${suggestions.map(({ filter, resultCount }) => `
-              <button class="button button-small button-secondary-light empty-recovery-action" type="button" data-remove-filter="${escapeHtml(filter.kind)}" data-remove-filter-value="${escapeHtml(filter.value)}">
-                ${escapeHtml(formatFinderRecoveryAction(filter, locale.language, locale.formatResultCount(resultCount)))}
-              </button>
-            `).join('')}
+            ${suggestions.map((suggestion) => {
+              const { filter, resultCount, replacement } = suggestion;
+              const action = replacement
+                ? `data-replace-recovery-filter="${escapeHtml(filter.kind)}" data-replace-recovery-value="${escapeHtml(replacement)}"`
+                : `data-remove-filter="${escapeHtml(filter.kind)}" data-remove-filter-value="${escapeHtml(filter.value)}"`;
+              const label = replacement
+                ? formatFinderRecoveryReplacement(suggestion, locale.language, locale.formatResultCount(resultCount))
+                : formatFinderRecoveryAction(filter, locale.language, locale.formatResultCount(resultCount));
+              return `<button class="button button-small button-secondary-light empty-recovery-action" type="button" ${action}>${escapeHtml(label)}</button>`;
+            }).join('')}
           </div>
         ` : ''}
         <button class="button button-small button-secondary-light empty-clear-button" type="button" data-clear-filters>${escapeHtml(locale.clearFiltersLabel)}</button>
@@ -1389,6 +1411,8 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     }
     const clearNearbyTarget = event.target instanceof Element ? event.target.closest('[data-nearby-clear-results]') : null;
     if (clearNearbyTarget && nearbySelection) nearbyUi?.clear();
+    const replacementTarget = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-replace-recovery-filter]') : null;
+    if (replacementTarget) applyFinderRecoveryReplacement(replacementTarget.dataset.replaceRecoveryFilter ?? '', replacementTarget.dataset.replaceRecoveryValue ?? '');
     const removeFilterTarget = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-remove-filter]') : null;
     if (removeFilterTarget) removeActiveFilterChip(removeFilterTarget.dataset.removeFilter ?? '', removeFilterTarget.dataset.removeFilterValue ?? '');
     const editTarget = event.target instanceof Element ? event.target.closest('[data-edit-preferences]') : null;

@@ -214,17 +214,17 @@ describe('My STK season', () => {
     assert.match(emptySl, /Dodajte opravljen tek za prvi žig/);
     assert.match(emptySl, /<summary>Podrobnosti regij<\/summary>/);
     assert.match(emptySl, /<strong>0 \/ 12<\/strong><span>Obiskane regije<\/span>/);
-    assert.match(emptySl, />Odkrij tek v novi regiji<\/a>/);
+    assert.match(emptySl, />Poišči prihodnje teke<\/a>/);
     const oneEn = renderSeason([item('one')], canonicalRegions, 'en');
     assert.match(oneEn, /season-regions-visited[\s\S]*Upper Carniola/);
     assert.match(oneEn, /<summary>Region details<\/summary>/);
-    assert.match(oneEn, />Discover a race in a new region<\/a>/);
+    assert.match(oneEn, />Find upcoming races<\/a>/);
     const allRaces = many(12, (index) => ({ region: canonicalRegions[index] }));
     const allSl = renderSeason(allRaces, canonicalRegions, 'sl');
     const allEn = renderSeason(allRaces, canonicalRegions, 'en');
     assert.equal((allSl.match(/class="season-region is-visited"/g) ?? []).length, 12);
-    assert.doesNotMatch(allSl, /season-regions-remaining|Odkrij tek v novi regiji/);
-    assert.doesNotMatch(allEn, /season-regions-remaining|Discover a race in a new region/);
+    assert.doesNotMatch(allSl, /season-regions-remaining|Poišči prihodnje teke/);
+    assert.doesNotMatch(allEn, /season-regions-remaining|Find upcoming races/);
   });
   it('shows each ordinary achievement value once while retaining the All-terrain breakdown', () => {
     const html = renderSeason([item('road')], canonicalRegions, 'en');

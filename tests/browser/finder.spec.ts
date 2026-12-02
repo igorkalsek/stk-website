@@ -420,15 +420,15 @@ test('@smoke recovers from ordinary Slovenian no-results with one filter removal
   await expect(empty).toContainText('Do rezultatov lahko pridete tako:');
   const recoveryActions = empty.locator('[data-recovery-actions] .empty-recovery-action');
   await expect(recoveryActions).toHaveCount(2);
-  await expect(recoveryActions.nth(0)).toHaveText('Odstranite Regija: Podravska · 1 dogodek');
-  await expect(recoveryActions.nth(1)).toHaveText('Odstranite Razdalja: Nad 5 do 10 km · 1 dogodek');
+  await expect(recoveryActions.nth(0)).toHaveText('Poskusite – Razdalja: Do 5 km · 1 dogodek');
+  await expect(recoveryActions.nth(1)).toHaveText('Odstranite Regija: Podravska · 1 dogodek');
   await expect(mobilePanel).not.toHaveAttribute('open', '');
   await expect(mobilePanel.locator(':scope > summary')).toContainText('(2)');
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
   await expect.poll(() => analytics.filter((event: any) => event.event_type === 'search_performed').length).toBe(1);
   expect(analytics.filter((event: any) => event.event_type === 'no_results_search')).toHaveLength(1);
 
-  await recoveryActions.nth(0).click();
+  await recoveryActions.nth(1).click();
   await expect(page).toHaveURL(/\/iskalnik-tekov\/\?distance=over-5-to-10$/);
   await expect(chip(page, 'region')).toHaveCount(0);
   await expect(chip(page, 'distance', 'over-5-to-10')).toBeVisible();
@@ -1126,18 +1126,25 @@ for (const language of ['sl', 'en'] as const) {
       for (const blocked of blockedFilters) {
         await page.goto(`${path}?${new URLSearchParams({ year, q: 'Caven', ...blocked })}`);
         const kind = Object.keys(blocked)[0];
-        const action = page.locator(`.search-empty-card [data-remove-filter="${kind}"]`);
+        const replacement = kind === 'month' ? '10' : kind === 'distance' ? 'over-5-to-10' : null;
+        const action = page.locator(replacement
+          ? `.search-empty-card [data-replace-recovery-filter="${kind}"][data-replace-recovery-value="${replacement}"]`
+          : `.search-empty-card [data-remove-filter="${kind}"]`);
         await expect(action).toBeVisible();
+        await expect(action).toContainText(language === 'sl' ? '1 dogodek' : '1 race');
         await expect(cards).toHaveCount(0);
         await action.click();
         await expect(cards).toHaveCount(1);
+        await expect(cards).toContainText('Čaven Vertikal & Trail');
         await expect(input).toHaveValue('Caven');
+        await expect.poll(() => new URL(page.url()).searchParams.get('year')).toBe(year);
+        if (replacement) await expect.poll(() => new URL(page.url()).searchParams.get(kind)).toBe(replacement);
       }
       await page.goto(`${path}?${new URLSearchParams({ year, q: 'Caven', month: '11', surface: 'cesta' })}`);
       await expect(page.locator('.search-empty-card')).toBeVisible();
       await expect(page.locator('.search-empty-card [data-remove-filter="q"]')).toBeVisible();
       // Dropping only month or surface still gives zero, so neither is suggested.
-      await expect(page.locator('.search-empty-card [data-remove-filter="month"], .search-empty-card [data-remove-filter="surface"]')).toHaveCount(0);
+      await expect(page.locator('.search-empty-card [data-remove-filter="month"], .search-empty-card [data-replace-recovery-filter="month"], .search-empty-card [data-remove-filter="surface"]')).toHaveCount(0);
 
       // Recovery uses the folded query too, and requires an explicit filter removal.
       await page.goto(`${path}?${new URLSearchParams({ year, q: 'Caven', month: '10', region: 'Goriška', surface: 'cesta' })}`);
@@ -1344,4 +1351,23 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     await card('U14 notice only').locator('.search-event-more-menu summary').press('Enter');
     await expect(card('U14 notice only').locator('[data-analytics-link-type="razpis"]')).toBeVisible();
   });
+}
+
+
+for (const { path, language } of [{ path: '/iskalnik-tekov/', language: 'sl' }, { path: '/en/find-races/', language: 'en' }] as const) {
+  for (const width of [390, 1440]) {
+    test(`nearby distance recovery keeps year and region: ${language} ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openFinder(page, path + '?year=2026&region=Podravska&distance=over-5-to-10', language);
+      const replacement = page.locator('[data-replace-recovery-filter="distance"]');
+      await expect(replacement).toHaveAttribute('data-replace-recovery-value', 'up-to-5');
+      await expect(replacement).toContainText(language === 'sl' ? '1 dogodek' : '1 race');
+      expect(new URL(page.url()).searchParams.get('distance')).toBe('over-5-to-10');
+      await replacement.click();
+      await expect(page.locator('.search-event-card')).toHaveCount(1);
+      expect(new URL(page.url()).searchParams.get('distance')).toBe('up-to-5');
+      expect(new URL(page.url()).searchParams.get('region')).toBe('Podravska');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+  }
 }

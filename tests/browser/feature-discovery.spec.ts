@@ -94,6 +94,7 @@ for (const version of versions) for (const width of [320, 390, 768, 1440]) {
 
 test('a saved race shows one dismissible contextual hint, without exposing race data', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
+  await page.clock.setFixedTime(new Date('2026-12-01T10:00:00+01:00'));
   await mockApi(page);
   await page.goto('/iskalnik-tekov/');
   const hint = page.locator('[data-feature-action-hint]');
@@ -108,4 +109,31 @@ test('a saved race shows one dismissible contextual hint, without exposing race 
   await save.click(); // unsave never shows a tip
   await save.click(); // a second save in the session never repeats it
   await expect(hint).toBeHidden();
+});
+
+test('only published hints are accepted, with an in-page limit if session storage is unavailable', async ({ page }) => {
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key === 'stk-feature-discovery-hint-shown-v1') throw new Error('storage unavailable');
+      return setItem.call(this, key, value);
+    };
+  });
+  await mockApi(page);
+  await page.goto('/en/');
+  const hint = page.locator('[data-feature-action-hint]');
+  const trigger = (detail: string) => page.evaluate(kind => {
+    window.dispatchEvent(new CustomEvent('stk:feature-discovery-hint', { detail: kind }));
+  }, detail);
+  for (const kind of ['season', 'backup', 'registered']) {
+    await trigger(kind);
+    await expect(hint).toBeHidden();
+  }
+  await trigger('completed');
+  await expect(hint).toBeVisible();
+  await expect(hint.getByRole('link')).toHaveAttribute('href', '/en/my-races/?view=season');
+  await hint.getByRole('button').click();
+  await trigger('saved');
+  await expect(hint).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('stk-feature-discovery-hint-preferences-v1'))).toBeNull();
 });

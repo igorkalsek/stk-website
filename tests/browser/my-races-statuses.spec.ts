@@ -1075,7 +1075,7 @@ test('keeps season regions, achievements and stamps compact and accessible', asy
 
   await expect(page.locator('.season-regions-visited .season-region')).toHaveCount(1);
   const disclosure = page.locator('.season-regions-disclosure');
-  await expect(disclosure.locator('summary')).toHaveText('Podrobnosti regij');
+  await expect(disclosure.locator('summary')).toHaveText('Razišči regije');
   await disclosure.locator('summary').focus();
   await disclosure.locator('summary').press('Enter');
   await expect(disclosure).toHaveAttribute('open', '');
