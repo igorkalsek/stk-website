@@ -161,6 +161,27 @@
   .my-races-page .my-races-status-filters button { padding-inline: .5rem; font-size: .875rem; }
   .my-races-page .my-races-overview .next-registration-deadline,
   .my-races-page .next-race-step { padding: .4rem .65rem; }
+
+  .my-races-page .race-watch.has-recent-updates {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: .65rem;
+    padding-block: .5rem;
+  }
+
+  .my-races-page .race-watch.has-recent-updates > h2 { margin: 0; }
+  .my-races-page .race-watch.has-recent-updates > :not(h2) { grid-column: 1 / -1; }
+
+  .my-races-page .race-watch.has-recent-updates > [data-my-races-disclosure="coverage"]:not([open]) {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+  }
+
+  .my-races-page .race-watch.has-recent-updates > [data-my-races-disclosure="coverage"]:not([open]) > summary {
+    padding-block: .4rem;
+  }
 }
 
 .my-races-page .my-races-plan-content > section > h2 { margin: .65rem 0; }
