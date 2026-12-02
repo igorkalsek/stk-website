@@ -9,7 +9,7 @@ const race = (row: number, year = '2026', status = 'following') => {
 };
 const defaults = [race(254), race(256, '2026', 'planning'), race(265, '2026', 'registered'), race(37, '2027')];
 
-type Scenario = 'ready' | 'outage' | 'partial' | 'conflict' | 'ambiguous' | 'duplicate' | 'unresolved';
+type Scenario = 'ready' | 'outage' | 'partial' | 'conflict' | 'ambiguous' | 'duplicate' | 'unresolved' | 'older-update';
 async function setup(page: Page, scenario: Scenario = 'ready', saved = defaults, clockDate = '2026-10-19T10:00:00+02:00', show2027Deadline = false) {
   await page.clock.install({ time: new Date(clockDate) });
   const initial = JSON.stringify({ version: 2, races: saved });
@@ -28,6 +28,7 @@ async function setup(page: Page, scenario: Scenario = 'ready', saved = defaults,
         payload.recent_updates_last_days.period.from = '2026-10-02';
         payload.recent_updates_last_days.period.to = '2026-11-30';
       }
+      if (scenario === 'older-update') payload.recent_updates_last_days.events[0].recent_update_date = '2026-10-01';
       if (scenario === 'partial') payload.recent_updates_last_days.stats.updated_events_total = 90;
       if (scenario === 'duplicate') payload.recent_updates_last_days.events.push(structuredClone(payload.recent_updates_last_days.events[0]));
       if (scenario === 'conflict') payload.recent_updates_last_days.events[0].row = '999';
@@ -102,7 +103,26 @@ test('2027 v1 requests are skipped when only completed or registered races are s
 });
 
 for (const language of ['sl', 'en'] as const) for (const viewport of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop', width: 1440, height: 1000 }]) {
-  test(`${language} ${viewport.name}: updates and verified deadlines share the existing plan`, async ({ page }) => {
+  test(`${language} ${viewport.name}: puts current updates above the agenda and dates older updates`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const { errors } = await setup(page, 'older-update');
+    await page.goto(language === 'sl' ? '/moji-teki/' : '/en/my-races/');
+    const recent = page.locator('[data-watch-update="NEW"]');
+    await expect(recent.locator('time')).toHaveAttribute('datetime', '2026-10-16');
+    await expect(recent).toBeVisible();
+    const watch = page.locator('[data-race-watch]');
+    const firstRace = page.locator('[data-next-race]').first();
+    expect((await watch.boundingBox())!.y).toBeLessThan((await firstRace.boundingBox())!.y);
+    const older = page.locator('[data-my-races-disclosure="older-updates"]');
+    await expect(older.locator('[data-watch-update="UPDATED"]')).toBeHidden();
+    await older.locator('summary').press('Enter');
+    await expect(older.locator('[data-watch-update="UPDATED"] time')).toHaveAttribute('datetime', '2026-10-01');
+    await expect(older.locator('[data-watch-update="UPDATED"]')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+    expect(errors).toEqual([]);
+  });
+
+  test(`${language} ${viewport.name}: updates and verified deadlines share the existing plan`, async ({ page }, testInfo) => {
     await page.setViewportSize(viewport);
     const { initial, errors } = await setup(page);
     await page.goto(language === 'sl' ? '/moji-teki/' : '/en/my-races/');
@@ -128,12 +148,13 @@ for (const language of ['sl', 'en'] as const) for (const viewport of [{ name: 'm
     await expect(page.locator('[data-race-watch-unavailable]')).toHaveCount(0);
     expect(await page.evaluate(key => localStorage.getItem(key), KEY)).toBe(initial);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.screenshot({ path: `docs/evidence/dev036/${language}-${viewport.name}.png`, fullPage: true });
+    await page.screenshot({ path: testInfo.outputPath(`${language}-${viewport.name}.png`), fullPage: true });
     await go.locator('.deadline-calendar-menu summary').click();
     await expect(go.locator('.deadline-calendar-actions a')).toHaveCount(3);
     const google = new URL(await go.locator('.deadline-calendar-actions a').first().getAttribute('href') ?? '');
     expect(google.searchParams.get('dates')).toBe('20261102/20261103');
     const download = page.waitForEvent('download');
+    await page.locator('.my-races-tools summary').click();
     await page.locator('[data-download-upcoming-races-ics]').click();
     expect((await download).suggestedFilename()).toBe(language === 'sl' ? 'moji-teki.ics' : 'my-races.ics');
     expect(errors).toEqual([]);
@@ -173,7 +194,7 @@ test('evidence expires in an open tab and after visibility returns', async ({ pa
 
 test('empty saved list has no alert section and makes no watch requests', async ({ page }) => {
   const { requests } = await setup(page, 'ready', []); await page.goto('/moji-teki/');
-  await expect(page.locator('[data-my-races-app]')).toContainText('Nimate še shranjenih tekov');
+  await expect(page.locator('[data-my-races-empty]')).toBeVisible();
   await expect(page.locator('[data-race-watch]')).toHaveCount(0);
   expect(requests).not.toContain('/recent_updates'); expect(requests).not.toContain('/deadlines');
 });
@@ -353,10 +374,10 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     const first = page.locator('[data-next-race]');
     await expect(next).toContainText('4. Lahinja Trail');
     await expect(deadline).toContainText('Go4trail');
-    await expect(page.locator('.my-races-notices p')).toHaveCount(1);
+    await expect(page.locator('.my-races-local-note')).toHaveCount(1);
     await expect(page.locator('.my-races-local-note')).toHaveText(language === 'sl'
-      ? 'Teki so shranjeni v tem brskalniku. Shranjen tek ni prijava.'
-      : 'Races are saved in this browser. Saving is not registration.');
+      ? 'Shranjeno v tem brskalniku. Shranjen tek ni prijava.'
+      : 'Saved in this browser. Saving is not registration.');
     await expect(first.locator('[data-my-race-status-select]')).toHaveValue('following');
     const layout = await page.evaluate(() => {
       const y = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().top + scrollY;
@@ -365,7 +386,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     expect(layout.next).toBeLessThanOrEqual(layout.deadline);
     expect(layout.deadline).toBeLessThan(layout.first);
     expect(layout.first).toBeLessThan(layout.export);
-    expect(layout.first).toBeLessThan(layout.watch);
+    expect(layout.watch).toBeLessThan(layout.first);
     expect(layout.overflow).toBe(false);
     if (width === 390) expect(layout.title).toBeLessThanOrEqual(1000);
     await next.getByRole('link').click();

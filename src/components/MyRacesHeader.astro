@@ -1,0 +1,11 @@
+---
+export interface Props { language: 'sl' | 'en' }
+const { language } = Astro.props;
+import '../styles/my-races-page.css';
+---
+
+<header class="my-races-header">
+  <h1>{language === 'en' ? 'My races' : 'Moji teki'}</h1>
+  <div data-my-races-stats></div>
+</header>
+<div data-my-races-update-status-mount></div>

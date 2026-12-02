@@ -1,0 +1,189 @@
+.my-races-page .my-races-header {
+  padding: clamp(.7rem, 2vw, 1.1rem);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--deep-teal);
+  border-radius: 16px;
+  background: linear-gradient(120deg, #edf5ef, #f8fcfa);
+}
+
+.my-races-page .my-races-header h1 {
+  margin: 0;
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+}
+
+.my-races-page .my-races-header dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .55rem;
+  margin: .55rem 0 0;
+}
+
+.my-races-page .my-races-header dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: .5rem;
+  border-radius: 9px;
+  background: var(--white);
+}
+
+.my-races-page .my-races-header dt {
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.my-races-page .my-races-header dd {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin: 0 0 .25rem;
+  color: var(--deep-teal);
+  font-size: 1.175rem;
+  font-weight: 800;
+}
+
+.my-races-page .my-races-header small {
+  display: block;
+  font-size: .8rem;
+}
+
+.my-races-page [data-my-races-update-status-mount] p {
+  margin: .45rem 0 0;
+}
+
+.my-races-page .my-races-empty {
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+}
+
+.my-races-page .my-races-empty h2 { margin: 0; }
+.my-races-page .my-races-empty p { margin: .45rem 0; }
+
+.my-races-page .my-races-empty ul {
+  display: grid;
+  gap: .45rem;
+  padding: 0;
+  margin: 1rem 0;
+  list-style: none;
+}
+
+.my-races-page .my-races-empty li {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+
+.my-races-page .my-races-empty .action-icon {
+  padding: .4rem;
+  border-radius: 8px;
+  background: #eaf3ed;
+  color: var(--deep-teal);
+}
+
+.my-races-page .my-races-empty-actions,
+.my-races-page .my-races-completion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .85rem;
+}
+
+.my-races-page .my-races-empty-actions .button { min-height: 44px; }
+
+.my-races-page .my-races-completion:not([hidden]) {
+  position: fixed;
+  inset: auto max(1rem, (100% - 68rem) / 2) max(1rem, env(safe-area-inset-bottom)) auto;
+  z-index: 20;
+  max-width: min(calc(100% - 2rem), 32rem);
+  padding: .7rem 3.25rem .7rem .85rem;
+  box-shadow: 0 5px 22px rgb(16 64 80 / .14);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--deep-teal);
+  border-radius: 9px;
+  background: #edf5ef;
+}
+
+.my-races-page .my-races-completion p { margin: 0; }
+.my-races-page .my-races-completion a { font-weight: 750; text-decoration: underline; }
+
+.my-races-page .my-races-completion-close {
+  position: absolute;
+  inset: .15rem .15rem auto auto;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--deep-teal);
+  font: inherit;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.my-races-page .my-races-tools,
+.my-races-page .race-watch details { margin-top: .75rem; }
+
+.my-races-page .my-races-tools > summary,
+.my-races-page .race-watch summary {
+  padding-block: .6rem;
+  color: var(--deep-teal);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.my-races-page .my-races-backup { margin: 1.1rem 0 0; }
+.my-races-page .race-watch { margin: .45rem 0 .65rem; padding: .65rem .8rem; }
+.my-races-page .race-watch:not(.has-recent-updates) { padding: .4rem 0; border: 0; background: transparent; }
+.my-races-page .race-watch:not(.has-recent-updates) details { margin-top: 0; }
+.my-races-page .race-watch:not(.has-recent-updates) summary { padding-block: .2rem; }
+.my-races-page .race-watch .race-watch-updates { margin: .45rem 0; }
+.my-races-page .race-watch h2 { margin-bottom: .3rem; font-size: 1.1rem; }
+.my-races-page .race-watch [data-race-watch-unavailable] { margin: .25rem 0; }
+.my-races-page .my-race-card,
+.my-races-page .my-season-heading { scroll-margin-top: 90px; }
+
+.my-races-page .season-map-panel .season-regions-disclosure { grid-column: 1 / -1; }
+
+.my-races-page .my-races-app { margin-top: .5rem; }
+.my-races-page .my-races-status-filters { gap: .35rem; margin-top: .55rem; }
+.my-races-page [data-my-races-completion] :focus-visible,
+.my-races-page [data-my-races-disclosure] > summary:focus-visible {
+  outline: 2px solid var(--deep-teal);
+  outline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+  .my-races-page .my-races-status-filters button { padding-inline: .5rem; font-size: .875rem; }
+  .my-races-page .my-races-overview .next-registration-deadline,
+  .my-races-page .next-race-step { padding: .4rem .65rem; }
+}
+
+.my-races-page .my-races-plan-content > section > h2 { margin: .65rem 0; }
+
+.my-races-page .race-watch-updates { gap: .45rem; }
+.my-races-page .race-watch:not(.has-recent-updates) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .15rem .65rem;
+}
+
+.my-races-page .race-watch:not(.has-recent-updates) > p { grid-column: 1 / -1; margin: 0; }
+.my-races-page .race-watch:not(.has-recent-updates) > details:not([open]) { grid-column: 2; grid-row: 1; }
+.my-races-page .race-watch:not(.has-recent-updates) > details[open],
+.my-races-page .race-watch:not(.has-recent-updates) > details[data-my-races-disclosure="older-updates"] { grid-column: 1 / -1; grid-row: auto; }
+
+@media (min-width: 720px) {
+  .my-races-page .my-races-header {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, 2fr);
+    gap: 1rem;
+    align-items: center;
+  }
+  .my-races-page .my-races-header dl { margin: 0; }
+}
