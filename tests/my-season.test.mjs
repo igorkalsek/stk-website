@@ -167,15 +167,15 @@ describe('My STK season', () => {
     const getStamp = (html, id) => (html.match(/<a class="season-stamp [^"]+"[^>]*>[\s\S]*?<\/a>/g) ?? []).find((stamp) => stamp.includes(`<strong>${id}</strong>`)) ?? '';
     const sl = renderSeason(races, canonicalRegions, 'sl');
     const en = renderSeason(races, canonicalRegions, 'en');
-    assert.match(getStamp(sl, 'road'), /data-surface-icon="road"[\s\S]*STK · cesta/);
-    assert.match(getStamp(sl, 'trail'), /data-surface-icon="trail"[\s\S]*STK · trail/);
-    assert.match(getStamp(sl, 'mountain'), /data-surface-icon="mountain"[\s\S]*STK · gorski tek/);
+    assert.match(getStamp(sl, 'road'), /data-surface-icon="road"[\s\S]* · cesta/);
+    assert.match(getStamp(sl, 'trail'), /data-surface-icon="trail"[\s\S]* · trail/);
+    assert.match(getStamp(sl, 'mountain'), /data-surface-icon="mountain"[\s\S]* · gorski tek/);
     for (const [id, slLabel, enLabel] of [['mixed', 'cesta\/trail', 'Road\/trail'], ['gravel', 'makadam', 'Gravel road']]) {
       const slStamp = getStamp(sl, id); const enStamp = getStamp(en, id);
       assert.match(slStamp, /class="season-stamp is-other"/); assert.match(enStamp, /class="season-stamp is-other"/);
       assert.match(slStamp, /data-surface-icon="other"/); assert.match(enStamp, /data-surface-icon="other"/);
-      assert.match(slStamp, new RegExp(`STK · ${slLabel}`)); assert.match(enStamp, new RegExp(`STK · ${enLabel}`));
-      assert.doesNotMatch(slStamp, /data-surface-icon="road"|STK · Cesta/); assert.doesNotMatch(enStamp, /data-surface-icon="road"|STK · Road(?:<|\s)/);
+      assert.match(slStamp, new RegExp(` · ${slLabel}`)); assert.match(enStamp, new RegExp(` · ${enLabel}`));
+      assert.doesNotMatch(slStamp, /data-surface-icon="road"| · Cesta/); assert.doesNotMatch(enStamp, /data-surface-icon="road"| · Road(?:<|\s)/);
       const icon = slStamp.match(/<svg class="season-stamp-icon"[\s\S]*?<\/svg>/)?.[0] ?? '';
       assert.match(icon, /aria-hidden="true"/); assert.doesNotMatch(icon, /tabindex|focusable/);
     }
@@ -201,7 +201,7 @@ describe('My STK season', () => {
     }
     assert.match(sl, /data-achievement-state="achieved"[\s\S]*Osvojeno/);
     assert.match(sl, /data-achievement-state="next"[\s\S]*Naslednji dosežek/);
-    assert.match(sl, /data-achievement-state="active"[\s\S]*V napredku/);
+    assert.match(sl, /data-achievement-state="active"[\s\S]*V teku/);
     assert.match(emptySl, /data-achievement-state="locked"[\s\S]*Zaklenjeno/);
     assert.match(en, /data-achievement-state="achieved"[\s\S]*Achieved/);
     assert.match(en, /data-achievement-state="next"[\s\S]*Next achievement/);
@@ -211,19 +211,20 @@ describe('My STK season', () => {
   });
   it('compacts region progress for zero, one and all visited regions in both languages', () => {
     const emptySl = renderSeason([], canonicalRegions, 'sl');
-    assert.match(emptySl, /Opravi tek in obišči svojo prvo regijo/);
-    assert.match(emptySl, /<summary>Preostale regije \(12\)<\/summary>/);
+    assert.match(emptySl, /Dodajte opravljen tek za prvi žig/);
+    assert.match(emptySl, /<summary>Podrobnosti regij<\/summary>/);
+    assert.match(emptySl, /<strong>0 \/ 12<\/strong><span>Obiskane regije<\/span>/);
     assert.match(emptySl, />Odkrij tek v novi regiji<\/a>/);
     const oneEn = renderSeason([item('one')], canonicalRegions, 'en');
     assert.match(oneEn, /season-regions-visited[\s\S]*Upper Carniola/);
-    assert.match(oneEn, /<summary>Remaining regions \(11\)<\/summary>/);
+    assert.match(oneEn, /<summary>Region details<\/summary>/);
     assert.match(oneEn, />Discover a race in a new region<\/a>/);
     const allRaces = many(12, (index) => ({ region: canonicalRegions[index] }));
     const allSl = renderSeason(allRaces, canonicalRegions, 'sl');
     const allEn = renderSeason(allRaces, canonicalRegions, 'en');
     assert.equal((allSl.match(/class="season-region is-visited"/g) ?? []).length, 12);
-    assert.doesNotMatch(allSl, /season-regions-disclosure|Preostale regije|Odkrij tek v novi regiji/);
-    assert.doesNotMatch(allEn, /season-regions-disclosure|Remaining regions|Discover a race in a new region/);
+    assert.doesNotMatch(allSl, /season-regions-remaining|Odkrij tek v novi regiji/);
+    assert.doesNotMatch(allEn, /season-regions-remaining|Discover a race in a new region/);
   });
   it('shows each ordinary achievement value once while retaining the All-terrain breakdown', () => {
     const html = renderSeason([item('road')], canonicalRegions, 'en');

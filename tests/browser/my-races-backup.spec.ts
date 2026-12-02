@@ -25,8 +25,9 @@ const mock = async (page: Page) => {
   await page.route('https://script.google.com/**', route => route.fulfill({ status: 204, body: '' }));
 };
 
-test('exports and restores statuses plus My season without uploading data, SL and EN', async ({ page, browser }) => {
-  for (const language of ['sl', 'en'] as const) {
+for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
+  test(`exports and restores statuses plus My season without uploading data (${language}, ${width}px)`, async ({ page, browser }) => {
+    await page.setViewportSize({ width, height: 900 });
     const path = language === 'sl' ? '/moji-teki/' : '/en/my-races/';
     await mock(page);
     await page.addInitScript(({ savedKey, snapshotKey, races, oldSnapshot }) => {
@@ -43,7 +44,7 @@ test('exports and restores statuses plus My season without uploading data, SL an
     expect(exported.savedRaces.races.map((item: { status: string }) => item.status)).toEqual(['completed', 'registered']);
     expect(exported.completedSnapshots.snapshots).toEqual([snapshot]);
 
-    const targetContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const targetContext = await browser.newContext({ viewport: { width, height: 900 } });
     try {
       const target = await targetContext.newPage();
       await mock(target);
@@ -59,11 +60,11 @@ test('exports and restores statuses plus My season without uploading data, SL an
       expect(await target.evaluate(key => JSON.parse(localStorage.getItem(key) || 'null'), SNAPSHOTS)).toEqual(exported.completedSnapshots);
       expect(await target.evaluate(key => JSON.parse(localStorage.getItem(key) || 'null').races.map((race: { status: string }) => race.status), SAVED)).toEqual(['completed', 'registered']);
       await target.locator('[data-my-races-tab="season"]').click();
-      await expect(target.locator('[data-my-season-app]')).toContainText(language === 'sl' ? '1 opravljen' : '1 completed race');
+      await expect(target.locator('.season-metric-primary')).toHaveText(language === 'sl' ? '1Opravljeni teki' : '1Completed races');
       expect(await target.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     } finally { await targetContext.close(); }
-  }
-});
+  });
+}
 
 test('preview keeps existing statuses and invalid files never change storage', async ({ page }) => {
   await mock(page);

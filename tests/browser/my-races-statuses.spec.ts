@@ -264,7 +264,7 @@ test('renders a chronological, month-grouped agenda with one accessible next-rac
   await expect(upcomingAgenda.locator('.my-race-card')).toHaveCount(4);
   expect(await upcomingAgenda.locator('.my-race-card').evaluateAll((cards) => cards.map((card) => card.getAttribute('data-key')))).toEqual(['2026:r000101', '2026:r000105', '2026:r000102', '2026:r000103']);
   await expect(upcomingAgenda.locator('[data-next-race="true"]')).toHaveCount(1);
-  await expect(upcomingAgenda.locator('[data-next-race="true"]')).toContainText('Naslednji tek');
+  await expect(upcomingAgenda.locator('[data-next-race="true"]')).toHaveAccessibleName(/Naslednji tek/);
   await expect(upcomingAgenda.locator('.my-race-month')).toHaveText(['avgust 2026', 'september 2026', 'oktober 2026']);
   await expect(page.locator('.my-races-secondary .my-race-card.is-completed')).toHaveCount(1);
   await expect(page.locator('.my-races-secondary [data-key="2025:r999999"]')).toContainText('Legacy missing race');
@@ -854,7 +854,7 @@ test('removes a race when status is changed to Not in My races', async ({ page }
   await card(page, '2026:r000102').getByLabel('Moj status').selectOption('');
 
   await expect(card(page, '2026:r000102')).toHaveCount(0);
-  await expect(page.getByText('Nimate še shranjenih tekov.')).toBeVisible();
+  await expect(page.getByText('Začnite svojo tekaško sezono')).toBeVisible();
   await expect(page.locator('[data-race-status-badge]')).toHaveCount(0);
   const state = await readSavedRacesV2(page);
   expect(state.races.some((race: any) => race.eventId === 'r000102')).toBe(false);
@@ -901,7 +901,7 @@ test('supports English labels, filters and persistence', async ({ page }) => {
   await expect(count(page, 'completed')).toHaveText('0');
   await expect(filter(page, 'completed')).toContainText('Completed 0');
   await expect(filter(page, 'all')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('Races are saved in this browser. Saving is not registration.')).toBeVisible();
+  await expect(page.getByText('Saved in this browser. Saving is not registration.')).toBeVisible();
   await expect(deadlineGroup(page, '2026:r000101')).toBeVisible();
   await expect(deadlineGroup(page, '2026:r000102')).toBeVisible();
   await expect(deadlineGroup(page, '2026:r000103')).toBeVisible();
@@ -1075,11 +1075,11 @@ test('keeps season regions, achievements and stamps compact and accessible', asy
 
   await expect(page.locator('.season-regions-visited .season-region')).toHaveCount(1);
   const disclosure = page.locator('.season-regions-disclosure');
-  await expect(disclosure.locator('summary')).toHaveText('Preostale regije (11)');
+  await expect(disclosure.locator('summary')).toHaveText('Podrobnosti regij');
   await disclosure.locator('summary').focus();
   await disclosure.locator('summary').press('Enter');
   await expect(disclosure).toHaveAttribute('open', '');
-  await expect(disclosure.locator('.season-region')).toHaveCount(11);
+  await expect(disclosure.locator('.season-region')).toHaveCount(12);
   await expect(page.locator('.slovenia-map')).not.toHaveAttribute('tabindex');
 
   const ordinaryAchievement = page.locator('[data-achievement="five"]');
@@ -1130,8 +1130,8 @@ const dev050OtherSaved = [
 ];
 
 for (const locale of [
-  { path: '/moji-teki/', empty: 'Nimate še shranjenih tekov.', filtered: 'V tem statusu ni shranjenih tekov.', apiError: 'API trenutno ni dosegljiv. Prikazane so osnovne shranjene reference.' },
-  { path: '/en/my-races/', empty: 'You have not saved any races yet.', filtered: 'There are no saved races with this status.', apiError: 'The API is currently unavailable. Basic saved references are shown below.' }
+  { path: '/moji-teki/', empty: 'Začnite svojo tekaško sezono', filtered: 'V tem statusu ni shranjenih tekov.', apiError: 'API trenutno ni dosegljiv. Prikazane so osnovne shranjene reference.' },
+  { path: '/en/my-races/', empty: 'Start your running season', filtered: 'There are no saved races with this status.', apiError: 'The API is currently unavailable. Basic saved references are shown below.' }
 ]) {
   test('DEV-050 regression: preserves past and unresolved saved races without upcoming (' + locale.path + ')', async ({ page }) => {
     await page.setViewportSize({ width: locale.path.startsWith('/en/') ? 390 : 1280, height: 844 });
@@ -1166,7 +1166,8 @@ for (const locale of [
     await mockMyRacesApis(page);
     await seedV2SavedRaces(page, []);
     await openMyRaces(page, locale.path, '2026-11-06');
-    await expect(filter(page, 'all')).toContainText('0');
+    await expect(page.locator('[data-my-races-stats] dd')).toHaveText(['0', '0', '0']);
+    await expect(filter(page, 'all')).toHaveCount(0);
     await expect(page.locator('[data-my-races-app]').getByText(locale.empty)).toBeVisible();
     await expect(page.locator('.my-race-card')).toHaveCount(0);
     await expect(page.locator('[data-download-registered-races-ics]')).toHaveCount(0);
@@ -1228,6 +1229,7 @@ for (const [language, path] of [['sl', '/moji-teki/'], ['en', '/en/my-races/']])
 
     await expect(card(page, '2027:r000101')).toBeVisible();
     const bulkDownload = page.waitForEvent('download');
+    await page.locator('.my-races-tools summary').click();
     await page.locator('[data-download-upcoming-races-ics]').press('Enter');
     const bulkStream = await (await bulkDownload).createReadStream();
     const bulkIcs = await new Response(bulkStream).text();
@@ -1240,11 +1242,11 @@ for (const [language, path] of [['sl', '/moji-teki/'], ['en', '/en/my-races/']])
 }
 
 for (const locale of [
-  { path: '/moji-teki/', width: 390, label: 'Prenesi prijavljene (.ics)', note: /Enkraten uvoz.*brez sinhronizacije.*javni koledar STK.*dvakrat/, filename: 'prijavljeni-teki.ics' },
-  { path: '/en/my-races/', width: 1440, label: 'Download registered (.ics)', note: /One-time import.*without sync.*public STK calendar.*twice/, filename: 'registered-races.ics' }
-]) {
-  test(`downloads just upcoming registered races and keeps the bulk export at ${locale.width}px (${locale.path})`, async ({ page }) => {
-    await page.setViewportSize({ width: locale.width, height: 900 });
+  { path: '/moji-teki/', label: 'Prenesi prijavljene (.ics)', note: /Enkraten uvoz.*brez sinhronizacije.*javni koledar STK.*dvakrat/, filename: 'prijavljeni-teki.ics' },
+  { path: '/en/my-races/', label: 'Download registered (.ics)', note: /One-time import.*without sync.*public STK calendar.*twice/, filename: 'registered-races.ics' }
+]) for (const width of [390, 1440]) {
+  test(`downloads just upcoming registered races and keeps the bulk export at ${width}px (${locale.path})`, async ({ page }) => {
+    await page.setViewportSize({ width: width, height: 900 });
     const { analytics, pageErrors } = await mockMyRacesApis(page, {
       additional: [],
       races2026: [
@@ -1282,9 +1284,10 @@ for (const locale of [
       return new Response(await file.createReadStream()).text();
     };
 
+    await page.locator('.my-races-tools summary').click();
     await expect(registered).toHaveAccessibleDescription(locale.note);
     await expect(page.locator('[data-my-races-update-status]')).toHaveCount(0);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(locale.width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     expect((await registered.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await all.focus();
     await page.keyboard.press('Tab');
@@ -1323,6 +1326,151 @@ for (const locale of [
     expect(getUids(bulkIcs)).toEqual([uid('2026-r000102-20261220'), uid('2026-r000103-20261222'), winterUid, summerUid]);
     await expect.poll(bulkEvents).toMatchObject([{ results_count: 4, calendar_type: 'ics', placement: 'my_races' }]);
     expectNoPersonalStatusInAnalytics(analytics);
+    await expectNoUnexpectedErrors(pageErrors);
+  });
+}
+
+for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
+  const path = language === 'sl' ? '/moji-teki/' : '/en/my-races/';
+
+  test(`first visit opens the existing picker on demand and records a debut (${language}, ${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const { requestCounts, pageErrors } = await mockMyRacesApis(page);
+    await openMyRaces(page, path);
+    const empty = page.locator('[data-my-races-empty]');
+    await expect(empty.getByRole('link')).toHaveAttribute('href', language === 'sl' ? '/iskalnik-tekov/' : '/en/find-races/');
+    expect(requestCounts.master2026).toBe(0);
+    expect(requestCounts.additional).toBe(0);
+    const add = empty.locator('[data-start-past-race]');
+    await add.focus();
+    await page.keyboard.press('Enter');
+    const search = page.locator('[data-past-race-search]');
+    await expect(search).toBeFocused();
+    await search.fill('Kranj');
+    await page.locator('[data-add-past-race="2026:r000104"]').click();
+    await expect(page.locator('[data-my-races-completion]')).toBeVisible();
+    await expect(page.locator('[data-my-races-completion-status]')).toContainText(language === 'sl' ? 'Osvojeno · Debi' : 'Unlocked · Debut');
+    await expect(page.locator('[data-my-races-tab="season"]')).toHaveAttribute('aria-selected', 'true');
+    await expect(search).toHaveValue('Kranj');
+    await expect(search).toBeFocused();
+    await expect(page.locator('[data-add-past-race="2026:r000104"]')).toBeDisabled();
+    await expect(page.locator('[data-achievement="debut"]')).toHaveAttribute('data-achievement-state', 'achieved');
+    await expect(page.locator('[data-feature-action-hint]:visible')).toHaveCount(0);
+    expect(requestCounts.master2026).toBe(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await expectNoUnexpectedErrors(pageErrors);
+  });
+
+  test(`separates plan groups and confirms both card completion actions (${language}, ${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const otherPast = { ...races2026[3], row: '105', datum: '2026-03-10', naziv_prireditve: 'Another Past Race' };
+    const future = Array.from({ length: 20 }, (_, i) => ({ ...races2026[1], row: String(200 + i), naziv_prireditve: `Future Trail ${i + 1}` }));
+    const { pageErrors } = await mockMyRacesApis(page, { races2026: [...races2026, ...future, otherPast] });
+    await seedV2SavedRaces(page, [
+      v2Race('r000101', 'registered'), v2Race('r000104', 'planning'),
+      ...[otherPast, ...future].map((event, i) => ({
+        version: 2, year: '2026', status: (i % 2 ? 'following' : 'planning') as SavedRaceStatus,
+        date: event.datum, title: event.naziv_prireditve, eventId: `r${event.row.padStart(6, '0')}`
+      }))
+    ]);
+
+    await openMyRaces(page, path);
+    const stats = page.locator('[data-my-races-stats] dd');
+    await expect(stats).toHaveText(['21', '1', '0']);
+    await expect(page.locator('[data-next-race="true"]')).toHaveAttribute('data-key', '2026:r000101');
+    await expect(page.locator('[data-next-registration-deadline]')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await expect(page.locator('[data-my-races-group="past"] .my-race-card')).toHaveCount(2);
+
+    await card(page, '2026:r000104').locator('[data-mark-completed]').click();
+    const status = page.locator('[data-my-races-completion-status]');
+    await expect(status).toContainText(language === 'sl' ? 'Osvojeno · Debi' : 'Unlocked · Debut');
+    await expect(page.locator('[data-my-races-tab="plan"]')).toHaveAttribute('aria-selected', 'true');
+    const second = card(page, '2026:r000105').locator('select');
+    await second.focus();
+    await second.selectOption('completed');
+    await expect(second).toBeFocused();
+    await expect(status).toContainText(otherPast.naziv_prireditve);
+    await expect(status).not.toContainText(/Osvojeno|Unlocked/);
+    await expect(page.locator('[data-my-races-group="completed"] .my-race-card')).toHaveCount(2);
+    await expect(stats).toHaveText(['21', '1', '2']);
+    await page.locator('[data-my-races-completion-link]').click();
+    await expect(page).toHaveURL(/view=season&year=2026/);
+    await expect(page.locator('[data-my-season-year]')).toHaveValue('2026');
+    await expect(page.locator('[data-my-races-stats]')).toBeHidden();
+    await expect(page.locator('.season-summary .season-metric strong')).toHaveText(['2', '1 / 12', '1']);
+    await expect(page.locator('.season-stamp')).toHaveCount(2);
+    await expect(page.locator('[data-achievement]')).toHaveCount(6);
+    await expectNoUnexpectedErrors(pageErrors);
+  });
+
+  test(`distinguishes an unreadable local list from the first visit (${language}, ${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const { requestCounts } = await mockMyRacesApis(page);
+    await page.addInitScript(() => {
+      Storage.prototype.getItem = () => { throw new DOMException('Storage blocked', 'SecurityError'); };
+    });
+    await openMyRaces(page, path);
+    await expect(page.locator('[data-my-races-app] .warning')).toBeVisible();
+    await expect(page.locator('[data-my-races-empty]')).toHaveCount(0);
+    await expect(page.locator('[data-my-races-stats] dd')).toHaveCount(0);
+    await page.locator('[data-my-races-tab="season"]').click();
+    await expect(page.locator('[data-my-season-app] .warning')).toBeVisible();
+    expect(requestCounts.master2026 + requestCounts.master2027 + requestCounts.additional).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+
+  test(`failed local write never confirms completion (${language}, ${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const { pageErrors } = await mockMyRacesApis(page);
+    await seedV2SavedRaces(page, [v2Race('r000104', 'planning')]);
+    await openMyRaces(page, path);
+    await expect(page.locator('[data-my-races-group="past"] [data-key="2026:r000104"]')).toBeVisible();
+    await page.evaluate((key) => {
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (name, value) {
+        if (name === key) throw new DOMException('Storage write blocked', 'QuotaExceededError');
+        return setItem.call(this, name, value);
+      };
+    }, V2_KEY);
+    const race = card(page, '2026:r000104');
+    await race.locator('[data-mark-completed]').click();
+    await race.locator('select').selectOption('completed');
+    await expect(race.locator('select')).toHaveValue('planning');
+    await expect(page.locator('[data-my-races-completion]')).toBeHidden();
+    await expect(page.locator('[data-my-races-completion-status]')).toBeEmpty();
+    const saved = await readSavedRacesV2(page);
+    expect(saved.races[0].status).toBe('planning');
+    await expectNoUnexpectedErrors(pageErrors);
+  });
+
+  test(`blank counters during a slow Master request, then links to the completed 2027 edition (${language}, ${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    let finishMaster!: () => void;
+    const master2026Gate = new Promise<void>(resolve => { finishMaster = resolve; });
+    const { pageErrors } = await mockMyRacesApis(page, {
+      master2026Gate,
+      races2026: [{ ...races2026[0], datum: '2026-12-31' }],
+      races2027: [{ ...races2026[3], row: '101', datum: '2027-01-01', naziv_prireditve: byId.r000101_2027.title }]
+    });
+    await seedV2SavedRaces(page, [
+      { ...v2Race('r000101', 'registered'), date: '2026-12-31' },
+      { ...v2Race('r000101_2027', 'planning'), date: '2027-01-01' }
+    ]);
+    await openMyRaces(page, path, '2027-01-01');
+    await expect(page.locator('[data-my-races-stats] dd').first()).toContainText(language === 'sl' ? 'Še ni preverjeno' : 'Not yet verified');
+    await expect(page.locator('[data-my-races-group="unresolved"] [data-key="2026:r000101"]')).toBeVisible();
+    await expect(page.locator('[data-my-races-group="past"]')).toHaveCount(0);
+    await expect(page.locator('[data-my-races-empty]')).toHaveCount(0);
+    const control = page.locator('[data-key="2027:r000101"]:not(.is-muted) select');
+    await expect(control.locator('option[value="completed"]')).toBeEnabled();
+    await control.selectOption('completed');
+    await expect(page.locator('[data-my-races-completion-link]')).toHaveAttribute('href', /view=season&year=2027/);
+    finishMaster();
+    await page.locator('[data-my-races-completion-link]').click();
+    await expect(page.locator('[data-my-season-year]')).toHaveValue('2027');
+    await expect(page.locator('[data-my-season-year] option[value="2026"]')).toContainText(language === 'sl' ? 'arhiv' : 'archive');
+    await expect(page.locator('.season-stamp')).toContainText(byId.r000101_2027.title);
     await expectNoUnexpectedErrors(pageErrors);
   });
 }
