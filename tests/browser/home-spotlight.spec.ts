@@ -4,8 +4,8 @@ const API = 'https://stk-master-api.igor-kalsek.workers.dev';
 test.use({ timezoneId: 'America/Los_Angeles' });
 
 const homes = [
-  { path: '/', yearPath: '/tek/', label: 'V ospredju · uredniški izbor' },
-  { path: '/en/', yearPath: '/en/races/', label: 'Spotlight · editorial pick' }
+  { path: '/', yearPath: '/tek/', label: 'V ospredju' },
+  { path: '/en/', yearPath: '/en/races/', label: 'Spotlight' }
 ];
 
 const event = (row: number, date: string, title: string) => ({
@@ -114,15 +114,8 @@ const auto = event(300, '2026-12-15', 'Automatic fallback race');
 const fixtures = ['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02'].map((date,i) => event(i+1,date,'Nearby ' + i));
 const impressions = (state: Awaited<ReturnType<typeof mock>>) => state.analytics.filter(e => e.event_type === 'featured_race_impression');
 
-const manualLabels = {
-  editorial: ['V ospredju · uredniški izbor', 'Spotlight · editorial pick'],
-  collaboration: ['Oglas · Promocijsko sodelovanje', 'Ad · Promotional partnership'],
-  sponsored: ['Oglas · Plačana objava', 'Ad · Paid placement'],
-  partner: ['V ospredju · sponzorirano', 'Spotlight · sponsored']
-};
-
-for (const home of homes) for (const width of [390, 1440]) for (const kind of Object.keys(manualLabels) as (keyof typeof manualLabels)[]) {
-  test(`manual ${kind} ${home.path} ${width}px, no premature or duplicate impressions`, async ({ page }, info) => {
+for (const home of homes) for (const width of [390, 1440]) for (const kind of ['editorial', 'collaboration', 'sponsored']) {
+  test(`manual ${kind} ${home.path} ${width}px, no premature or duplicate impressions`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     const state = await mock(page, [...fixtures, jamatlon, auto], [], '2026-11-20');
     const advertising = kind === 'collaboration' || kind === 'sponsored';
@@ -141,13 +134,12 @@ for (const home of homes) for (const width of [390, 1440]) for (const kind of Ob
     await expect(card).toHaveAttribute('data-selection-mode',kind);
     await expect(card.locator('[data-spotlight-title]')).toHaveText('Zimski jamatlon');
     await expect(card.locator('[data-spotlight-title]')).toHaveAttribute('href',new RegExp(home.yearPath + '2026/r000263-'));
-    const en = home.path === '/en/';
-    await expect(card.locator('[data-spotlight-label]')).toHaveText(manualLabels[kind][Number(en)]);
-    const advertiser = card.locator('[data-spotlight-advertiser]');
+    await expect(card.locator('[data-spotlight-label]')).toHaveText(home.label);
+    const disclosure = card.locator('[data-spotlight-disclosure]');
     if (advertising) {
-      await expect(advertiser).toBeVisible();
-      await expect(advertiser).toHaveText((en ? 'Advertiser: ' : 'Naročnik: ') + 'Tekaško društvo Test');
-    } else await expect(advertiser).toBeHidden();
+      await expect(disclosure).toBeVisible();
+      await expect(card.locator('[data-spotlight-advertiser]')).toHaveText('Tekaško društvo Test');
+    } else await expect(disclosure).toBeHidden();
     await card.scrollIntoViewIfNeeded();
     await expect.poll(() => impressions(state).length).toBe(1);
     expect(impressions(state)[0]).toMatchObject({ event_id:'R000263',event_year:'2026',placement:'home_featured' });
@@ -157,7 +149,6 @@ for (const home of homes) for (const width of [390, 1440]) for (const kind of Ob
     await page.waitForLoadState('networkidle');
     expect(impressions(state)).toHaveLength(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
-    await info.attach(`spotlight-${kind}-${width}`, { body: await page.locator('.home-hero-card').screenshot({ path: info.outputPath(`spotlight-${en ? 'en' : 'sl'}-${kind}-${width}.png`) }), contentType:'image/png' });
     // Existing click analytics still identify the canonical race.
     await card.locator('[data-spotlight-title]').evaluate(link => link.addEventListener('click', event => event.preventDefault(), { once:true }));
     await card.locator('[data-spotlight-title]').click();
@@ -166,14 +157,79 @@ for (const home of homes) for (const width of [390, 1440]) for (const kind of Ob
   });
 }
 
-for (const failure of ['inactive', 'snapshot', 'unofficial', 'hidden', 'config-down', 'master-down', 'selected-year-down']) {
+for (const home of homes) for (const width of [390, 768, 1440]) {
+  const en = home.path === '/en/';
+  test(`same spotlight card and ad disclosure ${home.path} ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 900 });
+    const dates = ['2026-11-14', '2026-11-15', '2026-11-16', '2026-11-17'];
+    const state = await mock(page, [...dates.map((day, i) => event(i + 1, day, 'Nearby ' + i)), jamatlon], [], '2026-11-13');
+    const card = page.locator('[data-home-spotlight]');
+    const disclosure = card.locator('[data-spotlight-disclosure]');
+    const title = card.locator('[data-spotlight-title]');
+    let dimensions: { width: number; height: number } | undefined;
+    let collaborationImage: Buffer | undefined;
+    for (const mode of ['automatic', 'editorial', 'collaboration', 'sponsored']) {
+      const advertising = mode === 'collaboration' || mode === 'sponsored';
+      state.selection = mode === 'automatic' ? null : {
+        ...manual, selection_type: mode, end_date: '2026-11-19',
+        ...(advertising ? { advertiser_name: 'Tekaško društvo Test' } : {})
+      };
+      await page.goto(home.path);
+      await expect(card).toHaveAttribute('data-selection-mode', mode);
+      await expect(card.getByRole('heading', { level: 2 })).toHaveText(home.label);
+      await expect(title).toHaveText('Zimski jamatlon');
+      await expect(card).not.toContainText(/uredniški izbor|editorial pick|promocijsko sodelovanje|promotional partnership/i);
+      if (advertising) {
+        await expect(disclosure).toBeVisible();
+        const text = en ? 'Ad · Advertiser: Tekaško društvo Test' : 'Oglas · Naročnik: Tekaško društvo Test';
+        await expect(disclosure).toHaveText(text);
+        await expect(disclosure).toHaveCSS('font-size', '14px');
+        const contrast = await disclosure.evaluate(text => {
+          const rgb = (color: string) => color.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+          const light = (channels: number[]) => channels.map(n => {
+            const c = n / 255;
+            return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+          }).reduce((sum, c, i) => sum + c * [.2126, .7152, .0722][i], 0);
+          const foreground = light(rgb(getComputedStyle(text).color));
+          const backgrounds = getComputedStyle(text.closest('.home-spotlight-card')!).backgroundImage.match(/rgb\([^)]+\)/g)!;
+          return Math.min(...backgrounds.map(bg => (light(rgb(bg)) + .05) / (foreground + .05)));
+        });
+        expect(contrast).toBeGreaterThanOrEqual(4.5);
+      } else {
+        await expect(disclosure).toBeHidden();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await page.evaluate(() => document.fonts.ready);
+      const box = (await card.boundingBox())!;
+      dimensions ??= { width: box.width, height: box.height };
+      expect({ width: box.width, height: box.height }).toEqual(dimensions);
+      if (mode === 'editorial') continue;
+      const filename = `spotlight-${en ? 'en' : 'sl'}-${mode}-${width}.png`;
+      const image = await card.screenshot({ path: info.outputPath(filename), animations: 'disabled' });
+      await info.attach(filename, { body: image, contentType: 'image/png' });
+      if (mode === 'collaboration') collaborationImage = image;
+      if (mode === 'sponsored') expect(image.equals(collaborationImage!)).toBe(true);
+    }
+
+    state.selection = { ...manual, selection_type: 'sponsored', advertiser_name: 'A'.repeat(100) };
+    await page.goto(home.path);
+    await expect(disclosure).toBeVisible();
+    await expect(card.locator('[data-spotlight-advertiser]')).toHaveText('A'.repeat(100));
+    expect(await disclosure.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+for (const failure of ['inactive', 'legacy-partner', 'missing-advertiser', 'snapshot', 'unofficial', 'hidden', 'config-down', 'master-down', 'selected-year-down']) {
   test(`manual safe fallback: ${failure}`, async ({ page }) => {
     const selected = { ...jamatlon,
       ...(failure === 'unofficial' ? { status_dogodka:'neuradno' } : {}),
       ...(failure === 'hidden' ? { vidno_v_javnem_koledarju:'NE' } : {}) };
     const state = await mock(page, [...fixtures,selected,auto], [], '2026-11-20');
     state.selection = failure === 'inactive' ? null : { ...manual,
-      ...(failure === 'snapshot' ? { expected_event_name:'Other race' } : {}) };
+      ...(failure === 'snapshot' ? { expected_event_name:'Other race' } : {}),
+      ...(failure === 'legacy-partner' ? { selection_type: 'partner' } : {}),
+      ...(failure === 'missing-advertiser' ? { selection_type: 'sponsored' } : {}) };
     state.configError = failure === 'config-down'; state.masterError = failure === 'master-down';
     if (failure === 'selected-year-down') {
       state.selection = { ...manual, year:'2027',expected_event_date:'2027-11-28' };
@@ -195,16 +251,18 @@ for (const failure of ['inactive', 'snapshot', 'unofficial', 'hidden', 'config-d
 test('open page switches at Ljubljana midnight and disabled control needs no deploy', async ({ page }) => {
   const state = await mock(page, [...fixtures,jamatlon,auto], [], '2026-11-28');
   await page.clock.install({ time: new Date('2026-11-28T22:59:59Z') });
-  state.selection = { ...manual };
+  state.selection = { ...manual, start_date: '2026-11-22', selection_type: 'collaboration', advertiser_name: 'Tekaško društvo Test' };
   await page.goto('/en/');
   const card = page.locator('[data-home-spotlight]');
-  await expect(card).toHaveAttribute('data-selection-mode','editorial');
+  await expect(card).toHaveAttribute('data-selection-mode','collaboration');
+  await expect(card.locator('[data-spotlight-disclosure]')).toBeVisible();
   await page.clock.runFor(1001);
   await expect(card).toHaveAttribute('data-selection-mode','automatic');
   await expect(card.locator('[data-spotlight-title]')).toHaveText(auto.naziv_prireditve);
-  await page.clock.setFixedTime(new Date('2026-11-20T12:00:00Z'));
+  await expect(card.locator('[data-spotlight-disclosure]')).toBeHidden();
+  await page.clock.setFixedTime(new Date('2026-11-23T12:00:00Z'));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(card).toHaveAttribute('data-selection-mode','editorial');
+  await expect(card).toHaveAttribute('data-selection-mode','collaboration');
   state.selection = null;
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(card).toHaveAttribute('data-selection-mode','automatic');

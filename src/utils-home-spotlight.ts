@@ -3,7 +3,7 @@ import { selectHomepageSpotlightRace, selectUpcomingHomepageEvents } from './uti
 import { getTodayIsoInLjubljana } from './utils-date.js';
 
 export type SpotlightSelection = { race: PublicRaceEvent } & (
-  | { mode: 'automatic' | 'editorial' | 'partner'; advertiserName?: never }
+  | { mode: 'automatic' | 'editorial'; advertiserName?: never }
   | { mode: 'collaboration' | 'sponsored'; advertiserName: string }
 );
 export type SpotlightSource = { year: string; payload: unknown };
@@ -37,13 +37,13 @@ export const resolveHomepageSpotlight = (
       typeof config.expected_event_name === 'string' && config.expected_event_name.trim() !== '' &&
       isoDay(config.start_date) && isoDay(config.end_date) && config.start_date <= config.end_date &&
       todayIso >= config.start_date && todayIso <= config.end_date && todayIso <= config.expected_event_date &&
-      (mode === 'editorial' || mode === 'partner' || mode === 'collaboration' || mode === 'sponsored')) {
+      (mode === 'editorial' || mode === 'collaboration' || mode === 'sponsored')) {
     const matches = available.filter(source => source.year === config.year)
       .flatMap(source => toApiRecords(source.payload)).filter(row => pickString(row, 'row') === config.master_row);
     if (matches.length === 1 && pickString(matches[0], 'datum') === config.expected_event_date &&
         pickString(matches[0], 'naziv_prireditve') === config.expected_event_name) {
       const race = mapPublicRaceEvent(matches[0], config.year, todayValue);
-      if (race && (mode === 'editorial' || mode === 'partner')) return { race, mode };
+      if (race && mode === 'editorial') return { race, mode };
       const advertiser = config.advertiser_name;
       if (race && (mode === 'collaboration' || mode === 'sponsored') &&
           typeof advertiser === 'string' && advertiser.trim() && advertiser.length <= 100 &&
@@ -53,19 +53,11 @@ export const resolveHomepageSpotlight = (
       }
     }
   }
+  // Legacy partner responses lack a verified advertiser and also use the weekly selector.
   // Original weekly selector and nearest-four scope are deliberately unchanged.
   const nearest = selectUpcomingHomepageEvents(mapped.find(source => source.year === '2026')?.events ?? []);
   const race = selectHomepageSpotlightRace(mapped.flatMap(source => source.events), nearest, todayIso);
   return race ? { race, mode: 'automatic' } : null;
-};
-
-export const spotlightLabel = (mode: SpotlightSelection['mode'], en: boolean) => {
-  switch (mode) {
-    case 'collaboration': return en ? 'Ad · Promotional partnership' : 'Oglas · Promocijsko sodelovanje';
-    case 'sponsored': return en ? 'Ad · Paid placement' : 'Oglas · Plačana objava';
-    case 'partner': return en ? 'Spotlight · sponsored' : 'V ospredju · sponzorirano';
-    default: return en ? 'Spotlight · editorial pick' : 'V ospredju · uredniški izbor';
-  }
 };
 
 /** Bound pending shared reads without retaining their eventual response for promotion. */

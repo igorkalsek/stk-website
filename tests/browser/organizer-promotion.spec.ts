@@ -60,6 +60,11 @@ for (const [lang, { routes, labels }] of Object.entries(locales)) {
       await page.keyboard.press('Tab');
       const collaboration = section.locator('.organizer-promo-collaboration a');
       await expect(collaboration).toBeFocused();
+      await expect(collaboration).toHaveText(lang === 'en' ? "Let's collaborate" : 'Zanima me sodelovanje');
+      await expect(section.locator('.organizer-promo-collaboration p')).toContainText(lang === 'en'
+        ? 'Participating organisers may receive a free homepage feature for up to seven days.'
+        : 'Sodelujočim organizatorjem lahko ponudimo tudi brezplačno izpostavitev na naslovnici do 7 dni.');
+      await expect(section.locator('.organizer-coming-soon')).toHaveText(lang === 'en' ? 'IN PLANNING' : 'V PRIPRAVI');
       const email = new URL((await collaboration.getAttribute('href'))!);
       expect(email.pathname).toBe('tekaski.koledar@gmail.com');
       expect(email.searchParams.get('subject')).toBe('STK – Skupaj za več teka');

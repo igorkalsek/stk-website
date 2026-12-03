@@ -6838,7 +6838,7 @@ main {
   text-underline-offset: .15em;
 }
 
-/* DEV-037 P2 – single editorial race spotlight inside the home hero. */
+/* DEV-037 – race spotlight inside the home hero. */
 .home-page .home-hero-with-featured.hero-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -6983,19 +6983,15 @@ main {
 .home-spotlight-cta:hover,
 .home-spotlight-cta:focus-visible { background: #23636b; color: #fff; }
 .home-spotlight-card a:focus-visible { outline: 3px solid #bb6900; outline-offset: 3px; }
-.home-spotlight-advertiser {
-  margin: 0;
+.home-spotlight-disclosure {
+  min-height: 1.3em;
   color: #29545a;
-  font-size: .8rem;
-  font-weight: 700;
+  font-size: .875rem;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
-.home-spotlight-card:is([data-selection-mode="collaboration"], [data-selection-mode="sponsored"]) h2 { font-size: .76rem; }
-.home-spotlight-card:is([data-selection-mode="partner"], [data-selection-mode="sponsored"]) .home-spotlight-emblem {
-  background: #d3e2e0;
-  color: #214f57;
-}
+.home-spotlight-disclosure p { margin: 0; }
+.home-spotlight-disclosure strong { font-weight: 850; }
 @media (min-width: 960px) {
   .home-page .home-hero-with-featured.hero-card {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
@@ -7010,7 +7006,13 @@ main {
   .home-spotlight-card { margin-top: 0; }
 }
 @media (max-width: 520px) {
-  .home-spotlight-card { width: calc(100% - 28px); max-width: none; margin: 0 14px 10px; padding: 12px 14px 11px; }
+  .home-spotlight-card {
+    gap: 5px;
+    width: calc(100% - 28px);
+    max-width: none;
+    margin: 0 14px 10px;
+    padding: 12px 14px 11px;
+  }
   .home-spotlight-card h3 { font-size: 1.35rem; }
 }
 

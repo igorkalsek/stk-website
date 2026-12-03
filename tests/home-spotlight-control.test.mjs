@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { resolveHomepageSpotlight, spotlightLabel, spotlightRead, fetchSpotlightControl, millisecondsToNextLjubljanaDay } from '../.cache/dist-test/utils-home-spotlight.js';
+import { resolveHomepageSpotlight, spotlightRead, fetchSpotlightControl, millisecondsToNextLjubljanaDay } from '../.cache/dist-test/utils-home-spotlight.js';
 import { selectHomepageSpotlightRace, selectUpcomingHomepageEvents } from '../.cache/dist-test/utils-home-events.js';
 import { mapPublicRaceEvent } from '../.cache/dist-test/utils-event-detail.js';
 import { getTodayIsoInLjubljana } from '../.cache/dist-test/utils-date.js';
@@ -66,14 +66,8 @@ test('missing/failed selected Master cannot be replaced by stale promotion data'
   const selected=resolve(selection,'2026-11-20',other);
   assert.equal(selected.mode,'automatic'); assert.equal(selected.race.year,'2027');
 });
-test('editorial and partner labels are explicit in both languages',()=>{
-  assert.equal(resolve({...selection,selection_type:'partner'}).mode,'partner');
-  assert.equal(spotlightLabel('partner',false),'V ospredju · sponzorirano');
-  assert.equal(spotlightLabel('partner',true),'Spotlight · sponsored');
-  for (const mode of ['automatic','editorial']) {
-    assert.equal(spotlightLabel(mode,false),'V ospredju · uredniški izbor');
-    assert.equal(spotlightLabel(mode,true),'Spotlight · editorial pick');
-  }
+test('legacy partner without a verified advertiser uses the weekly selection', () => {
+  fallback({ ...selection, selection_type: 'partner' });
 });
 test('midnight timer handles standard time and both DST changes',()=>{
   for (const [instant,hours] of [['2026-11-12T23:00:00Z',24],['2026-03-28T23:00:00Z',23],['2026-10-24T22:00:00Z',25]]) {
@@ -116,7 +110,7 @@ test('collaboration spans at most seven inclusive Ljubljana dates across DST', (
   assert.equal(resolve({ ...config, end_date: '2026-04-02' }, '2026-03-26', input), null);
 });
 
-test('new commercial modes require a public advertiser; legacy labels and fallback remain compatible', () => {
+test('commercial modes require a verified public advertiser', () => {
   const base = { ...selection, start_date: '2026-11-18', end_date: '2026-11-24' };
   for (const mode of ['collaboration', 'sponsored']) {
     const config = { ...base, selection_type: mode };
@@ -127,8 +121,4 @@ test('new commercial modes require a public advertiser; legacy labels and fallba
     assert.equal(resolve({ ...config, advertiser_name: 'Running Club' })?.mode, mode);
   }
   assert.equal(resolve({ ...selection, selection_type: 'sponsored', advertiser_name: 'Running Club' })?.mode, 'sponsored');
-  assert.match(spotlightLabel('collaboration', false), /^Oglas · Promocijsko sodelovanje$/);
-  assert.match(spotlightLabel('collaboration', true), /^Ad · Promotional partnership$/);
-  assert.match(spotlightLabel('sponsored', false), /^Oglas · Plačana objava$/);
-  assert.match(spotlightLabel('sponsored', true), /^Ad · Paid placement$/);
 });

@@ -50,7 +50,7 @@ test('SL/EN hero share one spotlight component with a live advertiser disclosure
     assert.ok(source.includes('<HomeSpotlightRace lang="' + lang + '" initialRace={initialSpotlightRace} />'));
     assert.ok(source.indexOf('HomeSpotlightRace') < source.indexOf('home-stats-strip'));
   }
-  assert.match(component, /<h2 data-spotlight-label>\{spotlightLabel\('automatic', en\)\}<\/h2>/);
+  assert.match(component, /<h2 data-spotlight-label>\{en \? 'Spotlight' : 'V ospredju'\}<\/h2>/);
   assert.match(component, /class="home-spotlight-kicker"/);
   assert.match(component, /class="home-spotlight-emblem" aria-hidden="true"/);
   assert.match(component, /data-analytics-placement="home_featured"/);
@@ -61,10 +61,10 @@ test('SL/EN hero share one spotlight component with a live advertiser disclosure
   assert.match(component, /surface\.textContent = en \? formatEnglishSurface\(race\.surface\) : race\.surface/);
   assert.match(component, /buildEventDetailPath/);
   assert.match(component, /Promise\.allSettled\(SUPPORTED_PUBLIC_YEARS/);
-  assert.match(component, /data-spotlight-advertiser hidden/);
+  assert.match(component, /data-spotlight-disclosure hidden/);
   assert.doesNotMatch(component, /mailto:/);
   assert.match(css, /@media \(min-width: 960px\)/);
   assert.match(css, /\.home-spotlight-card\[hidden\]/);
   assert.match(css, /\.home-spotlight-card::after/);
-  assert.match(css, /\[data-selection-mode="partner"\].*\.home-spotlight-emblem/);
+  assert.doesNotMatch(css, /data-selection-mode/);
 });
