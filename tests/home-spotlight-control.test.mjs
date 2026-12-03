@@ -99,3 +99,36 @@ test('manual 2027 identity is scoped by year even with the same row in 2026', ()
   assert.equal(resolve(config,'2026-12-20',input)?.race.year,'2027');
   assert.equal(resolve(config,'2026-12-20',input)?.mode,'editorial');
 });
+
+test('collaboration spans at most seven inclusive Ljubljana dates across DST', () => {
+  const race = event('263', '2026-04-04', 'Spring race');
+  const input = [{ year: '2026', payload: { data: [race] } }];
+  const config = {
+    ...selection, expected_event_date: race.datum, expected_event_name: race.naziv_prireditve,
+    start_date: '2026-03-26', end_date: '2026-04-01', selection_type: 'collaboration',
+    advertiser_name: ' Running Club '
+  };
+  for (const day of ['2026-03-26', '2026-04-01']) {
+    assert.equal(resolve(config, day, input)?.advertiserName, 'Running Club');
+    assert.equal(resolve(config, day, input)?.mode, 'collaboration');
+  }
+  for (const day of ['2026-03-25', '2026-04-02']) assert.equal(resolve(config, day, input), null);
+  assert.equal(resolve({ ...config, end_date: '2026-04-02' }, '2026-03-26', input), null);
+});
+
+test('new commercial modes require a public advertiser; legacy labels and fallback remain compatible', () => {
+  const base = { ...selection, start_date: '2026-11-18', end_date: '2026-11-24' };
+  for (const mode of ['collaboration', 'sponsored']) {
+    const config = { ...base, selection_type: mode };
+    for (const name of ['', ' ', 'info@example.test', 'https://example.test', 'A\nB', 'a'.repeat(101)]) {
+      fallback({ ...config, advertiser_name: name });
+    }
+    fallback(config);
+    assert.equal(resolve({ ...config, advertiser_name: 'Running Club' })?.mode, mode);
+  }
+  assert.equal(resolve({ ...selection, selection_type: 'sponsored', advertiser_name: 'Running Club' })?.mode, 'sponsored');
+  assert.match(spotlightLabel('collaboration', false), /^Oglas · Promocijsko sodelovanje$/);
+  assert.match(spotlightLabel('collaboration', true), /^Ad · Promotional partnership$/);
+  assert.match(spotlightLabel('sponsored', false), /^Oglas · Plačana objava$/);
+  assert.match(spotlightLabel('sponsored', true), /^Ad · Paid placement$/);
+});

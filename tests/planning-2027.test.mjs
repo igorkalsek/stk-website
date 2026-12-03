@@ -266,7 +266,7 @@ test('pages remove demo data, provide localized labels and preserve responsive d
   assert.match(component, /data-planning-status/);
   assert.match(component, /Nalagamo termine/);
   assert.match(component, /Loading race dates/);
-  assert.match(component, /<OrganizerWorkflow \{lang\} active=\{1\} compact/);
+  assert.match(component, /<OrganizerWorkflow \{lang\} active=\{1\} \/>/);
   assert.match(component, /formatPlanningEventCount\(w\.events\.length,lang,'show'\)/);
   assert.match(component, /formatPlanningWeekEventCount\('weekend'/);
   assert.match(component, /formatPlanningWeekStatus\('potrjeno'/);

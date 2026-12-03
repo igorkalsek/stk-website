@@ -1,32 +1,47 @@
 ---
-interface Props { lang: 'sl' | 'en'; active?: 1 | 2 | 3; compact?: boolean; }
-const { lang, active, compact = false } = Astro.props;
+interface Props { lang: 'sl' | 'en'; active?: 1 | 2; }
+const { lang, active } = Astro.props;
 const en = lang === 'en';
-const datesHref = en ? '/en/for-organizers/2027-race-dates/' : '/za-organizatorje/termini-2027/';
-const formHref = en ? '/en/add-or-correct-race/' : '/dodaj-ali-popravi-tek/';
-const organizerHref = en ? '/en/for-organizers/#promotion' : '/za-organizatorje/#promotion';
-const steps = en ? [
-  ['Check the date', 'Compare what STK currently knows about 2027 dates.', datesHref, 'check_2027_dates'],
-  ['Publish or update a race', 'Add a race or correct its public information.', formHref, 'confirm_race'],
-  ['Promotion and statistics', 'Explore race promotion options and STK reach.', organizerHref, 'view_organizer_stats_info']
+const routes = [
+  en ? '/en/for-organizers/2027-race-dates/' : '/za-organizatorje/termini-2027/',
+  en ? '/en/add-or-correct-race/' : '/dodaj-ali-popravi-tek/',
+  en ? '/en/for-organizers/#promotion' : '/za-organizatorje/#promotion'
+];
+const labels = en ? [
+  ['Check the date', 'Plan your race.'],
+  ['Publish or update a race', 'Keep race details current.'],
+  ['Promote your race', 'Reach more runners.']
 ] : [
-  ['Preverite termin', 'Primerjajte trenutno znane termine za leto 2027.', datesHref, 'check_2027_dates'],
-  ['Objavite ali posodobite tek', 'Dodajte tek ali popravite njegove javne podatke.', formHref, 'confirm_race'],
-  ['Promocija in statistika', 'Preverite možnosti promocije in doseg STK.', organizerHref, 'view_organizer_stats_info']
+  ['Preverite termin', 'Načrtujte svoj tek.'],
+  ['Objavite ali posodobite tek', 'Poskrbite za aktualne podatke.'],
+  ['Promovirajte svoj tek', 'Dosezite več tekačev.']
+];
+const actions = ['check_2027_dates', 'confirm_race', 'view_organizer_stats_info'];
+const icons = [
+  'M8 3v4m8-4v4M4 10h16M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm3 10 2 2 4-4',
+  'M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6m-9 2 1-4 7-7 3 3-7 7-4 1z',
+  'M4 10v5h5l10 4V6L9 10H4zm5 5 2 5m10-10 2-1m-2 6 2 1'
 ];
 ---
-<nav class:list={['organizer-workflow', { 'organizer-workflow-compact': compact }]} aria-label={en ? 'Organiser workflow' : 'Pot organizatorja'}>
-  <ol>
-    {steps.map((step, index) => <li class:list={{ current: active === index + 1 }}>
-      {active === index + 1 ? (
-        <span class="organizer-step" aria-current="step">
-          <span class="organizer-step-number">{index + 1}</span><span><strong>{step[0]}</strong>{!compact && <small>{step[1]}</small>}</span>
-        </span>
-      ) : (
-        <a class="organizer-step" href={step[2]} data-organizer-action={step[3]} data-organizer-placement="workflow">
-          <span class="organizer-step-number">{index + 1}</span><span><strong>{step[0]}</strong>{!compact && <small>{step[1]}</small>}</span>
-        </a>
-      )}
-    </li>)}
+<nav class="organizer-workflow" aria-label={en ? 'Organiser workflow' : 'Pot organizatorja'}>
+  <ol role="list">
+    {labels.map(([title, description], index) => {
+      const current = active === index + 1;
+      const Step = current ? 'span' : 'a';
+      return (
+        <li class:list={{ current }}>
+          <Step class="organizer-step" aria-current={current ? 'step' : undefined}
+            href={current ? undefined : routes[index]}
+            data-organizer-action={current ? undefined : actions[index]}
+            data-organizer-placement={current ? undefined : 'workflow'}>
+            <span class="organizer-step-icon">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d={icons[index]}/></svg>
+              <span class="organizer-step-number">{index + 1}</span>
+            </span>
+            <span><strong>{title}</strong><small>{description}</small></span>
+          </Step>
+        </li>
+      );
+    })}
   </ol>
 </nav>

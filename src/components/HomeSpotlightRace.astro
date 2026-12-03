@@ -33,6 +33,7 @@ const dateLabel = initialRace
     <h2 data-spotlight-label>{spotlightLabel('automatic', en)}</h2>
   </div>
   <h3><a data-spotlight-title href={detailHref}>{initialRace?.displayTitle ?? ''}</a></h3>
+  <p class="home-spotlight-advertiser" data-spotlight-advertiser hidden></p>
   <div class="home-spotlight-foot">
     <div class="home-spotlight-meta">
       <time data-spotlight-date datetime={initialRace?.date ?? ''}>{dateLabel}</time>
@@ -65,7 +66,7 @@ const dateLabel = initialRace
       slot.dataset.selectionMode = 'pending';
       hero?.classList.remove('home-hero-with-featured');
     };
-    const show = ({ race, mode }: SpotlightSelection) => {
+    const show = ({ race, mode, advertiserName }: SpotlightSelection) => {
       const label = slot.querySelector<HTMLElement>('[data-spotlight-label]');
       if (label) label.textContent = spotlightLabel(mode, en);
       slot.dataset.selectionMode = mode;
@@ -75,7 +76,10 @@ const dateLabel = initialRace
       const date = slot.querySelector<HTMLTimeElement>('[data-spotlight-date]');
       const place = slot.querySelector<HTMLElement>('[data-spotlight-place]');
       const surface = slot.querySelector<HTMLElement>('[data-spotlight-surface]');
-      if (!name || !cta || !date || !place || !surface) return close();
+      const advertiser = slot.querySelector<HTMLElement>('[data-spotlight-advertiser]');
+      if (!name || !cta || !date || !place || !surface || !advertiser) return close();
+      advertiser.textContent = advertiserName ? (en ? 'Advertiser: ' : 'Naročnik: ') + advertiserName : '';
+      advertiser.hidden = !advertiserName;
       name.textContent = race.displayTitle;
       name.href = href;
       cta.href = href;

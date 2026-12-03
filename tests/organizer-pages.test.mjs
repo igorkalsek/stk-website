@@ -41,7 +41,7 @@ test('CTAs use stable semantic action and placement values without misusing anal
   for (const action of ['check_2027_dates', 'confirm_race', 'view_organizer_stats_info']) assert.match(workflow, new RegExp(action));
   assert.doesNotMatch(component, /data-organizer-action="check_2027_dates"/);
   for (const placement of ['hero', 'main']) assert.match(component, new RegExp(`data-organizer-placement="${placement}"`));
-  assert.match(workflow, /data-organizer-placement="workflow"/);
+  assert.match(workflow, /data-organizer-placement=.*'workflow'/);
   assert.doesNotMatch(component, /external_link_clicked|correction_clicked/);
 });
 
@@ -85,53 +85,31 @@ test('organizer journey keeps existing routes and honestly dated promotional met
   assert.match(component, /28 dni/);
   assert.match(component, /Google: 5\. 8\.–2\. 11\. 2026/);
   assert.match(component, /Facebook: 6\. 10\.–2\. 11\. 2026/);
-  assert.match(component, /Podatki do 2\. 11\. 2026/);
-  assert.match(component, /Figures through 2 Nov 2026/);
-  assert.doesNotMatch(component, /2\.318|1\.662|Prikazi niso unikatne osebe|kliki niso prijave/);
-  assert.doesNotMatch(component, /V pilotu še ni javnega cenika|There is no public price list/);
-  assert.match(component, /Podatki za celoten STK, ne napoved dosega posameznega teka/);
-  assert.match(component, /Figures for STK as a whole, not a forecast for any single race/);
+  assert.match(component, /<details class="organizer-promo-details">/);
+  assert.match(component, /About the figures.*O podatkih/);
+  assert.match(component, /Podatki veljajo za celoten STK/);
+  assert.match(component, /The figures cover STK as a whole/);
 });
 
-test('free race listing uses the existing form and only sponsored interest uses mailto', () => {
-  assert.match(component, /Naj tekači odkrijejo vaš tek/);
-  assert.match(component, /Help runners discover your race/);
-  assert.match(component, /Brezplačna predstavitev teka/);
-  assert.match(component, /Free race listing/);
-  assert.match(component, /Uredniška rubrika »V ospredju«/);
-  assert.match(component, /editorial “Featured” section/);
-  assert.match(component, /ne zagotavlja izpostavitve/);
-  assert.match(component, /A free listing does not guarantee a feature/);
-  assert.doesNotMatch(component, /Po uvedbi načrtovane rubrike|Once the planned/);
-  assert.match(component, /Sponzorirana izpostavitev/);
-  assert.match(component, /Sponsored feature/);
-  assert.match(component, /V PRIPRAVI/);
-  assert.match(component, /IN PLANNING/);
-  assert.match(component, /jasno označeni sponzorirani predstavitvi/);
-  assert.match(component, /clearly labelled sponsored feature/);
-  assert.match(component, /Dodajte ali popravite tek/);
-  assert.match(component, /Add or correct a race/);
-  assert.match(component, /href=\{formHref\} data-organizer-action="add_race" data-organizer-placement="promotion"/);
-  assert.match(component, /Povprašajte o možnostih/);
-  assert.match(component, /Enquire about options/);
-  assert.match(component, /značka se prikaže šele po preverjanju za to izvedbo/);
-  assert.match(component, /badge appears only after verification for that race edition/);
-  assert.match(component, /mailto:\$\{promoEmail\}/);
-  assert.match(component, /encodeURIComponent\(promoPaidSubject\)/);
+test('promotion offers separate mailto CTAs and retains the future paid label', () => {
+  for (const copy of ['Skupaj za več teka', 'Together for more running', 'Zanima me sodelovanje',
+    'Sponzorirana izpostavitev', 'Sponsored feature', 'V PRIPRAVI', 'IN PLANNING',
+    'Povprašajte o možnostih', 'Enquire about options', 'ne zagotavlja izpostavitve']) {
+    assert.ok(component.includes(copy));
+  }
+  assert.match(component, /const collaborationSubject = 'STK – Skupaj za več teka'/);
+  assert.match(component, /href=\{collaborationHref\}/);
   assert.match(component, /href=\{promoPaidHref\}/);
   assert.match(component, /tekaski\.koledar@gmail\.com/);
-  assert.doesNotMatch(component, /promoFreeHref|promoFreeSubject|encodeURIComponent\(promoFreeSubject\)/);
-  assert.doesNotMatch(component, /Selected smaller or new races may be featured|Izbrane manjše ali nove teke lahko predstavimo/);
-  assert.doesNotMatch(component, /<button|<form|claim_race/);
+  assert.doesNotMatch(component, /<form|claim_race|data-organizer-placement="promotion"/);
 });
 
 test('promotion keeps metrics readable and stacks options on small screens', () => {
   assert.match(component, /organizer-promo-options/);
   assert.match(component, /organizer-promo-metrics/);
   assert.match(styles, /\.organizer-promo-options\s*\{\s*display:\s*grid;/);
-  assert.match(styles, /@media \(max-width: 700px\)\s*\{[\s\S]*?\.organizer-promo-options, \.organizer-promo-metrics\s*\{\s*grid-template-columns:\s*1fr;/);
-  assert.match(styles, /@media \(max-width: 380px\)\s*\{[\s\S]*?\.organizer-promo-metrics li\s*\{\s*grid-template-columns:\s*1fr;/);
-  assert.match(styles, /\.organizer-promo-metrics strong\s*\{[^}]*font-size:\s*clamp\(1\.75rem,3vw,2\.45rem\)/);
+  assert.match(styles, /@media \(max-width: 700px\)\s*\{\s*\.organizer-promo-options\s*\{\s*grid-template-columns:\s*1fr;/);
+  assert.match(styles, /\.organizer-promo-metrics strong\s*\{[^}]*font-size:\s*clamp\(1\.7rem,4vw,2\.8rem\)/);
   assert.match(styles, /\.organizer-promo-option \.button\s*\{[^}]*min-height:\s*44px;/);
   assert.match(styles, /\.organizer-benefits\s*\{[^}]*flex-wrap:\s*wrap;/);
 });
@@ -142,8 +120,8 @@ test('organizer confirmation remains an active bilingual finder CTA with truthfu
   assert.match(component, /Naj bodo podatki o teku uporabni/);
   assert.match(component, /Preverite profil svojega teka/);
   assert.match(component, /Keep your race information useful/);
-  assert.match(component, /da tekači vedno pridejo do pravih informacij/);
-  assert.match(component, /so runners always find the right information/);
+  assert.match(component, /Značka potrditve se prikaže, ko STK preveri to izvedbo/);
+  assert.match(component, /The confirmation badge appears after STK verifies that edition/);
   assert.match(component, /Review your race profile/);
   assert.match(component, /brezplačen 30-dnevni pregled zanimanja na STK/);
   assert.match(component, /free 30-day overview of interest on STK/);
@@ -151,36 +129,16 @@ test('organizer confirmation remains an active bilingual finder CTA with truthfu
   assert.match(component, /data-organizer-placement="confirmation"/);
 });
 
-test('shared workflow provides equivalent SL and EN links and the planner marks step one current', () => {
-  for (const route of ['/za-organizatorje/termini-2027/', '/en/for-organizers/2027-race-dates/', '/dodaj-ali-popravi-tek/', '/en/add-or-correct-race/']) assert.match(workflow, new RegExp(route.replaceAll('/', '\\/')));
-  assert.match(workflow, /Preverite termin/);
-  assert.match(workflow, /Check the date/);
-  assert.match(datesComponent, /<OrganizerWorkflow \{lang\} active=\{1\} compact/);
-  assert.match(component, /<OrganizerWorkflow \{lang\} \/>/);
-  assert.match(workflow, /compact\?: boolean/);
-  assert.match(workflow, /!compact && <small>/);
-});
-
-test('compact workflow stays on step-one and step-two pages, not duplicated above promotion', () => {
-  assert.match(datesComponent, /<OrganizerWorkflow \{lang\} active=\{1\} compact/);
-  assert.match(proposalForm, /<OrganizerWorkflow \{lang\} active=\{2\} compact/);
-  assert.doesNotMatch(component, /<OrganizerWorkflow \{lang\} active=\{3\} compact/);
+test('all pages share the workflow; only navigable steps carry links and analytics', () => {
+  assert.match(datesComponent, /<OrganizerWorkflow \{lang\} active=\{1\} \/>/);
+  assert.match(proposalForm, /<OrganizerWorkflow \{lang\} active=\{2\} \/>/);
   assert.match(component, /<OrganizerWorkflow \{lang\} \/>/);
   assert.match(workflow, /<nav[^>]+aria-label=/);
-  assert.match(workflow, /<span class="organizer-step" aria-current="step">/);
-  assert.doesNotMatch(workflow, /<a[^>]+aria-current/);
-  assert.match(workflow, /<a class="organizer-step" href=\{step\[2\]\}/);
-  assert.doesNotMatch(workflow, /Current step|Trenutni korak|organizer-current-label/);
-  assert.doesNotMatch(workflow, /tablist|role="tab"|<script/);
-});
-
-test('only navigable workflow steps retain action analytics', () => {
-  const activeBranch = workflow.match(/active === index \+ 1 \? \(([\s\S]*?)\) : \(/)?.[1] ?? '';
-  const linkBranch = workflow.match(/\) : \(([\s\S]*?)\)\s*\}/)?.[1] ?? '';
-  assert.doesNotMatch(activeBranch, /<a|href=|data-organizer-action|data-organizer-placement/);
-  assert.match(linkBranch, /<a class="organizer-step" href=\{step\[2\]\}/);
-  assert.match(linkBranch, /data-organizer-action=\{step\[3\]\}/);
-  assert.match(linkBranch, /data-organizer-placement="workflow"/);
+  assert.match(workflow, /aria-current=\{current \? 'step' : undefined\}/);
+  assert.match(workflow, /href=\{current \? undefined : routes\[index\]\}/);
+  assert.match(workflow, /data-organizer-action=\{current \? undefined : actions\[index\]\}/);
+  assert.match(workflow, /data-organizer-placement=\{current \? undefined : 'workflow'\}/);
+  assert.doesNotMatch(workflow, /compact|tablist|role="tab"|<script/);
 });
 
 test('proposal routes render the bilingual step-two workflow and retain language pairing', () => {
@@ -203,14 +161,14 @@ test('promotion follows confirmation without a public verified-race list', () =>
   assert.match(component, /href=\{finderHref\} data-organizer-action="find_race" data-organizer-placement="hero"/);
   assert.match(component, /href=\{formHref\} data-organizer-action="add_race" data-organizer-placement="hero"/);
   assert.doesNotMatch(component, /href=\{datesHref\}/);
-  assert.match(component, /Brezplačen profil s ključnimi podatki in uradnimi povezavami/);
-  assert.match(component, /A free race profile with essential details and official links/);
+  assert.match(component, /Objavite svoj tek brezplačno/);
+  assert.match(component, /List your race for free/);
   for (const copy of ['Najdljiv v STK', 'Uradne povezave', 'Preprosto deljenje', 'Discoverable on STK', 'Official race links', 'Easy to share']) assert.ok(component.includes(copy));
   assert.doesNotMatch(component, /Nimate spletne strani za svoj tek|No website for your race/);
   assert.equal((component.match(/<OrganizerWorkflow \{lang\}/g) ?? []).length, 1);
-  assert.match(workflow, /Preverite možnosti promocije in doseg STK/);
-  assert.match(workflow, /Explore race promotion options and STK reach/);
-  assert.match(workflow, /data-organizer-placement="workflow"/);
+  assert.match(workflow, /Promovirajte svoj tek/);
+  assert.match(workflow, /Promote your race/);
+  assert.match(workflow, /data-organizer-placement=.*'workflow'/);
   for (const action of ['check_2027_dates', 'confirm_race', 'view_organizer_stats_info']) assert.match(workflow, new RegExp(action));
 });
 
@@ -219,14 +177,6 @@ test('promotion anchor clears the sticky header without affecting normal section
   assert.match(styles, /\.header-inner\s*\{[^}]*padding:\s*14px 0;/s);
   assert.match(styles, /\.brand-logo\s*\{[^}]*height:\s*38px;/s);
   assert.match(styles, /\.promotion-section\s*\{[^}]*scroll-margin-top:\s*84px;/s);
-});
-
-test('compact workflow stacks without horizontal scrolling through tablet widths', () => {
-  const tabletRules = styles.match(/@media \(max-width: 799px\) \{([^\n]+)\}/)?.[1] ?? '';
-  assert.match(tabletRules, /\.organizer-workflow-compact ol \{ display: grid; grid-template-columns: 1fr; \}/);
-  assert.match(tabletRules, /\.organizer-workflow-compact li \+ li \{ border-top:/);
-  assert.match(tabletRules, /border-left: 0;/);
-  assert.doesNotMatch(tabletRules, /overflow-x|flex: 0 0 auto/);
 });
 
 test('workflow additions do not introduce duplicate literal ids', () => {

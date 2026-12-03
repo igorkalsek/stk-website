@@ -114,11 +114,20 @@ const auto = event(300, '2026-12-15', 'Automatic fallback race');
 const fixtures = ['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02'].map((date,i) => event(i+1,date,'Nearby ' + i));
 const impressions = (state: Awaited<ReturnType<typeof mock>>) => state.analytics.filter(e => e.event_type === 'featured_race_impression');
 
-for (const home of homes) for (const width of [390, 1440]) for (const kind of ['editorial', 'partner']) {
+const manualLabels = {
+  editorial: ['V ospredju · uredniški izbor', 'Spotlight · editorial pick'],
+  collaboration: ['Oglas · Promocijsko sodelovanje', 'Ad · Promotional partnership'],
+  sponsored: ['Oglas · Plačana objava', 'Ad · Paid placement'],
+  partner: ['V ospredju · sponzorirano', 'Spotlight · sponsored']
+};
+
+for (const home of homes) for (const width of [390, 1440]) for (const kind of Object.keys(manualLabels) as (keyof typeof manualLabels)[]) {
   test(`manual ${kind} ${home.path} ${width}px, no premature or duplicate impressions`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 1000 });
     const state = await mock(page, [...fixtures, jamatlon, auto], [], '2026-11-20');
-    state.selection = { ...manual, selection_type: kind };
+    const advertising = kind === 'collaboration' || kind === 'sponsored';
+    state.selection = { ...manual, selection_type: kind,
+      ...(advertising ? { start_date: '2026-11-18', end_date: '2026-11-24', advertiser_name: 'Tekaško društvo Test' } : {}) };
     let release!: () => void;
     state.hold = new Promise(resolve => { release = resolve; });
     const errors: string[] = [];
@@ -132,9 +141,13 @@ for (const home of homes) for (const width of [390, 1440]) for (const kind of ['
     await expect(card).toHaveAttribute('data-selection-mode',kind);
     await expect(card.locator('[data-spotlight-title]')).toHaveText('Zimski jamatlon');
     await expect(card.locator('[data-spotlight-title]')).toHaveAttribute('href',new RegExp(home.yearPath + '2026/r000263-'));
-    await expect(card.locator('[data-spotlight-label]')).toHaveText(kind === 'partner'
-      ? (home.path === '/' ? 'V ospredju · sponzorirano' : 'Spotlight · sponsored')
-      : (home.path === '/' ? 'V ospredju · uredniški izbor' : 'Spotlight · editorial pick'));
+    const en = home.path === '/en/';
+    await expect(card.locator('[data-spotlight-label]')).toHaveText(manualLabels[kind][Number(en)]);
+    const advertiser = card.locator('[data-spotlight-advertiser]');
+    if (advertising) {
+      await expect(advertiser).toBeVisible();
+      await expect(advertiser).toHaveText((en ? 'Advertiser: ' : 'Naročnik: ') + 'Tekaško društvo Test');
+    } else await expect(advertiser).toBeHidden();
     await card.scrollIntoViewIfNeeded();
     await expect.poll(() => impressions(state).length).toBe(1);
     expect(impressions(state)[0]).toMatchObject({ event_id:'R000263',event_year:'2026',placement:'home_featured' });
@@ -144,7 +157,7 @@ for (const home of homes) for (const width of [390, 1440]) for (const kind of ['
     await page.waitForLoadState('networkidle');
     expect(impressions(state)).toHaveLength(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
-    await info.attach(`spotlight-${kind}-${width}`, { body: await page.screenshot({ path: info.outputPath(`spotlight-${kind}-${width}.png`) }), contentType:'image/png' });
+    await info.attach(`spotlight-${kind}-${width}`, { body: await page.locator('.home-hero-card').screenshot({ path: info.outputPath(`spotlight-${en ? 'en' : 'sl'}-${kind}-${width}.png`) }), contentType:'image/png' });
     // Existing click analytics still identify the canonical race.
     await card.locator('[data-spotlight-title]').evaluate(link => link.addEventListener('click', event => event.preventDefault(), { once:true }));
     await card.locator('[data-spotlight-title]').click();
