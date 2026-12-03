@@ -1,46 +1,41 @@
-# DEV-037: ročni časovno omejen izbor »V ospredju«
+# DEV-037 — Skupaj za več teka
 
-Draft; brez mergea, deploya ali aktivacije. Obstoječi DEV-037 in PR-ja #253/#257.
+Status IN_PROGRESS. Spletna in API sprememba se pregledujeta skupaj.
 
-Povezani API PR in celotna pogodba/navodila:
-https://github.com/igorkalsek/stk-apps-scripts/blob/codex/dev037-spotlight-control/docs/DEV-037_SPOTLIGHT_CONTROL.md
+Obstoječa kartica na naslovnici še vedno uporablja javni Master in `/?spotlight=1` prek istega Workerja. Splet ponovno preveri identiteto, potrjenost, vidnost, datum, edinstvenost vrstice in pri sodelovanju največ sedem vključujočih koledarskih dni v časovnem pasu Europe/Ljubljana. Ob izteku, izključitvi ali neveljavnem ročnem izboru uporabi obstoječi tedenski izbor. Če ni preverljivega kandidata, kartico skrije.
 
-## Sprememba
+Vsi načini uporabljajo kartico z naslovom »V ospredju« v SL in »Spotlight« v EN.
 
-`utils-home-spotlight.ts` je izoliran sloj nad **nespremenjenim** `selectHomepageSpotlightRace`. Izbor se preveri s svežimi javnimi Master podatki in ločeno, strogo razločno pogodbo `GET /?spotlight=1` obstoječega Workerja (`ok=true`, `type=homepage_spotlight`, `version=1`, en objekt `selection`). Star API s pogodbo Master ni konfiguracija.
+| Vrednost | Dodatna oznaka SL | Dodatna oznaka EN |
+| --- | --- | --- |
+| `automatic`, `editorial` | Brez oznake | Brez oznake |
+| `collaboration`, `sponsored` | Oglas · Naročnik: [naziv] | Ad · Advertiser: [name] |
+| `partner` | Redni izbor | Redni izbor |
 
-Ročni izbor preveri leto, dejansko vrstico, pričakovani datum in izvorni naziv, natanko eno ujemanje med vsemi surovimi vrsticami, potrjenost, javno vidnost in interval. Ob neveljavnosti, izteku, `selection=null` ali napaki konfiguracije se pokliče izvirni tedenski izbirnik. Ročni izbor obide okno 14–56 dni in izključitev najbližjih štirih. Brez preverljivega izbranega Master leta ni ročne promocije; za avtomatiko se lahko uporabijo druga trenutno dosegljiva leta, kot prej.
+Naročnik je preverjeni javni naziv iz `STK_SPOTLIGHT_CONTROL`. Pri manjkajočem ali neveljavnem nazivu se uporabi redni izbor. Obstoječi odgovor v1 z zastarelim `partner` ne zagotavlja tega podatka, zato se varno vrne na redni izbor. Za nove aktivacije veljata `collaboration` in `sponsored`.
 
-`editorial` in `automatic`: UREDNIŠKI IZBOR STK / STK EDITORIAL PICK.
-`partner`: PARTNERSKA PROMOCIJA / PARTNER PROMOTION. Brez plačljivega modela.
+## Pravna podlaga
 
-## Začetni prikaz in življenjski cikel
+Dogovorjena delitev profila ali povezava je protistoritev za oglasni prostor. ZMed-1 v 3. členu med nadomestili izrecno vključuje kompenzacijo v blagu ali storitvah, 55. člen pa zahteva, da je oglas prepoznaven in se razloči od uredniške vsebine. 41. člen ZVPot-1 zahteva prepoznavnost oglasa in naročnika, 51. člen pa prepoveduje prikrito plačano promocijo v programskih vsebinah. Enaka oznaka je zato utemeljena, kadar sta oba termina oglasni prostor za dogovorjeno protistoritev ali plačilo. Sodba C-371/20 podobno obravnava nedenarno nadomestilo pri uredniških objavah, kadar ima premoženjsko vrednost in je neposredno povezano z objavo. [ZMed-1](https://pisrs.si/pregledPredpisa?id=ZAKO8930), [ZVPot-1](https://pisrs.si/pregledPredpisa?id=ZAKO7054), [C-371/20](https://eur-lex.europa.eu/legal-content/SL/TXT/?uri=CELEX%3A62020CJ0371).
 
-Ker je Astro stran statična, je začetni izbor iz builda v HTML skrit, analitična zastavica pa izključena. Odpre se šele po zaključku svežih Master in konfiguracijskih zahtevkov. Tako se zastarel build ne pokaže pred ročnim izborom. To pomeni, da kartica brez JavaScripta ostane skrita; ostala naslovnica je nespremenjena.
+Pred produkcijsko aktivacijo potrdite uporabo ZMed-1 za STK in razvrstitev kartice kot oglasa. 55. člen za druge vrste plačanih objav zahteva »plačana objava«, za naročene neodplačne objave pa navedbo neodplačnosti. Oba primera zahtevata tudi naročnika. Nobene izmed teh dveh vrst ne aktivirajte s trenutnim prikazom.
 
-- Meja dneva in veljavnost sta vedno Europe/Ljubljana, ne časovni pas obiskovalca. Zadnji dan velja vključno, nikoli prek datuma dogodka.
-- Ponovni pregled: nova stran, osvežitev, vrnitev fokusa/vidnosti, BFCache in lokalna polnoč, tudi ob DST. Ni novega zunanjega načrtovalnika ali stalnega pollinga.
-- Pred ponovnim pregledom se prej prikazana kartica skrije. Zahtevki imajo 10-sekundno mejo, konfiguracija `no-store` in preklic zahtevka. Pozni/stari rezultati po izteku ali menjavi vidnosti se ne uporabijo.
-- Ni shranjevanja konfiguracije ali dogodkov. Master uporablja obstoječe deljenje samo sočasnih zahtevkov; ustaljeni odgovori se ne hranijo.
-- Obstoječa analitika sledi šele potrjenemu prikazu in ohrani deduplikacijo istega dogodka/leta/mesta. Klik uporablja obstoječo pogodbo in kanonično povezavo. `data-selection-mode` je zgolj diagnostika.
+## Primerjalni posnetki
 
-## Poznejša uvedba in prva aktivacija
+Playwright prikaže isti testni tek v vseh načinih. Pri obeh oglasih uporabi isti sintetični naziv naročnika. Pri vseh treh širinah sta oglasna posnetka slikovno enaka. Običajna kartica ima enako velikost in prazen prostor na mestu oznake. Daljši nazivi se prelomijo v več vrstic.
 
-1. Najprej API PR: odobren merge in Apps Script deployment na obstoječi deployment, privzeto brez aktivne nastavitve. Operater mora preveriti morebitno razliko med Git virom in produkcijskim Apps Scriptom. Workerja ni treba spreminjati; produkcijska forwarding koda je bila preverjena read-only.
-2. Preveriti nov javni odgovor z `selection=null`, običajni Master za 2026/2027 in nato odobreno objaviti ta spletni PR.
-3. Preveriti avtomatiko na SL/EN pri mobilnem in namiznem prikazu.
-4. Šele z ločeno odobritvijo v obstoječem workbooku ustvariti `STK_SPOTLIGHT_CONTROL` in najprej neaktiven zapis `NE`. Glave in primer so v API navodilih. Noben produkcijski list ni ustvarjen v tem PR-ju.
-5. Ponovno preveriti 2026 / vrstico 263 / `2026-11-28` / `Zimski jamatlon`. Za pozneje odobren preizkus: obdobje `2026-11-13`–`2026-11-28`, `selection_type=editorial`. Šele nato odobreno `enabled=DA`.
-6. Preveriti API, SL/EN, oba formata, oznako, datum, povezavo ter vrnitev z `NE`. Izklop se preveri na naslednjo osvežitev/vrnitev na zavihek; ni potisnega osveževanja že odprte strani.
+| Širina | Primerjava SL in EN |
+| --- | --- |
+| 390 px | [Samodejni izbor, vzajemni in plačljivi oglas](evidence/dev037-final/spotlight-390.png) |
+| 768 px | [Samodejni izbor, vzajemni in plačljivi oglas](evidence/dev037-final/spotlight-768.png) |
+| 1440 px | [Samodejni izbor, vzajemni in plačljivi oglas](evidence/dev037-final/spotlight-1440.png) |
 
-Naslednji izbor v podprtih letih 2026/2027 zahteva samo urejanje kontrolnega lista. En sam zapis `DA`; ostali `NE`. Napačna ali večpomenska nastavitev izklopi ročni način. Za prihodnja leta velja obstoječa omejitev Master API-ja.
+## Uvedba in povrnitev
 
-## Preflight in pregled obsega
+1. Po odobritvi najprej uvedite Apps Script na obstoječi deployment z neaktivno nastavitvijo. Preverite `selection: null` in javni Master za obe leti. Worker ostane na trenutni različici.
+2. Po odobritvi objavite splet. Preverite naslovnico SL/EN in samodejni izbor ter obe strani za organizatorje. Novi splet podpira prejšnjo pogodbo v1 in pri zastarelem `partner` uporabi redni izbor. Prejšnji splet obe novi vrsti obravnava kot neveljaven ročni izbor in uporabi tedenski izbor.
+3. Šele po ločeni odobritvi uporabite obstoječi `STK_SPOTLIGHT_CONTROL`. Za prekinitev nastavite `enabled=NE` in osvežite naslovnico. Vsako objavo kode je mogoče ločeno povrniti na prejšnjo preverjeno različico. Med povrnitvijo naj bosta nova načina izključena.
 
-Preverjeni aktualni main (`1d7791f` splet, `275bab9` API), odprti PR-ji, spletni AGENTS.md, implementacija PR #253 in sprememba besedila #257 ter obstoječi testi. Pred spremembami 875 spletnih unit testov PASS. Javni produkcijski Master potrjuje Jamatlonov posnetek; testi ne aktivirajo produkcije.
+Splet ohrani iste povezave do tekov, dogodke analitike in obstoječe sprožilce ponovnega preverjanja. Promocijska stran uporablja `mailto` in izvorni HTML `details`. Sodelovanje ne uvaja novega zahtevka, odvisnosti, storitve ali stalnega stroška. Operativno delo je preverjanje identitete, termina in javne oznake ob vsaki ročni izbiri.
 
-Najbližji teki, Največ zanimanja, iskalnik, razpisi, prijave, glasovanje, registracija, organizatorske potrditve, identitete in importi niso spremenjeni. CSS in samodejni izbirnik ostaneta nedotaknjena. Nova pogodba ne razkrije kontaktov ali organizatorskih/varnostnih podatkov.
-
-Povrnitev: `enabled=NE`; ob težavi s kodo je mogoče vsak PR revertati posebej. Če API PR povrnemo prvi, se novi splet sam vrne na avtomatiko, ker star odgovor zavrne kot konfiguracijo. Brez sprememb kanoničnih podatkov.
-
-Stroški in vzdrževanje so praktično enaki: en dodaten majhen GET za konfiguracijo ob preverjanju, brez novih plačljivih storitev, KV/D1, baze ali računov. Kartica med preverjanjem ostane skrita do največ 10 sekund ob počasni/nedosegljivi konfiguraciji. Rezultati testov in preostali koraki so v opisu PR. Pred DONE ostanejo odobritve, dejanska uvedba, ločeno odobrena prva konfiguracija in produkcijski smoke test.
+[Povezani API Draft PR in operativna navodila](https://github.com/igorkalsek/stk-apps-scripts/pull/139).

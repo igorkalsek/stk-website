@@ -2,7 +2,10 @@ import { asRecord, mapPublicRaceEvent, pickString, toApiRecords, type PublicRace
 import { selectHomepageSpotlightRace, selectUpcomingHomepageEvents } from './utils-home-events.js';
 import { getTodayIsoInLjubljana } from './utils-date.js';
 
-export type SpotlightSelection = { race: PublicRaceEvent; mode: 'automatic' | 'editorial' | 'partner' };
+export type SpotlightSelection = { race: PublicRaceEvent } & (
+  | { mode: 'automatic' | 'editorial'; advertiserName?: never }
+  | { mode: 'collaboration' | 'sponsored'; advertiserName: string }
+);
 export type SpotlightSource = { year: string; payload: unknown };
 export const SPOTLIGHT_API_URL = 'https://stk-master-api.igor-kalsek.workers.dev/?spotlight=1';
 
@@ -26,6 +29,7 @@ export const resolveHomepageSpotlight = (
     .map(row => mapPublicRaceEvent(row, year, todayValue)).filter((race): race is PublicRaceEvent => Boolean(race)) }));
   const root = asRecord(control);
   const config = asRecord(root?.selection);
+  const mode = config?.selection_type;
   if (root?.ok === true && root.type === 'homepage_spotlight' && root.version === 1 && config &&
       (config.year === '2026' || config.year === '2027') && typeof config.master_row === 'string' &&
       /^[1-9]\d*$/.test(config.master_row) && Number(config.master_row) >= 2 &&
@@ -33,24 +37,28 @@ export const resolveHomepageSpotlight = (
       typeof config.expected_event_name === 'string' && config.expected_event_name.trim() !== '' &&
       isoDay(config.start_date) && isoDay(config.end_date) && config.start_date <= config.end_date &&
       todayIso >= config.start_date && todayIso <= config.end_date && todayIso <= config.expected_event_date &&
-      (config.selection_type === 'editorial' || config.selection_type === 'partner')) {
+      (mode === 'editorial' || mode === 'collaboration' || mode === 'sponsored')) {
     const matches = available.filter(source => source.year === config.year)
       .flatMap(source => toApiRecords(source.payload)).filter(row => pickString(row, 'row') === config.master_row);
     if (matches.length === 1 && pickString(matches[0], 'datum') === config.expected_event_date &&
         pickString(matches[0], 'naziv_prireditve') === config.expected_event_name) {
       const race = mapPublicRaceEvent(matches[0], config.year, todayValue);
-      if (race) return { race, mode: config.selection_type };
+      if (race && mode === 'editorial') return { race, mode };
+      const advertiser = config.advertiser_name;
+      if (race && (mode === 'collaboration' || mode === 'sponsored') &&
+          typeof advertiser === 'string' && advertiser.trim() && advertiser.length <= 100 &&
+          !/[@<>\x00-\x1f\x7f]|https?:|www\./i.test(advertiser) &&
+          (mode !== 'collaboration' || Date.parse(config.end_date) - Date.parse(config.start_date) < 7 * 86400000)) {
+        return { race, mode, advertiserName: advertiser.trim() };
+      }
     }
   }
+  // Legacy partner responses lack a verified advertiser and also use the weekly selector.
   // Original weekly selector and nearest-four scope are deliberately unchanged.
   const nearest = selectUpcomingHomepageEvents(mapped.find(source => source.year === '2026')?.events ?? []);
   const race = selectHomepageSpotlightRace(mapped.flatMap(source => source.events), nearest, todayIso);
   return race ? { race, mode: 'automatic' } : null;
 };
-
-export const spotlightLabel = (mode: SpotlightSelection['mode'], en: boolean) => mode === 'partner'
-  ? (en ? 'Spotlight · sponsored' : 'V ospredju · sponzorirano')
-  : (en ? 'Spotlight · editorial pick' : 'V ospredju · uredniški izbor');
 
 /** Bound pending shared reads without retaining their eventual response for promotion. */
 export const spotlightRead = async <T>(request: Promise<T>, timeoutMs = 10_000): Promise<T> => {

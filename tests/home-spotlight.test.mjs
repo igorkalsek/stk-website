@@ -40,7 +40,7 @@ test('invalid date and empty candidates yield no hero placement', () => {
   assert.equal(selectHomepageSpotlightRace([race(1, '2026-11-04')], [], '2026-11-03'), null);
 });
 
-test('SL/EN hero share one editorial component and no paid or sponsored state', () => {
+test('SL/EN hero share one spotlight component with a live advertiser disclosure', () => {
   const sl = readFileSync('src/pages/index.astro', 'utf8');
   const en = readFileSync('src/pages/en/index.astro', 'utf8');
   const component = readFileSync('src/components/HomeSpotlightRace.astro', 'utf8');
@@ -50,7 +50,7 @@ test('SL/EN hero share one editorial component and no paid or sponsored state', 
     assert.ok(source.includes('<HomeSpotlightRace lang="' + lang + '" initialRace={initialSpotlightRace} />'));
     assert.ok(source.indexOf('HomeSpotlightRace') < source.indexOf('home-stats-strip'));
   }
-  assert.match(component, /<h2 data-spotlight-label>\{spotlightLabel\('automatic', en\)\}<\/h2>/);
+  assert.match(component, /<h2 data-spotlight-label>\{en \? 'Spotlight' : 'V ospredju'\}<\/h2>/);
   assert.match(component, /class="home-spotlight-kicker"/);
   assert.match(component, /class="home-spotlight-emblem" aria-hidden="true"/);
   assert.match(component, /data-analytics-placement="home_featured"/);
@@ -61,9 +61,10 @@ test('SL/EN hero share one editorial component and no paid or sponsored state', 
   assert.match(component, /surface\.textContent = en \? formatEnglishSurface\(race\.surface\) : race\.surface/);
   assert.match(component, /buildEventDetailPath/);
   assert.match(component, /Promise\.allSettled\(SUPPORTED_PUBLIC_YEARS/);
-  assert.doesNotMatch(component, /SPONZORIRANO|Sponsored|Sponzorirano|mailto:/);
+  assert.match(component, /data-spotlight-disclosure hidden/);
+  assert.doesNotMatch(component, /mailto:/);
   assert.match(css, /@media \(min-width: 960px\)/);
   assert.match(css, /\.home-spotlight-card\[hidden\]/);
   assert.match(css, /\.home-spotlight-card::after/);
-  assert.match(css, /\.home-spotlight-card\[data-selection-mode="partner"\] \.home-spotlight-emblem/);
+  assert.doesNotMatch(css, /data-selection-mode/);
 });

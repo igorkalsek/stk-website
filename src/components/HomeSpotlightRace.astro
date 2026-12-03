@@ -2,7 +2,6 @@
 import { buildEnglishEventDetailPath, buildEventDetailPath, getStableEventId } from '../utils-event-detail';
 import type { PublicRaceEvent } from '../utils-event-detail';
 import { formatEnglishSurface } from '../utils-english';
-import { spotlightLabel } from '../utils-home-spotlight';
 interface Props { lang: 'sl' | 'en'; initialRace: PublicRaceEvent | null; }
 const { lang, initialRace } = Astro.props;
 const en = lang === 'en';
@@ -30,9 +29,12 @@ const dateLabel = initialRace
 >
   <div class="home-spotlight-kicker">
     <span class="home-spotlight-emblem" aria-hidden="true">✦</span>
-    <h2 data-spotlight-label>{spotlightLabel('automatic', en)}</h2>
+    <h2 data-spotlight-label>{en ? 'Spotlight' : 'V ospredju'}</h2>
   </div>
   <h3><a data-spotlight-title href={detailHref}>{initialRace?.displayTitle ?? ''}</a></h3>
+  <div class="home-spotlight-disclosure">
+    <p data-spotlight-disclosure hidden><strong>{en ? 'Ad' : 'Oglas'}</strong> · {en ? 'Advertiser:' : 'Naročnik:'} <span data-spotlight-advertiser></span></p>
+  </div>
   <div class="home-spotlight-foot">
     <div class="home-spotlight-meta">
       <time data-spotlight-date datetime={initialRace?.date ?? ''}>{dateLabel}</time>
@@ -50,7 +52,7 @@ const dateLabel = initialRace
   import { SUPPORTED_PUBLIC_YEARS } from '../utils-public-year';
   import { getStableEventId, buildEventDetailPath, buildEnglishEventDetailPath } from '../utils-event-detail';
   import { getTodayIsoInLjubljana } from '../utils-date';
-  import { fetchSpotlightControl, resolveHomepageSpotlight, spotlightLabel, spotlightRead, millisecondsToNextLjubljanaDay } from '../utils-home-spotlight';
+  import { fetchSpotlightControl, resolveHomepageSpotlight, spotlightRead, millisecondsToNextLjubljanaDay } from '../utils-home-spotlight';
   import type { SpotlightSelection } from '../utils-home-spotlight';
   import { initializeFeaturedRaceImpressionTracking } from '../lib/stkAnalytics';
   import { formatEnglishSurface } from '../utils-english';
@@ -65,9 +67,7 @@ const dateLabel = initialRace
       slot.dataset.selectionMode = 'pending';
       hero?.classList.remove('home-hero-with-featured');
     };
-    const show = ({ race, mode }: SpotlightSelection) => {
-      const label = slot.querySelector<HTMLElement>('[data-spotlight-label]');
-      if (label) label.textContent = spotlightLabel(mode, en);
+    const show = ({ race, mode, advertiserName }: SpotlightSelection) => {
       slot.dataset.selectionMode = mode;
       const href = en ? buildEnglishEventDetailPath(race) : buildEventDetailPath(race);
       const name = slot.querySelector<HTMLAnchorElement>('[data-spotlight-title]');
@@ -75,7 +75,11 @@ const dateLabel = initialRace
       const date = slot.querySelector<HTMLTimeElement>('[data-spotlight-date]');
       const place = slot.querySelector<HTMLElement>('[data-spotlight-place]');
       const surface = slot.querySelector<HTMLElement>('[data-spotlight-surface]');
-      if (!name || !cta || !date || !place || !surface) return close();
+      const disclosure = slot.querySelector<HTMLElement>('[data-spotlight-disclosure]');
+      const advertiser = slot.querySelector<HTMLElement>('[data-spotlight-advertiser]');
+      if (!name || !cta || !date || !place || !surface || !disclosure || !advertiser) return close();
+      advertiser.textContent = advertiserName ?? '';
+      disclosure.hidden = !advertiserName;
       name.textContent = race.displayTitle;
       name.href = href;
       cta.href = href;
