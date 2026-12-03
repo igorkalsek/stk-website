@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { getTodayIsoInLjubljana } from '../../src/utils-date';
 
 const profiles = [
   { year: '2026', slug: 'r000256-go4trail', registration: true, past: false, today: '2026-11-07' },
@@ -86,7 +87,8 @@ for (const language of ['sl', 'en']) {
         await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
         await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical);
         await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', await page.title());
-        const socialImage = profile.year === '2027'
+        const eventDate = await hero.locator('time').getAttribute('datetime');
+        const socialImage = profile.year === '2027' && eventDate && eventDate >= getTodayIsoInLjubljana()
           ? /^https:\/\/tekaski-koledar\.si\/images\/social-previews\/[a-f0-9]{24}\.jpg$/
           : 'https://tekaski-koledar.si/stk-logo.jpeg';
         await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', socialImage);

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import sharp from 'sharp';
+import { getTodayIsoInLjubljana } from '../../src/utils-date';
 
 const pilot = [
   ['r000002-knap-trail-2027-slovenski-zimski-trail', 'trbovlje-aerial.webp'],
@@ -31,6 +32,14 @@ for (const [slug, photo] of pilot) {
       expect(html).toContain('property="og:image"');
       const og = (property: string) => page.locator(`meta[property="og:${property}"]`);
       const twitter = (name: string) => page.locator(`meta[name="twitter:${name}"]`);
+      const eventDate = await page.locator('.event-detail-profile-hero time').getAttribute('datetime');
+      expect(eventDate).toMatch(/^2027-\d{2}-\d{2}$/);
+      if (eventDate! < getTodayIsoInLjubljana()) {
+        await expect(og('image')).toHaveAttribute('content', 'https://tekaski-koledar.si/stk-logo.jpeg');
+        await expect(twitter('card')).toHaveAttribute('content', 'summary');
+        continue;
+      }
+
       const image = await og('image').getAttribute('content');
       expect(image).toMatch(/^https:\/\/tekaski-koledar\.si\/images\/social-previews\/[a-f0-9]{24}\.jpg$/);
       images.push(image);
@@ -47,6 +56,8 @@ for (const [slug, photo] of pilot) {
       await expect(twitter('card')).toHaveAttribute('content', 'summary_large_image');
     }
 
+    if (!images.length) return;
+    expect(images).toHaveLength(2);
     expect(images[0]).toBe(images[1]);
     const file = await request.get(new URL(images[0]!).pathname);
     expect(file.ok()).toBe(true);
