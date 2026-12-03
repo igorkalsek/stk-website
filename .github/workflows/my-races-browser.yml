@@ -13,6 +13,7 @@ on:
       - 'tests/fixtures/race-watch.json'
       - 'tests/browser/registration-deadlines.spec.ts'
       - 'tests/browser/race-profile-ux.spec.ts'
+      - 'tests/browser/race-social-preview.spec.ts'
       - 'tests/browser/race-share.spec.ts'
       - 'tests/browser/ux-u01-u02.spec.ts'
       - 'tests/browser/registration-fees.spec.ts'
