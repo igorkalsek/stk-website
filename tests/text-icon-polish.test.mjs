@@ -19,8 +19,8 @@ test('organiser workflow avoids duplicate headings and keeps verification and st
   const component = read('src/components/OrganizerPage.astro');
   assert.match(component, /id="steps-title">\{en \? 'Get started' : 'Kako začeti'/);
   assert.doesNotMatch(component, /Plan, present, monitor|Načrtujte, predstavite, spremljajte/);
-  assert.match(component, /Značka potrditve se prikaže, ko STK preveri to izvedbo/);
-  assert.match(component, /The confirmation badge appears after STK verifies that edition/);
+  assert.match(component, /značko organizatorske potrditve po preverjanju STK/);
+  assert.match(component, /organiser confirmation badge once STK verifies them/);
   assert.doesNotMatch(component, /sam e-naslov ne zadošča|Verifying your email address alone/);
   for (const value of ['120,000+', '20,000+', '6,000+', '120.000+', '20.000+', '6.000+']) {
     assert.ok(component.includes(value), `Changed a verified reach figure: ${value}`);

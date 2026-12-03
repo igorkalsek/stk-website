@@ -40,7 +40,7 @@ test('CTAs use stable semantic action and placement values without misusing anal
   for (const action of ['find_race', 'add_race']) assert.match(component, new RegExp(`data-organizer-action="${action}"`));
   for (const action of ['check_2027_dates', 'confirm_race', 'view_organizer_stats_info']) assert.match(workflow, new RegExp(action));
   assert.doesNotMatch(component, /data-organizer-action="check_2027_dates"/);
-  for (const placement of ['hero', 'main']) assert.match(component, new RegExp(`data-organizer-placement="${placement}"`));
+  for (const placement of ['hero', 'confirmation']) assert.match(component, new RegExp(`data-organizer-placement="${placement}"`));
   assert.match(workflow, /data-organizer-placement=.*'workflow'/);
   assert.doesNotMatch(component, /external_link_clicked|correction_clicked/);
 });
@@ -92,9 +92,9 @@ test('organizer journey keeps existing routes and honestly dated promotional met
 });
 
 test('promotion offers separate mailto CTAs and retains the future paid label', () => {
-  for (const copy of ['Skupaj za več teka', 'Together for more running', 'Zanima me sodelovanje',
-    'Sponzorirana izpostavitev', 'Sponsored feature', 'V PRIPRAVI', 'IN PLANNING',
-    'Povprašajte o možnostih', 'Enquire about options', 'ne zagotavlja izpostavitve']) {
+  for (const copy of ['Skupaj za več teka', 'Let’s get more people running', 'Zanima me sodelovanje',
+    'Sponzorirana izpostavitev', 'Sponsored feature', 'V PRIPRAVI', 'IN THE WORKS',
+    'Povprašajte o možnostih', 'Enquire about options', 'možnost brezplačne izpostavitve', 'for a chance to be featured']) {
     assert.ok(component.includes(copy));
   }
   assert.match(component, /const collaborationSubject = 'STK – Skupaj za več teka'/);
@@ -117,14 +117,14 @@ test('promotion keeps metrics readable and stacks options on small screens', () 
 test('organizer confirmation remains an active bilingual finder CTA with truthful reporting', () => {
   assert.match(component, /BREZPLAČNO/);
   assert.match(component, /FREE TO LIST/);
-  assert.match(component, /Naj bodo podatki o teku uporabni/);
-  assert.match(component, /Preverite profil svojega teka/);
-  assert.match(component, /Keep your race information useful/);
-  assert.match(component, /Značka potrditve se prikaže, ko STK preveri to izvedbo/);
-  assert.match(component, /The confirmation badge appears after STK verifies that edition/);
-  assert.match(component, /Review your race profile/);
-  assert.match(component, /brezplačen 30-dnevni pregled zanimanja na STK/);
-  assert.match(component, /free 30-day overview of interest on STK/);
+  assert.match(component, /Potrdite podatke svojega teka/);
+  assert.match(component, /Preverite svoj tek/);
+  assert.match(component, /Confirm your race details/);
+  assert.match(component, /značko organizatorske potrditve po preverjanju STK/);
+  assert.match(component, /organiser confirmation badge once STK verifies them/);
+  assert.match(component, /Review your race details/);
+  assert.match(component, /brezplačen 30-dnevni pregled zanimanja za njihov tek/);
+  assert.match(component, /free 30-day overview of interest in their race when enough data is available/);
   assert.match(component, /const finderHref = en \? '\/en\/find-races\/' : '\/iskalnik-tekov\/'/);
   assert.match(component, /data-organizer-placement="confirmation"/);
 });

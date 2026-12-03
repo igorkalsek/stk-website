@@ -18,8 +18,8 @@ for (const en of [false, true]) for (const width of [390, 1440]) {
 
     await expect(page.locator('[data-confirmed-races]')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: en ? 'Races with organiser-verified information' : 'Teki z organizatorsko verifikacijo podatkov' })).toHaveCount(0);
-    await expect(page.locator('#organizer-confirmation-title')).toHaveText(en ? 'Keep your race information useful' : 'Naj bodo podatki o teku uporabni');
-    await expect(page.locator('.organizer-confirmation-card')).toContainText(en ? 'The confirmation badge appears after STK verifies that edition' : 'Značka potrditve se prikaže, ko STK preveri to izvedbo');
+    await expect(page.locator('#organizer-confirmation-title')).toHaveText(en ? 'Confirm your race details' : 'Potrdite podatke svojega teka');
+    await expect(page.locator('.organizer-confirmation-card')).toContainText(en ? 'organiser confirmation badge once STK verifies them' : 'značko organizatorske potrditve po preverjanju STK');
     await expect(page.locator('[data-organizer-action="check_2027_dates"]')).toHaveCount(1);
     await expect(page.locator('[data-organizer-action="check_2027_dates"]')).toHaveAttribute('data-organizer-placement', 'workflow');
     await expect(page.locator('[data-organizer-placement="confirmation"]')).toHaveAttribute('href', en ? '/en/find-races/' : '/iskalnik-tekov/');

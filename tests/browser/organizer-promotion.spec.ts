@@ -3,15 +3,17 @@ import { expect, test } from '@playwright/test';
 const locales = {
   sl: {
     routes: ['/za-organizatorje/', '/za-organizatorje/termini-2027/', '/dodaj-ali-popravi-tek/'],
+    finder: '/iskalnik-tekov/',
     labels: ['Naziv teka:', 'Leto:', 'Povezava do STK profila:', 'Sporočilo:']
   },
   en: {
     routes: ['/en/for-organizers/', '/en/for-organizers/2027-race-dates/', '/en/add-or-correct-race/'],
+    finder: '/en/find-races/',
     labels: ['Race name:', 'Year:', 'Link to your STK profile:', 'Message:']
   }
 };
 
-for (const [lang, { routes, labels }] of Object.entries(locales)) {
+for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
   for (const width of [390, 768, 1440]) {
     test(`organiser workflow and promotion ${lang} ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 1000 });
@@ -23,7 +25,10 @@ for (const [lang, { routes, labels }] of Object.entries(locales)) {
         const workflow = page.locator('.organizer-workflow');
         await expect(workflow.locator('li')).toHaveCount(3);
         await expect(workflow.locator('[aria-current="step"]')).toHaveCount(index ? 1 : 0);
-        await expect(workflow.locator('a[data-organizer-action][data-organizer-placement="workflow"]')).toHaveCount(index ? 2 : 3);
+        const workflowLinks = workflow.locator('a[data-organizer-action][data-organizer-placement="workflow"]');
+        const stepLinks = [routes[1], routes[2], routes[0] + '#promotion'].filter((_, step) => step !== index - 1);
+        await expect(workflowLinks).toHaveCount(stepLinks.length);
+        for (const [step, href] of stepLinks.entries()) await expect(workflowLinks.nth(step)).toHaveAttribute('href', href);
         if (index) {
           const active = workflow.locator('li').nth(index - 1).locator('[aria-current="step"]');
           await expect(active).toBeVisible();
@@ -40,12 +45,31 @@ for (const [lang, { routes, labels }] of Object.entries(locales)) {
       expect(dimensions[2]).toEqual(dimensions[0]);
 
       await page.goto(routes[0] + '#promotion');
+      const profile = page.locator('[aria-labelledby="race-title"]');
+      await expect(profile.getByRole('link')).toHaveCount(0);
+      await expect(profile.locator('.organizer-benefits li svg')).toHaveCount(3);
+      await expect(page.locator('.organizer-hero-actions a').first()).toHaveAttribute('href', finder);
+      await expect(page.locator('.organizer-hero-actions a').last()).toHaveAttribute('href', routes[2]);
+      const confirmation = page.locator('.organizer-confirmation-card');
+      await expect(confirmation.locator('.organizer-report-note svg')).toHaveAttribute('aria-hidden', 'true');
+      const confirmationLink = confirmation.getByRole('link', { name: lang === 'en' ? 'Review your race details' : 'Preverite svoj tek' });
+      await expect(confirmationLink).toHaveAttribute('href', finder);
       const section = page.locator('#promotion');
       if (width === 390) {
-        const overlap = await section.locator('.organizer-promo-metrics li').evaluateAll(metrics =>
-          metrics.some(metric => metric.querySelector('strong')!.getBoundingClientRect().right >
-            metric.querySelector('span')!.getBoundingClientRect().left));
-        expect(overlap).toBe(false);
+        const columns = await section.locator('.organizer-promo-metrics li').evaluateAll(metrics =>
+          metrics.map(row => {
+            const [icon, value, label] = [...row.children].map(element => element.getBoundingClientRect());
+            return {
+              left: [icon.left, value.left, label.left],
+              iconTop: icon.top - row.getBoundingClientRect().top,
+              gap: label.left - value.right
+            };
+          }));
+        for (const column of columns) {
+          expect(column.left).toEqual(columns[0].left);
+          expect(column.iconTop).toBe(columns[0].iconTop);
+          expect(column.gap).toBeGreaterThan(0);
+        }
       }
       const details = section.locator('details');
       const summary = details.locator('summary');
@@ -60,11 +84,11 @@ for (const [lang, { routes, labels }] of Object.entries(locales)) {
       await page.keyboard.press('Tab');
       const collaboration = section.locator('.organizer-promo-collaboration a');
       await expect(collaboration).toBeFocused();
-      await expect(collaboration).toHaveText(lang === 'en' ? "Let's collaborate" : 'Zanima me sodelovanje');
+      await expect(collaboration).toHaveText(lang === 'en' ? 'I’m interested in collaborating' : 'Zanima me sodelovanje');
       await expect(section.locator('.organizer-promo-collaboration p')).toContainText(lang === 'en'
-        ? 'Participating organisers may receive a free homepage feature for up to seven days.'
-        : 'Sodelujočim organizatorjem lahko ponudimo tudi brezplačno izpostavitev na naslovnici do 7 dni.');
-      await expect(section.locator('.organizer-coming-soon')).toHaveText(lang === 'en' ? 'IN PLANNING' : 'V PRIPRAVI');
+        ? 'Share your STK profile for a chance to be featured on the homepage for up to seven days, free of charge.'
+        : 'Delite svoj STK profil in pridobite možnost brezplačne izpostavitve na naslovnici do 7 dni.');
+      await expect(section.locator('.organizer-coming-soon')).toHaveText(lang === 'en' ? 'IN THE WORKS' : 'V PRIPRAVI');
       const email = new URL((await collaboration.getAttribute('href'))!);
       expect(email.pathname).toBe('tekaski.koledar@gmail.com');
       expect(email.searchParams.get('subject')).toBe('STK – Skupaj za več teka');
@@ -72,17 +96,27 @@ for (const [lang, { routes, labels }] of Object.entries(locales)) {
       const sponsor = section.locator('.organizer-promo-option:not(.organizer-promo-collaboration) a');
       await page.keyboard.press('Tab');
       await expect(sponsor).toBeFocused();
-      await expect(sponsor).toHaveAttribute('href', /^mailto:tekaski\.koledar@gmail\.com\?subject=/);
+      const enquiry = new URL((await sponsor.getAttribute('href'))!);
+      expect(enquiry.protocol).toBe('mailto:');
+      expect(enquiry.pathname).toBe(email.pathname);
+      expect(enquiry.searchParams.get('subject')).toBe(lang === 'en'
+        ? 'STK – sponsored feature enquiry' : 'STK – zanimanje za sponzorirano izpostavitev');
+      expect(enquiry.searchParams.get('body')).toContain(lang === 'en' ? 'Link to race:' : 'Povezava do teka:');
       for (const link of [collaboration, sponsor]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(await sponsor.evaluate(link => getComputedStyle(link).outlineStyle)).toBe('solid');
 
-      const contrasts = await section.evaluate(root => {
+      const contrasts = await page.locator('.organizer-page').evaluate(root => {
         const rgba = (color: string) => color.match(/[\d.]+/g)!.map(Number);
         const luminance = (channels: number[]) => channels.slice(0, 3).map(n => {
           const value = n / 255;
           return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
         }).reduce((sum, channel, i) => sum + channel * [.2126, .7152, .0722][i], 0);
-        return [...root.querySelectorAll('h2, h3, summary, .organizer-promo-metrics span, .organizer-promo-option p, .organizer-promo-option a')].map(element => {
+        const selectors = [
+          '.organizer-profile-card :is(h2, p, .eyebrow, li)', '.organizer-confirmation-card :is(h2, p, a)',
+          '#promotion :is(h2, h3, p, summary, a, .organizer-promo-option-meta)',
+          '.organizer-promo-metrics :is(strong, span)'
+        ];
+        return [...root.querySelectorAll(selectors.join(', '))].map(element => {
           const layers: number[][] = [];
           for (let node: Element | null = element; node && node !== root; node = node.parentElement) {
             layers.unshift(rgba(getComputedStyle(node).backgroundColor));
@@ -94,6 +128,25 @@ for (const [lang, { routes, labels }] of Object.entries(locales)) {
         });
       });
       for (const ratio of contrasts) expect(ratio).toBeGreaterThanOrEqual(4.5);
+
+      await page.goto(routes[0]);
+      await confirmationLink.focus();
+      await expect(confirmationLink).toHaveCSS('outline-color', 'rgb(16, 64, 80)');
+      const workflowPromotion = page.locator('.organizer-workflow a[href$="#promotion"]');
+      for (const [link, destination, action, placement] of [
+        [workflowPromotion, routes[0] + '#promotion', 'view_organizer_stats_info', 'organizer_workflow'],
+        [confirmationLink, finder, 'find_race', 'unknown']
+      ] as const) {
+        const [request] = await Promise.all([
+          page.waitForRequest(request => request.url().startsWith('https://script.google.com/') &&
+            request.method() === 'POST' && request.postDataJSON()?.event_type === 'organizer_action_clicked'),
+          link.press('Enter')
+        ]);
+        expect(request.postDataJSON()).toMatchObject({
+          event_type: 'organizer_action_clicked', action_type: action, placement, page_path: routes[0], language: lang
+        });
+        await expect(page).toHaveURL(url => url.pathname + url.hash === destination);
+      }
     });
   }
 }
