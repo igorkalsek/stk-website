@@ -32,7 +32,7 @@ for (const [slug, photo] of pilot) {
       expect(html).toContain('property="og:image"');
       const og = (property: string) => page.locator(`meta[property="og:${property}"]`);
       const twitter = (name: string) => page.locator(`meta[name="twitter:${name}"]`);
-      const eventDate = await page.locator('.event-detail-profile-hero time').getAttribute('datetime');
+      const eventDate = await page.locator('time.event-detail-date-card').getAttribute('datetime');
       expect(eventDate).toMatch(/^2027-\d{2}-\d{2}$/);
       if (eventDate! < getTodayIsoInLjubljana()) {
         await expect(og('image')).toHaveAttribute('content', 'https://tekaski-koledar.si/stk-logo.jpeg');
