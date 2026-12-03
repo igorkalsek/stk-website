@@ -12,3 +12,4 @@
 - Do not modify unrelated files.
 - For race start-times maintenance, follow `docs/AUD-STR-01_PHASE2.md`: the optional final `Štarti:` line in Master `opombe_javne` is entered only for individually verified, complete current-edition programs, including distinct names for equal-distance starts. Preserve single-start timed exports (DEV-064) and all-day multi-start exports.
 - Do not require a structured start program for every new race, infer it from old notes, or introduce a new Master column, sheet, or Worker API solely to support this display. Data updates use the existing verified STK Operations DIRECT/read-back process; code changes remain Draft PRs until owner approval.
+- For PRs that introduce significant user-facing functionality, update the shared STK News list in `src/components/HomeNews.astro` in Slovene and English when the change warrants a release note. Technical fixes, refactoring, and minor visual changes do not belong in STK News.
