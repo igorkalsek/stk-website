@@ -1,0 +1,348 @@
+---
+import { getRaceSocialPreviewPath } from '../race-social-previews';
+import { getTodayIsoInLjubljana } from '../utils-date';
+import { buildEnglishEventDetailPath, buildEventDetailPath, type PublicRaceEvent } from '../utils-event-detail';
+
+interface Props {
+  lang: 'sl' | 'en';
+  nearbyEnabled: boolean;
+  finderPath: string;
+  myRacesPath: string;
+  upcomingEvents: PublicRaceEvent[];
+}
+
+const { lang, nearbyEnabled, finderPath, myRacesPath, upcomingEvents } = Astro.props;
+const en = lang === 'en';
+const eventPath = en ? buildEnglishEventDetailPath : buildEventDetailPath;
+const racePrefix = en ? '/en/races/' : '/tek/';
+const myRacesBase = en ? '/en/my-races/' : '/moji-teki/';
+const today = getTodayIsoInLjubljana();
+// Master row 11 is the 2027 Maraton treh src edition.
+const examples = upcomingEvents.filter((race) => race.year === '2027' && race.row === '11');
+const socialExample = examples.length === 1 && examples[0].date > today ? examples[0] : undefined;
+const previewImage = socialExample ? await getRaceSocialPreviewPath(socialExample) : undefined;
+
+const icons = {
+  season: 'M8 21h8m-4-4v4M7 4h10v6a5 5 0 0 1-10 0V4ZM7 6H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4',
+  image: 'M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M15 8h.01',
+  search: 'M16 16l4 4M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z',
+  flag: 'M5 21V4m0 1h12l-3 4 3 4H5m3 5 1.2 1.2L12 16',
+  compass: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-5.5-3.5-2 5-5 2 2-5Z',
+  phoenix: 'M12 20c-1-3-4-4-7-5l2-1C4 12 3 9 3 5c2 3 4 4 7 5l1-3c.4-1.6 1.8-2.5 3.2-2L17 6l-2.5 1.5L14 10c3-1 5-2 7-5 0 4-1 7-4 9l2 1c-3 1-6 2-7 5Zm0-3v-4',
+  calendar: 'M4 6h16v15H4zM8 3v6m8-6v6M4 11h16m-11 5 2 2 4-4',
+  backup: 'M4 13v7h16v-7M12 4v11m-4-4 4 4 4-4',
+  organizer: 'M4 21h16M6 21V8l6-5 6 5v13m-8 0v-6h4v6',
+  start: 'M4 20h16M8 16V4m8 12V4M5 7l3-3 3 3m2 0 3-3 3 3'
+};
+
+type NewsItem = {
+  id: string;
+  requiresNearby?: boolean;
+  date: string;
+  icon: keyof typeof icons;
+  href: string;
+  sl: { title: string; description: string; cta?: string };
+  en: { title: string; description: string; cta?: string };
+  image?: { src: string; alt: string };
+};
+
+const news = [
+  {
+    id: 'season', date: '2026-12-02', icon: 'season', href: myRacesPath,
+    sl: { title: 'Vaša tekaška sezona', description: 'Beležite opravljene teke, odkrivajte Slovenijo in osvajajte tekaške dosežke.', cta: 'Odkrijte svojo sezono' },
+    en: { title: 'Your running season', description: 'Log completed races, explore Slovenia and unlock running achievements.', cta: 'Explore your season' }
+  },
+  {
+    id: 'social-preview', date: '2026-12-03', icon: 'image', href: socialExample ? eventPath(socialExample) : finderPath,
+    image: socialExample && previewImage ? { src: previewImage, alt: `${socialExample.title} · ${socialExample.place}` } : undefined,
+    sl: { title: 'Lepši predogledi deljenih tekov', description: 'Delite teke na Facebooku z atraktivnimi podobami krajev in ključnimi podatki o prireditvi.', cta: socialExample ? 'Oglejte si primer' : 'Poiščite tek za deljenje' },
+    en: { title: 'Better previews for shared races', description: 'Share races on Facebook with striking local imagery and key event details.', cta: socialExample ? 'See an example' : 'Find a race to share' }
+  },
+  {
+    id: 'search-alternatives', date: '2026-12-02', icon: 'search', href: finderPath,
+    sl: { title: 'Pametnejše iskanje tekov', description: 'Odkrijte primerne alternative, tudi kadar iskanje ne vrne rezultatov.', cta: 'Poiščite tek' },
+    en: { title: 'Smarter race search', description: 'Discover suitable alternatives even when your search returns no results.', cta: 'Find a race' }
+  },
+  {
+    id: 'organizers', date: '2026-12-01', icon: 'organizer', href: en ? '/en/for-organizers/' : '/za-organizatorje/',
+    sl: { title: 'Izboljšana stran za organizatorje', description: 'Jasnejše možnosti za predstavitev teka.' },
+    en: { title: 'Improved organizer page', description: 'Clearer options for promoting your race.' }
+  },
+  {
+    id: 'registered-export', date: '2026-11-30', icon: 'calendar', href: myRacesBase,
+    sl: { title: 'Izvoz prijavljenih tekov', description: 'Prijavljene teke prenesite v osebni koledar.' },
+    en: { title: 'Export registered races', description: 'Download your registered races to your personal calendar.' }
+  },
+  {
+    id: 'backup', date: '2026-11-29', icon: 'backup', href: `${myRacesBase}#my-races-backup`,
+    sl: { title: 'Izvoz in obnova Mojih tekov', description: 'Shranite varnostno kopijo in teke obnovite na drugi napravi.', cta: 'Odpri Moje teke' },
+    en: { title: 'Export and restore your saved races', description: 'Back up your saved races and restore them on another device.', cta: 'Open My races' }
+  },
+  {
+    id: 'separate-starts', date: '2026-11-29', icon: 'start', href: `${racePrefix}2027/r000022-mali-kraski-maraton-2027/`,
+    sl: { title: 'Ločeni štarti disciplin', description: 'Pri tekih so prikazani ločeni štarti disciplin, kjer so znani.' },
+    en: { title: 'Separate starts by distance', description: 'Race profiles show individual start times when available.' }
+  },
+  {
+    id: 'place-panoramas', date: '2026-11-27', icon: 'image', href: en ? '/en/#nearest-title' : '/#nearest-title',
+    sl: { title: 'AI-panorame krajev', description: 'Ilustracije predstavljajo kraje, kjer potekajo teki.' },
+    en: { title: 'AI panoramas of race locations', description: 'Illustrations show the places that host races.' }
+  },
+  {
+    id: 'verified-calendar-time', date: '2026-11-21', icon: 'calendar', href: en ? '/en/personal-calendar/' : '/osebni-koledar/',
+    sl: { title: 'Koledarski izvoz s preverjeno uro', description: 'Izvoz teka v koledar upošteva preverjeno uro štarta.' },
+    en: { title: 'Calendar export with a verified start time', description: 'Calendar exports include a verified race start time.' }
+  },
+  {
+    id: 'nearby', date: '2026-11-13', icon: 'compass', requiresNearby: true, href: `${finderPath}#finder-nearby`,
+    sl: { title: 'Iskanje po oddaljenosti', description: 'Poiščite teke po oddaljenosti od kraja ali svoje lokacije.' },
+    en: { title: 'Search by distance', description: 'Find races by distance from a town or your location.' }
+  }
+] as const satisfies readonly NewsItem[];
+
+// Optional editorial lead. The expiry is the first day the lead no longer applies.
+const settings: { editorial?: { id: typeof news[number]['id']; expiresOn: string } } = {
+  editorial: { id: 'season', expiresOn: '2026-12-16' }
+};
+const { editorial } = settings;
+const entries: readonly NewsItem[] = news;
+const sortedNews = entries
+  .filter((item) => item.date <= today && (!item.requiresNearby || nearbyEnabled))
+  .sort((a, b) => b.date.localeCompare(a.date));
+const groups = [
+  { archive: false, items: sortedNews.slice(0, 3) },
+  { archive: true, items: sortedNews.slice(3) }
+];
+
+const formatDate = new Intl.DateTimeFormat(en ? 'en-GB' : 'sl-SI', {
+  timeZone: 'UTC', day: 'numeric', month: en ? 'short' : 'numeric', year: 'numeric'
+});
+const displayDate = (date: string) => formatDate.format(new Date(date));
+const expiresOn = (date: string) =>
+  new Date(Date.parse(date) + 14 * 86_400_000).toISOString().slice(0, 10);
+---
+
+<section class="home-news" aria-labelledby="home-news-title">
+  <h2 id="home-news-title">{en ? 'What’s new in STK' : 'Novosti STK'}</h2>
+  {groups.map(({ archive, items }) => {
+    const Group = archive ? 'details' : 'div';
+    return (
+      <Group class={archive ? 'feature-discovery-news' : undefined} hidden={archive && !items.length}>
+        {archive && <summary>{en ? 'More STK updates' : 'Več novosti STK'}</summary>}
+        <ul class={archive ? 'news-archive' : 'news-grid'} role="list">
+          {items.map((item) => {
+            const copy = item[lang];
+            return (
+              <li data-news-entry={item.id} data-news-pin-until={item.id === editorial?.id ? editorial.expiresOn : undefined}>
+                <article class="news-card">
+                  <div class="news-meta">
+                    <span class="news-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d={icons[item.icon]} /></svg>
+                    </span>
+                    <time datetime={item.date}>{displayDate(item.date)}</time>
+                    <span class="news-badge" data-news-date={item.date} data-news-expiry={expiresOn(item.date)} hidden>
+                      {en ? 'NEW' : 'NOVO'}
+                    </span>
+                  </div>
+                  <h3>
+                    <span class:list={{ 'news-title-card-only': !copy.cta }}>{copy.title}</span>
+                    {!copy.cta && <a class="news-title-archive-only" href={item.href}>{copy.title}</a>}
+                  </h3>
+                  <div class:list={['news-body', { 'news-body-with-image': item.image }]}>
+                    <div>
+                      <p>{copy.description}{copy.cta && <> <a class="news-archive-cta" href={item.href}>{copy.cta}</a></>}</p>
+                      <a class="news-cta" href={item.href}>{copy.cta ?? (en ? 'Learn more' : 'Več o novosti')}</a>
+                    </div>
+                    {item.image && <img class="news-preview" src={item.image.src} alt={item.image.alt} width="1200" height="630" loading="lazy" decoding="async" />}
+                  </div>
+                  {item.id === 'season' && (
+                    <div class="news-achievements" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d={icons.flag} /></svg>
+                      <svg viewBox="0 0 24 24"><path d={icons.compass} /></svg>
+                      <svg viewBox="0 0 24 24"><path d={icons.phoenix} /></svg>
+                    </div>
+                  )}
+                </article>
+              </li>
+            );
+          })}
+        </ul>
+      </Group>
+    );
+  })}
+</section>
+
+<script>
+  import { getTodayIsoInLjubljana } from '../utils-date';
+
+  const featured = document.querySelector<HTMLElement>('.news-grid');
+  const archive = document.querySelector<HTMLElement>('.news-archive');
+  const entries = [...document.querySelectorAll<HTMLElement>('[data-news-entry]')];
+  const pinned = entries.find((entry) => entry.dataset.newsPinUntil);
+  const pinUntil = pinned?.dataset.newsPinUntil;
+  const pinFrom = pinned?.querySelector('time')?.dateTime;
+  const badges = [...document.querySelectorAll<HTMLElement>('[data-news-date][data-news-expiry]')];
+  let isPinned = false;
+  let timer: number | undefined;
+
+  function refreshNews() {
+    window.clearTimeout(timer);
+    const today = getTodayIsoInLjubljana();
+    if (pinned && pinFrom && pinUntil && featured && archive) {
+      const pinIsActive = pinFrom <= today && today < pinUntil;
+      if (pinIsActive !== isPinned) {
+        const ordered = pinIsActive ? [pinned, ...entries.filter((entry) => entry !== pinned)] : entries;
+        const focus = document.activeElement;
+        featured.append(...ordered.slice(0, 3));
+        archive.append(...ordered.slice(3));
+        if (focus instanceof HTMLElement && entries.some((entry) => entry.contains(focus))) {
+          if (archive.contains(focus) && !archive.closest('details')?.open) {
+            archive.closest('details')?.querySelector('summary')?.focus({ preventScroll: true });
+          } else {
+            focus.focus({ preventScroll: true });
+          }
+        }
+        isPinned = pinIsActive;
+      }
+    }
+
+    let pending = Boolean(pinUntil && today < pinUntil);
+    for (const badge of badges) {
+      const { newsDate, newsExpiry } = badge.dataset;
+      if (!newsDate || !newsExpiry) continue;
+      badge.hidden = today < newsDate || today >= newsExpiry;
+      pending ||= today < newsExpiry;
+    }
+    // Ljubljana midnight falls on a whole minute, including when daylight saving time applies.
+    if (pending) timer = window.setTimeout(refreshNews, 60_000 - (Date.now() % 60_000));
+  }
+
+  refreshNews();
+  window.addEventListener('pageshow', refreshNews);
+  document.addEventListener('visibilitychange', refreshNews);
+</script>
+
+<style>
+  .home-news { margin-top: 1.65rem; color: var(--ink); }
+  .home-news h2 { font-size: clamp(1.25rem, 3vw, 1.6rem); margin: 0 0 .65rem; }
+  .news-grid { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; }
+  .news-grid .news-card {
+    height: 100%;
+    min-width: 0;
+    padding: .85rem;
+    border: 1px solid #d6e5e8;
+    border-radius: 14px;
+    background: var(--white);
+  }
+  .news-grid > li:first-child .news-card {
+    background: linear-gradient(125deg, #f1f8ee, #e1f1e7);
+    border-color: #9abeb3;
+    box-shadow: inset 3px 0 var(--deep-teal);
+  }
+  .news-meta { display: flex; align-items: center; gap: .45rem; }
+  .news-meta time, .news-archive time { color: #49636a; font-size: .8125rem; }
+  .news-icon {
+    display: grid;
+    place-items: center;
+    width: 1.85rem;
+    height: 1.85rem;
+    border-radius: 8px;
+    flex: none;
+    color: var(--deep-teal);
+    background: #e1efed;
+  }
+  .home-news svg {
+    width: 1.15rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .news-badge {
+    border-radius: 999px;
+    padding: .18rem .44rem;
+    background: #d8efea;
+    color: #0d5d53;
+    font-size: .75rem;
+    font-weight: 800;
+  }
+  .news-card h3 { margin: .55rem 0 .35rem; font-size: 1.08rem; line-height: 1.22; }
+  .news-grid > li:first-child .news-card h3 { font-size: 1.32rem; }
+  .news-card p, .news-archive p { margin: 0; color: #37565e; line-height: 1.42; }
+  .news-body-with-image {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(5.5rem, 27%, 7.5rem);
+    align-items: start;
+    gap: .55rem;
+  }
+  .news-preview {
+    width: 100%;
+    height: auto;
+    border: 1px solid #d6e5e8;
+    border-radius: 7px;
+  }
+  .home-news a { text-decoration: underline; text-underline-offset: .18em; }
+  .home-news a:hover { color: #0d6259; }
+  .home-news a:focus-visible, .home-news summary:focus-visible {
+    outline: 3px solid #0f716a;
+    outline-offset: 3px;
+  }
+  .news-cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    margin-top: .2rem;
+    color: #0d6259;
+    font-weight: 750;
+  }
+  .news-achievements { display: flex; gap: .35rem; margin-top: .45rem; }
+  .news-achievements svg {
+    box-sizing: content-box;
+    padding: .32rem;
+    border-radius: 50%;
+    color: var(--deep-teal);
+    background: #d3ebe1;
+    border: 1px solid #9abeb3;
+  }
+  .news-achievements svg:last-child { background: #fff3dc; border-color: #d9b477; }
+  .feature-discovery-news {
+    margin-top: .65rem;
+    border: 1px solid #d6e5e8;
+    border-radius: 12px;
+    background: #f7fbfa;
+  }
+  .feature-discovery-news summary {
+    padding: .72rem .85rem;
+    border-radius: inherit;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  .feature-discovery-news summary:hover { background: #eaf6f2; }
+  .news-archive {
+    margin: 0;
+    padding: 0 .85rem;
+    list-style: none;
+  }
+  .news-archive li {
+    padding: .65rem 0;
+    border-top: 1px solid #d6e5e8;
+  }
+  .news-grid .news-archive-cta, .news-grid .news-title-archive-only,
+  .news-archive :is(.news-badge, .news-preview, .news-achievements, .news-cta, .news-title-card-only) {
+    display: none;
+  }
+  .news-archive .news-card { position: relative; padding-left: 2.5rem; }
+  .news-archive .news-icon { position: absolute; top: 0; left: 0; }
+  .news-archive h3 { margin: .15rem 0; font-size: 1rem; }
+  .news-archive .news-body { display: block; }
+  @media (min-width: 42rem) {
+    .news-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .news-grid > li:first-child { grid-column: 1 / -1; }
+  }
+  @media (min-width: 62rem) {
+    .news-grid { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1.16fr) minmax(0, .9fr); }
+    .news-grid > li:first-child { grid-column: auto; }
+    .news-grid .news-card { padding: 1rem; }
+  }
+</style>

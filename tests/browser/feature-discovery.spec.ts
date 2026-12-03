@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 const API_HOST = 'https://stk-master-api.igor-kalsek.workers.dev';
 
 const versions = [
-  { lang: 'sl', home: '/', finder: '/iskalnik-tekov/', preferences: 'Moje tekaške želje', news: 'Novosti STK', latest: 'Izvoz in obnova Mojih tekov', myRaces: '/moji-teki/', backupLink: 'Odpri Moje teke' },
-  { lang: 'en', home: '/en/', finder: '/en/find-races/', preferences: 'Your race preferences', news: 'What’s new in STK', latest: 'Export and restore your saved races', myRaces: '/en/my-races/', backupLink: 'Open My races' }
+  { lang: 'sl', home: '/', finder: '/iskalnik-tekov/', preferences: 'Moje tekaške želje', news: 'Novosti STK', archive: 'Več novosti STK', latest: 'Vaša tekaška sezona', myRaces: '/moji-teki/', backupLink: 'Odpri Moje teke' },
+  { lang: 'en', home: '/en/', finder: '/en/find-races/', preferences: 'Your race preferences', news: 'What’s new in STK', archive: 'More STK updates', latest: 'Your running season', myRaces: '/en/my-races/', backupLink: 'Open My races' }
 ];
 
 const mockApi = async (page: Page, deferMain?: Promise<void>) => {
@@ -34,8 +34,8 @@ for (const version of versions) for (const width of [390, 1440]) {
       return Boolean(upcoming && (upcoming.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING));
     })).toBe(true);
     await expect(discovery.locator('.feature-discovery-link')).toHaveCount(3);
-    await expect(discovery.locator('.feature-discovery-news summary')).toContainText(version.latest);
-    await discovery.getByText(version.news).click();
+    await expect(discovery.getByRole('heading', { name: version.latest })).toBeVisible();
+    await discovery.getByText(version.archive, { exact: true }).click();
     await expect(discovery.locator('.feature-discovery-news')).toHaveAttribute('open', '');
     await discovery.getByText(version.preferences, { exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${version.finder}#finder-preferences$`));
@@ -46,7 +46,7 @@ for (const version of versions) for (const width of [390, 1440]) {
 }
 
 for (const version of versions) for (const width of [390, 1440]) {
-  test(`${version.lang} latest news opens backup controls at ${width}px`, async ({ page }) => {
+  test(`${version.lang} news archive opens backup controls at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await mockApi(page);
     await page.goto(version.home);
@@ -60,6 +60,128 @@ for (const version of versions) for (const width of [390, 1440]) {
     await expect(page.locator('#my-races-backup details')).toHaveAttribute('open', '');
     await expect(page.locator('[data-backup-export]')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+for (const version of versions) for (const width of [320, 390, 768, 1440]) {
+  test(`${version.lang} news cards and native archive work at ${width}px`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width, height: 900 } });
+    try {
+      const page = await context.newPage();
+      await page.goto(version.home);
+      const news = page.getByRole('region', { name: version.news });
+      const cards = news.locator('.news-grid').getByRole('article');
+      await expect(cards).toHaveCount(3);
+      expect(await news.locator('.news-grid > li').evaluateAll((items) => items.map((item) => item.getAttribute('data-news-entry'))))
+        .toEqual(['social-preview', 'season', 'search-alternatives']);
+      await expect(cards.nth(1).getByRole('link')).toHaveAttribute('href', `${version.myRaces}?view=season`);
+      await expect(cards.nth(2).getByRole('link')).toHaveAttribute('href', version.finder);
+      await expect(news.locator('.news-badge:visible')).toHaveCount(0);
+      const archive = news.locator('details');
+      const summary = archive.locator('summary');
+      await summary.focus();
+      await page.keyboard.press('Enter');
+      await expect(archive).toHaveAttribute('open', '');
+      const dates = await archive.locator('time').evaluateAll((items) => items.map((item) => item.getAttribute('datetime')));
+      expect(dates.slice(0, 6)).toEqual(['2026-12-01', '2026-11-30', '2026-11-29', '2026-11-29', '2026-11-27', '2026-11-21']);
+      const nearby = await page.locator('.feature-discovery-link[href$="#finder-nearby"]').count();
+      expect(dates.slice(6)).toEqual(nearby ? ['2026-11-13'] : []);
+      await expect(summary).toBeFocused();
+      expect(await summary.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('solid');
+      const urls = await news.getByRole('link').evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));
+      for (const url of urls) expect((await page.request.get(url)).ok(), url).toBe(true);
+      await page.keyboard.press('Space');
+      await expect(archive).not.toHaveAttribute('open', '');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test.describe('news freshness in a different browser time zone', () => {
+  test.use({ timezoneId: 'America/Los_Angeles' });
+
+  test('news badges expire at Ljubljana midnight on the unchanged page', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-12-01T22:59:30Z') });
+    await page.clock.pauseAt(new Date('2026-12-01T22:59:59Z'));
+    await mockApi(page);
+    await page.goto('/');
+    const visibleBadges = page.locator('.home-news .news-badge:visible');
+    await expect(visibleBadges).toHaveCount(0);
+    await page.clock.runFor(1_000);
+    await expect(visibleBadges).toHaveCount(2);
+
+    await page.clock.setSystemTime(new Date('2026-12-15T22:59:59Z'));
+    await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+    await expect(visibleBadges).toHaveCount(3);
+    const lead = page.locator('.news-grid > li').first();
+    await expect(lead).toHaveAttribute('data-news-entry', 'season');
+    await page.clock.runFor(1_000);
+    await expect(visibleBadges).toHaveCount(1);
+    await expect(lead).toHaveAttribute('data-news-entry', 'social-preview');
+
+    await page.clock.setSystemTime(new Date('2026-12-16T23:00:00Z'));
+    await page.reload();
+    await expect(visibleBadges).toHaveCount(0);
+  });
+
+  test('an archived editorial pick temporarily replaces the third news card', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-12-04T22:59:30Z') });
+    await page.clock.pauseAt(new Date('2026-12-04T22:59:59Z'));
+    await mockApi(page);
+    await page.route('**/en/', async (route) => {
+      const response = await route.fetch();
+      const html = (await response.text())
+        .replace(' data-news-pin-until="2026-12-16"', '')
+        .replace('data-news-entry="organizers"', 'data-news-entry="organizers" data-news-pin-until="2026-12-05"');
+      await route.fulfill({ response, body: html });
+    });
+    await page.goto('/en/');
+    const cards = page.locator('.news-grid > li');
+    const archive = page.locator('.news-archive > li');
+    const keys = (items: typeof cards) => items.evaluateAll((elements) => elements.map((item) => item.getAttribute('data-news-entry')));
+    expect(await keys(cards)).toEqual(['organizers', 'social-preview', 'season']);
+    await expect(archive.first()).toHaveAttribute('data-news-entry', 'search-alternatives');
+    await expect(cards.first().locator('.news-badge')).toBeVisible();
+
+    await cards.first().getByRole('link').focus();
+    await page.clock.runFor(1_000);
+    expect(await keys(cards)).toEqual(['social-preview', 'season', 'search-alternatives']);
+    await expect(archive.first()).toHaveAttribute('data-news-entry', 'organizers');
+    await expect(page.locator('.feature-discovery-news summary')).toBeFocused();
+  });
+});
+
+for (const version of versions) {
+  test(`${version.lang} homepage uses the race profile’s actual Open Graph JPEG when available`, async ({ page }) => {
+    await mockApi(page);
+    await page.goto(version.home);
+    const card = page.locator('[data-news-entry="social-preview"]');
+    const image = card.locator('img');
+    const href = await card.getByRole('link').getAttribute('href');
+    if (href === version.finder) {
+      await expect(image).toHaveCount(0);
+      return;
+    }
+    const racePrefix = version.lang === 'en' ? '/en/races/' : '/tek/';
+    expect(href).toBe(`${racePrefix}2027/r000011-45-maraton-treh-src/`);
+    const profile = await page.request.get(href!);
+    expect(profile.ok()).toBe(true);
+    const imageUrl = (await profile.text()).match(/property="og:image" content="([^"]+)"/)?.[1];
+    if (!imageUrl?.includes('/images/social-previews/')) {
+      await expect(image).toHaveCount(0);
+      return;
+    }
+    const imagePath = new URL(imageUrl).pathname;
+    await expect(image).toHaveAttribute('src', imagePath);
+    await expect(image).toHaveAttribute('width', '1200');
+    await expect(image).toHaveAttribute('height', '630');
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([1200, 630]);
+    const file = await page.request.get(imagePath);
+    expect(file.headers()['content-type']).toContain('image/jpeg');
+    expect(Array.from((await file.body()).subarray(0, 3))).toEqual([0xff, 0xd8, 0xff]);
   });
 }
 
