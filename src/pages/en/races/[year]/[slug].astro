@@ -20,6 +20,7 @@ import RaceProfileNotes from '../../../../components/RaceProfileNotes.astro';
 import { getGpxLinks } from '../../../../utils-gpx';
 import RelatedRaceCards from '../../../../components/RelatedRaceCards.astro';
 import OrganizerConfirmationBadge from '../../../../components/OrganizerConfirmationBadge.astro';
+import { getRaceSocialPreviewPath } from '../../../../race-social-previews';
 import BaseLayout from '../../../../layouts/BaseLayout.astro';
 import { type AdditionalEventData } from '../../../../utils-additional';
 import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput, getRaceCalendarStartTime } from '../../../../utils-calendar';
@@ -112,6 +113,7 @@ const placeAi = event ? selectRacePlaceAi({
   year: event.year, row: event.row, date: event.date, rawTitle: event.naziv_prireditve,
   place: event.place, region: event.region
 }, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS, placeAiPilot.entries, 'en', placeAiEditionBindings.entries)?.image ?? null : null;
+const socialPreview = event ? await getRaceSocialPreviewPath(event) : undefined;
 const isPastRace = event && getEventDatePhase(event.date) === 'past';
 const { actions: primaryActions, affiliateDisclosure } = event
   ? buildProfileActions(event, 'en')
@@ -151,7 +153,7 @@ const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country:
 
 ---
 
-<BaseLayout title={title} description={description} lang="en" canonicalPath={canonicalPath} canonicalUrl={event ? shareUrl : undefined} alternateLinks={event ? [{ lang: 'sl', href: slovenePath }, { lang: 'en', href: buildEnglishEventDetailPath(event) }] : []} languageSwitchHref={slovenePath} brandHref="/en/" brandLabel="Slovenski Tekaški Koledar - English home" navLabel="Main navigation" menuLabel="Menu">
+<BaseLayout socialPreview={socialPreview && event ? { path: socialPreview, alt: `Race preview: ${event.title} · ${formatDate(event.date)} · ${event.place}` } : undefined} title={title} description={description} lang="en" canonicalPath={canonicalPath} canonicalUrl={event ? shareUrl : undefined} alternateLinks={event ? [{ lang: 'sl', href: slovenePath }, { lang: 'en', href: buildEnglishEventDetailPath(event) }] : []} languageSwitchHref={slovenePath} brandHref="/en/" brandLabel="Slovenski Tekaški Koledar - English home" navLabel="Main navigation" menuLabel="Menu">
   {jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   <main data-race-profile data-past-profile={isPastRace ? true : undefined} data-finder-return-root data-finder-return-language="en" data-finder-return-year={year} data-finder-language-detail-path={slovenePath}>
     {event ? (
