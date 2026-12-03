@@ -86,7 +86,10 @@ for (const language of ['sl', 'en']) {
         await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
         await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical);
         await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', await page.title());
-        await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://tekaski-koledar.si/stk-logo.jpeg');
+        const socialImage = profile.year === '2027'
+          ? /^https:\/\/tekaski-koledar\.si\/images\/social-previews\/[a-f0-9]{24}\.jpg$/
+          : 'https://tekaski-koledar.si/stk-logo.jpeg';
+        await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', socialImage);
         await expect(page.locator('link[rel="alternate"][hreflang="sl"]')).toHaveCount(1);
         await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveCount(1);
         const schema = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);

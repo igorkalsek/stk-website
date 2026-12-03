@@ -29,12 +29,11 @@ test('homepages provide distinct SEO titles, canonicals, and all language altern
 });
 
 test('homepages retain the existing default social metadata', () => {
-  assert.match(layout, /const openGraphImageUrl = 'https:\/\/tekaski-koledar\.si\/stk-logo\.jpeg';/);
+  assert.match(layout, /: 'https:\/\/tekaski-koledar\.si\/stk-logo\.jpeg'/);
   assert.match(layout, /<meta property="og:image" content=\{openGraphImageUrl\}/);
   assert.match(layout, /<meta property="og:image:alt" content=\{openGraphImageAlt\}/);
-  assert.match(layout, /<meta name="twitter:card" content="summary" \/>/);
-  assert.doesNotMatch(layout, /twitter:image|og:image:width|og:image:height|summary_large_image/);
-  for (const source of Object.values(pages)) assert.doesNotMatch(source, /socialImage|twitterCard/);
+  assert.match(layout, /socialPreview \? 'summary_large_image' : 'summary'/);
+  for (const source of Object.values(pages)) assert.doesNotMatch(source, /socialPreview=/);
 });
 
 test('primary CTAs retain copy, hrefs, and analytics hooks', () => {
