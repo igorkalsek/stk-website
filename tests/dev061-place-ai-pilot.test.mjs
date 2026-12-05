@@ -560,7 +560,7 @@ test('two final first-time series 13/14 motifs match Master 2026 without reselec
 
 test('image-only bindings match full Master snapshots and fail closed without modifying DEV-056 locations', () => {
   const legacy = imageOnlyBindings.entries.slice(0, 19);
-  assert.equal(imageOnlyBindings.entries.filter(item => item.placeId).length, 134);
+  assert.equal(imageOnlyBindings.entries.filter(item => item.placeId).length, 141);
   const allowed = new Map([['Krvavec', 'Q1378440'], ['Trboje', 'Q3500293'], ['Trbovlje', 'Q8011202'], ['Tacen (Ljubljana)', 'Q12803854']]);
   const seen = new Set();
   for (const item of imageOnlyBindings.entries) {

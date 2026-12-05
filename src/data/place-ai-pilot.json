@@ -105,7 +105,10 @@
       "assetPath": "/images/places/ai/brdo-pri-kranju-aerial.webp",
       "thumbnailPath": "/images/places/ai/brdo-pri-kranju-aerial-thumb.webp",
       "altSl": "AI-upodobitev posestva Brdo pri Kranju s pogledom iz zraka; ne prikazuje štarta ali trase teka",
-      "altEn": "AI depiction of Brdo estate near Kranj from above; not the race start or route"
+      "altEn": "AI depiction of Brdo estate near Kranj from above; not the race start or route",
+      "masterPlaceAliases": [
+        "Brdo"
+      ]
     },
     {
       "placeId": "Q1944509",
@@ -670,7 +673,9 @@
       "profileWidth": 960,
       "profileHeight": 540,
       "masterPlaceAliases": [
-        "Velika Planina"
+        "Velika Planina",
+        "Kamnik",
+        "Kamnik, Velika planina"
       ]
     },
     {
@@ -1458,7 +1463,10 @@
       "altEn": "AI depiction of the approach to Stahovica with the village sign and roadside houses; not the race start or route",
       "selectedVersion": "V1",
       "profileWidth": 960,
-      "profileHeight": 540
+      "profileHeight": 540,
+      "masterPlaceAliases": [
+        "Kamnik"
+      ]
     },
     {
       "placeId": "Q5516135",
