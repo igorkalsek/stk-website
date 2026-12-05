@@ -34,7 +34,7 @@ test('only upcoming cards add fail-closed AI thumbnails, with the same renderer 
   assert.match(component, /home-race-card-info/);
   assert.match(component, /const headingHtml = `<div class="event-card-heading">\$\{imageHtml \+ dateHtml\}/, 'static image must occupy the left card column');
   for (const [lang, source] of Object.entries(pages)) {
-    assert.match(source, /<PlaceAiNotice[^>]*class="home-place-ai-note"[\s\S]*?data-nearest-events/, `${lang} must disclose AI before the first thumbnail`);
+    assert.match(source, /data-nearest-events>\s*<HomeUpcomingRaces[^>]*>\s*<\/div>\s*<PlaceAiNotice[^>]*class="home-place-ai-note"/, `${lang} must show the AI notice after the upcoming cards`);
     assert.match(source, /<div class="event-card-heading">\s*\$\{imageHtml\}\s*<time/, `${lang} refreshed image must occupy the left card column`);
     assert.doesNotMatch(source, /home-race-card-info[^`]*\$\{imageHtml\}/, `${lang} image must not crowd the place line`);
     const nearestLoader = source.slice(source.indexOf('async function loadNearestEvents()'), source.indexOf('async function loadStats()'));

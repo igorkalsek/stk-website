@@ -2922,7 +2922,6 @@ main {
   width: min(100%, 360px);
 }
 
-.event-detail-hero-visual.event-detail-place-image .event-detail-place-ai-note,
 .event-detail-hero-visual.event-detail-place-image .stk-place-photo figcaption {
   color: rgba(255, 255, 255, 0.9);
 }
@@ -5902,8 +5901,13 @@ main {
   font-size: clamp(1.35rem, 2.4vw, 1.7rem);
 }
 
-.finder-results-heading .result-count {
+.finder-results-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
   margin-top: 0.25rem;
+  overflow-wrap: anywhere;
 }
 
 .finder-sort-field {
@@ -7039,9 +7043,6 @@ main {
   .home-current-sections .home-primary-section:has([data-home-place-ai]) > .section-heading-with-action {
     margin-bottom: 0;
   }
-  .home-primary-section:has([data-home-place-ai]) .home-place-ai-note {
-    margin-block: 0 2px;
-  }
 }
 
 /* DEV-059 U06: compact nearby controls, with native advanced disclosure. */
@@ -7137,7 +7138,10 @@ main {
   .race-place-thumbnail { --race-place-thumbnail-width: clamp(96px, 15vw, 144px); }
 }
 
-.finder-results-column:not(:has(.race-place-thumbnail)) > .race-card-place-ai-notice,
+.finder-results-column:not(:has([data-search-results] .race-place-thumbnail)) .finder-results-summary > .race-card-place-ai-notice {
+  display: none;
+}
+
 [data-my-races-panel="plan"]:not(:has(.race-place-thumbnail)) > .race-card-place-ai-notice {
   visibility: hidden;
 }

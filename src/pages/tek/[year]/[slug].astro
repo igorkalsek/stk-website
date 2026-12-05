@@ -215,7 +215,7 @@ const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country:
                 {placeAi ? (
                   <>
                     <PlaceAi image={placeAi} />
-                    <PlaceAiNotice lang="sl" class="event-detail-place-ai-note" />
+                    <PlaceAiNotice lang="sl" class="event-detail-place-ai-note" singular />
                   </>
                 ) : <PlacePhoto photo={placePhoto} lang="sl" />}
               </div>

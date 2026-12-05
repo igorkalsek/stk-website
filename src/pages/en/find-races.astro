@@ -164,13 +164,18 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       <section class="finder-results-column" aria-labelledby="results-title">
         <div class="finder-results-toolbar">
           <div class="finder-results-heading">
-            <div><h2 id="results-title" data-live-results-title="Results">Race selection</h2><p class="result-count" data-result-count>Last build snapshot</p></div>
+            <div>
+              <h2 id="results-title" data-live-results-title="Results">Race selection</h2>
+              <div class="finder-results-summary">
+                <p class="result-count" data-result-count>Last build snapshot</p>
+                <RacePlaceThumbnails lang="en" />
+              </div>
+            </div>
             <label class="field finder-sort-field"><span>Sort by</span><select name="sort" data-filter="sort" disabled><option value="date">Date</option><option value="my-races" disabled>Races for me</option><option value="registration-deadline">Registration deadlines first</option><option value="registration-min">Cheapest first</option><option value="registration-max">Most expensive first</option></select></label>
           </div>
           <p data-search-status role="status">Search and filters require JavaScript.</p>
           <div class="active-filters" data-active-filters hidden><div class="active-filters-heading"><strong data-active-filters-title>Active filters</strong><span data-active-filters-count></span><button class="button button-small button-secondary-light" type="button" data-clear-filters>Clear all</button></div><div class="active-filter-list" data-active-filter-list></div></div>
         </div>
-        <RacePlaceThumbnails lang="en" />
         <div class="search-results" data-search-results aria-live="polite"><FinderRaceSnapshot lang="en" /></div>
         <div class="search-more" data-search-more hidden><button class="button button-primary" type="button" data-show-more>Show more</button></div>
       </section>

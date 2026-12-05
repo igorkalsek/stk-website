@@ -427,12 +427,13 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
     await expect(first.locator('[data-home-place-ai] figcaption')).toHaveCount(0);
     const note = page.locator('.home-primary-section .home-place-ai-note');
     await expect(note).toBeVisible();
-    await expect(note).toContainText(home.path === '/' ? 'Podobe krajev so ustvarjene z AI.' : 'AI-generated place images.');
+    await expect(note).toContainText(home.path === '/' ? 'AI-upodobitve resničnih krajev' : 'AI depictions of real places');
     await expect(note.getByRole('link')).toHaveAccessibleName(home.path === '/' ? 'Viri podob' : 'Credits (in Slovenian)');
     const noteBox = (await note.boundingBox())!;
     await expect(cards.nth(1).locator('[data-home-place-ai] img')).toHaveAttribute('src', '/images/places/ai/kranj-aerial-thumb.webp');
+    const gridBox = (await page.locator('[data-nearest-events]').boundingBox())!;
+    expect(noteBox.y).toBeGreaterThanOrEqual(gridBox.y + gridBox.height);
     const imageBox = (await image.boundingBox())!;
-    expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(imageBox.y);
     const titleBox = (await first.locator('h3').boundingBox())!;
     const dateBox = (await first.locator('time').boundingBox())!;
     const actionsBox = (await first.locator('.event-actions').boundingBox())!;

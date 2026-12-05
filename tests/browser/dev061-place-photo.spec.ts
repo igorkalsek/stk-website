@@ -99,7 +99,7 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     const notice = page.locator('.event-detail-place-ai-note');
     await expect(notice).toHaveCount(1);
     await expect(notice).toBeVisible();
-    await expect(notice).toContainText(lang === 'sl' ? 'Podobe krajev so ustvarjene z AI.' : 'AI-generated place images.');
+    await expect(notice).toContainText(lang === 'sl' ? 'AI-upodobitev resničnega kraja' : 'AI depiction of a real place');
     await expect(notice.getByRole('link')).toHaveAccessibleName(lang === 'sl' ? 'Viri podob' : 'Credits (in Slovenian)');
     const noticeBox = await notice.boundingBox();
     // The AI notice now follows the image so the visual hierarchy stays consistent.
@@ -114,8 +114,9 @@ test('DEV-061 original Master title allows Kranj despite normalized display punc
   await expect(page.locator('[data-stk-place-ai] img')).toHaveAttribute('src', '/images/places/ai/kranj-aerial.webp');
 });
 
-for (const base of ['/tek', '/en/races']) {
-  test(`DEV-061 review-only Križe uses the profile fallback on ${base}`, async ({ page }) => {
+for (const base of ['/tek', '/en/races']) for (const width of [390, 1440]) {
+  test(`DEV-061 review-only Križe uses the profile fallback on ${base} at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
     await page.goto(`${base}/2027/r000035-kriska-gora-trail-2027/`);
     await expect(page.locator('h1')).toContainText('Kriška gora Trail');
     await expect(page.locator('[data-stk-place-ai]')).toHaveCount(0);
@@ -229,6 +230,8 @@ for (const lang of ['sl', 'en'] as const) {
         const cards = page.locator('[data-search-results] .search-event-card');
         await expect(cards).toHaveCount(30);
         await expect(cards.locator(thumbnail)).toHaveCount(0);
+        const finderNotice = page.locator(notice);
+        await expect(finderNotice).toBeHidden();
         const requestsBeforeMore = [...masterRequests];
         const more = page.locator('[data-show-more]');
         await more.focus();
@@ -245,7 +248,18 @@ for (const lang of ['sl', 'en'] as const) {
         await expect(image).toHaveAttribute('height', '180');
         expect(masterRequests).toEqual(requestsBeforeMore);
         await expect(image).toHaveAttribute('alt', lang === 'sl' ? /upodobitev/i : /depiction/i);
-        await expect(page.locator(notice)).toBeVisible();
+        await expect(finderNotice).toHaveCount(1);
+        await expect(finderNotice).toBeVisible();
+        await expect(finderNotice).toContainText(lang === 'sl' ? 'AI-upodobitve resničnih krajev' : 'AI depictions of real places');
+        await expect(page.locator(`.finder-results-summary [data-result-count] + ${notice}`)).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        if (width === 320) {
+          expect(await finderNotice.evaluate(element => {
+            const range = document.createRange();
+            range.selectNodeContents(element.firstChild!);
+            return range.getClientRects().length;
+          })).toBeGreaterThan(1);
+        }
         await page.locator('[data-filter="search"]').fill('Kanjon Kokre');
         await expect(cards).toHaveCount(1);
         await expect(cards.locator(thumbnail)).toHaveCount(1);
@@ -281,6 +295,7 @@ for (const lang of ['sl', 'en'] as const) {
       await expect(image).toHaveAttribute('loading', 'lazy');
       const planNotice = page.locator(notice);
       await expect(planNotice).toBeVisible();
+      await expect(planNotice).toContainText(lang === 'sl' ? 'AI-upodobitve resničnih krajev' : 'AI depictions of real places');
       await expect(planNotice.getByRole('link')).toHaveAccessibleName(lang === 'sl' ? 'Viri podob' : 'Credits (in Slovenian)');
       expect((await planNotice.boundingBox())!.y).toBeGreaterThan((await cards.last().boundingBox())!.y);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
