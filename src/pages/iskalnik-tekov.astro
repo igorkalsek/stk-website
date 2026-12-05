@@ -150,13 +150,18 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <section class="finder-results-column" aria-labelledby="results-title">
         <div class="finder-results-toolbar">
           <div class="finder-results-heading">
-            <div><h2 id="results-title" data-live-results-title="Rezultati">Izbor tekov</h2><p class="result-count" data-result-count>Posnetek ob zadnji gradnji</p></div>
+            <div>
+              <h2 id="results-title" data-live-results-title="Rezultati">Izbor tekov</h2>
+              <div class="finder-results-summary">
+                <p class="result-count" data-result-count>Posnetek ob zadnji gradnji</p>
+                <RacePlaceThumbnails lang="sl" />
+              </div>
+            </div>
             <label class="field finder-sort-field"><span>Razvrsti po</span><select name="sort" data-filter="sort" disabled><option value="date">Datumu</option><option value="my-races" disabled>Teki zame</option><option value="registration-deadline">Roki prijav najprej</option><option value="registration-min">Najcenejši najprej</option><option value="registration-max">Najdražji najprej</option></select></label>
           </div>
           <p data-search-status role="status">Za iskanje in filtre potrebujete JavaScript.</p>
           <div class="active-filters" data-active-filters hidden><div class="active-filters-heading"><strong data-active-filters-title>Aktivni filtri</strong><span data-active-filters-count></span><button class="button button-small button-secondary-light" type="button" data-clear-filters>Počistite vse</button></div><div class="active-filter-list" data-active-filter-list></div></div>
         </div>
-        <RacePlaceThumbnails lang="sl" />
         <div class="search-results" data-search-results aria-live="polite"><FinderRaceSnapshot lang="sl" /></div>
         <div class="search-more" data-search-more hidden><button class="button button-primary" type="button" data-show-more>Prikažite več</button></div>
       </section>

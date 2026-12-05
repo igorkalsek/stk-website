@@ -2,21 +2,24 @@
 interface Props {
   lang: 'sl' | 'en';
   class?: string;
+  singular?: boolean;
 }
 
-const { lang, class: className } = Astro.props;
-const isSl = lang === 'sl';
+const { lang, class: className, singular = false } = Astro.props;
+const copy = {
+  sl: { singular: 'AI-upodobitev resničnega kraja', plural: 'AI-upodobitve resničnih krajev', credits: 'Viri podob' },
+  en: { singular: 'AI depiction of a real place', plural: 'AI depictions of real places', credits: 'Credits (in Slovenian)' }
+}[lang];
 ---
 
 <p class:list={['place-ai-notice', className]}>
-  {isSl ? 'Podobe krajev so ustvarjene z AI.' : 'AI-generated place images.'}
-  <a href="/o-projektu-in-zasebnost/#viri-in-nastanek-podob">{isSl ? 'Viri podob' : 'Credits (in Slovenian)'}</a>
+  {singular ? copy.singular : copy.plural}
+  <a href="/o-projektu-in-zasebnost/#viri-in-nastanek-podob">{copy.credits}</a>
 </p>
 
 <style>
   .place-ai-notice {
     margin: 0.5rem 0;
-    color: var(--muted);
     font-size: 0.8125rem;
     line-height: 1.45;
   }
