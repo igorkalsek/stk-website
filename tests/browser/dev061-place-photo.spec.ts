@@ -137,7 +137,7 @@ for (const lang of ['sl', 'en'] as const) {
     const summary = credits.locator('summary');
     await expect(summary).toBeInViewport();
     await expect(credits.locator('ul')).toBeVisible();
-    await expect(credits.getByRole('listitem')).toHaveCount(126);
+    await expect(credits.getByRole('listitem')).toHaveCount(131);
     const farbanca = credits.getByRole('listitem').filter({ hasText: 'Farbanca (Nazarje)' });
     await expect(farbanca).toContainText('avtor in licenca izvirnika nista potrjena');
     await expect(farbanca.getByRole('link', { name: 'Farbanca (Nazarje)' })).toHaveAttribute(
