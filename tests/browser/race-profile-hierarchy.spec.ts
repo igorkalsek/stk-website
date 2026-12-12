@@ -188,7 +188,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     await expect(fee.locator('p')).toBeHidden();
     await expect(page.locator('.event-detail-highlights')).toHaveCount(0);
     await expect(startRows).toHaveCount(0);
-    await expect(notes).toContainText('Sobotna ultra štarta ob 19:00');
+    await expect(notes).toContainText('Sobotni ultra disciplini štartata ob 19:00');
 
     await visit('r000005-9-parenzana-marathon');
     await expect(page.getByText('21–95 €', { exact: true })).toBeVisible();
