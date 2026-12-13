@@ -1371,3 +1371,34 @@ for (const { path, language } of [{ path: '/iskalnik-tekov/', language: 'sl' }, 
     });
   }
 }
+
+for (const fail of [false, true]) {
+  test(`2027 finder settles Additional before a delayed Master (failure=${fail})`, async ({ page }) => {
+    const gate = deferred();
+    const errors: string[] = [];
+    const calls: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
+    await page.route(`${API_HOST}/**`, async route => {
+      const url = new URL(route.request().url());
+      calls.push(url.pathname + url.search);
+      if (url.pathname === '/additional') {
+        return fail ? route.abort() : route.fulfill({ json: { data: additional2027 } });
+      }
+      await gate.promise;
+      return route.fulfill({ json: { data: races2027 } });
+    });
+    try {
+      await page.goto('/en/find-races/?year=2027&fee=20');
+      await expect.poll(() => calls.slice().sort()).toEqual(['/?year=2027', '/additional?year=2027']);
+      await expect(page.locator('[data-finder-controls]')).toHaveAttribute('inert', '');
+    } finally {
+      gate.resolve();
+    }
+    await expect(page.locator('[data-finder-controls]')).not.toHaveAttribute('inert');
+    await expect(page.locator('.search-event-card').first()).toContainText('Koper Spring Run');
+    await expect(page.locator('.search-event-card')).toHaveCount(fail ? 3 : 1);
+    expect(calls).toHaveLength(2);
+    expect(errors).toEqual([]);
+  });
+}
