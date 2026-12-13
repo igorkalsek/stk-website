@@ -41,6 +41,7 @@ export type StkAnalyticsPlacement =
   | 'personal_calendar'
   | 'organizer_home'
   | 'organizer_workflow'
+  | 'organizer_planner'
   | 'unknown';
 
 type UserAgentGroup = 'mobile' | 'tablet' | 'desktop' | 'unknown';
@@ -174,6 +175,7 @@ const ALLOWED_PLACEMENTS = new Set<StkAnalyticsPlacement>([
   'personal_calendar',
   'organizer_home',
   'organizer_workflow',
+  'organizer_planner',
   'unknown'
 ]);
 
@@ -470,8 +472,9 @@ const ORGANIZER_ACTION_TYPES = new Set([
 ]);
 
 export const normalizeOrganizerPlacement = (value: unknown): StkAnalyticsPlacement => {
+  if (value === 'planner_final') return 'organizer_planner';
   if (value === 'workflow') return 'organizer_workflow';
-  if (value === 'hero' || value === 'main') return 'organizer_home';
+  if (value === 'hero' || value === 'main' || value === 'confirmation') return 'organizer_home';
   return 'unknown';
 };
 

@@ -135,7 +135,7 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       const workflowPromotion = page.locator('.organizer-workflow a[href$="#promotion"]');
       for (const [link, destination, action, placement] of [
         [workflowPromotion, routes[0] + '#promotion', 'view_organizer_stats_info', 'organizer_workflow'],
-        [confirmationLink, finder, 'find_race', 'unknown']
+        [confirmationLink, finder, 'find_race', 'organizer_home']
       ] as const) {
         const [request] = await Promise.all([
           page.waitForRequest(request => request.url().startsWith('https://script.google.com/') &&
@@ -146,6 +146,31 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
           event_type: 'organizer_action_clicked', action_type: action, placement, page_path: routes[0], language: lang
         });
         await expect(page).toHaveURL(url => url.pathname + url.hash === destination);
+      }
+    });
+  }
+}
+
+for (const [lang, { routes }] of Object.entries(locales)) {
+  for (const width of [390, 1440]) {
+    test(`planner attributes direct actions without form or filter data ${lang} ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.route('**/*', route => {
+        if (route.request().method() === 'POST') return route.fulfill({ status: 204 });
+        return new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort();
+      });
+      for (const action of ['find_race', 'confirm_race']) {
+        await page.goto(routes[1] + '?q=private#test');
+        const link = page.locator(`[data-organizer-placement="planner_final"][data-organizer-action="${action}"]`);
+        const [request] = await Promise.all([
+          page.waitForRequest(r => r.url().startsWith('https://script.google.com/') &&
+            r.method() === 'POST' && r.postDataJSON()?.event_type === 'organizer_action_clicked'),
+          link.click()
+        ]);
+        expect(request.postDataJSON()).toMatchObject({
+          action_type: action, placement: 'organizer_planner', page_path: routes[1], language: lang
+        });
+        expect(request.postData()).not.toContain('private');
       }
     });
   }
