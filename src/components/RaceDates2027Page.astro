@@ -1,4 +1,5 @@
 ---
+import { buildFinderUrlForLanguage } from '../utils-finder-url-state';
 import OrganizerWorkflow from './OrganizerWorkflow.astro';
 import { getDetailStaticPaths } from '../utils-build-data';
 import { planningLinkKey, type PlanningLink } from '../utils-planning-comparison';
@@ -24,10 +25,15 @@ const months = en ? ['January','February','March','April','May','June','July','A
 const statusLabel = (e: PlanningEvent) => e.status === 'potrjeno' ? (en?'Confirmed':'Potrjeno') : e.status === 'termin_znan' ? (en?'Date window known':'Termin znan') : (en?'Expected · STK estimate':'Pričakovano · ocena STK');
 const details = (e: PlanningEvent) => [e.kraj || (en?'Location not provided':'Kraj ni naveden'), formatPlanningRegion(e.regija,lang), formatPlanningSurface(e.tip_podlage,lang)].filter(Boolean).join(' · ');
 const weekendEvents = new Map(overview.weekends.map(w => [w.start,w.events]));
-const finderHref=en?'/en/find-races/':'/iskalnik-tekov/'; const formHref=en?'/en/add-or-correct-race/':'/dodaj-ali-popravi-tek/';
+const finderHref = buildFinderUrlForLanguage({ year: '2027' }, lang);
+const formHref=en?'/en/add-or-correct-race/':'/dodaj-ali-popravi-tek/';
 ---
 <main class="race-dates-page" data-planning-root data-lang={lang}>
-  <section class="page-hero container"><span class="eyebrow">{en?'FOR ORGANISERS':'ZA ORGANIZATORJE'}</span><h1>{en?'Plan 2027 race dates':'Načrtovanje tekaških terminov 2027'}</h1><p>{en?'Compare the dates STK currently knows, then add or update your race.':'Primerjajte termine, ki jih STK trenutno pozna, nato dodajte ali posodobite svoj tek.'}</p></section>
+  <section class="page-hero container"><span class="eyebrow">{en?'FOR ORGANISERS':'ZA ORGANIZATORJE'}</span><h1>{en?'Plan 2027 race dates':'Načrtovanje tekaških terminov 2027'}</h1><p>{en?'Compare the dates STK currently knows, then add or update your race.':'Primerjajte termine, ki jih STK trenutno pozna, nato dodajte ali posodobite svoj tek.'}</p>
+    <a class="runner-link" href={finderHref} data-organizer-action="find_race" data-organizer-placement="planner_final">
+      {en ? 'Browse confirmed races in 2027' : 'Oglejte si potrjene teke 2027'} <span aria-hidden="true">→</span>
+    </a>
+  </section>
   <section class="container organizer-workflow-section planning-workflow"><OrganizerWorkflow {lang} active={1} /></section>
   <section class="section container planning-intro">
     <ul class="planning-status-guide" aria-label={en?'Date status explanation':'Pojasnilo statusov terminov'}>
@@ -68,7 +74,24 @@ const finderHref=en?'/en/find-races/':'/iskalnik-tekov/'; const formHref=en?'/en
       <details class="planning-undated" data-unknown-events hidden={overview.unknown.length===0}><summary>{en?'Date not yet known':'Datum še ni znan'} · {formatPlanningEventCount(overview.unknown.length,lang)}</summary><ul class="planning-events">{overview.unknown.map(e=><li class="planning-event"><div class="planning-event-main"><strong>{e.naziv_prireditve}</strong><span>{details(e)}</span><time>{formatEventPlanningDate(e,lang)}</time><em>{statusLabel(e)}</em></div></li>)}</ul></details>
     </div>
   </section>
-  <section class="section container organizer-final-cta" aria-labelledby="next-action"><h2 id="next-action">{en?'Have you set your race date?':'Ste določili termin svojega teka?'}</h2><div class="cta-row"><a class="button button-primary" href={formHref} data-organizer-action="confirm_race" data-organizer-placement="planner_final">{en?'Add or update a race':'Dodajte ali posodobite tek'}</a><a class="button organizer-dark-button" href={finderHref} data-organizer-action="find_race" data-organizer-placement="planner_final">{en?'Find your race':'Poiščite svoj tek'}</a></div></section>
+  <section class="section container organizer-final-cta" aria-labelledby="next-action"><h2 id="next-action">{en?'Have you set your race date?':'Ste določili termin svojega teka?'}</h2><div class="cta-row"><a class="button button-primary" href={formHref} data-organizer-action="confirm_race" data-organizer-placement="planner_final">{en?'Add or update a race':'Dodajte ali posodobite tek'}</a></div></section>
 </main>
 <script is:inline type="application/json" id={`planning-2027-data-${lang}`} set:html={JSON.stringify(payload).replace(/</g,'\\u003c')} />
 <script>import { initializePlanning2027 } from '../planning-2027-client'; document.querySelectorAll<HTMLElement>('[data-planning-root]').forEach(root=>{const lang=root.dataset.lang==='en'?'en':'sl';initializePlanning2027(root,JSON.parse(document.getElementById(`planning-2027-data-${lang}`)?.textContent??'null'),lang);});</script>
+
+<style>
+  .runner-link {
+    justify-self: start;
+    color: var(--deep-teal);
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    min-height: 44px;
+    text-decoration: underline;
+    text-decoration-color: #467e68;
+    text-underline-offset: .25em;
+  }
+  .runner-link:hover { text-decoration-thickness: 2px; }
+  .runner-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+</style>

@@ -184,3 +184,20 @@ for (const lang of ['sl', 'en']) {
     await expect(page.locator('[data-comparison-results] .planning-empty')).toContainText(lang === 'sl' ? 'to ne pomeni, da je termin prost' : 'this does not mean the dates are available');
   });
 }
+
+for (const lang of ['sl', 'en']) {
+  test(`runner shortcut retains the planner season even without the planning API (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await load(page, lang, { initial: false, fail: true });
+    const path = lang === 'sl' ? '/iskalnik-tekov/' : '/en/find-races/';
+    const link = page.locator('.page-hero').getByRole('link', {
+      name: lang === 'sl' ? 'Oglejte si potrjene teke 2027' : 'Browse confirmed races in 2027'
+    });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', path + '?year=2027');
+    await expect(link).toHaveAttribute('data-organizer-action', 'find_race');
+    await expect(link).toHaveAttribute('data-organizer-placement', 'planner_final');
+    await expect(page.locator('[data-organizer-action="find_race"]')).toHaveCount(1);
+    await expect(page.locator('.organizer-final-cta [data-organizer-action="confirm_race"]')).toBeVisible();
+  });
+}
