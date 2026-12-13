@@ -1223,10 +1223,15 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
 
   let loadGeneration = 0;
 
-  const loadAdditionalData = async (generation: number) => {
+  const applyAdditionalData = async (generation: number, pending: Promise<AdditionalEventData[] | null>) => {
     try {
-      const rows = await fetchAdditionalEventData(activeYear);
+      const rows = await pending;
       if (generation !== loadGeneration) return;
+      if (!rows) {
+        state.additionalStatus = 'failed';
+        renderResults();
+        return;
+      }
       state.events = attachAdditionalDataByMasterRow(state.events, rows, activeYear);
       state.additionalStatus = 'ready';
       renderResults();
@@ -1247,7 +1252,10 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     setStatus(String(locale.messages.loading));
 
     try {
-      const response = await fetch(API_URL, { headers: { Accept: 'application/json' } });
+      const master = fetch(API_URL, { headers: { Accept: 'application/json' } });
+      // Observe a fast failure immediately, even if Master subsequently fails.
+      const additional = additionalDataEnabled ? fetchAdditionalEventData(activeYear).catch(() => null) : null;
+      const response = await master;
       if (!response.ok) throw new Error(`API status ${response.status}`);
 
       const payload = await response.json();
@@ -1267,7 +1275,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       if (sortSelect) sortSelect.disabled = false;
       revealDiscoveryTarget();
 
-      if (additionalDataEnabled) void loadAdditionalData(generation);
+      if (additional) void applyAdditionalData(generation, additional);
     } catch (error) {
       if (generation !== loadGeneration) return;
       console.error(`${locale.emptyDefaultPill} API error`, error);
