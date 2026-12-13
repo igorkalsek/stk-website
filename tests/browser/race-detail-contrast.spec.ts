@@ -20,7 +20,7 @@ async function contrastReadings(page: Page) {
     })), selectors);
   const style = await page.addStyleTag({ content: selectors.map(s => `${s}, ${s} * { color: transparent !important; text-shadow: none !important; }`).join('\n') });
   const screenshot = (await page.screenshot({ fullPage: true })).toString('base64');
-  await style.evaluate(e => e.remove());
+  await style.evaluate(e => e.parentNode?.removeChild(e));
   return page.evaluate(async ({ items, screenshot }) => {
     const image = new Image(); image.src = `data:image/png;base64,${screenshot}`; await image.decode();
     const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height;

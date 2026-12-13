@@ -553,7 +553,7 @@ const buildRejectedProgrammeNotes = (event: DetailEvent, language: DetailLanguag
     : { familyInfo: buildFamilyInfo({ ...event, publicNotes: '' }, language), publicNotes: event.publicNotes };
 };
 
-export const buildProfileNotes = (event: DetailEvent | undefined, language: DetailLanguage) => {
+export const buildProfileNotes = (event: DetailEvent | null | undefined, language: DetailLanguage) => {
   const original = { familyInfo: [] as string[], publicNotes: '', starts: [] as ProfileStart[], hideStartTime: false, hideDistances: false };
   if (!event) return original;
 
