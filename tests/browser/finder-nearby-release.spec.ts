@@ -252,6 +252,8 @@ for (const lang of ['sl', 'en'] as const) for (const width of [390, 1280]) {
 for (const lang of ['sl', 'en'] as const) for (const width of [390, 1280, 1440]) {
   test(`Mali kraški 2027 has two labelled start map links ${lang}/${width}`, async ({page}) => {
     await page.setViewportSize({width, height:844});
+    await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
     const race = currentEvents.find((e:any) => e.year === '2027' && e.row === '22');
     expect(race).toMatchObject({date:'2027-03-21', naziv_prireditve:'Mali kraški maraton 2027', place:'Sežana', region:'Obalno-kraška'});
     const path = lang === 'en' ? buildEnglishEventDetailPath(race) : buildEventDetailPath(race);
@@ -338,5 +340,29 @@ for (const lang of ['sl', 'en']) for (const width of [390, 1440]) {
     } finally {
       releaseMain();
     }
+  });
+}
+
+for (const lang of ['sl', 'en'] as const) for (const width of [390, 1440]) {
+  test(`Tek z Burjo 2027 has separate roadbook maps ${lang}/${width}`, async ({page}) => {
+    await page.setViewportSize({width, height:844});
+    await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+    await page.goto(`${lang === 'sl' ? '/tek' : '/en/races'}/2027/r000087-tek-z-burjo-2027/`);
+    await expect(page.locator('.event-detail-location-panel')).toHaveCount(1);
+    const panel = page.locator('[data-edition-start-maps]');
+    const links = panel.getByRole('link');
+    await expect(links).toHaveCount(2);
+    await expect(links.nth(0)).toHaveAccessibleName(lang === 'sl' ? /Sobota.*Piazza della Borsa/ : /Saturday.*Piazza della Borsa/);
+    await expect(links.nth(1)).toHaveAccessibleName(lang === 'sl' ? /Nedelja.*Bora Village/ : /Sunday.*Bora Village/);
+    for (const [i, number] of [9, 13].entries()) {
+      await expect(links.nth(i)).toHaveAttribute('href', `https://www.s1trail.com/wp-content/uploads/2026/12/roadbook-corsa-della-bora-2027-en.pdf#page=${number}`);
+      await expect(links.nth(i)).toHaveAttribute('target', '_blank');
+      await expect(links.nth(i)).toHaveAttribute('rel', 'noopener noreferrer');
+      await expect(links.nth(i)).toHaveAttribute('data-analytics-link-type', 'map_click');
+    }
+    await expect(panel.locator('[data-map-precision]')).toContainText(/PDF.*9.*13/);
+    await expect(page.locator('[data-gpx-section]')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }

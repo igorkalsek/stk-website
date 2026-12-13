@@ -11,11 +11,29 @@ const isKras2027 = group => group.edition.year === '2027' && group.edition.row =
 const kocevskoEvidence = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p2/kocevsko-2027.json', import.meta.url)));
 const isKocevsko2027 = group => group.edition.year === '2027' && group.edition.row === '17';
 const ptrfEvidence = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p2/ptrf-2027.json', import.meta.url)));
+const isKnap2027 = group => group.edition.year === '2027' && group.edition.row === '2';
 
-test('all public links have a separate P1 selection, unchanged validated file and public edition evidence', () => {
-  assert.equal(GPX_LINKS.length, 16);
-  assert.equal(GPX_LINKS.flatMap(e => e.links).length, 43);
-  const p1Groups = GPX_LINKS.filter(group => !isKras2027(group) && !isKocevsko2027(group) && !group.organizerConfirmedForEdition);
+test('Knap Trail 2027 only links the organiser’s undated 16 km GPX without edition confirmation', () => {
+  const proof = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p2/knap-trail-2027.json', import.meta.url)));
+  const groups = GPX_LINKS.filter(isKnap2027);
+  assert.equal(groups.length, 1);
+  const group = groups[0];
+  assert.deepEqual(group.edition, proof.edition);
+  assert.deepEqual(getGpxLinks(eventFor(group)), [{
+    route: "T'Kratka 16 km", year: null, kind: 'GPX', url: proof.target_url, sourceUrl: proof.source_url
+  }]);
+  assert.equal(hasOrganizerConfirmedGpxEdition(eventFor(group)), false);
+  assert.equal(proof.source_links_target, true);
+  assert.equal(proof.anonymous_direct_download.status, 200);
+  assert.equal(proof.gpx_validation.file_year, null);
+  assert.equal(proof.gpx_validation.trackpoints, 523);
+  assert.equal(proof.gpx_validation.computed_distance_km, 16.11);
+});
+
+test('public GPX selection retains the original P1 links and edition evidence', () => {
+  assert.equal(GPX_LINKS.length, 17);
+  assert.equal(GPX_LINKS.flatMap(e => e.links).length, 44);
+  const p1Groups = GPX_LINKS.filter(group => !isKnap2027(group) && !isKras2027(group) && !isKocevsko2027(group) && !group.organizerConfirmedForEdition);
   assert.equal(p1Groups.length, 13);
   assert.equal(p1Groups.flatMap(e => e.links).length, 31);
   for (const group of p1Groups) {
