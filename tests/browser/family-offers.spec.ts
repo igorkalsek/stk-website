@@ -1,13 +1,19 @@
-import { readFileSync } from 'node:fs';
+import races from '../fixtures/family-offers/public-events.json' with { type: 'json' };
+import races2027 from '../fixtures/family-offers/public-events-2027.json' with { type: 'json' };
 import { expect, test, type Page } from '@playwright/test';
 
 // Public Worker snapshot, 2026-11-04; no live API dependency in regressions.
 test.use({ timezoneId: 'America/Los_Angeles' });
 
-const races = JSON.parse(readFileSync(new URL('../fixtures/family-offers/public-events.json', import.meta.url), 'utf8'));
+type FamilyRace = typeof races[number];
+function requiredRace(rows: FamilyRace[], row: number) {
+  const race = rows.find(item => item.row === row);
+  if (!race) throw new Error(`Missing family fixture row ${row}`);
+  return race;
+}
 const api = 'https://stk-master-api.igor-kalsek.workers.dev';
-const velenje = races.find((race) => race.row === 267);
-const menges = races.find((race) => race.row === 303);
+const velenje = requiredRace(races, 267);
+const menges = requiredRace(races, 303);
 const extra = (row: number, overrides = {}) => ({ ...velenje, row, naziv_prireditve: `Excluded ${row}`, ...overrides });
 const exclusions = [
   extra(901, { status_dogodka: 'neuradno' }),
@@ -128,7 +134,6 @@ for (const lang of ['sl', 'en']) {
   }
 }
 
-const races2027 = JSON.parse(readFileSync(new URL('../fixtures/family-offers/public-events-2027.json', import.meta.url), 'utf8'));
 // Explicit expected set from the public snapshot, independent of the production heuristic.
 const familyRows2027 = [6, 7, 8, 11, 13, 17, 19, 25, 33, 36, 45, 46, 49, 50];
 const family2027 = races2027.filter(race => familyRows2027.includes(race.row))
@@ -173,7 +178,7 @@ for (const lang of ['sl', 'en']) {
       await expect(page.locator('.search-empty-card')).toContainText('2027');
       await page.locator('[data-clear-filters]').first().click();
       await expect(cards).toHaveCount(14);
-      const target = family2027.find(r => r.row === 19);
+      const target = requiredRace(family2027, 19);
       for (const [filter, value] of [['search', 'kraš'], ['month', '03'], ['region', target.regija], ['surface', target.tip_podlage]]) {
         const control = page.locator(`[data-filter="${filter}"]`);
         if (filter === 'search') await control.fill(value); else await control.selectOption(value);
@@ -218,8 +223,8 @@ for (const lang of ['sl', 'en']) {
 
   test(`${lang} same Master row preserves profiles, saved identity, calendar and additional data without voting`, async ({ page }) => {
     await page.clock.install({ time: new Date('2026-05-01T10:00:00Z') });
-    const vote = (race) => ({ ...race, vote_url: `https://example.org/vote?date=${race.datum}&title=${encodeURIComponent(race.naziv_prireditve)}` });
-    const additional = (race, year, fee) => ({ leto: year, master_sheet: year, master_row: race.row, datum: race.datum, naziv_prireditve: race.naziv_prireditve, zanesljivost: 'visoka', prijavnina_min_eur: fee });
+    const vote = (race: FamilyRace) => ({ ...race, vote_url: `https://example.org/vote?date=${race.datum}&title=${encodeURIComponent(race.naziv_prireditve)}` });
+    const additional = (race: FamilyRace, year: string, fee: string) => ({ leto: year, master_sheet: year, master_row: race.row, datum: race.datum, naziv_prireditve: race.naziv_prireditve, zanesljivost: 'visoka', prijavnina_min_eur: fee });
     let topRequests = 0;
     await page.route(`${api}/**`, route => {
       const url = new URL(route.request().url());
@@ -246,7 +251,7 @@ for (const lang of ['sl', 'en']) {
     await expect(card.locator('[data-analytics-calendar-type="google"]')).toHaveAttribute('href', /20271205/);
     await card.locator('[data-saved-race-button]').click();
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('stkSavedRacesV2') || '{}'));
-    expect(saved.races.map(r => `${r.year}:${r.eventId}`).sort()).toEqual(['2026:r000267', '2027:r000267']);
+    expect(saved.races.map((r: { year: string; eventId: string }) => `${r.year}:${r.eventId}`).sort()).toEqual(['2026:r000267', '2027:r000267']);
     await page.locator('[data-year-link="2026"]').click();
     await expect(card.locator('[data-saved-race-button]')).toHaveAttribute('aria-pressed', 'true');
     expect(topRequests).toBe(0);

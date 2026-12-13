@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test';
 
+type ShareState = {
+  copies: string[]; fallback: string[]; mode: string; clipboard: string; exec: string;
+  payload?: ShareData; resolve?: () => void;
+};
+declare global { interface Window { __sharing: ShareState } }
+
 for (const language of ['sl', 'en']) for (const width of [390, 1440]) {
   const path = `${language === 'sl' ? '/tek' : '/en/races'}/2026/r000256-go4trail/`;
   const canonical = `https://tekaski-koledar.si${path}`;
@@ -16,10 +22,11 @@ for (const language of ['sl', 'en']) for (const width of [390, 1440]) {
       });
       await page.addInitScript(() => {
         localStorage.setItem('stkAnalyticsOptOut', 'true');
-        const state = (window as any).__sharing = { copies: [] as string[], fallback: [] as string[], mode: 'resolve', clipboard: 'resolve', exec: 'success' };
+        const state: ShareState = { copies: [], fallback: [], mode: 'resolve', clipboard: 'resolve', exec: 'success' };
+        window.__sharing = state;
         Object.defineProperty(navigator, 'share', { configurable: true, value: async (data: ShareData) => {
           state.payload = data;
-          if (state.mode === 'pending') await new Promise(resolve => { state.resolve = resolve; });
+          if (state.mode === 'pending') await new Promise<void>(resolve => { state.resolve = resolve; });
           if (state.mode === 'cancel') throw new DOMException('Canceled', 'AbortError');
           if (state.mode === 'error') throw new DOMException('Denied', 'NotAllowedError');
         } });
@@ -48,21 +55,24 @@ for (const language of ['sl', 'en']) for (const width of [390, 1440]) {
       await expect(button).toBeVisible();
       await expect(button).toHaveAttribute('data-analytics-event-type', 'share_clicked');
       await expect(button).toHaveAttribute('data-analytics-target-url', canonical);
-      await page.evaluate(() => { (window as any).__sharing.mode = 'pending'; });
+      await page.evaluate(() => { window.__sharing.mode = 'pending'; });
       await button.click();
       await expect(button).toBeDisabled();
       await expect(feedback).toBeEmpty();
-      const payload = await page.evaluate(() => (window as any).__sharing.payload);
+      const payload = await page.evaluate(() => window.__sharing.payload);
       expect(payload).toMatchObject({ title: 'Go4trail', url: canonical });
-      expect(payload.text).toContain('Go4trail');
-      expect(payload.text).toContain('Nova Gorica');
-      expect(payload.text).toContain('2026');
-      expect(payload.text).not.toContain('http');
-      await page.evaluate(() => (window as any).__sharing.resolve());
+      expect(payload?.text).toContain('Go4trail');
+      expect(payload?.text).toContain('Nova Gorica');
+      expect(payload?.text).toContain('2026');
+      expect(payload?.text).not.toContain('http');
+      await page.evaluate(() => {
+        if (!window.__sharing.resolve) throw new Error('No pending share');
+        window.__sharing.resolve();
+      });
       await expect(feedback).toHaveText(sl ? 'Za dokončanje deljenja preverite izbrano aplikacijo.' : 'Check the selected app to finish sharing.');
       await expect(button).toBeEnabled();
       for (const mode of ['cancel', 'error']) {
-        await page.evaluate(mode => { (window as any).__sharing.mode = mode; }, mode);
+        await page.evaluate(mode => { window.__sharing.mode = mode; }, mode);
         await button.click();
         await expect(feedback).toHaveText(mode === 'cancel'
           ? sl ? 'Deljenje je preklicano ali ni na voljo. Uporabite lahko spodnje možnosti.' : 'Sharing was canceled or is unavailable. You can use the options below.'
@@ -70,7 +80,7 @@ for (const language of ['sl', 'en']) for (const width of [390, 1440]) {
         await expect(button).toBeEnabled();
         await expect(page.locator('[data-copy-share-url]')).toBeVisible();
       }
-      expect(await page.evaluate(() => (window as any).__sharing.copies)).toEqual([]);
+      expect(await page.evaluate(() => window.__sharing.copies)).toEqual([]);
       await page.keyboard.press('Tab');
       await button.focus();
       await expect(button).toBeFocused();
@@ -113,12 +123,12 @@ for (const language of ['sl', 'en']) for (const width of [390, 1440]) {
     for (const clipboard of ['resolve', 'missing', 'reject']) {
       test(`copy and Facebook with Clipboard ${clipboard}`, async ({ page, context }) => {
         await page.addInitScript(clipboard => {
-          (window as any).__sharing.clipboard = clipboard;
+          window.__sharing.clipboard = clipboard;
           if (clipboard === 'missing') Object.defineProperty(navigator, 'clipboard', { value: undefined });
         }, clipboard);
         await page.goto(path);
         const feedback = page.locator('[data-share-feedback]');
-        const state = () => page.evaluate(() => (window as any).__sharing);
+        const state = () => page.evaluate(() => window.__sharing);
         await page.locator('[data-copy-share-url]').click();
         await expect(feedback).toHaveText(sl ? 'Povezava je kopirana.' : 'Link copied.');
         expect(clipboard === 'resolve' ? (await state()).copies : (await state()).fallback).toEqual([canonical]);
@@ -137,7 +147,7 @@ for (const language of ['sl', 'en']) for (const width of [390, 1440]) {
 
         // A failed copy must replace the previous success, including fallback false/throw.
         for (const exec of ['false', 'throw']) {
-          await page.evaluate(exec => { const s = (window as any).__sharing; s.clipboard = 'reject'; s.exec = exec; }, exec);
+          await page.evaluate(exec => { const s = window.__sharing; s.clipboard = 'reject'; s.exec = exec; }, exec);
           await page.locator('[data-copy-share-url]').click();
           await expect(feedback).toHaveText(sl ? 'Povezave ni bilo mogoče kopirati.' : 'Could not copy the link.');
           await page.locator('button[data-copy-share-text]').click();

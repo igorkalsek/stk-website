@@ -727,7 +727,7 @@ test('keeps Races for me private while emitting only safe personalized analytics
     await link.click();
   }
   for (const eventType of ['race_saved', 'race_unsaved', 'event_card_clicked', 'external_link_clicked']) {
-    await expect.poll(() => analytics.find((event: any) => event.event_type === eventType)?.placement).toBe('personalized_results');
+    await expect.poll(() => analytics.find(event => typeof event === 'object' && event !== null && 'event_type' in event && event.event_type === eventType)).toMatchObject({ placement: 'personalized_results' });
   }
   await expect.poll(() => analytics.find((event: any) => event.event_type === 'personalized_results_used')).toBeTruthy();
   const personalized = analytics.find((event: any) => event.event_type === 'personalized_results_used') as any;

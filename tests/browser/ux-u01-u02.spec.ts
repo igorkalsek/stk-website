@@ -38,7 +38,7 @@ async function contrast(page: Page, link: Locator) {
   const style = await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; } .event-detail-copy-description-button { color: transparent !important; }' });
   await link.scrollIntoViewIfNeeded();
   const png = (await link.screenshot()).toString('base64');
-  await style.evaluate(e => e.remove());
+  await style.evaluate(e => e.parentNode?.removeChild(e));
   return page.evaluate(async ({ color, png }) => {
     const img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode();
     const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;

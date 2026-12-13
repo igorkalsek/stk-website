@@ -57,7 +57,7 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     await expect(img).toHaveAttribute('src', `/images/places/ai/${place.asset}`);
     await expect(img).toHaveAttribute('alt', lang === 'sl' ? place.altSl : place.altEn);
     await expect(img).toHaveAttribute('loading', 'lazy');
-    if (place.responsive) {
+    if ('responsive' in place && place.responsive) {
       await expect(img).toHaveAttribute('srcset', `/images/places/ai/${place.asset.replace('.webp', '-thumb.webp')} 320w, /images/places/ai/${place.asset} 960w`);
       await expect(img).toHaveAttribute('height', '540');
     }

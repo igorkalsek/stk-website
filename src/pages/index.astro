@@ -1330,7 +1330,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   };
 
   async function loadRecentUpdates(expanded = false) {
-    const container = document.querySelector('[data-recent-updates]');
+    const container = document.querySelector<HTMLElement>('[data-recent-updates]');
     if (!container) return;
 
     try {

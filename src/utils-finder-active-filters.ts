@@ -112,8 +112,10 @@ export const getFinderRecoverySuggestions = (
       }))
       .filter((candidate) => candidate.resultCount > 0)
       .sort((a, b) => b.resultCount - a.resultCount)[0];
-    const resultCount = narrow?.resultCount ?? countResults(removeActiveFinderFilter(input, filter.kind, filter.value));
-    return { filter, order, resultCount, ...(narrow ?? {}) };
+    const suggestion: Omit<FinderRecoverySuggestion, 'filter'> = narrow ?? {
+      resultCount: countResults(removeActiveFinderFilter(input, filter.kind, filter.value))
+    };
+    return { filter, order, ...suggestion };
   })
   .filter((suggestion) => suggestion.resultCount > 0)
   .sort((a, b) => Number(Boolean(b.replacement)) - Number(Boolean(a.replacement)) || b.resultCount - a.resultCount || a.order - b.order)
