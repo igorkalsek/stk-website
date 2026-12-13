@@ -52,3 +52,16 @@ export const formatRaceDateStatus = (eventDate: string, language: 'sl' | 'en', t
     ? `Prihaja čez ${days} ${days === 1 ? 'dan' : 'dni'}`
     : `Coming in ${days} ${days === 1 ? 'day' : 'days'}`;
 };
+
+/** Find the next local day boundary, including DST, independently of the visitor's timezone. */
+export const millisecondsToNextLjubljanaDay = (now = new Date()) => {
+  const today = getTodayIsoInLjubljana(now);
+  let low = now.getTime();
+  let high = low + 36 * 60 * 60 * 1000;
+  while (high - low > 1) {
+    const mid = Math.floor((low + high) / 2);
+    if (getTodayIsoInLjubljana(new Date(mid)) === today) low = mid;
+    else high = mid;
+  }
+  return high - now.getTime();
+};
