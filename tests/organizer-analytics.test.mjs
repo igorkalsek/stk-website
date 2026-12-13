@@ -10,7 +10,7 @@ test('organizer placement values use the backend contract and fail safely', () =
   assert.equal(normalizeOrganizerPlacement('workflow'), 'organizer_workflow');
   assert.equal(normalizeOrganizerPlacement('hero'), 'organizer_home');
   assert.equal(normalizeOrganizerPlacement('main'), 'organizer_home');
-  assert.equal(normalizeOrganizerPlacement('planner_final'), 'unknown');
+  assert.equal(normalizeOrganizerPlacement('planner_final'), 'organizer_planner');
   assert.equal(normalizeOrganizerPlacement(undefined), 'unknown');
 });
 
@@ -99,6 +99,9 @@ test('delegated organizer clicks emit once, remain navigable, avoid external ana
       ['confirm_race', 'workflow', 'organizer_workflow'],
       ['view_organizer_stats_info', 'workflow', 'organizer_workflow'],
       ['find_race', 'main', 'organizer_home'],
+      ['find_race', 'confirmation', 'organizer_home'],
+      ['find_race', 'planner_final', 'organizer_planner'],
+      ['confirm_race', 'planner_final', 'organizer_planner'],
       ['add_race', 'main', 'organizer_home']
     ];
 
@@ -135,6 +138,7 @@ test('delegated organizer clicks emit once, remain navigable, avoid external ana
     }
     for (const [index, payload] of sent.entries()) {
       assert.deepEqual(Object.keys(payload).sort(), allowedKeys);
+      if (index < cases.length) assert.equal(payload.placement, cases[index][2]);
       assert.equal(payload.page_path, index === sent.length - 1 ? '/en/for-organizers/' : '/dodaj-ali-popravi-tek/');
       assert.equal(payload.language, index === sent.length - 1 ? 'en' : 'sl');
     }
