@@ -1,3 +1,4 @@
+import { text as readStreamText } from 'node:stream/consumers';
 import { expect, test, type Page } from '@playwright/test';
 
 const API_HOST = 'https://stk-master-api.igor-kalsek.workers.dev';
@@ -1224,7 +1225,7 @@ for (const [language, path] of [['sl', '/moji-teki/'], ['en', '/en/my-races/']])
     const singleDownload = page.waitForEvent('download');
     await menu.locator('a[download]').press('Enter');
     const singleStream = await (await singleDownload).createReadStream();
-    const singleIcs = await new Response(singleStream).text();
+    const singleIcs = await readStreamText(singleStream);
     expect(singleIcs).toContain('DTSTART:20261231T130000Z\r\nDTEND:20261231T140000Z');
 
     await expect(card(page, '2027:r000101')).toBeVisible();
@@ -1232,7 +1233,7 @@ for (const [language, path] of [['sl', '/moji-teki/'], ['en', '/en/my-races/']])
     await page.locator('.my-races-tools summary').click();
     await page.locator('[data-download-upcoming-races-ics]').press('Enter');
     const bulkStream = await (await bulkDownload).createReadStream();
-    const bulkIcs = await new Response(bulkStream).text();
+    const bulkIcs = await readStreamText(bulkStream);
     expect(bulkIcs).toContain('DTSTART;VALUE=DATE:20260920\r\nDTEND;VALUE=DATE:20260921');
     expect(bulkIcs).toContain('UID:2026-r000101-20261231@slovenski-tekaski-koledar');
     expect(bulkIcs).toContain('DTSTART:20261231T130000Z\r\nDTEND:20261231T140000Z');
@@ -1281,7 +1282,7 @@ for (const locale of [
       await button.press('Enter');
       const file = await filePromise;
       if (filename) expect(file.suggestedFilename()).toBe(filename);
-      return new Response(await file.createReadStream()).text();
+      return readStreamText(await file.createReadStream());
     };
 
     await page.locator('.my-races-tools summary').click();

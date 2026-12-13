@@ -1000,7 +1000,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     if (activeCard) {
       replacement = [...mount.querySelectorAll<HTMLElement>('[data-key]')]
         .find(card => card.dataset.key === activeCard.dataset.key)?.querySelector('[data-my-race-status-select]');
-      replacement ??= mount.querySelector('[data-my-races-status-filter][aria-pressed="true"], [data-start-past-race]');
+      replacement ??= mount.querySelector<HTMLElement>('[data-my-races-status-filter][aria-pressed="true"], [data-start-past-race]');
     } else if (activeInPicker) {
       replacement = seasonMount?.querySelector('[data-past-race-search]');
     } else if (active?.id === 'my-season-year') {

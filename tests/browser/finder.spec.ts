@@ -727,7 +727,7 @@ test('keeps Races for me private while emitting only safe personalized analytics
     await link.click();
   }
   for (const eventType of ['race_saved', 'race_unsaved', 'event_card_clicked', 'external_link_clicked']) {
-    await expect.poll(() => analytics.find((event: any) => event.event_type === eventType)?.placement).toBe('personalized_results');
+    await expect.poll(() => analytics.find(event => typeof event === 'object' && event !== null && 'event_type' in event && event.event_type === eventType)).toMatchObject({ placement: 'personalized_results' });
   }
   await expect.poll(() => analytics.find((event: any) => event.event_type === 'personalized_results_used')).toBeTruthy();
   const personalized = analytics.find((event: any) => event.event_type === 'personalized_results_used') as any;
@@ -1370,4 +1370,35 @@ for (const { path, language } of [{ path: '/iskalnik-tekov/', language: 'sl' }, 
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     });
   }
+}
+
+for (const fail of [false, true]) {
+  test(`2027 finder settles Additional before a delayed Master (failure=${fail})`, async ({ page }) => {
+    const gate = deferred();
+    const errors: string[] = [];
+    const calls: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
+    await page.route(`${API_HOST}/**`, async route => {
+      const url = new URL(route.request().url());
+      calls.push(url.pathname + url.search);
+      if (url.pathname === '/additional') {
+        return fail ? route.abort() : route.fulfill({ json: { data: additional2027 } });
+      }
+      await gate.promise;
+      return route.fulfill({ json: { data: races2027 } });
+    });
+    try {
+      await page.goto('/en/find-races/?year=2027&fee=20');
+      await expect.poll(() => calls.slice().sort()).toEqual(['/?year=2027', '/additional?year=2027']);
+      await expect(page.locator('[data-finder-controls]')).toHaveAttribute('inert', '');
+    } finally {
+      gate.resolve();
+    }
+    await expect(page.locator('[data-finder-controls]')).not.toHaveAttribute('inert');
+    await expect(page.locator('.search-event-card').first()).toContainText('Koper Spring Run');
+    await expect(page.locator('.search-event-card')).toHaveCount(fail ? 3 : 1);
+    expect(calls).toHaveLength(2);
+    expect(errors).toEqual([]);
+  });
 }

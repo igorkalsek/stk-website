@@ -1,6 +1,5 @@
 import { asRecord, mapPublicRaceEvent, pickString, toApiRecords, type PublicRaceEvent } from './utils-event-detail.js';
 import { selectHomepageSpotlightRace, selectUpcomingHomepageEvents } from './utils-home-events.js';
-import { getTodayIsoInLjubljana } from './utils-date.js';
 
 export type SpotlightSelection = { race: PublicRaceEvent } & (
   | { mode: 'automatic' | 'editorial'; advertiserName?: never }
@@ -78,15 +77,4 @@ export const fetchSpotlightControl = async (): Promise<unknown> => {
   return response.json();
 };
 
-/** Find the next local day boundary, including DST, independently of the visitor's timezone. */
-export const millisecondsToNextLjubljanaDay = (now = new Date()) => {
-  const today = getTodayIsoInLjubljana(now);
-  let low = now.getTime();
-  let high = low + 36 * 60 * 60 * 1000;
-  while (high - low > 1) {
-    const mid = Math.floor((low + high) / 2);
-    if (getTodayIsoInLjubljana(new Date(mid)) === today) low = mid;
-    else high = mid;
-  }
-  return high - now.getTime();
-};
+export { millisecondsToNextLjubljanaDay } from './utils-date.js';
