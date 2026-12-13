@@ -59,3 +59,27 @@ for (const language of ['sl', 'en'] as const) {
     }
   });
 }
+
+for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
+  test(`open profile expires the early deadline at Ljubljana New Year (${language}, ${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.clock.install({ time: new Date('2026-12-31T22:59:30Z') });
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
+      ? route.continue() : route.abort());
+    await page.goto(`${language === 'sl' ? '/tek' : '/en/races'}/2027/r000044-najnaj21-2027/`);
+    const deadline = page.locator('.registration-deadline-detail').filter({
+      has: page.locator('[data-deadline-kind="early"][data-deadline-date="2026-12-31"]')
+    });
+    const relative = deadline.locator('[data-registration-deadline]');
+    const menu = deadline.locator('[data-registration-deadline-calendar]');
+    await expect(relative).toHaveText(language === 'sl' ? 'Danes' : 'Today');
+    await menu.locator('summary').click();
+    await expect(menu).toHaveJSProperty('open', true);
+    await page.clock.fastForward(31_000);
+    await expect(relative).toHaveText(language === 'sl' ? 'Rok je potekel' : 'Deadline passed');
+    await expect(deadline).toHaveClass(/deadline-past/);
+    await expect(menu).toBeHidden();
+    await expect(menu).toHaveJSProperty('open', false);
+    await expect(deadline.locator('.registration-deadline-absolute')).toBeVisible();
+  });
+}
