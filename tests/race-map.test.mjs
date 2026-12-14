@@ -100,3 +100,28 @@ test('2027 multi-start profile links fail closed on identity drift or incomplete
   assert.equal(buildEditionMultiStartMapLinks(race, 'sl', [entry,entry]), null);
   assert.equal(buildEditionMultiStartMapLinks(race, 'sl', []), null);
 });
+
+test('Tek z Burjo 2027 links the two roadbook maps without assigning a Finder point', () => {
+  const race = { year: '2027', row: '87', date: '2027-01-09', naziv_prireditve: 'Tek z Burjo 2027',
+    place: 'Tržaški zaliv (IT/SI)', region: 'Obalno-kraška' };
+  const pdf = 'https://www.s1trail.com/wp-content/uploads/2026/12/roadbook-corsa-della-bora-2027-en.pdf';
+  for (const locale of ['sl', 'en']) {
+    const map = buildEditionMultiStartMapLinks(race, locale);
+    assert.deepEqual(map.links.map(link => link.url), [pdf + '#page=9', pdf + '#page=13']);
+    assert.match(map.links[0].label, locale === 'sl' ? /Sobota.*ultra.*Piazza della Borsa, Trst/ : /Saturday.*ultra.*Piazza della Borsa, Trieste/);
+    assert.match(map.links[1].label, locale === 'sl' ? /Nedelja.*Bora Village, PortoPiccolo/ : /Sunday.*Bora Village, PortoPiccolo/);
+    assert.equal(query(buildNearbyMapLink(race, index, locale)), [race.place, race.region].join(', '));
+    for (const key of Object.keys(race)) {
+      for (const value of [undefined, 'changed']) {
+        assert.equal(buildEditionMultiStartMapLinks({...race, [key]: value}, locale), null);
+      }
+    }
+  }
+  const entry = EDITION_MULTI_START_MAP.find(item => item.year === race.year && item.masterRow === 87);
+  const [sat, sun] = entry.starts;
+  for (const change of [
+    {sourceUrl: 'http://example.org/book.pdf'}, {sourceUrl: pdf + '#page=1'},
+    {starts: [sat]}, {starts: [sun, sat]}, {starts: [sat, {...sun, page: 9}]},
+    {starts: [sat, {...sun, page: 0}]}, {starts: [sat, {...sun, labelSl: ''}]}
+  ]) assert.equal(buildEditionMultiStartMapLinks(race, 'sl', [{...entry, ...change}]), null);
+});

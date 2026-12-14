@@ -1,9 +1,27 @@
 import type { GpxEvent } from '../utils-gpx.js';
 
-// Manually selected external links, reviewed 2026-11-03, 2026-11-25 and 2026-11-26.
+// Manually selected external links, reviewed 2026-11-03, 2026-11-25, 2026-11-26 and 2026-12-13.
 // Evidence: docs/dev048-gpx/p1/ and docs/dev048-gpx/p2/.
 // This is an edition allowlist, not the P0F research manifest or course certification.
 export const GPX_LINKS: readonly GpxEvent[] = [
+  {
+    "edition": {
+      "year": "2027",
+      "row": "2",
+      "date": "2027-01-09",
+      "name": "Knap Trail 2027 – Slovenski zimski trail",
+      "place": "Trbovlje"
+    },
+    "links": [
+      {
+        "route": "T'Kratka 16 km",
+        "year": null,
+        "kind": "GPX",
+        "url": "https://www.penero.si/download.php?file=Knap_Trail_TKratka_16km_GPX.gpx",
+        "sourceUrl": "https://www.knaptrail.si/razdalje/t-kratka/"
+      }
+    ]
+  },
   {
     "edition": {
       "year": "2027",

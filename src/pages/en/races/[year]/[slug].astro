@@ -351,7 +351,11 @@ const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country:
                         <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={start.url} target="_blank" rel="noopener noreferrer" data-analytics-link-type="map_click" data-start-role={start.role} aria-label={`Open map: ${start.label}`}><span class="action-icon" set:html={renderActionIcon('location')}></span><span>{start.label}</span></a>
                       ))}
                     </div>
-                    <p class="muted-note event-detail-map-note" data-map-precision>Points on the <a href={multiStartMap.sourceUrl} target="_blank" rel="noopener noreferrer">organiser's venue map</a>. Check updates before travelling.</p>
+                    <p class="muted-note event-detail-map-note" data-map-precision>
+                      {multiStartMap.note ?? (
+                        <span>Points on the <a href={multiStartMap.sourceUrl} target="_blank" rel="noopener noreferrer">organiser's venue map</a>. Check updates before travelling.</span>
+                      )}
+                    </p>
                   </div>
                 )}
 

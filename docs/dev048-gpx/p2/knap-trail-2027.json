@@ -1,0 +1,30 @@
+{
+  "checked_at": "2026-12-13",
+  "edition": {
+    "year": "2027",
+    "row": "2",
+    "date": "2027-01-09",
+    "name": "Knap Trail 2027 – Slovenski zimski trail",
+    "place": "Trbovlje"
+  },
+  "source_url": "https://www.knaptrail.si/razdalje/t-kratka/",
+  "source_links_target": true,
+  "target_url": "https://www.penero.si/download.php?file=Knap_Trail_TKratka_16km_GPX.gpx",
+  "anonymous_direct_download": {
+    "status": 200,
+    "content_type": "application/force-download",
+    "bytes": 48679,
+    "sha256": "05a770c6a103452bb1b3cf40368fddb05ba21bb1da02a1431b43cb6e5a173537"
+  },
+  "gpx_validation": {
+    "name": "Knap trail - T'Kratka (16km)",
+    "trackpoints": 523,
+    "computed_distance_km": 16.11,
+    "file_year": null,
+    "note": "The 2020 copyright belongs to OpenStreetMap contributors. No track year or confirmation for 2027."
+  },
+  "review": [
+    "30 km",
+    "50/51 km"
+  ]
+}

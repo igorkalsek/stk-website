@@ -81,21 +81,37 @@ export function buildNearbyMapLink(
  */
 export function buildEditionMultiStartMapLinks(
   event: NearbyEvent, locale: 'sl' | 'en', entries: readonly EditionMultiStartMapEntry[] = EDITION_MULTI_START_MAP
-): { sourceUrl: string; links: readonly { role: string; label: string; url: string }[] } | null {
+): { note?: string; sourceUrl: string; links: readonly { role: string; label: string; url: string }[] } | null {
   const candidates = entries.filter(entry => entry.year === event.year && String(entry.masterRow) === event.row);
   if (candidates.length !== 1) return null;
   const entry = candidates[0];
   if (entry.expectedDate !== event.date || entry.expectedTitle !== event.naziv_prireditve ||
       entry.expectedPlace !== event.place || entry.expectedRegion !== event.region ||
       !/^https:\/\//i.test(entry.sourceUrl) || !/^\d{4}-\d{2}-\d{2}$/.test(entry.sourceCheckedOn) ||
-      entry.starts.length !== 2) return null;
+      entry.starts.length !== 2 || entry.starts.some(start => !start.labelSl.trim() || !start.labelEn.trim())) return null;
+
+  if (entry.kind === 'roadbook') {
+    const [saturday, sunday] = entry.starts;
+    if (!URL.canParse(entry.sourceUrl) || !/^https:\/\/[^\s?#]+\.pdf$/i.test(entry.sourceUrl) ||
+        saturday.role !== 'saturday_start' || sunday.role !== 'sunday_start' ||
+        saturday.page === sunday.page || entry.starts.some(start => !Number.isSafeInteger(start.page) || start.page < 1)) return null;
+    return {
+      note: locale === 'en' ? entry.noteEn : entry.noteSl,
+      sourceUrl: entry.sourceUrl,
+      links: entry.starts.map(start => ({
+        role: start.role,
+        label: locale === 'en' ? start.labelEn : start.labelSl,
+        url: `${entry.sourceUrl}#page=${start.page}`
+      }))
+    };
+  }
+
   const roles = new Set<string>();
   const points = new Set<string>();
   for (const start of entry.starts) {
     const pointKey = `${start.latitude},${start.longitude}`;
     if (!/^[a-z][a-z0-9_-]*$/.test(start.role) || roles.has(start.role) ||
-        points.has(pointKey) || !isValidWgs84(start) ||
-        !start.labelSl.trim() || !start.labelEn.trim()) return null;
+        points.has(pointKey) || !isValidWgs84(start)) return null;
     roles.add(start.role);
     points.add(pointKey);
   }
