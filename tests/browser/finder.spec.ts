@@ -135,7 +135,14 @@ for (const { path, language } of [
       const switcher = hero.locator('.year-switcher');
       await expect(page.locator('[data-year-link="2027"]')).toHaveAttribute('aria-current', 'page');
       await expect(notice).toBeVisible();
-      await expect(page.locator('[data-filter="search"]')).toBeEditable();
+      const search = page.locator('[data-filter="search"]');
+      await expect(search).toBeEditable();
+      const searchMetrics = await search.evaluate(el => ({
+        height: el.getBoundingClientRect().height,
+        inset: Number.parseFloat(getComputedStyle(el).paddingInlineStart)
+      }));
+      expect(searchMetrics.height).toBeGreaterThanOrEqual(44);
+      expect(searchMetrics.inset).toBeGreaterThanOrEqual(32); // Reserve space for the decorative search icon.
       expect(await hero.evaluate((element) => element.getBoundingClientRect().height)).toBeLessThan(width === 390 ? 190 : 165);
 
       const switcherBox = (await switcher.boundingBox())!;

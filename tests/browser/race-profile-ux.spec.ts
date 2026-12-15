@@ -74,16 +74,21 @@ for (const language of ['sl', 'en']) {
         const primary = official.first();
         const archive = page.locator('.event-detail-official-actions [data-race-archive-only]');
         const registrationCta = page.locator('.event-detail-official-actions [data-race-upcoming-only]');
+        const registrationAccent = 'rgb(255, 210, 139)'; // Obzorje C premium registration action.
+        const officialInfoAccent = 'rgb(240, 160, 48)'; // Existing fallback when no registration is offered.
         if (profile.past && profile.registration) {
           await expect(registrationCta).toBeHidden();
           await expect(archive).toBeVisible();
           await expect(archive).toHaveText(language === 'sl' ? /prijava \(arhiv\)$/i : /registration \(archive\)$/i);
           await expect(archive).toHaveAttribute('href', (await registrationCta.getAttribute('href'))!);
-          expect(await primary.evaluate(e => getComputedStyle(e).backgroundColor)).not.toBe('rgb(240, 160, 48)');
+          const archiveColor = await primary.evaluate(e => getComputedStyle(e).backgroundColor);
+          expect(archiveColor).not.toBe(registrationAccent);
+          expect(archiveColor).not.toBe(officialInfoAccent);
         } else {
           await expect(archive).toBeHidden();
           await expect(primary).toHaveAttribute('data-analytics-link-type', profile.registration ? 'prijava' : 'razpis');
-          expect(await primary.evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(240, 160, 48)');
+          expect(await primary.evaluate(e => getComputedStyle(e).backgroundColor))
+            .toBe(profile.registration ? registrationAccent : officialInfoAccent);
         }
         await primary.focus();
         expect(await primary.evaluate(e => getComputedStyle(e).outlineStyle)).not.toBe('none');

@@ -1,0 +1,226 @@
+@import './premium-primitives.css';
+
+/* DEV-059 · Obzorje C. The finder controller, race data, and actions are unchanged. */
+.obzorje-finder .finder-hero {
+  row-gap: 8px;
+  padding-block: clamp(14px, 2.8vw, 34px) 7px;
+}
+
+.obzorje-finder .finder-hero h1 {
+  font-size: clamp(1.7rem, 3.8vw, 2.9rem);
+  color: var(--deep-teal);
+}
+
+.obzorje-finder .finder-year-row { gap: 6px 12px; }
+
+.obzorje-finder .finder-hero .year-switcher {
+  gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #e7f0ec;
+}
+
+.obzorje-finder .finder-hero .year-switcher-link {
+  border-radius: 9px;
+  border-color: transparent;
+  padding-inline: 12px;
+}
+
+.obzorje-finder .finder-hero .year-switcher-link.is-active {
+  background: #092f38;
+  color: #fff;
+}
+
+.obzorje-finder .finder-workspace { margin-top: 12px; }
+
+.obzorje-finder .finder-sidebar {
+  padding: 12px;
+  border: 1px solid #d6e5e0;
+  border-radius: 16px;
+  background: #f7fbf9;
+  align-items: start;
+  gap: 10px;
+}
+
+.obzorje-finder :is(.finder-sidebar, .finder-filter-panel-content) > * { min-width: 0; }
+
+.obzorje-finder .finder-search-field { position: relative; }
+
+.obzorje-finder .finder-search-field > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.obzorje-finder .finder-search-field::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 13px;
+  top: 50%;
+  width: 17px;
+  height: 17px;
+  transform: translateY(-50%);
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23385459' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m16 16 4 4'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+
+.obzorje-finder .finder-sidebar .finder-search-field input {
+  min-height: 44px;
+  min-width: 0;
+  padding-inline-start: 37px;
+}
+
+.obzorje-finder .finder-results-toolbar {
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid #d5e5e0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.obzorje-finder .finder-results-summary { gap: 3px 8px; }
+
+.obzorje-finder .finder-results-summary .result-count {
+  padding: 2px 8px;
+  color: #14544c;
+  background: #e3f2eb;
+  font-size: .87rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.obzorje-finder .finder-results-summary .place-ai-notice {
+  margin: 0;
+  font-size: .8125rem;
+  color: #435d60;
+}
+
+.obzorje-finder .finder-results-column .search-event-card {
+  background: #fff;
+  border: 1px solid #d6e5e0;
+  border-radius: 14px;
+  box-shadow: none;
+  gap: 7px 12px;
+  overflow-wrap: anywhere;
+}
+
+.obzorje-finder .search-event-card:focus-within { border-color: #80a9a0; }
+
+.obzorje-finder .search-event-row-date time {
+  border-radius: 7px;
+  background: #eaf5ef;
+  color: #14544c;
+  font-size: .78rem;
+  padding-inline: 5px;
+}
+
+.obzorje-finder .search-event-row-date .pill {
+  font-size: .76rem;
+  padding: 3px 5px;
+  overflow-wrap: normal;
+}
+
+.obzorje-finder .search-event-row .search-event-location { margin: 3px 0 0; }
+
+.obzorje-finder .search-event-card .race-place-heading:has(.race-place-thumbnail) {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+
+.obzorje-finder .search-event-card .race-place-heading > div { grid-area: 1 / 2; }
+.obzorje-finder .search-event-card .race-place-thumbnail { grid-area: 1 / 1; }
+
+@media (min-width: 960px) {
+  .obzorje-finder .finder-workspace { grid-template-columns: minmax(16rem, 17.5rem) minmax(0, 1fr); }
+  .obzorje-finder .finder-hero { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+  .obzorje-finder .finder-year-row { justify-content: flex-end; }
+}
+
+@media (max-width: 959px) {
+  .obzorje-finder .finder-sidebar { grid-template-columns: minmax(0, 1fr) minmax(0, auto); padding: 7px; gap: 6px; }
+  .obzorje-finder .finder-search-field,
+  .obzorje-finder .finder-filter-panel[open] { grid-column: 1 / -1; }
+  .obzorje-finder .finder-past-toggle { padding-inline: 4px; line-height: 1.2; margin: 0; }
+  .obzorje-finder .finder-filter-panel { padding-inline: 10px; }
+}
+
+@media (max-width: 520px) {
+  .obzorje-finder .finder-hero .year-switcher { display: flex; flex-wrap: wrap; width: fit-content; }
+  .obzorje-finder .finder-workspace { margin-top: 6px; }
+  .obzorje-finder .finder-results-heading { grid-template-columns: minmax(0, 1fr) minmax(0, 8.25rem); }
+  .obzorje-finder .search-event-card { padding: 9px 10px; }
+}
+
+/* Reuse the spotlight surface only on the race header, not on surrounding utilities. */
+.obzorje-profile .event-detail-profile-hero {
+  padding: clamp(13px, 2.55vw, 31px);
+  border-radius: var(--premium-radius);
+  background: linear-gradient(118deg, #07323f, #0d4952 62%, #145c55);
+  border-color: #6c9b91;
+  box-shadow: 0 8px 24px rgba(6,46,54,.17);
+}
+
+.obzorje-profile .event-detail-profile-hero h1 {
+  font-size: clamp(1.75rem, 3.5vw, 2.9rem);
+  letter-spacing: -.035em;
+  margin-bottom: 8px;
+}
+
+.obzorje-profile .event-detail-hero-layout { gap: 8px; }
+
+.obzorje-profile .event-detail-date-card {
+  color: var(--premium-accent);
+  background: transparent;
+  border-color: rgba(255, 210, 139, .46);
+  border-radius: 7px;
+}
+
+.obzorje-profile .event-detail-surface-chip { border-radius: 7px; }
+.obzorje-profile .event-detail-hero-facts { margin-top: 10px; gap: 8px 12px; }
+.obzorje-profile .event-detail-hero-facts-secondary { margin-top: 4px; }
+.obzorje-profile .event-detail-hero-badges { gap: 5px 8px; margin-top: 9px; }
+.obzorje-profile .event-detail-hero-chip { border-radius: 7px; }
+.obzorje-profile .event-detail-status-row { margin-top: 8px; }
+
+.obzorje-profile .event-detail-official-actions { gap: 7px; }
+.obzorje-profile .event-detail-top-action { min-height: 44px; border-radius: 11px; overflow-wrap: anywhere; }
+.obzorje-profile .event-detail-top-action.button-secondary-light:not(:first-child) {
+  background: #123f48;
+  border: 1px solid #9abbb5;
+  color: #fff;
+}
+.obzorje-profile .event-detail-official-actions .button-primary {
+  background: var(--premium-accent);
+  color: var(--premium-ink);
+}
+
+.obzorje-profile .event-detail-hero-visual .event-detail-place-ai-note {
+  color: var(--premium-muted);
+  font-size: .8125rem;
+}
+
+@media (min-width: 901px) {
+  .obzorje-profile .event-detail-official-actions { display: flex; flex-wrap: wrap; }
+  .obzorje-profile .event-detail-official-actions .button { width: auto; min-width: min(100%, 8.5rem); max-width: 100%; }
+
+  .obzorje-profile .event-detail-profile-hero:has(> .event-detail-hero-visual) {
+    grid-template-columns: minmax(0, 1fr) min(35%, 360px);
+  }
+
+  .obzorje-profile .event-detail-profile-hero:has(> .event-detail-hero-visual) > .event-detail-hero-visual {
+    grid-row: 2 / 6;
+  }
+
+  .obzorje-profile .event-detail-profile-hero:has(> .event-detail-hero-visual) > .event-detail-primary-actions {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 520px) {
+  .obzorje-profile .event-detail-breadcrumb,
+  .obzorje-profile .event-detail-language-switch { margin-bottom: 3px; }
+  .obzorje-profile .event-detail-primary-actions { margin-top: 10px; }
+  .obzorje-profile .event-detail-hero-visual { margin-top: 10px; }
+}
