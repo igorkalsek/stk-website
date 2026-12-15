@@ -86,10 +86,12 @@ test('organizer journey keeps existing routes and honestly dated promotional met
   assert.match(component, /28 dni/);
   assert.match(component, /Google: 5\. 8\.–2\. 11\. 2026/);
   assert.match(component, /Facebook: 6\. 10\.–2\. 11\. 2026/);
-  assert.match(component, /<details class="organizer-promo-details organizer-promo-proof">/);
-  assert.match(component, /STK audience figures, Aug–Nov 2026.*Doseg STK, avgust–november 2026/);
+  assert.match(component, /<details class="organizer-promo-details">/);
+  assert.match(component, /Reach across STK.*Doseg celotnega STK[\s\S]*Aug–Nov 2026.*avgust–november 2026/);
   assert.match(component, /Podatki veljajo za celoten STK/);
   assert.match(component, /The figures cover STK as a whole/);
+  assert.ok(component.indexOf('class="organizer-promo-metrics"') < component.indexOf('<details class="organizer-promo-details"'));
+  assert.ok(component.indexOf('<details class="organizer-promo-details"') < component.indexOf('class="organizer-promo-options"'));
 });
 
 test('promotion offers separate mailto CTAs and retains the future paid label', () => {
@@ -110,7 +112,7 @@ test('promotion keeps metrics readable and stacks options on small screens', () 
   assert.match(component, /organizer-promo-metrics/);
   assert.match(styles, /\.organizer-promo-options\s*\{\s*display:\s*grid;/);
   assert.match(styles, /@media \(max-width: 700px\)\s*\{\s*\.organizer-promo-options\s*\{\s*grid-template-columns:\s*1fr;/);
-  assert.match(overviewStyles, /\.obzorje-organizer \.organizer-promo-metrics strong\s*\{[^}]*font-size:\s*clamp\(1\.1rem, 2\.7vw, 1\.55rem\)/);
+  assert.match(overviewStyles, /\.obzorje-organizer \.organizer-promo-metrics strong\s*\{[^}]*font-size:\s*clamp\(1\.02rem, 3\.8vw, 1\.48rem\)/);
   assert.match(styles, /\.organizer-promo-option \.button\s*\{[^}]*min-height:\s*44px;/);
   assert.match(overviewStyles, /\.obzorje-organizer \.organizer-profile-inset \.organizer-benefits\s*\{[^}]*display:\s*grid;/);
 });

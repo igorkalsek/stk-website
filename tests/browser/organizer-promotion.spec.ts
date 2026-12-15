@@ -75,31 +75,40 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       const details = section.locator('details');
       const summary = details.locator('summary');
       await expect(details).not.toHaveAttribute('open');
+      const reach = section.getByRole('region', { name: lang === 'en'
+        ? 'Reach across STK Aug–Nov 2026' : 'Doseg celotnega STK avgust–november 2026' });
+      const figures = reach.locator('.organizer-promo-metrics li');
+      await expect(figures.locator('strong')).toHaveText(lang === 'en'
+        ? ['120,000+', '20,000+', '6,000+'] : ['120.000+', '20.000+', '6.000+']);
+      for (const figure of await figures.all()) {
+        await expect(figure).toBeVisible();
+        await expect(figure.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+      }
+      // Capture all geometry together: the hash navigation can still be scrolling.
+      const { boxes, optionsTop } = await section.evaluate(root => ({
+        boxes: [...root.querySelectorAll('.organizer-promo-metrics li')].map(node => {
+          const { top, right, bottom, left } = node.getBoundingClientRect();
+          return { top, right, bottom, left };
+        }),
+        optionsTop: root.querySelector('.organizer-promo-options')!.getBoundingClientRect().top
+      }));
+      expect(boxes).toHaveLength(3);
+      expect(boxes.every(box => box.bottom <= optionsTop)).toBe(true);
+      expect(new Set(boxes.map(box => Math.round(box.top))).size).toBe(1);
+      expect(boxes[0].right).toBeLessThan(boxes[1].left);
+      expect(boxes[1].right).toBeLessThan(boxes[2].left);
+      expect(boxes[2].right).toBeLessThanOrEqual(width);
       await expect(details.getByText('Google Search Console, Buffer', { exact: false })).toBeHidden();
       await summary.focus();
       await page.keyboard.press('Enter');
       await expect(details).toHaveAttribute('open', '');
       await expect(details.getByText('Google Search Console, Buffer', { exact: false })).toBeVisible();
-      if (width === 390) {
-        const columns = await section.locator('.organizer-promo-metrics li').evaluateAll(metrics =>
-          metrics.map(row => {
-            const [icon, value, label] = [...row.children].map(element => element.getBoundingClientRect());
-            return {
-              left: [icon.left, value.left, label.left],
-              iconTop: icon.top - row.getBoundingClientRect().top,
-              gap: label.left - value.right
-            };
-          }));
-        for (const column of columns) {
-          expect(column.left).toEqual(columns[0].left);
-          expect(column.iconTop).toBe(columns[0].iconTop);
-          expect(column.gap).toBeGreaterThan(0);
-        }
-      }
+      await expect(details.getByText(lang === 'en' ? 'do not predict the reach' : 'Ne napovedujejo dosega', { exact: false })).toBeVisible();
       await page.keyboard.press('Space');
       await expect(details).not.toHaveAttribute('open');
+      await expect(figures.first()).toBeVisible();
       const collaboration = section.locator('.organizer-promo-collaboration a');
-      await collaboration.focus();
+      await page.keyboard.press('Tab');
       await expect(collaboration).toBeFocused();
       await expect(collaboration).toHaveText(lang === 'en' ? 'I’m interested in collaborating' : 'Zanima me sodelovanje');
       await expect(section.locator('.organizer-promo-collaboration p')).toContainText(lang === 'en'
@@ -113,9 +122,6 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       const sponsor = section.locator('.organizer-promo-option:not(.organizer-promo-collaboration) a');
       await page.keyboard.press('Tab');
       await expect(sponsor).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(summary).toBeFocused();
-      await sponsor.focus();
       const enquiry = new URL((await sponsor.getAttribute('href'))!);
       expect(enquiry.protocol).toBe('mailto:');
       expect(enquiry.pathname).toBe(email.pathname);

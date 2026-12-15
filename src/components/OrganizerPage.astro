@@ -80,6 +80,30 @@ const metrics = [
         ? 'Copy the profile link to your website, race information or social post.'
         : 'Povezavo do profila dodajte na svojo spletno stran, v razpis ali objavo.'}</p>
 
+      <section class="organizer-promo-proof" aria-labelledby="organizer-reach-title">
+        <h3 id="organizer-reach-title">
+          {en ? 'Reach across STK' : 'Doseg celotnega STK'}
+          <span>{en ? 'Aug–Nov 2026' : 'avgust–november 2026'}</span>
+        </h3>
+        <ul class="organizer-promo-metrics" role="list">
+          {metrics.map(([value, label, icon]) => (
+            <li>
+              <svg class="organizer-promo-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d={icon}/></svg>
+              <strong>{value}</strong><span>{label}</span>
+            </li>
+          ))}
+        </ul>
+        <details class="organizer-promo-details">
+          <summary>{en ? 'Sources and exact dates' : 'Vira in natančni datumi'}</summary>
+          <div class="organizer-proof-body">
+            <p>{en
+              ? 'Google: 5 Aug–2 Nov 2026 (90 days) · Facebook: 6 Oct–2 Nov 2026 (28 days). Sources: Google Search Console, Buffer.'
+              : 'Google: 5. 8.–2. 11. 2026 (90 dni) · Facebook: 6. 10.–2. 11. 2026 (28 dni). Vira: Google Search Console, Buffer.'}</p>
+            <p>{en ? 'The figures cover STK as a whole. They are historical and do not predict the reach of any individual race.' : 'Podatki veljajo za celoten STK. Ne napovedujejo dosega posameznega teka.'}</p>
+          </div>
+        </details>
+      </section>
+
       <div class="organizer-promo-options">
         <div class="organizer-promo-option organizer-promo-collaboration">
           <div class="organizer-promo-option-meta">
@@ -104,23 +128,6 @@ const metrics = [
           <a class="button button-secondary" href={promoPaidHref}>{en ? 'Enquire about options' : 'Povprašajte o možnostih'}</a>
         </div>
       </div>
-      <details class="organizer-promo-details organizer-promo-proof">
-        <summary>{en ? 'STK audience figures, Aug–Nov 2026' : 'Doseg STK, avgust–november 2026'}</summary>
-        <div class="organizer-proof-body">
-          <ul class="organizer-promo-metrics" role="list">
-            {metrics.map(([value, label, icon]) => (
-              <li>
-                <svg class="organizer-promo-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d={icon}/></svg>
-                <strong>{value}</strong><span>{label}</span>
-              </li>
-            ))}
-          </ul>
-          <p>{en
-            ? 'Google: 5 Aug–2 Nov 2026 (90 days) · Facebook: 6 Oct–2 Nov 2026 (28 days). Sources: Google Search Console, Buffer.'
-            : 'Google: 5. 8.–2. 11. 2026 (90 dni) · Facebook: 6. 10.–2. 11. 2026 (28 dni). Vira: Google Search Console, Buffer.'}</p>
-          <p>{en ? 'The figures cover STK as a whole.' : 'Podatki veljajo za celoten STK.'}</p>
-        </div>
-      </details>
     </div>
   </section>
 </main>
