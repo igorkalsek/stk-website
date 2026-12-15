@@ -399,7 +399,9 @@ for (const home of homes) for (const width of [320, 960]) {
     await page.setViewportSize({ width, height: 900 });
     const longTitle = 'Gorski tek ' + 'DolgNazivBrezPresledkov'.repeat(4);
     const race = { ...jamatlon, naziv_prireditve: longTitle, kraj: 'ZeloDolgoImeKraja'.repeat(3) };
-    const state = await mock(page, [race, ...fixtures], [], '2026-11-20');
+    // Four earlier races keep this stress fixture out of the separate upcoming-races list.
+    const earlier = [21, 22, 23, 24].map((day, i) => event(i + 1, `2026-11-${day}`, 'Nearby ' + i));
+    const state = await mock(page, [...earlier, race], [], '2026-11-20');
     const longAdvertiser = 'DolgNazivNaročnika'.repeat(5);
     state.selection = { ...manual, expected_event_name: longTitle,
       selection_type: 'sponsored', advertiser_name: longAdvertiser };
