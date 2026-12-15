@@ -28,7 +28,7 @@ interface Props {
 const { lang, labels } = Astro.props;
 ---
 
-<section class="section container" aria-labelledby="group-runs-list-title">
+<section class="section container group-runs-list" aria-labelledby="group-runs-list-title">
   <div class="search-panel group-runs-panel">
     <div class="section-heading search-heading">
       <div>
@@ -257,16 +257,16 @@ const { lang, labels } = Astro.props;
     renderOptions(participationSelect, uniqueSorted(state.runs.map((run) => run.udelezba)), (value) => displayValue('udelezba', value));
   };
 
-  const detail = (label, value) => value
-    ? `<span class="event-detail"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</span>`
+  const detail = (label, value, iconPath = '') => value
+    ? `<span class="event-detail${iconPath ? ' group-run-key-detail' : ''}">${iconPath ? `<svg class="action-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${iconPath}"/></svg>` : ''}<span><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</span></span>`
     : '';
 
   const renderRunCard = (run) => {
     const url = safeUrl(run.povezava);
     const details = [
-      detail(labels.town, run.kraj),
+      detail(labels.town, run.kraj, 'M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0ZM12 10h.01'),
+      detail(labels.schedule, displaySchedule(run.termin), 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2'),
       detail(labels.region, run.regija),
-      detail(labels.schedule, displaySchedule(run.termin)),
       detail(labels.type, displayValue('tip', run.tip)),
       detail(labels.intendedFor, displayValue('namenjeno', run.namenjeno)),
       detail(labels.participation, displayValue('udelezba', run.udelezba))
@@ -277,7 +277,7 @@ const { lang, labels } = Astro.props;
       : '';
 
     const actions = url
-      ? `<div class="event-actions"><a class="button button-primary button-small" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" data-analytics-link-type="group_run_info">${escapeHtml(labels.moreInfo)}</a></div>`
+      ? `<div class="event-actions"><a class="button button-primary button-small" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" data-analytics-link-type="group_run_info">${escapeHtml(labels.moreInfo)} <svg class="action-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a></div>`
       : '';
 
     return `

@@ -1,0 +1,197 @@
+/* DEV-059 · Obzorje C. Scoped to the SL and EN group runs pages. */
+.obzorje-group-runs .page-hero {
+  --premium-accent: #ffd28b;
+  --premium-muted: #e0efed;
+  gap: 5px;
+  margin-top: clamp(.55rem, 2vw, 1.15rem);
+  padding: clamp(.8rem, 2vw, 1.25rem);
+  border: 1px solid #6c9b91;
+  border-radius: 16px;
+  background: linear-gradient(112deg, #07323f, #0d4952 62%, #145c55);
+  box-shadow: 0 7px 22px rgba(6, 46, 54, .24);
+}
+
+.obzorje-group-runs .page-hero .eyebrow {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--premium-accent);
+  font-size: .75rem;
+  letter-spacing: .08em;
+  line-height: 1.3;
+}
+
+.obzorje-group-runs .page-hero h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.7rem, 6vw, 3.2rem);
+  font-weight: 850;
+  letter-spacing: -.035em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+.obzorje-group-runs .page-hero p {
+  color: var(--premium-muted);
+  font-size: clamp(.95rem, 2.4vw, 1.13rem);
+  line-height: 1.35;
+}
+
+.obzorje-group-runs .page-hero .hero-subtitle { font-weight: 650; }
+
+.obzorje-group-runs .page-hero .group-run-disclaimer {
+  max-width: 62ch;
+  font-size: .9rem;
+  font-weight: 500;
+  line-height: 1.42;
+}
+
+.obzorje-group-runs .group-runs-list { padding-block: 12px; }
+
+.obzorje-group-runs .group-runs-panel {
+  margin: 0;
+  padding: clamp(12px, 2vw, 18px);
+  border-color: #b7d1c8;
+  border-radius: 14px;
+  background: #edf6f1;
+  box-shadow: none;
+}
+
+.obzorje-group-runs .search-heading { margin: 0 0 9px; }
+
+.obzorje-group-runs .search-heading h2 {
+  margin: 0;
+  font-size: clamp(1.05rem, 2.6vw, 1.32rem);
+  line-height: 1.25;
+}
+
+.obzorje-group-runs .group-runs-filters {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+  margin: 0;
+}
+
+.obzorje-group-runs .group-runs-filters .field-wide { grid-column: 1 / -1; }
+
+.obzorje-group-runs .group-runs-filters .field {
+  min-width: 0;
+  gap: 3px;
+  font-size: .86rem;
+  line-height: 1.25;
+}
+
+.obzorje-group-runs .group-runs-filters :is(input, select) {
+  min-width: 0;
+  min-height: 44px;
+  padding: 5px 8px;
+  border-color: #779c92;
+  border-radius: 9px;
+  font-size: 1rem;
+}
+
+.obzorje-group-runs .group-runs-filters [data-clear-filters],
+.obzorje-group-runs .group-run-submit-section .button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 9px;
+  border: 1px solid #779c92;
+  border-radius: 9px;
+  background: #f9fcfa;
+  color: #0e4b46;
+  font-size: .88rem;
+  white-space: normal;
+}
+
+.obzorje-group-runs :is(input, select, button, .button):focus-visible {
+  outline: 2px solid #0e5c52;
+  outline-offset: 3px;
+}
+
+.obzorje-group-runs .group-runs-results { gap: 10px; margin-top: 12px; }
+
+.obzorje-group-runs .group-run-card {
+  min-width: 0;
+  padding: clamp(12px, 2vw, 18px);
+  gap: 9px;
+  border: 1px solid #c7d9d3;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(6, 46, 54, .06);
+  overflow-wrap: anywhere;
+}
+
+.obzorje-group-runs .group-run-card h3 {
+  margin: 0;
+  color: #092f38;
+  font-size: clamp(1.15rem, 3vw, 1.4rem);
+  font-weight: 850;
+  letter-spacing: -.02em;
+}
+
+.obzorje-group-runs .group-run-card .event-details {
+  display: flex;
+  gap: 5px 7px;
+}
+
+.obzorje-group-runs .group-run-card .event-detail {
+  max-width: 100%;
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: #f2f6f4;
+  color: #395c56;
+  font-size: .88rem;
+}
+
+.obzorje-group-runs .group-run-card .group-run-key-detail {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  background: #e7f2eb;
+  color: #123e39;
+  font-size: .95rem;
+  font-weight: 650;
+}
+
+.obzorje-group-runs .group-run-key-detail svg {
+  align-self: start;
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  margin-top: 3px;
+}
+
+.obzorje-group-runs .group-run-notes {
+  padding: 7px 9px;
+  border-left: 2px solid #9ab9ac;
+  border-radius: 7px;
+  background: #f5f8f6;
+  color: #395c56;
+}
+
+.obzorje-group-runs .group-run-notes :is(.family-note-label, p) {
+  color: inherit;
+  font-size: .875rem;
+  line-height: 1.4;
+}
+
+.obzorje-group-runs .group-run-notes p { margin: 2px 0 0; }
+
+.obzorje-group-runs .group-run-card .event-actions .button {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  background: #104652;
+  color: #fff;
+  font-size: .9rem;
+}
+
+.obzorje-group-runs .group-run-card .event-actions .button:hover { background: #0b3640; }
+
+@media (min-width: 760px) {
+  .obzorje-group-runs .group-runs-filters {
+    grid-template-columns: minmax(160px, 1.4fr) repeat(3, minmax(0, 1fr)) auto;
+  }
+
+  .obzorje-group-runs .group-runs-filters .field-wide { grid-column: auto; }
+}

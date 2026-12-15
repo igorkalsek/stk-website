@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 // Optional evidence output also works on main: assertions still fail on defects.
 const evidence = process.env.STK_UX_EVIDENCE;
 const runs = [
-  { row: 1, naziv: 'Ljubljanska runda', kraj: 'Ljubljana', regija: 'Osrednjeslovenska', tip: 'skupinski tek', udelezba: 'Brezplačno' },
+  { row: 1, naziv: 'Ljubljanska runda', kraj: 'Ljubljana', termin: 'vsak torek in četrtek ob 18:30', povezava: 'https://example.com/group-run', opombe: 'Pogoje preverite pri organizatorju.', regija: 'Osrednjeslovenska', tip: 'skupinski tek', udelezba: 'Brezplačno' },
   { row: 2, naziv: 'Gorenjski trening', kraj: 'Kranj', regija: 'Gorenjska', tip: 'odprt trening', udelezba: 'Plačljivo / članarina / vadnina' }
 ];
 
@@ -94,12 +94,24 @@ for (const lang of ['sl', 'en']) {
     });
   }
 
-  for (const width of [390, 641, 768, 820, 900, 1440]) {
+  for (const width of [320, 390, 641, 768, 820, 900, 1440]) {
     test(`U02 group filters fit and reset ${lang} ${width}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(lang === 'sl' ? '/skupinski-teki/' : '/en/group-runs/');
       const form = page.locator('[data-group-runs-filters]');
       await expect(page.locator('.group-run-card')).toHaveCount(2);
+      const card = page.locator('.group-run-card').first();
+      await expect(card).toContainText(lang === 'sl' ? 'vsak torek in četrtek ob 18:30' : 'Every Tuesday and Thursday at 18:30');
+      await expect(card).toContainText('Pogoje preverite pri organizatorju.');
+      const organiser = card.locator('[data-analytics-link-type="group_run_info"]');
+      await expect(organiser).toHaveAttribute('href', 'https://example.com/group-run');
+      expect((await organiser.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(page.locator('.group-run-card').nth(1).getByRole('link')).toHaveCount(0);
+      await expect(page.locator('[data-analytics-link-type="group_run_form"]')).toHaveCount(lang === 'sl' ? 1 : 0);
+      if (width === 390) {
+        expect((await card.boundingBox())!.y).toBeLessThan(740);
+        expect(await form.locator('input').evaluate(e => getComputedStyle(e).fontSize)).toBe('16px');
+      }
       const metrics = await form.evaluate(form => ({
         clientWidth: document.documentElement.clientWidth,
         scrollWidth: document.documentElement.scrollWidth,
