@@ -34,7 +34,11 @@ async function checkCompactLayout(page: Page, width: number, lang: string) {
   const title = page.locator('.search-event-card h3').first();
   await page.evaluate(() => document.fonts.ready);
   if (width === 390) {
-    expect(await title.evaluate(el => el.getBoundingClientRect().top + scrollY)).toBeLessThanOrEqual(1000);
+    expect(await title.evaluate(el => el.getBoundingClientRect().top + scrollY)).toBeLessThanOrEqual(750);
+    const firstOffer = page.locator('.search-event-card').first().locator('.family-note-row');
+    await expect(firstOffer).toBeVisible();
+    expect(await firstOffer.evaluate(el => el.getBoundingClientRect().top + scrollY)).toBeLessThanOrEqual(800);
+    await expect(page.locator('[data-filter="search"]')).toHaveCSS('font-size', '16px');
   }
   const controls = page.locator('[data-search-form] input, [data-search-form] select, [data-search-form] button');
   const boxes = [];

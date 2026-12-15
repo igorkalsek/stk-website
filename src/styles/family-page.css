@@ -1,40 +1,106 @@
-/* U07: used only by the two family pages; card styles stay in the design system. */
+/* DEV-059 · Obzorje C. Scope: the two family race lists only. */
 .family-page .page-hero {
-  gap: 10px;
-  padding: 24px 0 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px 10px;
+  margin-top: clamp(.55rem, 2vw, 1.15rem);
+  padding: clamp(.7rem, 2vw, 1.2rem);
+  border: 1px solid #d5e5e0;
+  border-radius: 16px;
+  background: linear-gradient(112deg, #f8fcfa, #eaf5ee);
 }
 
-.family-page .year-switcher {
-  margin-top: 4px;
+.family-page .page-hero h1 {
+  margin: 0;
+  color: #092f38;
+  font-size: clamp(1.7rem, 6vw, 3.2rem);
+  letter-spacing: -.045em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
 }
 
-.family-page .section {
-  padding-top: 24px;
+.family-page .page-hero .hero-subtitle {
+  margin: 0;
+  color: #38594f;
+  font-size: clamp(.95rem, 2.4vw, 1.13rem);
+  font-weight: 650;
+  line-height: 1.34;
 }
 
 .family-page .family-criteria {
   color: var(--muted);
-  max-width: 780px;
+  min-width: 0;
+  max-width: 730px;
 }
 
 .family-page .family-criteria summary {
-  color: var(--deep-teal);
-  cursor: pointer;
-  font-weight: 800;
-  min-height: 44px;
   align-content: center;
-}
-
-.family-page .family-criteria summary:focus-visible {
-  outline: 3px solid var(--deep-teal);
-  outline-offset: 3px;
-  border-radius: 4px;
+  min-height: 44px;
+  color: #092f38;
+  cursor: pointer;
+  font-size: .88rem;
+  font-weight: 750;
 }
 
 .family-page .family-criteria p {
-  margin: 8px 0 12px;
-  font-size: 1rem;
-  line-height: 1.6;
+  margin: 3px 0 8px;
+  color: #38594f;
+  font-size: .94rem;
+  line-height: 1.45;
+}
+
+.family-page .family-criteria a {
+  color: #092f38;
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
+.family-page .year-switcher {
+  align-self: start;
+  gap: 3px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 3px;
+  border-radius: 11px;
+  background: #e0ede7;
+}
+
+.family-page .year-switcher-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 0;
+  padding: .3rem .55rem;
+  border-radius: 8px;
+  border-color: transparent;
+  background: transparent;
+  color: #092f38;
+  font-size: .83rem;
+  line-height: 1.2;
+}
+
+.family-page .year-switcher-link.is-active {
+  background: #092f38;
+  color: #fff;
+}
+
+.family-page .section[aria-labelledby^="family-"] {
+  padding-top: clamp(.6rem, 1.7vw, 1rem);
+}
+
+.family-page .search-panel {
+  padding: clamp(.63rem, 1.8vw, 1rem);
+  border: 1px solid #d5e5e0;
+  border-radius: 14px;
+  background: #f7fbf9;
+  box-shadow: none;
+}
+
+.family-page .section-heading {
+  gap: 3px 10px;
+  margin-bottom: .45rem;
 }
 
 .family-page .search-heading {
@@ -42,46 +108,150 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-  margin-bottom: 14px;
 }
 
-.family-page .filters-grid {
+.family-page .section-heading h2 {
+  color: #092f38;
+  font-size: clamp(1rem, 3vw, 1.25rem);
+  line-height: 1.2;
+  letter-spacing: -.018em;
+}
+
+.family-page .section-heading [data-search-status] {
+  margin: 0;
+  font-size: .85rem;
+  line-height: 1.35;
+  color: #38594f;
+}
+
+.family-page .section-heading .result-count {
+  padding: .15rem .5rem;
+  background: #e3f2eb;
+  color: #14544c;
+  font-size: .82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.family-page .search-panel .filters-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: end;
-  gap: 12px;
+  gap: 6px 8px;
 }
 
-.family-page .field-wide {
-  grid-column: 1 / -1;
-}
+.family-page .field-wide { grid-column: 1 / -1; }
 
-.family-page .field,
-.family-page .field input,
-.family-page .field select {
+.family-page .search-panel .field {
   min-width: 0;
+  gap: 3px;
+  font-size: .88rem;
+  line-height: 1.25;
 }
 
-.family-page .clear-filters-button {
-  min-height: 46px;
+.family-page .search-panel .field input,
+.family-page .search-panel .field select {
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 9px;
+  padding-block: .35rem;
+  padding-inline: .5rem;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.family-page .search-panel .clear-filters-button {
+  min-height: 44px;
+  max-width: 100%;
+  justify-content: center;
+  padding: .3rem .55rem;
+  border-radius: 9px;
+  text-align: center;
+  white-space: normal;
+}
+
+.family-page .search-panel :is(input, select, button):focus-visible,
+.family-page .family-criteria summary:focus-visible,
+.family-page .year-switcher-link:focus-visible {
+  outline: 2px solid #092f38;
+  outline-offset: 2px;
+}
+
+.family-page .search-results { gap: .6rem; }
+
+.family-page .search-results .search-event-card {
+  gap: .5rem;
+  padding: clamp(.65rem, 2vw, 1rem);
+  border: 1px solid #d5e5e0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+
+.family-page .search-event-card:focus-within { border-color: #80a9a0; }
+
+.family-page .search-event-date time {
+  padding: .2rem .55rem;
+  background: #e7f2eb;
+  color: #092f38;
+}
+
+.family-page .search-event-card h3 {
+  color: #092f38;
+  font-size: clamp(1.08rem, 2.8vw, 1.4rem);
+  line-height: 1.2;
+}
+
+.family-page .family-note-row {
+  gap: .25rem;
+  padding: .5rem .65rem;
+  border: 1px solid #e6d3ac;
+  border-inline-start: 3px solid #a36924;
+  border-radius: 10px;
+  background: #fffaef;
+  color: #2f4d45;
+}
+
+.family-page .family-note-label { color: #66451c; }
+
+.family-page .family-note-label > span[aria-hidden="true"] {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  overflow: hidden;
+  font-size: 0;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7' cy='6.3' r='2.4'/%3E%3Ccircle cx='14' cy='8.1' r='1.8'/%3E%3Cpath d='M2.4 15.9v-1.6a4.6 4.6 0 0 1 9.2 0v1.6m1.8-4.1a3.3 3.3 0 0 1 4.6 3.1v1'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.family-page .family-note-row p { line-height: 1.4; }
+.family-page .family-source-note summary { min-height: 44px; align-content: center; }
+
+.family-page .search-event-card .event-actions :is(a.button, button, summary) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@media (min-width: 390px) {
+  .family-page .page-hero { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .family-page .page-hero :is(h1, .hero-subtitle, .family-criteria[open]) { grid-column: 1 / -1; }
+  .family-page .year-switcher { justify-self: end; }
 }
 
 @media (min-width: 720px) {
-  .family-page .filters-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .family-page .field-wide {
-    grid-column: span 2;
+  .family-page .search-panel .filters-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .family-page .search-panel .field-wide { grid-column: span 2; }
+  .family-page [aria-labelledby="family-results-title"] > .section-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
   }
 }
 
 @media (min-width: 1100px) {
-  .family-page .filters-grid {
+  .family-page .search-panel .filters-grid {
     grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto;
   }
-
-  .family-page .field-wide {
-    grid-column: auto;
-  }
+  .family-page .search-panel .field-wide { grid-column: auto; }
 }
