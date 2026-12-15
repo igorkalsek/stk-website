@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-14",
+  "generator": "OpenAI Imagegen",
+  "prompt": "Use case: photorealistic-natural. Panoramic 3:1 ultra-wide outdoor performance editorial photograph. A glorious trail run on a limestone ridge overlooking the rugged Julian Alps of Slovenia in the Triglav national park at first light. Jagged pale alpine rock peaks, layers of teal blue ridges and sunlit mist in valleys. On the RIGHT side of the image a sharply focused pair of athletic adult friends in their 30s running toward the right uphill across the slope, photographed in side profile: leading female trail runner in a vivid tangerine orange short sleeve shirt, dark shorts, sporty ponytail flying, a minimal black running vest and sports watch at x=74%, followed on her left at x=55% by a slightly smaller male mountain runner in a dark teal technical shirt and hydration pack. Frame their dynamic movement from mid-thigh up with tops of heads fully visible, faces both at y=32%, expressions of effort and joy concentrating on the path. Genuine recreational athletes, realistic natural features, warm golden backlight catching their shoulders and hair against clear cool misty mountain silhouettes. Tactile skin and fabrics, crisp and elegant, prestigious European outdoor brand photography. Left third only mountain layers and pines. One authentic uninterrupted photo. Absolutely no text, typography, logos, graphics, or watermarks.",
+  "files": [
+    {
+      "file": "C.png",
+      "sha": "1f15798934a9c908fec58388841dadc4d9e33060bafbd0a3386996dc7acb8d8e",
+      "bytes": 2734217,
+      "w": 2172,
+      "h": 724,
+      "source": "OpenAI Imagegen • illustrative, AI-generated, fictional runners",
+      "c2paIdentifierDetected": true
+    },
+    {
+      "file": "C900.webp",
+      "sha": "f3fd72aed364e0abbcada1b3dee5e512218a987aeb49de28e7b136fc3a4d6b20",
+      "bytes": 52916,
+      "w": 900,
+      "h": 300,
+      "source": "C.png",
+      "XMP": "IPTC DigitalSourceType trainedAlgorithmicMedia",
+      "derived": true
+    },
+    {
+      "file": "C1650.webp",
+      "sha": "308f5e2a9192ab0e4009ec606a0d5db94001ef20636b6e333fc04141cfc491d8",
+      "bytes": 147292,
+      "w": 1650,
+      "h": 550,
+      "source": "C.png",
+      "XMP": "IPTC DigitalSourceType trainedAlgorithmicMedia",
+      "derived": true
+    }
+  ]
+}

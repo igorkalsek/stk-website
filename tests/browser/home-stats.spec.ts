@@ -59,10 +59,10 @@ for (const lang of ['sl', 'en']) {
       await link.focus();
       await expect(link).toBeFocused();
       expect(await link.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
-      const heroBenefits = page.locator('.home-hero-benefits > span');
-      await expect(heroBenefits).toHaveCount(3);
-      await expect(page.locator('.home-hero-benefits svg')).toHaveCount(3);
-      await expect(page.locator('.home-hero-brandmark img')).toHaveAttribute('src', '/stk-logo.jpeg');
+      const hero = page.locator('.home-hero-main picture img');
+      await expect(hero).toBeVisible();
+      await expect(hero).toHaveAttribute('fetchpriority', 'high');
+      await expect(page.locator('.home-place-ai-note')).toHaveCount(1);
       const boxes = await Promise.all([current.boundingBox(), future.boundingBox()]);
       expect(boxes.every(Boolean)).toBe(true);
       if (width >= 1000) {

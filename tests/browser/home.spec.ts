@@ -425,14 +425,14 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
     await expect(image).toHaveAttribute('src', '/images/places/ai/kranj-aerial-thumb.webp');
     await expect(image).toHaveAttribute('alt', /AI-upodobitev|AI depiction/);
     await expect(first.locator('[data-home-place-ai] figcaption')).toHaveCount(0);
-    const note = page.locator('.home-primary-section .home-place-ai-note');
+    const note = page.locator('.home-hero-main .home-place-ai-note');
     await expect(note).toBeVisible();
-    await expect(note).toContainText(home.path === '/' ? 'AI-upodobitve resničnih krajev' : 'AI depictions of real places');
-    await expect(note.getByRole('link')).toHaveAccessibleName(home.path === '/' ? 'Viri podob' : 'Credits (in Slovenian)');
+    await expect(note).toContainText(home.path === '/' ? 'AI-upodobitve krajev in ilustrativni motivi' : 'AI-generated depictions of places and illustrative imagery');
+    await expect(note.getByRole('link')).toHaveAccessibleName(home.path === '/' ? 'Viri podob' : 'Image sources');
     const noteBox = (await note.boundingBox())!;
     await expect(cards.nth(1).locator('[data-home-place-ai] img')).toHaveAttribute('src', '/images/places/ai/kranj-aerial-thumb.webp');
     const gridBox = (await page.locator('[data-nearest-events]').boundingBox())!;
-    expect(noteBox.y).toBeGreaterThanOrEqual(gridBox.y + gridBox.height);
+    expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(gridBox.y);
     const imageBox = (await image.boundingBox())!;
     const titleBox = (await first.locator('h3').boundingBox())!;
     const dateBox = (await first.locator('time').boundingBox())!;
@@ -455,7 +455,7 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
     await page.goto(home.path);
     const cards = page.locator('[data-nearest-events] .event-card');
     await expect(cards).toHaveCount(4);
-    await expect(page.locator('.home-primary-section .home-place-ai-note')).toBeHidden();
+    await expect(page.locator('.home-hero-main .home-place-ai-note')).toBeVisible();
     const missing = cards.filter({ hasText: 'Fallback race' }).first();
     await expect(missing.locator('.button-primary')).toHaveCount(0);
     for (const card of await cards.all()) {

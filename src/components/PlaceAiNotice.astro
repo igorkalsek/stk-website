@@ -2,19 +2,20 @@
 interface Props {
   lang: 'sl' | 'en';
   class?: string;
+  home?: boolean;
   singular?: boolean;
 }
 
-const { lang, class: className, singular = false } = Astro.props;
+const { lang, home = false, class: className, singular = false } = Astro.props;
 const copy = {
-  sl: { singular: 'AI-upodobitev resničnega kraja', plural: 'AI-upodobitve resničnih krajev', credits: 'Viri podob' },
-  en: { singular: 'AI depiction of a real place', plural: 'AI depictions of real places', credits: 'Credits (in Slovenian)' }
+  sl: { home: 'AI-upodobitve krajev in ilustrativni motivi', singular: 'AI-upodobitev resničnega kraja', plural: 'AI-upodobitve resničnih krajev', credits: 'Viri podob' },
+  en: { home: 'AI-generated depictions of places and illustrative imagery', singular: 'AI depiction of a real place', plural: 'AI depictions of real places', credits: 'Credits (in Slovenian)' }
 }[lang];
 ---
 
 <p class:list={['place-ai-notice', className]}>
-  {singular ? copy.singular : copy.plural}
-  <a href="/o-projektu-in-zasebnost/#viri-in-nastanek-podob">{copy.credits}</a>
+  {home ? copy.home + ' ·' : singular ? copy.singular : copy.plural}
+  <a href="/o-projektu-in-zasebnost/#viri-in-nastanek-podob">{home && lang === 'en' ? 'Image sources' : copy.credits}</a>
 </p>
 
 <style>
