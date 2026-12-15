@@ -4,30 +4,31 @@
   gap: 5px 10px;
   margin-top: clamp(.55rem, 2vw, 1.15rem);
   padding: clamp(.7rem, 2vw, 1.2rem);
-  border: 1px solid #d5e5e0;
+  border: 1px solid #6c9b91;
   border-radius: 16px;
-  background: linear-gradient(112deg, #f8fcfa, #eaf5ee);
+  background: linear-gradient(112deg, #07323f, #0d4952 62%, #145c55);
 }
 
 .family-page .page-hero h1 {
   margin: 0;
-  color: #092f38;
+  color: #fff;
   font-size: clamp(1.7rem, 6vw, 3.2rem);
-  letter-spacing: -.045em;
+  font-weight: 850;
+  letter-spacing: -.035em;
   line-height: 1.08;
   overflow-wrap: anywhere;
 }
 
 .family-page .page-hero .hero-subtitle {
   margin: 0;
-  color: #38594f;
+  color: #e0efed;
   font-size: clamp(.95rem, 2.4vw, 1.13rem);
   font-weight: 650;
   line-height: 1.34;
 }
 
 .family-page .family-criteria {
-  color: var(--muted);
+  color: #e0efed;
   min-width: 0;
   max-width: 730px;
 }
@@ -35,7 +36,7 @@
 .family-page .family-criteria summary {
   align-content: center;
   min-height: 44px;
-  color: #092f38;
+  color: #f5fbf8;
   cursor: pointer;
   font-size: .88rem;
   font-weight: 750;
@@ -43,13 +44,13 @@
 
 .family-page .family-criteria p {
   margin: 3px 0 8px;
-  color: #38594f;
+  color: #e0efed;
   font-size: .94rem;
   line-height: 1.45;
 }
 
 .family-page .family-criteria a {
-  color: #092f38;
+  color: #fff;
   font-weight: 750;
   text-decoration: underline;
   text-underline-offset: .15em;
@@ -63,7 +64,7 @@
   margin: 0;
   padding: 3px;
   border-radius: 11px;
-  background: #e0ede7;
+  background: #092f38;
 }
 
 .family-page .year-switcher-link {
@@ -76,14 +77,19 @@
   border-radius: 8px;
   border-color: transparent;
   background: transparent;
-  color: #092f38;
+  color: #e0efed;
   font-size: .83rem;
   line-height: 1.2;
 }
 
-.family-page .year-switcher-link.is-active {
-  background: #092f38;
+.family-page .year-switcher-link:not(.is-active):hover {
+  background: #24605e;
   color: #fff;
+}
+
+.family-page .year-switcher-link.is-active {
+  background: #e0efed;
+  color: #092f38;
 }
 
 .family-page .section[aria-labelledby^="family-"] {
@@ -170,9 +176,13 @@
 }
 
 .family-page .search-panel :is(input, select, button):focus-visible,
-.family-page .family-criteria summary:focus-visible,
-.family-page .year-switcher-link:focus-visible {
+.family-page .event-actions :is(a, button, summary):focus-visible {
   outline: 2px solid #092f38;
+  outline-offset: 2px;
+}
+
+.family-page .page-hero :is(a, summary):focus-visible {
+  outline: 2px solid #ffd28b;
   outline-offset: 2px;
 }
 
@@ -191,14 +201,17 @@
 .family-page .search-event-card:focus-within { border-color: #80a9a0; }
 
 .family-page .search-event-date time {
-  padding: .2rem .55rem;
+  padding: .18rem .5rem;
+  border-radius: 6px;
   background: #e7f2eb;
-  color: #092f38;
+  color: #14544c;
+  font-size: .84rem;
+  line-height: 1.3;
 }
 
 .family-page .search-event-card h3 {
   color: #092f38;
-  font-size: clamp(1.08rem, 2.8vw, 1.4rem);
+  font-size: clamp(1.14rem, 2.8vw, 1.48rem);
   line-height: 1.2;
 }
 
@@ -227,9 +240,72 @@
 .family-page .family-note-row p { line-height: 1.4; }
 .family-page .family-source-note summary { min-height: 44px; align-content: center; }
 
+.family-page .search-event-card .event-actions {
+  gap: 6px;
+}
+
 .family-page .search-event-card .event-actions :is(a.button, button, summary) {
   min-width: 44px;
   min-height: 44px;
+  border-radius: 9px;
+}
+
+.family-page .event-actions > a[data-analytics-link-type="prijava"],
+.family-page .event-actions:not(:has(> a[data-analytics-link-type="prijava"])) > a[data-analytics-link-type="razpis"] {
+  border-color: #092f38;
+  color: #fff;
+  background: #092f38;
+}
+
+.family-page .event-actions > a[data-analytics-link-type="prijava"]:hover,
+.family-page .event-actions:not(:has(> a[data-analytics-link-type="prijava"])) > a[data-analytics-link-type="razpis"]:hover {
+  background: #145c55;
+}
+
+@media (max-width: 719px) {
+  .family-page .search-event-card .event-actions {
+    padding-top: 6px;
+    border-top: 1px solid #e4ede8;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .family-page .event-actions > :is(a, button, details),
+  .family-page .event-actions .calendar-menu summary { width: 100%; }
+
+  .family-page .event-actions :is(a.button, button, summary) {
+    justify-content: center;
+    max-width: 100%;
+    padding: .28rem .4rem;
+    font-size: .875rem;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .family-page .event-actions > a:only-of-type,
+  .family-page .event-actions > a:only-child,
+  .family-page .event-actions > .calendar-menu[open] { grid-column: 1 / -1; }
+
+  .family-page .calendar-menu-options {
+    position: static;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .family-page .calendar-menu-options a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 389.98px) {
+  .family-page .page-hero h1 {
+    font-weight: 700;
+    letter-spacing: -.045em;
+  }
 }
 
 @media (min-width: 390px) {
