@@ -1,11 +1,12 @@
 ---
+import '../styles/obzorje-race-pages.css';
 import FinderRaceSnapshot from '../components/FinderRaceSnapshot.astro';
 import RacePlaceThumbnails from '../components/RacePlaceThumbnails.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title="Iskalnik tekov" description="Iskalnik tekaških prireditev po datumu, regiji, podlagi in razdalji.">
-  <main>
+  <main class="obzorje-finder">
     <section class="page-hero finder-hero container" aria-labelledby="search-title">
       <h1 id="search-title">Poiščite svoj naslednji tek</h1>
       <div class="finder-year-row">

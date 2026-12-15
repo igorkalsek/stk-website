@@ -1,4 +1,5 @@
 ---
+import '../../../styles/obzorje-race-pages.css';
 import RegistrationFeeValue from '../../../components/RegistrationFeeValue.astro';
 import { buildEditionMultiStartMapLinks, buildNearbyMapLink } from '../../../utils-nearby-index';
 import { NEARBY_EDITION_LOCATIONS } from '../../../finder/nearby-production-index';
@@ -150,11 +151,11 @@ const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country:
 
 <BaseLayout socialPreview={socialPreview && event ? { path: socialPreview, alt: `Predogled teka: ${event.title} · ${formatDate(event.date)} · ${event.place}` } : undefined} title={title} description={description} canonicalPath={canonicalPath} canonicalUrl={event ? shareUrl : undefined} alternateLinks={event ? [{ lang: 'sl', href: buildEventDetailPath(event) }, { lang: 'en', href: englishPath }] : []} languageSwitchHref={englishPath}>
   {jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
-  <main data-race-profile data-past-profile={isPastRace ? true : undefined} data-finder-return-root data-finder-return-language="sl" data-finder-return-year={year} data-finder-language-detail-path={englishPath}>
+  <main class="obzorje-profile" data-race-profile data-past-profile={isPastRace ? true : undefined} data-finder-return-root data-finder-return-language="sl" data-finder-return-year={year} data-finder-language-detail-path={englishPath}>
     {event ? (
       <>
         <section class="section container event-detail-top-section" aria-labelledby="event-detail-title">
-          <div class="event-detail-profile-hero">
+          <div class="event-detail-profile-hero premium-panel">
             <nav class="event-detail-breadcrumb" aria-label="Navigacija">
               <a href={searchPath} data-finder-return-link><span aria-hidden="true">←</span> Iskalnik tekov</a>
             </nav>
