@@ -1,0 +1,286 @@
+/* DEV-059 · Obzorje C. Only the two organizer overview pages. */
+.obzorje-organizer {
+  --org-ink: #092f38;
+  --org-petrol: #104652;
+  --org-mint: #e7f2eb;
+  --org-amber: #ffd28b;
+}
+
+.obzorje-organizer .section {
+  padding-block: clamp(.85rem, 2vw, 1.4rem);
+}
+
+.obzorje-organizer .organizer-intro {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(.8rem, 2.4vw, 2rem);
+  margin-top: clamp(.55rem, 2vw, 1.15rem);
+  padding: clamp(1rem, 3.2vw, 2.65rem);
+  border: 1px solid #6c9b91;
+  border-radius: 16px;
+  background: linear-gradient(112deg, #07323f, #0d4952 62%, #145c55);
+  box-shadow: 0 9px 23px rgba(6, 46, 54, .17);
+}
+
+.obzorje-organizer .organizer-intro .eyebrow {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--org-amber);
+  font-size: .75rem;
+  letter-spacing: .08em;
+  line-height: 1.3;
+}
+
+.obzorje-organizer .organizer-intro h1 {
+  margin: .35rem 0 .45rem;
+  color: #fff;
+  font-size: clamp(1.95rem, 6vw, 4.15rem);
+  font-weight: 850;
+  letter-spacing: -.041em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.obzorje-organizer .organizer-intro-copy > p {
+  max-width: 52ch;
+  color: #e0efed;
+  font-size: clamp(.95rem, 2vw, 1.09rem);
+  line-height: 1.42;
+}
+
+.obzorje-organizer .organizer-intro .organizer-hero-actions {
+  gap: 7px;
+  margin-top: .75rem;
+}
+
+.obzorje-organizer .organizer-hero-actions .button {
+  min-height: 44px;
+  padding: .55rem .85rem;
+  border-radius: 9px;
+  white-space: normal;
+  justify-content: center;
+}
+
+.obzorje-organizer .organizer-hero-actions .button-primary {
+  gap: 8px;
+  background: var(--org-amber);
+  color: var(--org-ink);
+}
+
+.obzorje-organizer .organizer-hero-actions .button-primary:hover { background: #ffe3b5; }
+.obzorje-organizer .organizer-hero-actions svg { width: 18px; height: 18px; flex: 0 0 18px; }
+
+.obzorje-organizer .organizer-hero-actions .button-secondary-muted {
+  border: 1px solid #9ab9b5;
+  background: #0a3741;
+  color: #f5fbf8;
+}
+
+.obzorje-organizer .organizer-hero-actions .button-secondary-muted:hover { background: #154e57; }
+.obzorje-organizer .organizer-intro a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+.obzorje-organizer .organizer-profile-inset {
+  min-width: 0;
+  padding: clamp(.75rem, 2.5vw, 1.55rem) !important;
+  border: 1px solid #c0d8ca;
+  border-radius: 13px;
+  background: #f3f9f5;
+  color: var(--org-ink);
+}
+
+.obzorje-organizer .organizer-profile-kicker {
+  color: #32615b;
+  font-size: .72rem;
+  font-weight: 850;
+  letter-spacing: .08em;
+}
+
+.obzorje-organizer .organizer-profile-inset h2 {
+  margin: .15rem 0 .4rem;
+  color: var(--org-ink);
+  font-size: clamp(1.15rem, 2.3vw, 1.6rem);
+  line-height: 1.15;
+  letter-spacing: -.02em;
+}
+
+.obzorje-organizer .organizer-profile-inset .organizer-benefits {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+}
+
+.obzorje-organizer .organizer-benefits li {
+  padding: 1px 0;
+  border: 0;
+  background: none;
+  color: #234e49;
+  font-size: .9rem;
+}
+
+.obzorje-organizer .organizer-benefits svg { color: #236657; }
+
+.obzorje-organizer .organizer-start .section-heading { margin-bottom: 8px; }
+
+.obzorje-organizer .organizer-start h2,
+.obzorje-organizer .organizer-confirmation-card h2,
+.obzorje-organizer .organizer-claim-card h2 {
+  color: var(--org-ink);
+  line-height: 1.12;
+  font-size: clamp(1.25rem, 3vw, 2.05rem);
+  letter-spacing: -.025em;
+}
+
+.obzorje-organizer .organizer-workflow li { border-color: #b7d1c8; }
+.obzorje-organizer .organizer-workflow li:nth-child(2) { border-color: #659884; background: #edf6f1; }
+.obzorje-organizer .organizer-workflow a.organizer-step:hover { background: #e7f2eb; }
+
+.obzorje-organizer .organizer-confirmation-card {
+  grid-template-columns: minmax(0, 1fr);
+  gap: .55rem 1.1rem;
+  padding: clamp(.85rem, 2.5vw, 1.4rem) !important;
+  border-color: #bfd6cc;
+  border-radius: 14px;
+  background: #edf6f1;
+}
+
+.obzorje-organizer .organizer-confirmation-card h2 { margin-bottom: .35rem; }
+.obzorje-organizer .organizer-confirmation-card p { margin-bottom: .5rem; }
+.obzorje-organizer .organizer-confirmation-card .organizer-report-note { margin: 0; color: #355952; }
+.obzorje-organizer .organizer-confirmation-card .button {
+  min-height: 44px;
+  border: 1px solid #6b978b;
+  border-radius: 9px;
+  background: #f9fcfa;
+  color: #0e4b46;
+}
+.obzorje-organizer .organizer-confirmation-card .button:hover { background: #e0efe7; }
+
+.obzorje-organizer .organizer-claim-card {
+  gap: .6rem;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--org-ink);
+}
+
+.obzorje-organizer .organizer-claim-card p { color: #355952; line-height: 1.42; }
+.obzorje-organizer .organizer-claim-card :is(a, summary):focus-visible {
+  outline: 2px solid #104050;
+  outline-offset: 3px;
+}
+
+.obzorje-organizer .organizer-promo-option {
+  gap: .5rem;
+  border: 1px solid #b7d1c8;
+  border-radius: 14px;
+  background: #f3f9f5;
+}
+
+.obzorje-organizer .organizer-promo-option:not(.organizer-promo-collaboration) {
+  border-color: #d3b780;
+  background: #fff9ee;
+}
+
+.obzorje-organizer .organizer-promo-option-meta { color: #244e48; }
+.obzorje-organizer .organizer-promo-icon { color: #236657; }
+.obzorje-organizer .organizer-promo-option h3 { color: var(--org-ink); font-size: clamp(1.15rem, 2.4vw, 1.43rem); }
+.obzorje-organizer .organizer-promo-option p { font-size: .95rem; }
+.obzorje-organizer .organizer-promo-option .button { border-radius: 9px; }
+.obzorje-organizer .organizer-promo-option .button-primary { background: var(--org-petrol); color: #fff; }
+.obzorje-organizer .organizer-promo-option .button-primary:hover { background: var(--org-ink); }
+
+.obzorje-organizer .organizer-promo-option:not(.organizer-promo-collaboration) .organizer-promo-icon { color: #744519; }
+
+.obzorje-organizer .organizer-coming-soon {
+  border-color: #cfad71;
+  background: #fae7bf;
+  color: #5e3916;
+}
+
+.obzorje-organizer .organizer-promo-option .button-secondary {
+  border: 1px solid #a48152;
+  background: #fffdf7;
+  color: #5e3916;
+}
+.obzorje-organizer .organizer-promo-option .button-secondary:hover { background: #f9edd4; }
+
+.obzorje-organizer .organizer-promo-proof {
+  display: grid;
+  gap: .45rem;
+  padding: .65rem .75rem 0;
+  border: 1px solid #c6d9d3;
+  border-radius: 12px;
+  background: #f3f9f5;
+}
+
+.obzorje-organizer #organizer-reach-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .2rem .65rem;
+  color: var(--org-ink);
+  font-size: .88rem;
+  font-weight: 850;
+  line-height: 1.35;
+}
+
+.obzorje-organizer #organizer-reach-title span {
+  color: #355952;
+  font-size: .82rem;
+  font-weight: 600;
+}
+
+.obzorje-organizer .organizer-promo-metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 0;
+}
+
+.obzorje-organizer .organizer-promo-metrics li {
+  grid-column: auto;
+  align-items: start;
+  display: grid;
+  grid-template-columns: 1fr;
+  align-content: start;
+  gap: 2px 6px;
+  padding: .35rem .3rem;
+  border-radius: 8px;
+  background: #e7f2eb;
+}
+
+.obzorje-organizer .organizer-promo-metrics .organizer-promo-icon {
+  margin-top: 0;
+  width: 18px;
+  height: 18px;
+}
+
+.obzorje-organizer .organizer-promo-metrics strong {
+  color: var(--org-ink);
+  font-size: clamp(1.02rem, 3.8vw, 1.48rem);
+}
+
+.obzorje-organizer .organizer-promo-metrics span {
+  color: #355952;
+  font-size: .8rem;
+  overflow-wrap: anywhere;
+}
+
+.obzorje-organizer .organizer-promo-details { border-color: #c6d9d3; }
+.obzorje-organizer .organizer-promo-details summary { color: #305952; }
+.obzorje-organizer .organizer-proof-body { padding: .1rem 0 .75rem; }
+
+@media (min-width: 540px) {
+  .obzorje-organizer .organizer-promo-metrics li {
+    align-items: center;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 3px 7px;
+    padding: .45rem .65rem;
+  }
+  .obzorje-organizer .organizer-promo-metrics .organizer-promo-icon { grid-row: span 2; }
+}
+
+@media (min-width: 768px) {
+  .obzorje-organizer .organizer-intro { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+  .obzorje-organizer .organizer-confirmation-card { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+}

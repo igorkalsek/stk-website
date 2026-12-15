@@ -1,6 +1,6 @@
 ---
-interface Props { lang: 'sl' | 'en'; active?: 1 | 2; }
-const { lang, active } = Astro.props;
+interface Props { lang: 'sl' | 'en'; active?: 1 | 2; overview?: boolean; }
+const { lang, active, overview } = Astro.props;
 const en = lang === 'en';
 const routes = [
   en ? '/en/for-organizers/2027-race-dates/' : '/za-organizatorje/termini-2027/',
@@ -16,6 +16,10 @@ const labels = en ? [
   ['Objavite ali posodobite tek', 'Poskrbite za aktualne podatke.'],
   ['Promovirajte svoj tek', 'Dosezite več tekačev.']
 ];
+if (overview) {
+  labels[1] = en ? ['Update your race', 'Date, distances and registration.'] : ['Posodobite tek', 'Datum, razdalje in prijava.'];
+  labels[2] = en ? ['Share your profile', 'On your website or in a post.'] : ['Delite profil', 'Na spletu, v razpisu ali objavi.'];
+}
 const actions = ['check_2027_dates', 'confirm_race', 'view_organizer_stats_info'];
 const icons = [
   'M8 3v4m8-4v4M4 10h16M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm3 10 2 2 4-4',

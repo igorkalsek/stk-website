@@ -753,6 +753,14 @@ const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eve
 </script>
 <style>
   .proposal-protection { width:100%;max-width:360px;display:grid;gap:8px; }
+  /* A flexible Turnstile frame still needs 300 px. Center it without widening the form grid. */
+  @media (max-width:377px) {
+    .proposal-form, .proposal-protection { grid-template-columns:minmax(0,1fr); }
+    [data-proposal-challenge] { width:max(100%,300px);justify-self:center; }
+  }
+  @media (max-width:333px) {
+    .proposal-panel:has([data-proposal-protection]:not([hidden])) { margin-inline:-7px; }
+  }
   .proposal-hero { padding-bottom: 24px; } .proposal-note { font-weight: 700; color: var(--green-dark); }
   .correction-context { padding-top: 0; } .correction-context-card { display:grid; gap:8px; padding:20px; border-color:rgba(50,121,61,.22); background:linear-gradient(135deg,rgba(200,230,201,.62),rgba(255,255,255,.94)),var(--white); }
   .correction-context-card h2,.correction-context-card p{margin:0}.correction-context-back{width:fit-content;font-weight:700;color:var(--green-dark)}

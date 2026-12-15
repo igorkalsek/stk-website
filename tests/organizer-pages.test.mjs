@@ -12,6 +12,7 @@ const datesComponent = readFileSync('src/components/RaceDates2027Page.astro', 'u
 const slDatesPage = readFileSync('src/pages/za-organizatorje/termini-2027.astro', 'utf8');
 const enDatesPage = readFileSync('src/pages/en/for-organizers/2027-race-dates.astro', 'utf8');
 const styles = readFileSync('src/styles/global.css', 'utf8');
+const overviewStyles = readFileSync('src/styles/organizer-overview.css', 'utf8');
 const workflow = readFileSync('src/components/OrganizerWorkflow.astro', 'utf8');
 const proposalForm = readFileSync('src/components/RaceProposalForm.astro', 'utf8');
 const slFormPage = readFileSync('src/pages/dodaj-ali-popravi-tek.astro', 'utf8');
@@ -86,16 +87,18 @@ test('organizer journey keeps existing routes and honestly dated promotional met
   assert.match(component, /Google: 5\. 8\.–2\. 11\. 2026/);
   assert.match(component, /Facebook: 6\. 10\.–2\. 11\. 2026/);
   assert.match(component, /<details class="organizer-promo-details">/);
-  assert.match(component, /About the figures.*O podatkih/);
+  assert.match(component, /Reach across STK.*Doseg celotnega STK[\s\S]*Aug–Nov 2026.*avgust–november 2026/);
   assert.match(component, /Podatki veljajo za celoten STK/);
   assert.match(component, /The figures cover STK as a whole/);
+  assert.ok(component.indexOf('class="organizer-promo-metrics"') < component.indexOf('<details class="organizer-promo-details"'));
+  assert.ok(component.indexOf('<details class="organizer-promo-details"') < component.indexOf('class="organizer-promo-options"'));
 });
 
 test('promotion offers separate mailto CTAs and retains the future paid label', () => {
   for (const copy of ['Skupaj za več teka', 'Let’s get more people running', 'Zanima me sodelovanje',
     'Sponzorirana izpostavitev', 'Sponsored feature', 'V PRIPRAVI', 'IN THE WORKS',
-    'Povprašajte o možnostih', 'Enquire about options', 'možnost brezplačne izpostavitve', 'for a chance to be featured']) {
-    assert.ok(component.includes(copy));
+    'Povprašajte o možnostih', 'Enquire about options', 'do 7 dni brezplačne izpostavitve', 'up to seven days of free homepage visibility', 'subject to availability', 'glede na razpoložljive termine', 'nezavezujoče obrnete', 'non-binding']) {
+    assert.ok(component.includes(copy), copy);
   }
   assert.match(component, /const collaborationSubject = 'STK – Skupaj za več teka'/);
   assert.match(component, /href=\{collaborationHref\}/);
@@ -109,9 +112,9 @@ test('promotion keeps metrics readable and stacks options on small screens', () 
   assert.match(component, /organizer-promo-metrics/);
   assert.match(styles, /\.organizer-promo-options\s*\{\s*display:\s*grid;/);
   assert.match(styles, /@media \(max-width: 700px\)\s*\{\s*\.organizer-promo-options\s*\{\s*grid-template-columns:\s*1fr;/);
-  assert.match(styles, /\.organizer-promo-metrics strong\s*\{[^}]*font-size:\s*clamp\(1\.7rem,4vw,2\.8rem\)/);
+  assert.match(overviewStyles, /\.obzorje-organizer \.organizer-promo-metrics strong\s*\{[^}]*font-size:\s*clamp\(1\.02rem, 3\.8vw, 1\.48rem\)/);
   assert.match(styles, /\.organizer-promo-option \.button\s*\{[^}]*min-height:\s*44px;/);
-  assert.match(styles, /\.organizer-benefits\s*\{[^}]*flex-wrap:\s*wrap;/);
+  assert.match(overviewStyles, /\.obzorje-organizer \.organizer-profile-inset \.organizer-benefits\s*\{[^}]*display:\s*grid;/);
 });
 
 test('organizer confirmation remains an active bilingual finder CTA with truthful reporting', () => {
@@ -132,7 +135,8 @@ test('organizer confirmation remains an active bilingual finder CTA with truthfu
 test('all pages share the workflow; only navigable steps carry links and analytics', () => {
   assert.match(datesComponent, /<OrganizerWorkflow \{lang\} active=\{1\} \/>/);
   assert.match(proposalForm, /<OrganizerWorkflow \{lang\} active=\{2\} \/>/);
-  assert.match(component, /<OrganizerWorkflow \{lang\} \/>/);
+  assert.match(component, /<OrganizerWorkflow \{lang\} overview \/>/);
+  assert.match(workflow, /if \(overview\)/);
   assert.match(workflow, /<nav[^>]+aria-label=/);
   assert.match(workflow, /aria-current=\{current \? 'step' : undefined\}/);
   assert.match(workflow, /href=\{current \? undefined : routes\[index\]\}/);
@@ -155,15 +159,16 @@ test('promotion follows confirmation without a public verified-race list', () =>
   const profileIndex = component.indexOf('id="race-title"');
   const confirmationIndex = component.indexOf('id="organizer-confirmation-title"');
   const promotionIndex = component.indexOf('id="promotion"');
-  assert.ok(introIndex < profileIndex && profileIndex < confirmationIndex);
+  assert.ok(profileIndex < introIndex && introIndex < confirmationIndex);
   assert.ok(confirmationIndex < promotionIndex);
   assert.doesNotMatch(component, /OrganizerConfirmedRaces|data-confirmed-races/);
   assert.match(component, /href=\{finderHref\} data-organizer-action="find_race" data-organizer-placement="hero"/);
   assert.match(component, /href=\{formHref\} data-organizer-action="add_race" data-organizer-placement="hero"/);
   assert.doesNotMatch(component, /href=\{datesHref\}/);
-  assert.match(component, /Objavite svoj tek brezplačno/);
-  assert.match(component, /List your race for free/);
-  for (const copy of ['Najdljiv v STK', 'Uradne povezave', 'Preprosto deljenje', 'Discoverable on STK', 'Official race links', 'Easy to share']) assert.ok(component.includes(copy));
+  assert.match(component, /Dodajte ali posodobite tek/);
+  assert.match(component, /Add or update a race/);
+  assert.ok(component.indexOf('href={formHref} data-organizer-action="add_race"') < component.indexOf('href={finderHref} data-organizer-action="find_race"'));
+  for (const copy of ['brezplačnem profilu', 'one free profile', 'Najdljiv v tekaškem koledarju', 'Povezava do vaše uradne prijave', 'Ena povezava za deljenje s tekači', 'Easy to find in the race calendar', 'Direct link to your registration', 'One link to share with runners']) assert.ok(component.includes(copy), copy);
   assert.doesNotMatch(component, /Nimate spletne strani za svoj tek|No website for your race/);
   assert.equal((component.match(/<OrganizerWorkflow \{lang\}/g) ?? []).length, 1);
   assert.match(workflow, /Promovirajte svoj tek/);
