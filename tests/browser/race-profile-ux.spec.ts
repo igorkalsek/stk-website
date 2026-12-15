@@ -7,7 +7,8 @@ const profiles = [
   { year: '2027', slug: 'r000017-kocevsko-outdoor-festival-2027', registration: true, past: false },
   { year: '2026', slug: 'r000053-25-ormoski-polmaraton', registration: true, past: true },
   { year: '2026', slug: 'r000064-23-bistriski-tek', registration: false, past: true },
-  { year: '2027', slug: 'r000018-hrastnik-trail-2027', registration: false, past: false }
+  { year: '2027', slug: 'r000018-hrastnik-trail-2027', registration: true, past: false },
+  { year: '2027', slug: 'r000002-knap-trail-2027-slovenski-zimski-trail', registration: false, past: false }
 ];
 
 for (const language of ['sl', 'en']) {
@@ -64,6 +65,11 @@ for (const language of ['sl', 'en']) {
           }
           const rect = await link.boundingBox();
           expect(rect!.height).toBeGreaterThanOrEqual(44);
+        }
+        if (profile.slug.includes('hrastnik')) {
+          await expect(official.first()).toHaveAttribute('href', 'https://prijavim.se/calendar/checkings/6498/hrastnik-trail-2027');
+          await expect(official.last()).toHaveAttribute('href', 'https://hrastnik-trail.si/');
+          await expect(official.last()).toHaveAttribute('data-analytics-link-type', 'razpis');
         }
         const primary = official.first();
         const archive = page.locator('.event-detail-official-actions [data-race-archive-only]');

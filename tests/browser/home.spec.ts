@@ -377,6 +377,47 @@ for (const home of homes) for (const width of [390, 1440]) {
   }
 }
 
+for (const home of homes) {
+  test(`${home.path} late deadlines keep upcoming races stable at 960px`, async ({ page }) => {
+    await page.setViewportSize({ width: 960, height: 900 });
+    await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
+    await mockHomepageApis(page);
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    const requested = page.waitForRequest(request => new URL(request.url()).origin === API_HOST &&
+      new URL(request.url()).pathname === '/additional');
+    await page.route(`${API_HOST}/additional**`, async route => {
+      await pending;
+      const is2027 = new URL(route.request().url()).searchParams.get('year') === '2027';
+      return route.fulfill({ json: { data: is2027 ? [] :
+        [{ master_row: '2', zanesljivost: 'visoka', rok_prijave: '2026-09-25' }] } });
+    });
+    try {
+      await page.goto(home.path);
+      await requested;
+      const upcoming = page.locator('.home-primary-section');
+      const deadlines = page.locator('[data-registration-deadlines-section]');
+      const geometry = () => upcoming.evaluate(el => {
+        const { x, width } = el.getBoundingClientRect();
+        return [x, width];
+      });
+      await expect(deadlines).toBeHidden();
+      const before = await geometry();
+      release();
+      await expect(deadlines).toBeVisible();
+      expect(await geometry()).toEqual(before);
+      const [nextRect, deadlineRect] = await page.locator('.home-current-layout').evaluate(el =>
+        ['.home-primary-section', '[data-registration-deadlines-section]'].map(selector =>
+          el.querySelector(selector)!.getBoundingClientRect().toJSON()));
+      expect(nextRect.bottom).toBeLessThanOrEqual(deadlineRect.top);
+      await expect(deadlines.locator('.registration-deadlines-cta')).toHaveAttribute(
+        'href', `${home.finderHref}?year=2026&deadline=upcoming&sort=registration-deadline`);
+    } finally {
+      release();
+    }
+  });
+}
+
 // The retired optional ranking must not issue requests or delay the live calendar.
 for (const home of homes) for (const width of [390, 1440]) {
   test(`${home.path} F4 renders upcoming races without interest API at ${width}px`, async ({ page }) => {

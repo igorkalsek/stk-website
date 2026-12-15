@@ -7220,6 +7220,15 @@ main {
 @media (max-width: 959px) {
   .home-page .home-hero-main .home-hero-copy { justify-content: space-between; }
 }
+/* At compact desktop widths the optional deadlines must not resize the race list. */
+@media (min-width: 920px) and (max-width: 1099px) {
+  .home-page .home-current-layout { grid-template-columns: minmax(0, 1fr); }
+  .home-page .home-current-layout .home-primary-section,
+  .home-page .home-current-layout .registration-deadlines-section {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+}
 @media (max-width: 760px) {
   .home-page .home-stats-strip { gap: 4px; }
   .home-page .home-year-stats { width: auto; padding: 5px 2px; text-align: center; }
