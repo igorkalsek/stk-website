@@ -326,9 +326,9 @@ export function formatPlanningSummaryLabel(kind: PlanningSummaryKind, count: num
   return labels[kind][form];
 }
 
-export async function fetchPlanning2027(fetchImpl: typeof fetch = fetch): Promise<PlanningPayload | null> {
+export async function fetchPlanning2027(fetchImpl: typeof fetch = fetch, timeoutMs = 4_000): Promise<PlanningPayload | null> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 4000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetchImpl(PLANNING_2027_API_URL, { headers: { Accept: 'application/json' }, signal: controller.signal });
     if (!response.ok) return null;

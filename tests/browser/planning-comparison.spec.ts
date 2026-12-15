@@ -201,3 +201,65 @@ for (const lang of ['sl', 'en']) {
     await expect(page.locator('.organizer-final-cta [data-organizer-action="confirm_race"]')).toBeVisible();
   });
 }
+
+for (const lang of ['sl', 'en']) {
+  for (const delay of [9_000, 10_100]) {
+    const timesOut = delay > 10_000;
+    test(`${lang}: a ${delay}ms planning response respects the browser deadline and never uses stale comparison data`, async ({ page }) => {
+      await page.setViewportSize({ width: lang === 'sl' ? 390 : 1440, height: 900 });
+      await page.clock.install();
+      await seedInitialData(page, lang);
+      let release!: () => void;
+      let started!: () => void;
+      const pending = new Promise<void>(resolve => { release = resolve; });
+      const requested = new Promise<void>(resolve => { started = resolve; });
+      const liveTitle = 'TEST fresh confirmed event';
+      const live = testRow({ naziv_prireditve: liveTitle, datum: '2027-05-15', status: 'potrjeno', regija: 'Gorenjska' });
+      let requests = 0;
+      await page.route(endpoint, async route => {
+        requests++;
+        started();
+        await pending;
+        // A timed-out browser may already have canceled the request.
+        if (timesOut) await route.fulfill({ json: { ...snapshot, row_count: 1, data: [live] } }).catch(() => {});
+        else await route.fulfill({ json: { ...snapshot, row_count: 1, data: [live] } });
+      });
+      const status = page.locator('[data-comparison-status]');
+      const results = page.locator('[data-comparison-results]');
+      const overview = page.locator('[data-year-overview]');
+      try {
+        await page.goto(routeFor(lang));
+        await requested;
+        await choose(page, '2027-05-15', 'day');
+        const loading = lang === 'sl' ? 'Preverjamo najnovejše termine …' : 'Checking the latest race dates …';
+        await expect(status).toHaveText(loading);
+        await expect(results).toBeEmpty();
+        await expect(overview.locator('.year-month')).toHaveCount(12);
+        const initialOverview = await overview.innerHTML();
+
+        await page.clock.runFor(delay);
+        if (timesOut) {
+          await expect(status).toContainText(lang === 'sl' ? 'Primerjava ni na voljo' : 'The comparison is unavailable');
+          await expect(results).toBeEmpty();
+          expect(await overview.innerHTML()).toBe(initialOverview);
+          release();
+          await expect(status).toBeVisible();
+          await expect(results).toBeEmpty();
+        } else {
+          await expect(status).toHaveText(loading);
+          await expect(results).toBeEmpty();
+          release();
+          await expect(page.locator(`${confirmed} .planning-event strong`)).toHaveText([liveTitle]);
+          await expect(status).toBeHidden();
+          await expect(overview.locator('.year-month')).toHaveCount(12);
+          await page.locator('select[name="month"]').selectOption('07');
+          await expect(overview.locator('.year-month')).toHaveCount(1);
+          await expect(page.locator(confirmed)).toContainText(liveTitle);
+          await page.locator('select[name="region"]').selectOption('Gorenjska');
+          await expect(page.locator(confirmed)).toContainText(liveTitle);
+        }
+        expect(requests).toBe(1);
+      } finally { release(); }
+    });
+  }
+}
