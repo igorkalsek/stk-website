@@ -1475,3 +1475,39 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
     await expectNoUnexpectedErrors(pageErrors);
   });
 }
+
+for (const path of ['/moji-teki/', '/en/my-races/']) for (const width of [320, 390, 960, 1440]) {
+  test(`keeps both personal views usable at ${width}px (${path})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const longTitle = 'Long race name ' + 'UnbrokenEventName'.repeat(7);
+    await mockMyRacesApis(page, { races2026: [{ ...races2026[0], naziv_prireditve: longTitle }, ...races2026.slice(1)] });
+    await seedV2SavedRaces(page, [
+      { ...v2Race('r000101', 'registered'), title: longTitle },
+      v2Race('r000102', 'planning'),
+      v2Race('r000104', 'completed')
+    ]);
+    await openMyRaces(page, path);
+    const plan = page.locator('#my-races-plan-tab');
+    const season = page.locator('#my-races-season-tab');
+    const planPanel = page.locator('#my-races-plan-panel');
+    const seasonPanel = page.locator('#my-races-season-panel');
+    const status = card(page, '2026:r000101').locator('[data-my-race-status-select]');
+    const withinViewport = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+    await expect(status).toHaveValue('registered');
+    await expect(plan).toHaveAttribute('aria-selected', 'true');
+    for (const control of [plan, season, status]) {
+      expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    expect(await withinViewport()).toBe(true);
+    await plan.press('ArrowRight');
+    await expect(season).toBeFocused();
+    await expect(season).toHaveAttribute('aria-selected', 'true');
+    await expect(planPanel).toBeHidden();
+    await expect(seasonPanel.locator('.season-stamp strong').first()).toHaveText('Past Test Run');
+    expect(await withinViewport()).toBe(true);
+    await season.press('ArrowLeft');
+    await expect(plan).toBeFocused();
+    await expect(seasonPanel).toBeHidden();
+    await expect(status).toHaveValue('registered');
+  });
+}

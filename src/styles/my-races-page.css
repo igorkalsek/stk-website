@@ -1,35 +1,43 @@
+@import './premium-primitives.css';
+
+/* DEV-059 · Obzorje C. Plan and season share the same visual hierarchy. */
 .my-races-page .my-races-header {
-  padding: clamp(.7rem, 2vw, 1.1rem);
-  border: 1px solid var(--line);
-  border-top: 3px solid var(--deep-teal);
-  border-radius: 16px;
-  background: linear-gradient(120deg, #edf5ef, #f8fcfa);
+  padding: clamp(.85rem, 2.2vw, 1.35rem);
+  box-shadow: none;
 }
 
 .my-races-page .my-races-header h1 {
   margin: 0;
-  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  color: inherit;
+  font-size: clamp(1.85rem, 4vw, 2.45rem);
+  letter-spacing: -.035em;
+  line-height: 1.08;
 }
 
 .my-races-page .my-races-header dl {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .55rem;
-  margin: .55rem 0 0;
+  gap: clamp(.25rem, 2vw, .8rem);
+  margin: .75rem 0 0;
 }
 
 .my-races-page .my-races-header dl > div {
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;
-  padding: .5rem;
-  border-radius: 9px;
-  background: var(--white);
+  min-width: 0;
+  padding-inline-start: clamp(.4rem, 2vw, .8rem);
+  border-inline-start: 1px solid #6c9b91;
+}
+
+.my-races-page .my-races-header dl > div:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
 }
 
 .my-races-page .my-races-header dt {
-  color: var(--muted);
-  font-size: .875rem;
+  color: var(--premium-muted);
+  font-size: .8125rem;
   font-weight: 650;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -40,9 +48,11 @@
   align-items: center;
   gap: .4rem;
   margin: 0 0 .25rem;
-  color: var(--deep-teal);
-  font-size: 1.175rem;
+  color: inherit;
+  font-size: clamp(1.2rem, 3vw, 1.65rem);
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
 }
 
 .my-races-page .my-races-header small {
@@ -209,9 +219,9 @@
 }
 
 .my-races-page .next-race-step {
-  border: 1px solid var(--line);
+  border: 1px solid #aac8be;
   border-radius: 12px;
-  background: #f7faf6;
+  background: #eef6f2;
 }
 
 .my-races-page .next-race-step a {
@@ -334,4 +344,178 @@
 
 @media (min-width: 600px) {
   .my-races-page .achievement-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.my-races-page {
+  padding-block-start: clamp(1rem, 3vw, 2rem);
+}
+
+.my-races-page .my-races-tabs {
+  gap: 3px;
+  margin-block: .8rem;
+  padding: 3px;
+  background: #e7f0ec;
+}
+
+.my-races-page .my-races-tabs button {
+  padding: .4rem .65rem;
+}
+
+.my-races-page .my-races-tabs button[aria-selected="true"] {
+  border-color: transparent;
+  background: #092f38;
+  color: #fff;
+  box-shadow: none;
+}
+
+.my-races-page .my-races-tabs button:focus-visible {
+  outline: 2px solid #092f38;
+  outline-offset: 2px;
+}
+
+.my-races-page .next-registration-deadline {
+  padding: .6rem .75rem;
+  border: 1px solid #e6d3ac;
+  border-inline-start: 3px solid #a36924;
+  border-radius: 12px;
+  background: #fffaef;
+  overflow-wrap: anywhere;
+}
+
+.my-races-page .my-race-card {
+  gap: .6rem;
+  padding: clamp(.65rem, 1.6vw, .95rem);
+}
+
+.my-races-page .my-race-card.is-next {
+  border-color: #9abfb1;
+  background: linear-gradient(106deg, #ecf5f0, #fff 60%);
+  box-shadow: none;
+}
+
+.my-races-page :is(.my-race-card.is-muted, .my-races-secondary) {
+  opacity: 1;
+}
+
+.my-races-page .my-race-card.is-muted { background: #f7faf8; }
+
+.my-races-page .my-race-main h3 {
+  font-size: clamp(1.04rem, 2vw, 1.2rem);
+  line-height: 1.22;
+}
+
+.my-races-page .my-race-main h3,
+.my-races-page .my-race-main h3 a {
+  overflow-wrap: anywhere;
+}
+
+.my-races-page .my-race-date {
+  padding: .25rem .55rem;
+  border-color: #d3e6dc;
+  background: #eaf3ed;
+}
+
+.my-races-page .my-races-status-filter[aria-pressed="true"] {
+  border-color: #87ada4;
+  background: #e7f2eb;
+}
+
+.my-races-page .race-status-select {
+  min-height: 44px;
+  border-radius: 10px;
+}
+
+.my-races-page .my-race-actions-primary :is(.button, summary),
+.my-races-page .my-race-remove,
+.my-races-page .my-season-heading :is(.button, select) {
+  min-height: 44px;
+}
+
+.my-races-page .my-race-actions-primary :is(.button, summary) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.my-races-page .my-race-actions-primary .my-race-action-registration {
+  border-color: #9b652b;
+  background: #ffd28b;
+  color: #092f38;
+}
+
+.my-races-page .my-race-actions-primary .my-race-action-registration:is(:hover, :focus-visible) {
+  background: #ffe4b9;
+}
+
+.my-races-page :is(.my-races-tools, .my-races-backup details) {
+  border: 1px solid #d5e5de;
+  border-radius: 12px;
+  padding: .15rem .7rem;
+  background: #f7fbf9;
+}
+
+.my-races-page :is(.my-races-tools, .my-races-backup details) > summary {
+  align-content: center;
+  min-height: 44px;
+}
+
+.my-races-page .my-races-tools > :not(summary) { margin-block-end: .7rem; }
+.my-races-page .my-races-backup details[open] { padding-block-end: .75rem; }
+
+.my-races-page .my-season { max-width: none; }
+
+.my-races-page .my-season-heading {
+  gap: .5rem .85rem;
+  flex-wrap: wrap;
+  margin-top: .15rem;
+}
+
+.my-races-page .my-season-title-group h2 {
+  font-size: clamp(1.25rem, 3vw, 1.6rem);
+  color: var(--deep-teal);
+}
+
+.my-races-page .season-summary {
+  margin-block: .55rem .75rem;
+  padding: .7rem .75rem;
+  border-color: #d0e3db;
+  border-radius: 14px;
+  background: #eff6f2;
+}
+
+.my-races-page .season-metric strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.my-races-page .my-season-section { margin-top: 1.15rem; }
+.my-races-page .my-season-section > h3 { margin-bottom: .55rem; }
+.my-races-page .season-map-panel { border-color: #bfd8cd; }
+.my-races-page .season-stamp { min-height: 104px; }
+
+.my-races-page .season-loading-skeleton span { background: #e6f0eb; }
+
+@media (max-width: 520px) {
+  .my-races-page .my-races-tabs { margin-block: .6rem; }
+  .my-races-page .my-season-heading {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+@media (min-width: 720px) {
+  .my-races-page .my-race-actions {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .my-races-page .my-race-actions-primary {
+    flex: 1 1 32rem;
+    width: auto;
+  }
+
+  .my-races-page .my-race-actions-secondary {
+    width: auto;
+    margin-inline-start: auto;
+    padding-top: 0;
+  }
 }
