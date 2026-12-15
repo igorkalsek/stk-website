@@ -14,7 +14,7 @@ const locales = {
 };
 
 for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
-  for (const width of [390, 768, 1440]) {
+  for (const width of [320, 390, 768, 960, 1440]) {
     test(`organiser workflow and promotion ${lang} ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 1000 });
       await page.route('https://script.google.com/**', route => route.fulfill({ status: 204 }));
@@ -41,20 +41,45 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
         })));
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       }
-      expect(dimensions[1]).toEqual(dimensions[0]);
-      expect(dimensions[2]).toEqual(dimensions[0]);
+      // Planner and form keep their shared layout. The overview intentionally
+      // uses different labels and its own visual treatment for the same links.
+      expect(dimensions[2]).toEqual(dimensions[1]);
 
       await page.goto(routes[0] + '#promotion');
       const profile = page.locator('[aria-labelledby="race-title"]');
       await expect(profile.getByRole('link')).toHaveCount(0);
       await expect(profile.locator('.organizer-benefits li svg')).toHaveCount(3);
-      await expect(page.locator('.organizer-hero-actions a').first()).toHaveAttribute('href', finder);
-      await expect(page.locator('.organizer-hero-actions a').last()).toHaveAttribute('href', routes[2]);
+      const hero = page.locator('.organizer-hero-actions');
+      const primary = hero.getByRole('link', { name: lang === 'en' ? 'Add or update a race' : 'Dodajte ali posodobite tek' });
+      await expect(hero.locator('a').first()).toHaveAttribute('href', routes[2]);
+      await expect(primary).toHaveAttribute('data-organizer-action', 'add_race');
+      await expect(primary).toHaveAttribute('data-organizer-placement', 'hero');
+      await expect(hero.locator('a').last()).toHaveAttribute('href', finder);
+      for (const link of await hero.locator('a').all()) {
+        const height = await link.evaluate(node => node.getBoundingClientRect().height);
+        expect(height).toBeGreaterThanOrEqual(44);
+      }
+      if (width === 390) {
+        const position = await primary.evaluate(node => node.getBoundingClientRect().bottom + scrollY);
+        expect(position).toBeLessThan(450);
+      }
+      const canonical = page.locator('link[rel=canonical]');
+      const alternate = page.locator(`link[rel=alternate][hreflang="${lang === 'sl' ? 'en' : 'sl'}"]`);
+      expect(new URL((await canonical.getAttribute('href'))!).pathname).toBe(routes[0]);
+      expect(new URL((await alternate.getAttribute('href'))!).pathname).toBe(locales[lang === 'sl' ? 'en' : 'sl'].routes[0]);
       const confirmation = page.locator('.organizer-confirmation-card');
       await expect(confirmation.locator('.organizer-report-note svg')).toHaveAttribute('aria-hidden', 'true');
       const confirmationLink = confirmation.getByRole('link', { name: lang === 'en' ? 'Review your race details' : 'Preverite svoj tek' });
       await expect(confirmationLink).toHaveAttribute('href', finder);
       const section = page.locator('#promotion');
+      const details = section.locator('details');
+      const summary = details.locator('summary');
+      await expect(details).not.toHaveAttribute('open');
+      await expect(details.getByText('Google Search Console, Buffer', { exact: false })).toBeHidden();
+      await summary.focus();
+      await page.keyboard.press('Enter');
+      await expect(details).toHaveAttribute('open', '');
+      await expect(details.getByText('Google Search Console, Buffer', { exact: false })).toBeVisible();
       if (width === 390) {
         const columns = await section.locator('.organizer-promo-metrics li').evaluateAll(metrics =>
           metrics.map(row => {
@@ -71,23 +96,15 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
           expect(column.gap).toBeGreaterThan(0);
         }
       }
-      const details = section.locator('details');
-      const summary = details.locator('summary');
-      await expect(details).not.toHaveAttribute('open');
-      await expect(details.getByText('Google Search Console, Buffer', { exact: false })).toBeHidden();
-      await summary.focus();
-      await page.keyboard.press('Enter');
-      await expect(details).toHaveAttribute('open', '');
-      await expect(details.getByText('Google Search Console, Buffer', { exact: false })).toBeVisible();
       await page.keyboard.press('Space');
       await expect(details).not.toHaveAttribute('open');
-      await page.keyboard.press('Tab');
       const collaboration = section.locator('.organizer-promo-collaboration a');
+      await collaboration.focus();
       await expect(collaboration).toBeFocused();
       await expect(collaboration).toHaveText(lang === 'en' ? 'I’m interested in collaborating' : 'Zanima me sodelovanje');
       await expect(section.locator('.organizer-promo-collaboration p')).toContainText(lang === 'en'
-        ? 'Share your STK profile for a chance to be featured on the homepage for up to seven days, free of charge.'
-        : 'Delite svoj STK profil in pridobite možnost brezplačne izpostavitve na naslovnici do 7 dni.');
+        ? 'Share your profile and apply for up to seven days of free homepage visibility.'
+        : 'Delite profil in se potegujte za do 7 dni brezplačne izpostavitve na naslovnici.');
       await expect(section.locator('.organizer-coming-soon')).toHaveText(lang === 'en' ? 'IN THE WORKS' : 'V PRIPRAVI');
       const email = new URL((await collaboration.getAttribute('href'))!);
       expect(email.pathname).toBe('tekaski.koledar@gmail.com');
@@ -96,6 +113,9 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       const sponsor = section.locator('.organizer-promo-option:not(.organizer-promo-collaboration) a');
       await page.keyboard.press('Tab');
       await expect(sponsor).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(summary).toBeFocused();
+      await sponsor.focus();
       const enquiry = new URL((await sponsor.getAttribute('href'))!);
       expect(enquiry.protocol).toBe('mailto:');
       expect(enquiry.pathname).toBe(email.pathname);
@@ -135,8 +155,10 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       const workflowPromotion = page.locator('.organizer-workflow a[href$="#promotion"]');
       for (const [link, destination, action, placement] of [
         [workflowPromotion, routes[0] + '#promotion', 'view_organizer_stats_info', 'organizer_workflow'],
+        [primary, routes[2], 'add_race', 'organizer_home'],
         [confirmationLink, finder, 'find_race', 'organizer_home']
       ] as const) {
+        await page.goto(routes[0]);
         const [request] = await Promise.all([
           page.waitForRequest(request => request.url().startsWith('https://script.google.com/') &&
             request.method() === 'POST' && request.postDataJSON()?.event_type === 'organizer_action_clicked'),
