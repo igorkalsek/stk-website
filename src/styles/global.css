@@ -1478,6 +1478,10 @@ main {
   font-weight: 750;
 }
 
+.footer-contact > a[href^="mailto:"] {
+  overflow-wrap: anywhere;
+}
+
 .footer-link-list a {
   display: inline-flex;
   align-items: center;
@@ -5112,7 +5116,6 @@ main {
 
 .home-primary-section .event-card {
   grid-template-columns: 74px minmax(0, 1fr);
-  overflow-wrap: anywhere;
   gap: 4px 14px;
   border-radius: 12px;
   padding: 14px;
@@ -6906,7 +6909,6 @@ main {
 .home-spotlight-card h3 a {
   display: inline-flex;
   align-items: center;
-  max-inline-size: 100%;
   min-height: 44px;
   color: inherit;
   text-decoration: none;

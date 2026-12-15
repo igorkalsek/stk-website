@@ -421,39 +421,7 @@ for (const home of homes) for (const width of [320, 960]) {
     await expect(cta).toBeFocused();
     expect(await cta.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
     expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-    const horizontal = await page.evaluate(() => {
-      const root = document.documentElement;
-      const scrollWidth = root.scrollWidth;
-      const width = innerWidth;
-      if (scrollWidth <= width) return { scrollWidth, width };
-      const measure = (box: DOMRect) => ({ left: Math.round(box.left + scrollX), right: Math.round(box.right + scrollX) });
-      const identify = (el: Element) => el.tagName + (el.id ? '#' + el.id : '') +
-        [...el.classList].slice(0, 3).map(name => '.' + name).join('');
-      const boxes = Array.from(document.body.querySelectorAll('*')).flatMap(el => {
-        if (!el.getClientRects().length) return [];
-        const rect = measure(el.getBoundingClientRect());
-        const inner = el.clientWidth;
-        if (rect.right <= width && rect.left >= 0 && (!inner || el.scrollWidth <= inner)) return [];
-        return [{
-          element: identify(el), parent: el.parentElement && identify(el.parentElement),
-          ...rect, scrollWidth: el.scrollWidth, clientWidth: inner,
-          overflowX: getComputedStyle(el).overflowX
-        }];
-      }).sort((a, b) => Math.max(b.right, b.left + b.scrollWidth) - Math.max(a.right, a.left + a.scrollWidth));
-      const text = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      const textOverflow = [];
-      while (text.nextNode()) {
-        const node = text.currentNode;
-        if (!node.textContent?.trim() || !node.parentElement) continue;
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        const rect = measure(range.getBoundingClientRect());
-        if (rect.right > width) textOverflow.push({ element: identify(node.parentElement), ...rect });
-      }
-      return { scrollWidth, width, clientWidth: root.clientWidth, scrollX, bodyWidth: document.body.scrollWidth,
-        boxes: boxes.slice(0, 15), text: textOverflow.sort((a, b) => b.right - a.right).slice(0, 8) };
-    });
-    expect(horizontal.scrollWidth, JSON.stringify(horizontal)).toBeLessThanOrEqual(horizontal.width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const ai = page.locator('.hero > .home-place-ai-note');
     await expect(ai).toHaveCount(1);
     await expect(ai).toBeVisible();
