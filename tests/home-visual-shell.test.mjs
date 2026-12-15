@@ -21,7 +21,7 @@ test('both homepage heroes retain spotlight and load Obzorje C with a single dis
 test('spotlight remains keyboard-accessible with a compact icon action', () => {
   const component = source('../src/components/HomeSpotlightRace.astro');
   assert.match(component, /class="home-spotlight-foot"/);
-  assert.match(component, /class="home-spotlight-cta" data-spotlight-cta/);
+  assert.match(component, /class="home-spotlight-cta premium-icon-action" data-spotlight-cta/);
   assert.match(component, /class="sr-only">\{en \? 'Explore this race' : 'Oglejte si tek'\}/);
 });
 

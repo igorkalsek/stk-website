@@ -52,7 +52,7 @@ test('SL/EN hero share one spotlight component with a live advertiser disclosure
   }
   assert.match(component, /<h2 data-spotlight-label>\{en \? 'Spotlight' : 'V ospredju'\}<\/h2>/);
   assert.match(component, /class="home-spotlight-kicker"/);
-  assert.match(component, /class="home-spotlight-emblem" aria-hidden="true"/);
+  assert.match(component, /class="home-spotlight-emblem premium-icon" aria-hidden="true"/);
   assert.match(component, /data-analytics-placement="home_featured"/);
   assert.match(component, /data-analytics-featured-impression="false"/);
   assert.match(component, /initializeFeaturedRaceImpressionTracking/);
