@@ -4,17 +4,18 @@ import { test } from 'node:test';
 
 const source = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('both homepage heroes retain spotlight and show three concise icon benefits', () => {
+test('both homepage heroes retain spotlight and load Obzorje C with a single disclosure', () => {
   for (const page of ['../src/pages/index.astro', '../src/pages/en/index.astro']) {
     const markup = source(page);
     assert.match(markup, /<HomeSpotlightRace /);
     assert.match(markup, /class="home-hero-lockup"/);
-    assert.match(markup, /class="home-hero-brandmark" aria-hidden="true"><img src="\/stk-logo\.jpeg"/);
-    assert.match(markup, /class="hero-lead home-hero-benefits"/);
-    for (const kind of ['confirmed', 'deadline', 'official']) {
-      assert.match(markup, new RegExp(`<HomeUiIcon kind="${kind}" \\/>`));
-    }
+    assert.match(markup, /<HomeHorizon \/>/);
+    assert.equal((markup.match(/<PlaceAiNotice /g) ?? []).length, 1);
+    assert.match(markup, /<PlaceAiNotice [^>]*home class="home-place-ai-note"/);
   }
+  const visual = source('../src/components/HomeHorizon.astro');
+  assert.match(visual, /C900\.webp/);
+  assert.match(visual, /C1650\.webp[^>]*fetchpriority="high"/);
 });
 
 test('spotlight remains keyboard-accessible with a compact icon action', () => {

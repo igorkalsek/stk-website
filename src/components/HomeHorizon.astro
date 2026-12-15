@@ -1,0 +1,46 @@
+<div class="horizon" aria-hidden="true">
+  <picture>
+    <source media="(max-width: 760px), (max-resolution: 1dppx)" srcset="/images/obzorje/C900.webp" />
+    <img src="/images/obzorje/C1650.webp" width="1650" height="550" alt="" fetchpriority="high" />
+  </picture>
+  <svg viewBox="0 0 900 180" preserveAspectRatio="none" fill="none">
+    {Array.from({ length: 12 }, (_, i) => (
+      <path stroke={i === 4 ? '#ffb047' : '#bde6da'} opacity={i === 4 ? 1 : .32}
+        d={`M-20 ${105+i*6} Q110 ${35+i*11} 250 ${86+i*6} T510 ${123+i*4} T940 ${88+i*7}`} />
+    ))}
+  </svg>
+</div>
+
+<style>
+  .horizon {
+    grid-area: 1 / 1;
+    align-self: stretch;
+    position: relative;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  picture, img, svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  img {
+    object-fit: cover;
+    object-position: 88% top;
+    mask-image: linear-gradient(90deg, transparent 12%, #0002 43%, #0006 56%, black 71%),
+      linear-gradient(0deg, #0004, black 30%);
+    mask-composite: intersect;
+  }
+  svg { top: 57%; height: 52%; }
+  .horizon::after {
+    content: '';
+    position: absolute;
+    inset: 0 50% 0 0;
+    background: repeating-radial-gradient(ellipse at 115% 0%, transparent 0 15px, #ffffff1a 16px, transparent 17px);
+    mask-image: linear-gradient(90deg, black, transparent);
+  }
+  @media (min-width: 960px) {
+    picture { mask-image: linear-gradient(90deg, black 86%, transparent); }
+  }
+</style>

@@ -145,7 +145,11 @@ for (const lang of ['sl', 'en'] as const) {
       'href',
       'https://www.planincapp.si/cilj/702/dom-planincev-na-farbanci-702m/',
     );
-    await expect(credits.locator('p').first().getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/');
+    for (const paragraph of ['p:not([lang])', 'p[lang="en"]']) {
+      const licence = credits.locator(paragraph).getByRole('link', { name: 'CC BY-SA 4.0', exact: true });
+      await expect(licence).toBeVisible();
+      await expect(licence).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/');
+    }
     const izlake = credits.getByRole('listitem').filter({ hasText: 'Izlake' });
     await expect(izlake).toContainText('Z.K.');
     await expect(izlake.getByRole('link', { name: 'Izlake' })).toHaveAttribute('href', 'https://commons.wikimedia.org/wiki/File:Izlake_panorama.jpg');

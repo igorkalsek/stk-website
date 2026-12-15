@@ -206,7 +206,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     await expect(page.locator('.event-detail-hero-facts')).toContainText(distance);
     await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', new RegExp(distance.replace('.', '\\.')));
     const registration = page.locator('.event-detail-info-card-grid article').first();
-    await expect(registration.getByText(sl ? 'Od 25 €' : 'From 25 €', { exact: true })).toBeVisible();
+    await expect(registration.locator('.registration-fee-value')).toHaveText('25–45 €');
     const earlyDeadline = registration.locator('[data-deadline-kind="early"]');
     await expect(earlyDeadline).toBeVisible();
     await expect(earlyDeadline).toHaveAttribute('data-deadline-date', '2026-12-31');
@@ -222,7 +222,9 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
       await expect(helper).toHaveText(helperText);
     }
     await fee.locator('summary').click();
-    await expect(fee.locator('p')).toContainText('obdobij ni mogoče zanesljivo potrditi');
+    await expect(fee.locator('p')).toContainText('25 € ob plačilu do vključno 31. 12. 2026');
+    await expect(fee.locator('p')).toContainText('35 € od 1. 1. do vključno 20. 3. 2027');
+    await expect(fee.locator('p')).toContainText('45 € od 21. 3. 2027');
     await expect(family.locator('p')).toContainText('otroški tek (3–10 let) ob 11:00');
     await expect(page.getByText(/otroški tek \(3–10 let\) ob 11:00/)).toHaveCount(1);
     // Family programme belongs in the family callout; the remaining notes describe the venue.

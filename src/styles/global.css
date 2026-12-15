@@ -5191,14 +5191,6 @@ main {
   grid-row: 3;
 }
 
-.home-primary-section .home-place-ai-note {
-  display: none;
-}
-
-.home-primary-section:has([data-home-place-ai]) .home-place-ai-note {
-  display: block;
-}
-
 .home-primary-section .event-actions {
   grid-column: 1 / -1;
   gap: 6px;
@@ -7144,4 +7136,128 @@ main {
 
 [data-my-races-panel="plan"]:not(:has(.race-place-thumbnail)) > .race-card-place-ai-notice {
   visibility: hidden;
+}
+
+/* Obzorje C — retain the existing spotlight slot and dynamic year links. */
+.home-page .home-hero-card.hero-card {
+  background: #083744;
+  padding: 0;
+  gap: 0;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.home-page .home-hero-card::before,
+.home-page .home-hero-card::after,
+.home-page .home-hero-lockup em::after { content: none; }
+
+.home-page .home-hero-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-self: stretch;
+}
+.home-page .home-hero-main .home-hero-copy {
+  grid-area: 1 / 1;
+  align-self: stretch;
+  min-height: clamp(198px, 23vw, 268px);
+  padding: clamp(16px, 3vw, 36px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 20px;
+}
+.home-page .home-hero-lockup { display: block; width: 54%; }
+.home-page .home-hero-lockup #hero-title {
+  color: white;
+  font: 820 clamp(2rem, 3.8vw, 3.5rem)/1.01 system-ui, sans-serif;
+  letter-spacing: -.05em;
+  margin: 0;
+}
+.home-page #hero-title em { color: #ffac34; }
+.home-page .home-hero-actions {
+  display: flex;
+  gap: 8px;
+  padding: 0;
+}
+.home-page .home-hero-actions .button {
+  min-width: 44px;
+  width: auto;
+  min-height: 44px;
+  padding: 10px clamp(12px, 1.6vw, 22px);
+  border-radius: 12px;
+  font-size: .95rem;
+  font-weight: 700;
+}
+.home-page .home-hero-actions .hero-primary-cta { color: #082f39; background: #ffac34; }
+.home-page .home-hero-actions .hero-secondary-cta { color: white; background: #083744eb; border: 1px solid #ffffff90; }
+.home-page .home-hero-main a:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+.home-page .hero > .home-place-ai-note {
+  color: #50696f;
+  margin: 4px 2px 0;
+  text-align: end;
+}
+.home-page .home-stats-strip {
+  flex-direction: row;
+  gap: 6px;
+  margin-top: 8px;
+}
+.home-page .home-year-stats { padding: 4px 9px; gap: 0; }
+.home-page .home-stats-strip .home-stat-chips { gap: 4px; }
+.home-page .home-stat-chip { border: 0; border-radius: 9px; padding: 3px 6px; }
+.home-page .home-stat-chip:not(:hover) { background: transparent; }
+.home-page .home-stat-chip strong { color: #00675e; font-size: 1rem; }
+@media (min-width: 960px) {
+  .home-page .home-hero-with-featured.hero-card {
+    grid-template-columns: minmax(0, 1fr) min(33%, 390px);
+    column-gap: 8px;
+  }
+}
+@media (max-width: 959px) {
+  .home-page .home-hero-main .home-hero-copy { justify-content: space-between; }
+}
+/* Leave room for fractional line boxes and glyph descenders in long wide titles. */
+@media (min-width: 1100px) {
+  .home-page .home-spotlight-card h3 { padding-block-end: 1px; }
+}
+/* At compact desktop widths the optional deadlines must not resize the race list. */
+@media (min-width: 920px) and (max-width: 1099px) {
+  .home-page .home-current-layout { grid-template-columns: minmax(0, 1fr); }
+  .home-page .home-current-layout .home-primary-section,
+  .home-page .home-current-layout .registration-deadlines-section {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+}
+@media (max-width: 760px) {
+  .home-page .home-stats-strip { gap: 4px; }
+  .home-page .home-year-stats { width: auto; padding: 5px 2px; text-align: center; }
+  .home-page .home-hero-lockup { width: 59%; }
+  .home-page .home-hero-lockup #hero-title { font-size: clamp(1.75rem, 8.35vw, 2.5rem); }
+  .home-page .home-stats-strip .home-stat-chips { gap: 4px; justify-content: space-evenly; }
+  .home-page .home-stat-chip {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-content: center;
+    gap: 1px 3px;
+    min-width: 44px;
+    padding: 2px;
+    font-size: .75rem;
+  }
+  .home-page .home-stat-chip svg { justify-self: end; width: 15px; }
+  .home-page .home-stat-chip strong { justify-self: start; min-inline-size: 1.4rem; }
+  .home-page .home-stat-unavailable::before { content: '—'; }
+  .home-page .home-stat-unavailable-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .home-page .home-stat-chip > span[aria-hidden] { grid-column: 1 / -1; }
+  .home-page .home-hero-actions .button { font-size: .875rem; padding: 9px 12px; }
+}
+
+@media (max-width: 520px) {
+  .home-page .hero:has(> .home-place-ai-note) { padding-block-end: 0; }
 }

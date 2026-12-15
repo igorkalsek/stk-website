@@ -377,6 +377,81 @@ for (const home of homes) for (const width of [390, 1440]) {
   }
 }
 
+for (const home of homes) {
+  test(`${home.path} late deadlines keep upcoming races stable at 960px`, async ({ page }) => {
+    await page.setViewportSize({ width: 960, height: 900 });
+    await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
+    await mockHomepageApis(page);
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    const requested = page.waitForRequest(request => new URL(request.url()).origin === API_HOST &&
+      new URL(request.url()).pathname === '/additional');
+    await page.route(`${API_HOST}/additional**`, async route => {
+      await pending;
+      const is2027 = new URL(route.request().url()).searchParams.get('year') === '2027';
+      return route.fulfill({ json: { data: is2027 ? [] :
+        [{ master_row: '2', zanesljivost: 'visoka', rok_prijave: '2026-09-25' }] } });
+    });
+    try {
+      await page.goto(home.path);
+      await requested;
+      const upcoming = page.locator('.home-primary-section');
+      const deadlines = page.locator('[data-registration-deadlines-section]');
+      const geometry = () => upcoming.evaluate(el => {
+        const { x, width } = el.getBoundingClientRect();
+        return [x, width];
+      });
+      await expect(deadlines).toBeHidden();
+      const before = await geometry();
+      release();
+      await expect(deadlines).toBeVisible();
+      expect(await geometry()).toEqual(before);
+      const [nextRect, deadlineRect] = await page.locator('.home-current-layout').evaluate(el =>
+        ['.home-primary-section', '[data-registration-deadlines-section]'].map(selector =>
+          el.querySelector(selector)!.getBoundingClientRect().toJSON()));
+      expect(nextRect.bottom).toBeLessThanOrEqual(deadlineRect.top);
+      await expect(deadlines.locator('.registration-deadlines-cta')).toHaveAttribute(
+        'href', `${home.finderHref}?year=2026&deadline=upcoming&sort=registration-deadline`);
+    } finally {
+      release();
+    }
+  });
+}
+
+for (const home of homes) {
+  test(`${home.path} confirmed empty races respect reduced motion`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => {
+      localStorage.setItem('stkAnalyticsOptOut', 'true');
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args) {
+        if (this.matches('.home-current-sections')) this.setAttribute('data-test-list-motion', 'true');
+        return animate.apply(this, args);
+      };
+    });
+    await mockHomepageApis(page);
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    await page.route(url => url.origin === API_HOST && url.pathname === '/', async route => {
+      await pending;
+      return route.fulfill({ json: { ok: true, data: [] } });
+    });
+    try {
+      await page.goto(home.path);
+      const upcoming = page.locator('[data-nearest-events]');
+      await expect(upcoming.locator('[data-analytics-event-date]').first()).toBeVisible();
+      release();
+      await expect(upcoming.locator('[data-analytics-event-date]')).toHaveCount(0);
+      await expect(upcoming.locator('h3')).toHaveText(home.path === '/'
+        ? 'Trenutno ni prikazanih najbližjih tekov' : 'No upcoming races are shown right now');
+      await expect(page.locator('.home-current-sections')).not.toHaveAttribute('data-test-list-motion', 'true');
+    } finally {
+      release();
+    }
+  });
+}
+
 // The retired optional ranking must not issue requests or delay the live calendar.
 for (const home of homes) for (const width of [390, 1440]) {
   test(`${home.path} F4 renders upcoming races without interest API at ${width}px`, async ({ page }) => {
@@ -425,14 +500,14 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
     await expect(image).toHaveAttribute('src', '/images/places/ai/kranj-aerial-thumb.webp');
     await expect(image).toHaveAttribute('alt', /AI-upodobitev|AI depiction/);
     await expect(first.locator('[data-home-place-ai] figcaption')).toHaveCount(0);
-    const note = page.locator('.home-primary-section .home-place-ai-note');
+    const note = page.locator('.hero > .home-place-ai-note');
     await expect(note).toBeVisible();
-    await expect(note).toContainText(home.path === '/' ? 'AI-upodobitve resničnih krajev' : 'AI depictions of real places');
-    await expect(note.getByRole('link')).toHaveAccessibleName(home.path === '/' ? 'Viri podob' : 'Credits (in Slovenian)');
+    await expect(note).toContainText(home.path === '/' ? 'AI-podobe' : 'AI imagery');
+    await expect(note.getByRole('link')).toHaveAccessibleName(home.path === '/' ? 'Viri' : 'Credits');
     const noteBox = (await note.boundingBox())!;
     await expect(cards.nth(1).locator('[data-home-place-ai] img')).toHaveAttribute('src', '/images/places/ai/kranj-aerial-thumb.webp');
     const gridBox = (await page.locator('[data-nearest-events]').boundingBox())!;
-    expect(noteBox.y).toBeGreaterThanOrEqual(gridBox.y + gridBox.height);
+    expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(gridBox.y);
     const imageBox = (await image.boundingBox())!;
     const titleBox = (await first.locator('h3').boundingBox())!;
     const dateBox = (await first.locator('time').boundingBox())!;
@@ -455,7 +530,7 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
     await page.goto(home.path);
     const cards = page.locator('[data-nearest-events] .event-card');
     await expect(cards).toHaveCount(4);
-    await expect(page.locator('.home-primary-section .home-place-ai-note')).toBeHidden();
+    await expect(page.locator('.hero > .home-place-ai-note')).toBeVisible();
     const missing = cards.filter({ hasText: 'Fallback race' }).first();
     await expect(missing.locator('.button-primary')).toHaveCount(0);
     for (const card of await cards.all()) {
