@@ -1,5 +1,6 @@
 ---
 import GroupRunsSection from '../../components/GroupRunsSection.astro';
+import '../../styles/group-runs-page.css';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
 const labels = {
@@ -38,12 +39,12 @@ const labels = {
   navLabel="Main navigation"
   menuLabel="Menu"
 >
-  <main>
+  <main class="obzorje-group-runs">
     <section class="page-hero container" aria-labelledby="page-title">
       <span class="eyebrow">Community</span>
       <h1 id="page-title">Group runs in Slovenia</h1>
       <p class="hero-subtitle">Find people to run with or join a guided training session.</p>
-      <p>STK does not organise these runs. Information is provided for orientation only. Always check the current schedule, meeting point and participation conditions with the organiser.</p>
+      <p class="group-run-disclaimer">STK does not organise these runs. Information is provided for orientation only. Always check the current schedule, meeting point and participation conditions with the organiser.</p>
     </section>
 
     <GroupRunsSection lang="en" labels={labels} />
