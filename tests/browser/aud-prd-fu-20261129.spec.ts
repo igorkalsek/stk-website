@@ -116,3 +116,65 @@ for (const language of languages) {
     } finally { release(); }
   });
 }
+
+for (const language of languages) for (const width of [320, 390, 919, 920, 960, 1440]) {
+  test(`${language.lang} navigation keeps its links, focus and active state at ${width}px`, async ({ page }) => {
+    const sl = language.lang === 'sl';
+    const family = sl ? '/druzinam-prijazni-teki/' : '/en/family-friendly-races/';
+    const otherFamily = sl ? '/en/family-friendly-races/' : '/druzinam-prijazni-teki/';
+    const organizer = sl ? '/za-organizatorje/' : '/en/for-organizers/';
+    await page.setViewportSize({ width, height: 900 });
+    await mockApi(page);
+    await page.goto(family + '?year=2027');
+    const header = page.locator('.site-header');
+    const menu = header.locator('.nav-toggle');
+    const nav = header.getByRole('navigation');
+    const mobile = width < 920;
+
+    if (mobile) {
+      await expect(menu).toHaveAttribute('aria-expanded', 'false');
+      await expect(nav).toBeHidden();
+      await menu.press('Enter');
+      await expect(menu).toHaveAttribute('aria-expanded', 'true');
+      await expect(menu).toBeFocused();
+    } else {
+      await expect(menu).toBeHidden();
+    }
+    await expect(nav).toBeVisible();
+    const finder = nav.locator(':scope > a').first();
+    const details = nav.locator('.nav-more');
+    const more = details.getByRole('button').or(details.locator('summary')).first();
+    const languageLink = nav.locator('[data-language-switch]');
+    expect(await nav.locator(':scope > a').evaluateAll(nodes => nodes.map(a => a.getAttribute('href'))))
+      .toEqual([language.finder, language.myRaces, organizer]);
+    if (mobile) {
+      await menu.focus();
+      await page.keyboard.press('Tab');
+      await expect(finder).toBeFocused();
+      await expect(finder).toHaveCSS('outline-style', 'solid');
+      for (const control of [menu, finder, more, languageLink]) {
+        const rect = (await control.boundingBox())!;
+        expect(rect.height).toBeGreaterThanOrEqual(44);
+        expect(rect.width).toBeGreaterThanOrEqual(44);
+      }
+    }
+    await expect(more).toHaveCSS('background-color', 'rgb(9, 47, 56)');
+    await more.press('Enter');
+    await expect(details).toHaveAttribute('open', '');
+    await expect(details.locator('a[aria-current="page"]')).toHaveAttribute('href', family);
+    await page.keyboard.press('Tab');
+    await expect(details.locator('a').first()).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(more).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(details).not.toHaveAttribute('open', '');
+    await expect(more).toBeFocused();
+    await expect(languageLink).toHaveAttribute('href', otherFamily + '?year=2027');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (mobile) {
+      await menu.press('Space');
+      await expect(menu).toHaveAttribute('aria-expanded', 'false');
+      await expect(nav).toBeHidden();
+    }
+  });
+}
