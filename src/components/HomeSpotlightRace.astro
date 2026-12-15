@@ -2,6 +2,7 @@
 import { buildEnglishEventDetailPath, buildEventDetailPath, getStableEventId } from '../utils-event-detail';
 import type { PublicRaceEvent } from '../utils-event-detail';
 import { formatEnglishSurface } from '../utils-english';
+import '../styles/premium-primitives.css';
 interface Props { lang: 'sl' | 'en'; initialRace: PublicRaceEvent | null; }
 const { lang, initialRace } = Astro.props;
 const en = lang === 'en';
@@ -14,7 +15,7 @@ const dateLabel = initialRace
   : '';
 ---
 <aside
-  class="home-spotlight-card"
+  class="home-spotlight-card premium-panel"
   data-home-spotlight
   data-language={lang}
   data-selection-mode="pending"
@@ -28,7 +29,9 @@ const dateLabel = initialRace
   hidden
 >
   <div class="home-spotlight-kicker">
-    <span class="home-spotlight-emblem" aria-hidden="true">✦</span>
+    <span class="home-spotlight-emblem premium-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-8 12h6l-1 8 9-12h-6l1-8Z"/></svg>
+    </span>
     <h2 data-spotlight-label>{en ? 'Spotlight' : 'V ospredju'}</h2>
   </div>
   <h3><a data-spotlight-title href={detailHref}>{initialRace?.displayTitle ?? ''}</a></h3>
@@ -37,12 +40,15 @@ const dateLabel = initialRace
   </div>
   <div class="home-spotlight-foot">
     <div class="home-spotlight-meta">
-      <time data-spotlight-date datetime={initialRace?.date ?? ''}>{dateLabel}</time>
+      <span class="home-spotlight-date">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 10h16"/></svg>
+        <time data-spotlight-date datetime={initialRace?.date ?? ''}>{dateLabel}</time>
+      </span>
       <span data-spotlight-place hidden={!initialRace?.place}>{initialRace?.place ?? ''}</span>
       <span class="home-spotlight-surface" data-spotlight-surface hidden={!initialRace?.surface}>{en ? formatEnglishSurface(initialRace?.surface ?? '') : initialRace?.surface ?? ''}</span>
     </div>
-    <a class="home-spotlight-cta" data-spotlight-cta href={detailHref}>
-      <span class="sr-only">{en ? 'Explore this race' : 'Oglejte si tek'}</span><span aria-hidden="true">↗</span>
+    <a class="home-spotlight-cta premium-icon-action" data-spotlight-cta href={detailHref}>
+      <span class="sr-only">{en ? 'Explore this race' : 'Oglejte si tek'}</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12h14m-5.5-5.5L18.5 12 13 17.5"/></svg>
     </a>
   </div>
 </aside>

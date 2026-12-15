@@ -192,7 +192,10 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
           }).reduce((sum, c, i) => sum + c * [.2126, .7152, .0722][i], 0);
           const foreground = light(rgb(getComputedStyle(text).color));
           const backgrounds = getComputedStyle(text.closest('.home-spotlight-card')!).backgroundImage.match(/rgb\([^)]+\)/g)!;
-          return Math.min(...backgrounds.map(bg => (light(rgb(bg)) + .05) / (foreground + .05)));
+          return Math.min(...backgrounds.map(bg => {
+            const background = light(rgb(bg));
+            return (Math.max(foreground, background) + .05) / (Math.min(foreground, background) + .05);
+          }));
         });
         expect(contrast).toBeGreaterThanOrEqual(4.5);
       } else {
@@ -389,4 +392,36 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     });
   }
+}
+
+for (const home of homes) for (const width of [320, 960]) {
+  test(`premium spotlight keeps long copy readable and actions accessible ${home.path} ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const longTitle = 'Gorski tek ' + 'DolgNazivBrezPresledkov'.repeat(4);
+    const race = { ...jamatlon, naziv_prireditve: longTitle, kraj: 'ZeloDolgoImeKraja'.repeat(3) };
+    const state = await mock(page, [race, ...fixtures], [], '2026-11-20');
+    const longAdvertiser = 'DolgNazivNaročnika'.repeat(5);
+    state.selection = { ...manual, expected_event_name: longTitle,
+      selection_type: 'sponsored', advertiser_name: longAdvertiser };
+    await page.goto(home.path);
+    const card = page.locator('[data-home-spotlight]');
+    await expect(card).toHaveAttribute('data-selection-mode', 'sponsored');
+    const title = card.locator('[data-spotlight-title]');
+    await expect(title).toHaveText(longTitle);
+    await expect(card.locator('[data-spotlight-advertiser]')).toHaveText(longAdvertiser);
+    const cta = card.getByRole('link', { name: home.path === '/en/' ? 'Explore this race' : 'Oglejte si tek' });
+    await expect(cta).toHaveAttribute('href', (await title.getAttribute('href'))!);
+    const box = (await cta.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    await title.focus();
+    await page.keyboard.press('Tab');
+    await expect(cta).toBeFocused();
+    expect(await cta.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
+    expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const ai = page.locator('.hero > .home-place-ai-note');
+    await expect(ai).toHaveCount(1);
+    await expect(ai).toBeVisible();
+  });
 }

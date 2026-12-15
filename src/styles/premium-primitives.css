@@ -1,0 +1,36 @@
+/* Obzorje C: opt-in panel and icon actions. No changes to existing cards. */
+.premium-panel {
+  --premium-radius: 16px;
+  --premium-ink: #092f38;
+  --premium-accent: #ffd28b;
+  --premium-muted: #e0efed;
+  color: #fff;
+  background: linear-gradient(112deg, #07323f, #0d4952 62%, #145c55);
+  border: 1px solid #6c9b91;
+  border-radius: var(--premium-radius);
+  box-shadow: 0 7px 22px rgba(6,46,54,.24);
+}
+.premium-icon,
+.premium-icon-action {
+  display: inline-grid;
+  place-items: center;
+}
+.premium-icon svg { width: 15px; height: 15px; }
+.premium-icon-action {
+  width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  color: var(--premium-ink);
+  background: var(--premium-accent);
+  text-decoration: none;
+}
+.premium-icon-action svg { width: 21px; height: 21px; }
+.premium-icon-action:hover,
+.premium-icon-action:focus-visible {
+  color: var(--premium-ink);
+  background: #ffe4b9;
+}
+.premium-panel a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
