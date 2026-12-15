@@ -60,10 +60,10 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
               <a class="button button-secondary hero-secondary-cta" href="/en/my-races/">My races</a>
             </div>
           </div>
-          <PlaceAiNotice lang="en" home class="home-place-ai-note" />
         </div>
         <HomeSpotlightRace lang="en" initialRace={initialSpotlightRace} />
       </div>
+      <PlaceAiNotice lang="en" home class="home-place-ai-note" />
     </section>
 
     <section class="container home-stats-strip" aria-label="Slovenian Race Calendar statistics">
@@ -194,7 +194,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
 
 <script>
   import { getRegistrationFeeBounds } from '../../utils-registration-fees';
-  import { loadPublicYearStats } from '../../utils-home-stats';
+  import { loadPublicYearStats, replaceWithEmptyHomeRaceList, setMissingHomeStat } from '../../utils-home-stats';
   import { getTodayIsoInLjubljana } from '../../utils-date';
   import { millisecondsToNextLjubljanaDay } from '../../utils-home-spotlight';
   import { formatEnglishDateBadge } from '../../utils-english';
@@ -1136,7 +1136,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
       const visibleEvents = events.slice(0, 4);
 
       if (!events.length) {
-        container.innerHTML = `
+        replaceWithEmptyHomeRaceList(container, `
           <article class="event-card">
             <h3>No upcoming races are shown right now</h3>
             <p>Open the race search for a wider calendar overview.</p>
@@ -1144,7 +1144,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
               <a class="pill" href="/en/find-races/">View all races</a>
             </div>
           </article>
-        `;
+        `);
         setStatus('nearest', 'No confirmed upcoming public races are shown right now.');
         return;
       }
@@ -1215,7 +1215,8 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
     for (const key of ['confirmed', 'family'] as const) {
       const element = block.querySelector(`[data-year-stat="${key}"]`);
       if (element) {
-        element.textContent = values ? numberFormatter.format(values[key]) : block.dataset.missing ?? '—';
+        if (values) element.textContent = numberFormatter.format(values[key]);
+        else setMissingHomeStat(element, block.dataset.missing ?? '—');
         element.classList.remove('stat-loading');
         element.removeAttribute('aria-label');
       }
@@ -1241,7 +1242,8 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
 
       for (const [key, value] of Object.entries(values)) {
         for (const element of document.querySelectorAll(`[data-stat="${key}"]`)) {
-          element.textContent = value === null ? 'No data' : numberFormatter.format(value);
+          if (value === null && element.closest('.home-stats-strip')) setMissingHomeStat(element, 'No data');
+          else element.textContent = value === null ? 'No data' : numberFormatter.format(value);
           element.classList.remove('stat-loading');
           element.removeAttribute('aria-label');
         }

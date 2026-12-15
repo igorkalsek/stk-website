@@ -22,6 +22,10 @@ test('annual stats reuse canonical public eligibility and explicit family notes 
   assert.deepEqual(countPublicYearStats(data, '2027'), { confirmed: 3, family: 2 });
 });
 
+test('an explicitly successful empty Master response yields two zero counters', () => {
+  assert.deepEqual(countPublicYearStats({ ok: true, data: [] }, '2027'), { confirmed: 0, family: 0 });
+});
+
 test('empty, missing, malformed and explicitly failed data stays neutral', () => {
   for (const payload of [null, undefined, {}, [], { data: [] }, { data: null }, { data: [null, 3] }, { data: [{}] }, { ok: false, data: [race()] }]) {
     assert.equal(countPublicYearStats(payload, '2027'), null);

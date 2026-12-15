@@ -25,7 +25,11 @@ export const hasExplicitFamilyOffer = (publicNotes: string): boolean => {
 
 /** Annual public eligibility reuses the year-aware mapper, without an upcoming cutoff. */
 export const countPublicYearStats = (payload: unknown, year: PublicYear): PublicYearStats | null => {
-  if (asRecord(payload)?.ok === false) return null;
+  const envelope = asRecord(payload);
+  if (envelope?.ok === false) return null;
+  if (envelope?.ok === true && Array.isArray(envelope.data) && envelope.data.length === 0) {
+    return { confirmed: 0, family: 0 };
+  }
   const records = toApiRecords(payload);
   if (!records.length) return null;
   const events = records.map((record) => mapPublicRaceEventForDetail(record, year))
@@ -41,3 +45,31 @@ export const loadPublicYearStats = async (year: PublicYear, loadJson: (path: str
     return null;
   }
 };
+
+export function setMissingHomeStat(element: Element, label: string) {
+  const marker = document.createElement('span');
+  marker.className = 'home-stat-unavailable';
+  marker.setAttribute('aria-hidden', 'true');
+  const text = document.createElement('span');
+  text.className = 'home-stat-unavailable-label';
+  text.textContent = label;
+  element.replaceChildren(marker, text);
+}
+
+/** Keep the content below a stale snapshot from jumping when the live list is empty. */
+export function replaceWithEmptyHomeRaceList(container: Element, html: string) {
+  const section = container.closest<HTMLElement>('.home-current-sections');
+  const shouldCollapse = section && container.querySelector('[data-analytics-event-date]')
+    && window.matchMedia('(max-width: 520px) and (prefers-reduced-motion: no-preference)').matches;
+  const before = shouldCollapse ? section.getBoundingClientRect().height : 0;
+  container.innerHTML = html;
+  if (!section || !before) return;
+
+  const after = section.getBoundingClientRect().height;
+  if (before > after) {
+    section.animate([{ height: `${before}px` }, { height: `${after}px` }], {
+      duration: 190,
+      easing: 'ease-out'
+    });
+  }
+}

@@ -54,10 +54,10 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
               <a class="button button-secondary hero-secondary-cta" href="/moji-teki/">Moji teki</a>
             </div>
           </div>
-          <PlaceAiNotice lang="sl" home class="home-place-ai-note" />
         </div>
         <HomeSpotlightRace lang="sl" initialRace={initialSpotlightRace} />
       </div>
+      <PlaceAiNotice lang="sl" home class="home-place-ai-note" />
     </section>
 
     <section class="container home-stats-strip" aria-label="Statistika Slovenskega Tekaškega Koledarja">
@@ -188,7 +188,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
 
 <script>
   import { getRegistrationFeeBounds } from '../utils-registration-fees';
-  import { loadPublicYearStats } from '../utils-home-stats';
+  import { loadPublicYearStats, replaceWithEmptyHomeRaceList, setMissingHomeStat } from '../utils-home-stats';
   import { getTodayIsoInLjubljana } from '../utils-date';
   import { millisecondsToNextLjubljanaDay } from '../utils-home-spotlight';
   import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, getRaceCalendarStartTime } from '../utils-calendar';
@@ -1127,7 +1127,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
       const visibleEvents = events.slice(0, 4);
 
       if (!events.length) {
-        container.innerHTML = `
+        replaceWithEmptyHomeRaceList(container, `
           <article class="event-card">
             <h3>Trenutno ni prikazanih najbližjih tekov</h3>
             <p>Preverite iskalnik tekov za širši pregled koledarja.</p>
@@ -1135,7 +1135,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
               <a class="pill" href="/iskalnik-tekov/">Poglejte vse teke</a>
             </div>
           </article>
-        `;
+        `);
         setStatus('nearest', 'Trenutno ni prikazanih potrjenih prihajajočih javnih tekov.');
         return;
       }
@@ -1205,7 +1205,8 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
     for (const key of ['confirmed', 'family'] as const) {
       const element = block.querySelector(`[data-year-stat="${key}"]`);
       if (element) {
-        element.textContent = values ? numberFormatter.format(values[key]) : block.dataset.missing ?? '—';
+        if (values) element.textContent = numberFormatter.format(values[key]);
+        else setMissingHomeStat(element, block.dataset.missing ?? '—');
         element.classList.remove('stat-loading');
         element.removeAttribute('aria-label');
       }
@@ -1231,7 +1232,8 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
 
       for (const [key, value] of Object.entries(values)) {
         for (const element of document.querySelectorAll(`[data-stat="${key}"]`)) {
-          element.textContent = value === null ? 'Ni podatka' : numberFormatter.format(value);
+          if (value === null && element.closest('.home-stats-strip')) setMissingHomeStat(element, 'Ni podatka');
+          else element.textContent = value === null ? 'Ni podatka' : numberFormatter.format(value);
           element.classList.remove('stat-loading');
           element.removeAttribute('aria-label');
         }
