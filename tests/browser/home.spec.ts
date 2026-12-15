@@ -418,6 +418,40 @@ for (const home of homes) {
   });
 }
 
+for (const home of homes) {
+  test(`${home.path} confirmed empty races respect reduced motion`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => {
+      localStorage.setItem('stkAnalyticsOptOut', 'true');
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args) {
+        if (this.matches('.home-current-sections')) this.setAttribute('data-test-list-motion', 'true');
+        return animate.apply(this, args);
+      };
+    });
+    await mockHomepageApis(page);
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    await page.route(url => url.origin === API_HOST && url.pathname === '/', async route => {
+      await pending;
+      return route.fulfill({ json: { ok: true, data: [] } });
+    });
+    try {
+      await page.goto(home.path);
+      const upcoming = page.locator('[data-nearest-events]');
+      await expect(upcoming.locator('[data-analytics-event-date]').first()).toBeVisible();
+      release();
+      await expect(upcoming.locator('[data-analytics-event-date]')).toHaveCount(0);
+      await expect(upcoming.locator('h3')).toHaveText(home.path === '/'
+        ? 'Trenutno ni prikazanih najbližjih tekov' : 'No upcoming races are shown right now');
+      await expect(page.locator('.home-current-sections')).not.toHaveAttribute('data-test-list-motion', 'true');
+    } finally {
+      release();
+    }
+  });
+}
+
 // The retired optional ranking must not issue requests or delay the live calendar.
 for (const home of homes) for (const width of [390, 1440]) {
   test(`${home.path} F4 renders upcoming races without interest API at ${width}px`, async ({ page }) => {

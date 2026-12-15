@@ -8,6 +8,7 @@
 - Do not implement custom voting logic unless explicitly requested; use the public API where needed.
 - Keep Slovene copy natural, concise, and practical.
 - Keep the design mobile-friendly and easy to scan.
+- AI imagery: provide the minimum disclosure required for the specific use, where users encounter the imagery. Use short, legible, discreet typography and link to existing credits or sources when relevant. Avoid decorative badges, repeated disclosures and interference with navigation or functionality. Preserve transparency, accessibility and applicable source or licence requirements for standalone images and new entry points.
 - Prefer plain CSS and readable Astro components for this MVP.
 - Do not modify unrelated files.
 - For race start-times maintenance, follow `docs/AUD-STR-01_PHASE2.md`: the optional final `Štarti:` line in Master `opombe_javne` is entered only for individually verified, complete current-edition programs, including distinct names for equal-distance starts. Preserve single-start timed exports (DEV-064) and all-day multi-start exports.
