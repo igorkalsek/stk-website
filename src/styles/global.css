@@ -7220,6 +7220,10 @@ main {
 @media (max-width: 959px) {
   .home-page .home-hero-main .home-hero-copy { justify-content: space-between; }
 }
+/* Leave room for fractional line boxes and glyph descenders in long wide titles. */
+@media (min-width: 1100px) {
+  .home-page .home-spotlight-card h3 { padding-block-end: 1px; }
+}
 /* At compact desktop widths the optional deadlines must not resize the race list. */
 @media (min-width: 920px) and (max-width: 1099px) {
   .home-page .home-current-layout { grid-template-columns: minmax(0, 1fr); }
