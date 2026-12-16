@@ -42,7 +42,7 @@ for (const path of ['/', '/en/']) {
       await expect(card.locator('.home-screen-note')).toContainText(path === '/' ? 'morda ne prenesejo samodejno' : 'may not transfer automatically');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.locator('.home-utility-section').screenshot({ path: test.info().outputPath('utility-expanded.png') });
-      const social = page.locator('.home-utility-card').nth(2);
+      const social = page.locator('.home-utility-card').filter({ has: page.locator('#social-cta-title') });
       const position = () => social.evaluate(element => {
         const rect = element.getBoundingClientRect();
         return { x: rect.left + scrollX, y: rect.top + scrollY, width: rect.width, height: rect.height };
