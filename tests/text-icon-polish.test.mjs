@@ -31,14 +31,18 @@ test('organiser workflow avoids duplicate headings and keeps verification and st
   assert.doesNotMatch(component, /data-organizer-action="check_2027_dates"/);
 });
 
-test('English calendar keeps individual add choices and full-calendar subscription distinct', () => {
-  const page = read('src/pages/en/personal-calendar.astro');
-  assert.match(page, /id="individual-races-title">Add individual races/);
-  assert.match(page, /Google, Apple \/ iCal \(\.ics\) or Outlook/);
-  assert.match(page, /This adds one race, without subscribing to the full calendar/);
-  assert.equal((page.match(/class="card-grid card-grid-three[^"]*"/g) ?? []).length, 1);
-  for (const url of ['GOOGLE_CALENDAR_SUBSCRIPTION_URL', 'WEBCAL_SUBSCRIPTION_URL', 'ICAL_SUBSCRIPTION_URL']) {
-    assert.ok(page.includes(url));
-  }
+test('both calendar pages keep the three calendar actions distinct and preserve the subscription URLs', () => {
+  const page = read('src/components/PersonalCalendarContent.astro');
+  assert.match(read('src/pages/osebni-koledar.astro'), /<PersonalCalendarContent lang="sl"/);
+  assert.match(read('src/pages/en/personal-calendar.astro'), /<PersonalCalendarContent lang="en"/);
+  for (const id of ['choose-calendar', 'izberite-koledar', 'individual-races-title', 'calendar-other-options']) assert.ok(page.includes(id));
+  assert.match(page, /Single-race imports and \.ics exports are one-off copies/);
+  assert.match(page, /Dodajanje posameznega teka in izvoz \.ics sta enkratna/);
+  assert.equal((page.match(/class="calendar-options"/g) ?? []).length, 1);
+  assert.match(page, /href=\{GOOGLE_CALENDAR_SUBSCRIPTION_URL\}/);
+  assert.match(page, /href=\{WEBCAL_SUBSCRIPTION_URL\}/);
+  assert.match(page, /data-copy-ical=\{ICAL_SUBSCRIPTION_URL\}/);
+  assert.match(page, /<details data-calendar-manual>/);
+  assert.match(page, /if \(manual\) manual\.open = true/);
   assert.match(page, /Before registering, always check the official race announcement/);
 });

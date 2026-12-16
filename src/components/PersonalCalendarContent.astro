@@ -1,0 +1,152 @@
+---
+import { GOOGLE_CALENDAR_SUBSCRIPTION_URL, ICAL_SUBSCRIPTION_URL, WEBCAL_SUBSCRIPTION_URL } from '../utils-calendar';
+
+interface Props { lang: 'sl' | 'en' }
+const { lang } = Astro.props;
+const en = lang === 'en';
+const subscriptionId = en ? 'choose-calendar' : 'izberite-koledar';
+const copy = en ? {
+  title: 'Personal calendar', intro: 'Keep race dates alongside your other plans.',
+  subscribe: 'Subscribe to the STK calendar', choose: 'Choose your calendar app',
+  sync: 'Your calendar app sets how often a subscription updates.',
+  google: 'Add to Google Calendar', apple: 'Subscribe in Apple Calendar',
+  outlook: 'Outlook', copyLink: 'Copy link', open: 'Subscribe', googleName: 'Google Calendar', appleName: 'Apple Calendar',
+  manual: 'Add it manually', manualHelp: 'In Outlook or another calendar app, choose “Add calendar from web” and paste this link.',
+  single: 'Add one race', singleHelp: 'On the race card, choose Add to calendar.',
+  finder: 'Find a race', exportTitle: 'Export your registered races',
+  exportHelp: 'In My races, export your registered races in one .ics file.',
+  my: 'Open My races', oneOff: 'Single-race imports and .ics exports are one-off copies. They do not update automatically.',
+  note: 'Before registering, always check the official race announcement.',
+  copied: 'Link copied.', failed: 'Copy the link below manually.',
+} : {
+  title: 'Osebni koledar', intro: 'Zberite termine tekov ob svojih drugih načrtih.',
+  subscribe: 'Naročite se na koledar STK', choose: 'Izberite svoj koledar',
+  sync: 'Pogostost osveževanja določa vaša koledarska aplikacija.',
+  google: 'Dodajte v Google Koledar', apple: 'Naročite se v Koledarju Apple',
+  outlook: 'Outlook', copyLink: 'Kopirajte povezavo', open: 'Naročite se', googleName: 'Google Koledar', appleName: 'Koledar Apple',
+  manual: 'Ročno dodajanje', manualHelp: 'V Outlooku ali drugem koledarju izberite dodajanje iz spleta in prilepite to povezavo.',
+  single: 'Dodajte en tek', singleHelp: 'Na kartici teka izberite V koledar.',
+  finder: 'Poiščite tek', exportTitle: 'Izvozite prijavljene teke',
+  exportHelp: 'V Mojih tekih lahko prijavljene teke izvozite v eno datoteko .ics.',
+  my: 'Odprite Moje teke', oneOff: 'Dodajanje posameznega teka in izvoz .ics sta enkratna. Poznejše spremembe se ne prenesejo samodejno.',
+  note: 'Pred prijavo vedno preverite uradni razpis.',
+  copied: 'Povezava je kopirana.', failed: 'Spodnjo povezavo kopirajte ročno.',
+};
+const finder = en ? '/en/find-races/' : '/iskalnik-tekov/';
+const myRaces = en ? '/en/my-races/' : '/moji-teki/';
+---
+
+<main class="personal-calendar-page">
+  <header class="container calendar-hero" aria-labelledby="calendar-title">
+    <h1 id="calendar-title">{copy.title}</h1>
+    <p>{copy.intro}</p>
+    <a class="calendar-hero-action" href={`#${subscriptionId}`}><svg class="calendar-icon calendar-icon-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>{copy.subscribe}</span></a>
+  </header>
+
+  <section class="container calendar-section" aria-labelledby={subscriptionId}>
+    <h2 id={subscriptionId}>{copy.choose}</h2>
+    <p class="calendar-explainer">{copy.sync}</p>
+    <div class="calendar-options">
+      <article class="calendar-card">
+        <h3 class="calendar-provider-title"><span class="calendar-provider calendar-provider-google" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M7 2v4m10-4v4M3 9h18m-14 3h4l-2 2c2 0 2 3 0 3H7m7-3 2-2v5"/></svg></span><span>{copy.googleName}</span></h3>
+        <a class="calendar-action" href={GOOGLE_CALENDAR_SUBSCRIPTION_URL} target="_blank" rel="noopener noreferrer" aria-label={`${copy.open} · ${copy.google}`}>{copy.open}</a>
+      </article>
+      <article class="calendar-card">
+        <h3 class="calendar-provider-title"><span class="calendar-provider calendar-provider-apple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M7 2v4m10-4v4M3 9h18m-13 6 2 2 5-5"/></svg></span><span>{copy.appleName}</span></h3>
+        <a class="calendar-action" href={WEBCAL_SUBSCRIPTION_URL} target="_blank" rel="noopener noreferrer" aria-label={`${copy.open} · ${copy.apple}`}>{copy.open}</a>
+      </article>
+      <article class="calendar-card">
+        <h3 class="calendar-provider-title"><span class="calendar-provider calendar-provider-outlook" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="m3.5 7 8.5 6 8.5-6"/></svg></span><span>{copy.outlook}</span></h3>
+        <button class="calendar-action" type="button" data-copy-ical={ICAL_SUBSCRIPTION_URL} data-copied={copy.copied} data-copy-failed={copy.failed} hidden>{copy.copyLink}</button>
+        <span class="calendar-copy-status" data-copy-status aria-live="polite"></span>
+        <details data-calendar-manual>
+          <summary>{copy.manual}</summary>
+          <p>{copy.manualHelp}</p>
+          <code class="calendar-raw-url">{ICAL_SUBSCRIPTION_URL}</code>
+        </details>
+      </article>
+    </div>
+  </section>
+
+  <section class="container calendar-section" aria-labelledby="calendar-other-options">
+    <h2 id="calendar-other-options">{en ? 'Only add the races you need' : 'Dodajte samo izbrane teke'}</h2>
+    <div class="calendar-other-options">
+      <article class="calendar-card">
+        <h3 id="individual-races-title"><svg class="calendar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>{copy.single}</span></h3>
+        <p>{copy.singleHelp}</p>
+        <a class="calendar-action" href={finder}>{copy.finder}</a>
+      </article>
+      <article class="calendar-card">
+        <h3><svg class="calendar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg><span>{copy.exportTitle}</span></h3>
+        <p>{copy.exportHelp}</p>
+        <a class="calendar-action" href={myRaces}>{copy.my}</a>
+      </article>
+    </div>
+    <p class="calendar-explainer">{copy.oneOff} {copy.note}</p>
+  </section>
+</main>
+
+<script>
+  const copyButton = document.querySelector<HTMLButtonElement>('[data-copy-ical]');
+  const copyStatus = document.querySelector<HTMLElement>('[data-copy-status]');
+  const manual = document.querySelector<HTMLDetailsElement>('[data-calendar-manual]');
+  if (copyButton) {
+    copyButton.hidden = false;
+    copyButton.addEventListener('click', async () => {
+      try {
+        const url = copyButton.dataset.copyIcal;
+        if (!url || !navigator.clipboard) throw new Error('Clipboard unavailable');
+        await navigator.clipboard.writeText(url);
+        if (copyStatus) copyStatus.textContent = copyButton.dataset.copied ?? '';
+      } catch {
+        if (manual) manual.open = true;
+        if (copyStatus) copyStatus.textContent = copyButton.dataset.copyFailed ?? '';
+      }
+    });
+  }
+</script>
+
+<style>
+  .personal-calendar-page { padding: .8rem 0 2rem; }
+  .calendar-hero {
+    background: linear-gradient(128deg,#102f36,#19464d); color:#fff; border-radius: 16px;
+    box-shadow: inset 3px 0 #e7be74; padding: clamp(1rem, 3vw, 1.65rem);
+  }
+  .calendar-hero h1 { margin: 0 0 .25rem; font-size: clamp(1.7rem, 4vw, 2.45rem); line-height: 1.12; color: inherit; }
+  .calendar-hero p { margin: 0 0 .55rem; color:#d3e6e5; }
+  .calendar-hero-action, .calendar-action {
+    display:inline-flex; align-items:center; min-height:44px; max-width:100%;
+    font:inherit; font-weight:750; text-align:left; overflow-wrap:anywhere; text-underline-offset:.18em;
+  }
+  .calendar-hero-action { background:#f7dfa9; color:#18363b; padding:.45rem .8rem; border-radius:9px; text-decoration:none; }
+  .calendar-hero-action { gap:.45rem; }
+  .calendar-icon { display:block; inline-size:1.13em; block-size:1.13em; flex:none; color:#0d6259; }
+  .calendar-icon-primary { color:#74500c; }
+  .calendar-other-options h3 { display:flex; align-items:center; gap:.45rem; }
+  .calendar-hero-action:hover { background:#ffe9bb; }
+  .calendar-action { color:#0d6259; background:none; padding:0; border:0; text-decoration:underline; cursor:pointer; }
+  .calendar-action:hover { color:#173c46; }
+  .calendar-action[hidden] { display:none; }
+  .calendar-hero-action:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+  :is(.calendar-action, .calendar-card summary):focus-visible { outline:3px solid #0f716a; outline-offset:3px; }
+  .calendar-section { margin-top:1rem; }
+  .calendar-section h2 { margin:0 0 .42rem; font-size:clamp(1.2rem, 3vw, 1.5rem); scroll-margin-top:96px; }
+  .calendar-explainer { margin:.35rem 0 .65rem; color:#37565e; line-height:1.45; }
+  .calendar-options,.calendar-other-options { display:grid; gap:.55rem; }
+  .calendar-card { min-width:0; padding:.65rem .82rem; border:1px solid #d6e5e8; border-radius:12px; background:#fff; }
+  .calendar-card h3 { margin:0; font-size:1.02rem; line-height:1.25; }
+  .calendar-provider-title { display:flex; align-items:center; gap:.5rem; }
+  .calendar-provider-title > span:last-child { min-width:0; overflow-wrap:anywhere; }
+  .calendar-provider { color:#1e4d8c; background:#e9f1fb; display:grid; place-items:center; flex:none; inline-size:1.55rem; block-size:1.55rem; border-radius:.36rem; }
+  .calendar-provider svg { display:block; inline-size:1.02rem; block-size:1.02rem; }
+  .calendar-provider-apple { color:#a6353c; background:#fbeceb; }
+  .calendar-provider-outlook { color:#165775; background:#e6f4fb; }
+  .calendar-card p { margin:.3rem 0 0; color:#37565e; line-height:1.42; }
+  .calendar-card summary { cursor:pointer; color:#37565e; min-height:2rem; }
+  .calendar-copy-status { display:block; font-size:.875rem; }
+  .calendar-raw-url { display:block; margin-top:.4rem; overflow-wrap:anywhere; color:#173c46; }
+  @media(min-width: 46rem) {
+    .calendar-options { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .calendar-other-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+</style>
