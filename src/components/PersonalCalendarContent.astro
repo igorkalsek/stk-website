@@ -40,7 +40,7 @@ const myRaces = en ? '/en/my-races/' : '/moji-teki/';
   <header class="container calendar-hero" aria-labelledby="calendar-title">
     <h1 id="calendar-title">{copy.title}</h1>
     <p>{copy.intro}</p>
-    <a class="calendar-hero-action" href={`#${subscriptionId}`}>{copy.subscribe}</a>
+    <a class="calendar-hero-action" href={`#${subscriptionId}`}><svg class="calendar-icon calendar-icon-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>{copy.subscribe}</span></a>
   </header>
 
   <section class="container calendar-section" aria-labelledby={subscriptionId}>
@@ -72,12 +72,12 @@ const myRaces = en ? '/en/my-races/' : '/moji-teki/';
     <h2 id="calendar-other-options">{en ? 'Only add the races you need' : 'Dodajte samo izbrane teke'}</h2>
     <div class="calendar-other-options">
       <article class="calendar-card">
-        <h3 id="individual-races-title">{copy.single}</h3>
+        <h3 id="individual-races-title"><svg class="calendar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>{copy.single}</span></h3>
         <p>{copy.singleHelp}</p>
         <a class="calendar-action" href={finder}>{copy.finder}</a>
       </article>
       <article class="calendar-card">
-        <h3>{copy.export}</h3>
+        <h3><svg class="calendar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg><span>{copy.export}</span></h3>
         <p>{copy.exportHelp}</p>
         <a class="calendar-action" href={myRaces}>{copy.my}</a>
       </article>
@@ -119,6 +119,10 @@ const myRaces = en ? '/en/my-races/' : '/moji-teki/';
     font:inherit; font-weight:750; text-align:left; overflow-wrap:anywhere; text-underline-offset:.18em;
   }
   .calendar-hero-action { background:#f7dfa9; color:#18363b; padding:.45rem .8rem; border-radius:9px; text-decoration:none; }
+  .calendar-hero-action { gap:.45rem; }
+  .calendar-icon { display:block; inline-size:1.13em; block-size:1.13em; flex:none; color:#0d6259; }
+  .calendar-icon-primary { color:#74500c; }
+  .calendar-other-options h3 { display:flex; align-items:center; gap:.45rem; }
   .calendar-hero-action:hover { background:#ffe9bb; }
   .calendar-action { color:#0d6259; background:none; padding:0; border:0; text-decoration:underline; cursor:pointer; }
   .calendar-action:hover { color:#173c46; }
