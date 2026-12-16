@@ -14,8 +14,8 @@ const promoMailBody = en
 const promoPaidHref = `mailto:${promoEmail}?subject=${encodeURIComponent(promoPaidSubject)}&body=${encodeURIComponent(promoMailBody)}`;
 const collaborationSubject = 'STK – Skupaj za več teka';
 const collaborationBody = en
-  ? 'Race name:\r\nYear:\r\nLink to your STK profile:\r\nMessage:\r\n'
-  : 'Naziv teka:\r\nLeto:\r\nPovezava do STK profila:\r\nSporočilo:\r\n';
+  ? 'Race name:\r\nYear:\r\nLink to your STK profile:\r\nLink to the public post, page or race information:\r\nMessage:\r\n'
+  : 'Naziv teka:\r\nLeto:\r\nPovezava do STK profila:\r\nPovezava do javne objave, strani ali razpisa:\r\nSporočilo:\r\n';
 const collaborationHref = `mailto:${promoEmail}?subject=${encodeURIComponent(collaborationSubject)}&body=${encodeURIComponent(collaborationBody)}`;
 const metrics = [
   [en ? '120,000+' : '120.000+', en ? 'Google Search impressions' : 'prikazov v Googlu', 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'],
@@ -112,9 +112,48 @@ const metrics = [
           </div>
           <h3>{en ? 'Let’s get more people running' : 'Skupaj za več teka'}</h3>
           <p>{en
-            ? 'Share your profile and apply for up to seven days of free homepage visibility. For eligible races, subject to availability.'
-            : 'Delite profil in se potegujte za do 7 dni brezplačne izpostavitve na naslovnici. Za upravičene teke glede na razpoložljive termine.'}</p>
-          <a class="button button-primary" href={collaborationHref}>{en ? 'I’m interested in collaborating' : 'Zanima me sodelovanje'}</a>
+            ? 'Share your STK race profile on your website, in your race information or in a public post on Facebook or another social network. Then send us the link to the page or post.'
+            : 'Povezavo do profila teka na STK dodajte na spletno stran, v razpis ali javno objavo na Facebooku ali drugem družbenem omrežju. Nato nam pošljite povezavo do objave, strani ali razpisa.'}</p>
+          <p>
+            <strong>{en ? 'Up to 7 days in the homepage spotlight' : 'Do 7 dni v razdelku V ospredju'}</strong>
+            {en ? ' free for eligible races, subject to availability.' : ' brezplačno za teke, ki izpolnjujejo pogoje, če je na voljo termin.'}
+          </p>
+          <a class="button button-primary" href={collaborationHref}>{en ? 'Send your link' : 'Pošljite povezavo'}</a>
+          <details class="organizer-share-example">
+            <summary>{en ? 'See an example' : 'Poglejte primer'}</summary>
+            <ol>
+              <li>
+                <strong>{en ? 'Copy the STK profile link.' : 'Kopirajte povezavo do profila na STK.'}</strong>
+                {en
+                  ? ' Open your race profile. Under Useful tools → Share, select the chain icon (Copy link).'
+                  : ' Odprite profil svojega teka. Pod Uporabna orodja → Deljenje kliknite ikono verige (Kopiraj povezavo).'}
+                <figure>
+                  <img src={`/images/organizers/guide-${lang}-close.webp`} loading="lazy" decoding="async" alt=""
+                    width="324" height="125" />
+                  <figcaption>
+                    <a href={`/images/organizers/guide-${lang}-full.webp`}>
+                      {en ? 'See where to click on the full page' : 'Poglejte, kje klikniti na celotni strani'}
+                    </a>
+                  </figcaption>
+                </figure>
+              </li>
+              <li>
+                <strong>{en ? 'Share it publicly.' : 'Povezavo delite javno.'}</strong>
+                {en
+                  ? ' Paste the link into a Facebook post, onto your website or into your race information. On Facebook, choose Public and publish the post. The f icon on STK opens Facebook directly.'
+                  : ' Prilepite jo v objavo na Facebooku, na spletno stran ali v razpis. Pred objavo na Facebooku nastavite občinstvo na »Javno«. Ikona f na STK odpre Facebook neposredno.'}
+              </li>
+              <li>
+                <strong>{en ? 'Send us the link to what you published.' : 'Pošljite nam povezavo do objave.'}</strong>
+                {en
+                  ? ' On Facebook, open your published post and choose ⋯ → Copy link, or copy its address in your browser. For a website or race information, copy the address of the page or document where you shared the link.'
+                  : ' Na Facebooku odprite objavljeno objavo in izberite ⋯ → Kopiraj povezavo ali kopirajte naslov iz brskalnika. Pri spletni strani ali razpisu kopirajte naslov strani ali dokumenta, kjer ste objavili povezavo.'}
+                <p>{en
+                  ? ' Select Send your link above. In the email to STK, paste the address into “Link to the public post, page or race information”, add your STK profile link and send.'
+                  : ' Zgoraj kliknite »Pošljite povezavo«. V e-pošti za STK naslov prilepite v polje »Povezava do javne objave, strani ali razpisa«, dodajte povezavo do profila STK in pošljite.'}</p>
+              </li>
+            </ol>
+          </details>
         </div>
         <div class="organizer-promo-option">
           <div class="organizer-promo-option-meta">

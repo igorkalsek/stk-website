@@ -95,9 +95,9 @@ test('organizer journey keeps existing routes and honestly dated promotional met
 });
 
 test('promotion offers separate mailto CTAs and retains the future paid label', () => {
-  for (const copy of ['Skupaj za več teka', 'Let’s get more people running', 'Zanima me sodelovanje',
+  for (const copy of ['Skupaj za več teka', 'Let’s get more people running', 'Pošljite povezavo', 'Send your link', 'Poglejte primer', 'See an example',
     'Sponzorirana izpostavitev', 'Sponsored feature', 'V PRIPRAVI', 'IN THE WORKS',
-    'Povprašajte o možnostih', 'Enquire about options', 'do 7 dni brezplačne izpostavitve', 'up to seven days of free homepage visibility', 'subject to availability', 'glede na razpoložljive termine', 'nezavezujoče obrnete', 'non-binding']) {
+    'Povprašajte o možnostih', 'Enquire about options', 'Do 7 dni v razdelku V ospredju', 'Up to 7 days in the homepage spotlight', 'subject to availability', 'če je na voljo termin', 'nezavezujoče obrnete', 'non-binding']) {
     assert.ok(component.includes(copy), copy);
   }
   assert.match(component, /const collaborationSubject = 'STK – Skupaj za več teka'/);
