@@ -114,7 +114,9 @@ test.describe('news freshness in a different browser time zone', () => {
     await mockApi(page);
     await page.goto('/');
     const visibleBadges = page.locator('.home-news .news-badge:visible');
-    await expect(visibleBadges).toHaveCount(0);
+    await expect(visibleBadges).toHaveCount(1);
+    await expect(page.locator('.news-grid [data-news-entry="season"] .news-badge')).toBeVisible();
+    await expect(page.locator('.news-grid [data-news-entry="finder-refresh"] .news-badge')).toBeHidden();
     await page.clock.runFor(1_000);
     await expect(visibleBadges).toHaveCount(3);
 
@@ -178,8 +180,13 @@ for (const version of versions) {
     await expect(image).toHaveAttribute('src', imagePath);
     await expect(image).toHaveAttribute('width', '1200');
     await expect(image).toHaveAttribute('height', '630');
-    await image.scrollIntoViewIfNeeded();
-    await expect.poll(() => image.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([1200, 630]);
+    await expect(image).toBeHidden(); // The preview stays available to featured entries, but is deliberately hidden in the compact archive.
+    expect(await image.evaluate(async (img: HTMLImageElement) => {
+      const probe = new Image();
+      probe.src = img.src;
+      await probe.decode();
+      return [probe.naturalWidth, probe.naturalHeight];
+    })).toEqual([1200, 630]);
     const file = await page.request.get(imagePath);
     expect(file.headers()['content-type']).toContain('image/jpeg');
     expect(Array.from((await file.body()).subarray(0, 3))).toEqual([0xff, 0xd8, 0xff]);

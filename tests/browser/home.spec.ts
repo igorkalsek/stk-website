@@ -14,7 +14,7 @@ const homes = [
     upcoming: 'Naslednji teki',
     updates: 'Sveže spremembe v koledarju',
     calendar: 'Navodila za osebni koledar',
-    organisers: 'Več za organizatorje'
+    organisers: 'Poglejte možnosti za organizatorje'
   },
   {
     path: '/en/',
@@ -26,7 +26,7 @@ const homes = [
     upcoming: 'Upcoming races',
     updates: 'Fresh calendar changes',
     calendar: 'Personal calendar instructions',
-    organisers: 'More for organisers'
+    organisers: 'See options for organisers'
   }
 ];
 
@@ -165,7 +165,7 @@ for (const home of homes) {
     await expect(page.locator('.home-stats-strip [data-stat="confirmed_public_events_total"]')).toHaveText('0');
     await expect(page.locator('[data-featured-upcoming]')).toHaveCount(0);
     await expect(page.getByRole('link', { name: home.calendar, exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: home.organisers, exact: true })).toBeVisible();
+    await expect(page.locator('.news-organizer-callout').getByRole('link', { name: home.organisers, exact: true })).toBeVisible();
 
     const tops = await page.locator('#nearest-title, #updates-title, #my-stk-title, #trust-title, #utility-title')
       .evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().top + window.scrollY)));
