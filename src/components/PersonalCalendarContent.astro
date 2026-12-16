@@ -13,7 +13,7 @@ const copy = en ? {
   outlook: 'Outlook', copyLink: 'Copy link', open: 'Subscribe', googleName: 'Google Calendar', appleName: 'Apple Calendar',
   manual: 'Add it manually', manualHelp: 'In Outlook or another calendar app, choose “Add calendar from web” and paste this link.',
   single: 'Add one race', singleHelp: 'On the race card, choose Add to calendar.',
-  finder: 'Find a race', export: 'Export your registered races',
+  finder: 'Find a race', exportTitle: 'Export your registered races',
   exportHelp: 'In My races, export your registered races in one .ics file.',
   my: 'Open My races', oneOff: 'Single-race imports and .ics exports are one-off copies. They do not update automatically.',
   note: 'Before registering, always check the official race announcement.',
@@ -26,7 +26,7 @@ const copy = en ? {
   outlook: 'Outlook', copyLink: 'Kopirajte povezavo', open: 'Naročite se', googleName: 'Google Koledar', appleName: 'Koledar Apple',
   manual: 'Ročno dodajanje', manualHelp: 'V Outlooku ali drugem koledarju izberite dodajanje iz spleta in prilepite to povezavo.',
   single: 'Dodajte en tek', singleHelp: 'Na kartici teka izberite V koledar.',
-  finder: 'Poiščite tek', export: 'Izvozite prijavljene teke',
+  finder: 'Poiščite tek', exportTitle: 'Izvozite prijavljene teke',
   exportHelp: 'V Mojih tekih lahko prijavljene teke izvozite v eno datoteko .ics.',
   my: 'Odprite Moje teke', oneOff: 'Dodajanje posameznega teka in izvoz .ics sta enkratna. Poznejše spremembe se ne prenesejo samodejno.',
   note: 'Pred prijavo vedno preverite uradni razpis.',
@@ -77,7 +77,7 @@ const myRaces = en ? '/en/my-races/' : '/moji-teki/';
         <a class="calendar-action" href={finder}>{copy.finder}</a>
       </article>
       <article class="calendar-card">
-        <h3><svg class="calendar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg><span>{copy.export}</span></h3>
+        <h3><svg class="calendar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg><span>{copy.exportTitle}</span></h3>
         <p>{copy.exportHelp}</p>
         <a class="calendar-action" href={myRaces}>{copy.my}</a>
       </article>
