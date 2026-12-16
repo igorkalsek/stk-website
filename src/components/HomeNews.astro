@@ -264,10 +264,17 @@ const expiresOn = (date: string) =>
     background: var(--white);
   }
   .news-grid > li:first-child .news-card {
-    background: linear-gradient(125deg, #f1f8ee, #e1f1e7);
-    border-color: #9abeb3;
-    box-shadow: inset 3px 0 var(--deep-teal);
+    background: linear-gradient(128deg, #102f36, #19464d);
+    border-color: #19464d;
+    color: #fff;
+    box-shadow: inset 3px 0 #e7be74;
   }
+  .news-grid > li:first-child :is(.news-meta time, .news-card p) { color: #d3e6e5; }
+  .news-grid > li:first-child .news-icon { color: #f7dfa9; background: #27535a; }
+  .news-grid > li:first-child .news-badge { color: #242f2f; background: #f7dfa9; }
+  .news-grid > li:first-child .news-cta { color: #f7dfa9; }
+  .news-grid > li:first-child .news-cta:hover { color: #fff; }
+  .news-grid > li:first-child .news-cta:focus-visible { outline-color: #f7dfa9; }
   .news-meta { display: flex; align-items: center; gap: .45rem; }
   .news-meta time, .news-archive time { color: #49636a; font-size: .8125rem; }
   .news-icon {
@@ -338,7 +345,8 @@ const expiresOn = (date: string) =>
   .news-organizer-callout {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
     gap: .25rem 1rem; margin-top: .65rem; padding: .55rem .85rem;
-    border: 1px solid #d6e5e8; border-radius: 12px; background: #f7fbfa;
+    border: 1px solid #e6d5b3; border-radius: 12px; background: #fff9ee;
+    box-shadow: inset 3px 0 #d9a64e;
   }
   .news-organizer-callout h3 { margin: 0 0 .1rem; font-size: 1rem; }
   .news-organizer-callout p { margin: 0; line-height: 1.4; color: #37565e; }
