@@ -123,16 +123,22 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       const example = section.locator('.organizer-share-example');
       const exampleSummary = example.locator('summary');
       await expect(example).not.toHaveAttribute('open');
-      await expect(example.locator('.organizer-example-browser')).toBeHidden();
+      await expect(example.locator('figure')).toBeHidden();
       await page.keyboard.press('Tab');
       await expect(exampleSummary).toBeFocused();
       await expect(exampleSummary).toHaveText(lang === 'en' ? 'See an example' : 'Poglejte primer');
       await page.keyboard.press('Enter');
       await expect(example).toHaveAttribute('open', '');
       await expect(example.locator('li')).toHaveCount(3);
-      await expect(example.locator('.organizer-example-race')).toHaveText(lang === 'en' ? 'Example race' : 'Primer teka');
-      await expect(example.locator('.organizer-example-url')).toHaveText(lang === 'en' ? 'tekaski-koledar.si/en/races/…' : 'tekaski-koledar.si/tek/…');
-      await expect(example.locator('a, img')).toHaveCount(0);
+      await expect(example.locator('li strong')).toHaveText(lang === 'en'
+        ? ['Copy the STK profile link.', 'Share it publicly.', 'Send us the link to what you published.']
+        : ['Kopirajte povezavo do profila na STK.', 'Povezavo delite javno.', 'Pošljite nam povezavo do objave.']);
+      const screenshot = example.locator('img');
+      await expect(screenshot).toHaveAttribute('src', `/images/organizers/guide-${lang}-close.webp`);
+      await screenshot.scrollIntoViewIfNeeded();
+      await expect.poll(() => screenshot.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+      await expect(example.locator('figcaption a')).toHaveAttribute('href', `/images/organizers/guide-${lang}-full.webp`);
+      expect((await page.request.get(`/images/organizers/guide-${lang}-full.webp`)).ok()).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       await page.keyboard.press('Space');
       await expect(example).not.toHaveAttribute('open');
