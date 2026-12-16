@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 const API_HOST = 'https://stk-master-api.igor-kalsek.workers.dev';
 
 const versions = [
-  { lang: 'sl', home: '/', finder: '/iskalnik-tekov/', preferences: 'Moje tekaške želje', news: 'Novosti STK', archive: 'Več novosti STK', latest: 'Vaša tekaška sezona', myRaces: '/moji-teki/', backupLink: 'Odpri Moje teke' },
-  { lang: 'en', home: '/en/', finder: '/en/find-races/', preferences: 'Your race preferences', news: 'What’s new in STK', archive: 'More STK updates', latest: 'Your running season', myRaces: '/en/my-races/', backupLink: 'Open My races' }
+  { lang: 'sl', home: '/', finder: '/iskalnik-tekov/', preferences: 'Moje tekaške želje', news: 'Novosti STK', archive: 'Več novosti STK', latest: 'Hitreje do pravega teka', organizerHref: '/za-organizatorje/', familyHref: '/druzinam-prijazni-teki/', myRaces: '/moji-teki/', backupLink: 'Odpri Moje teke' },
+  { lang: 'en', home: '/en/', finder: '/en/find-races/', preferences: 'Your race preferences', news: 'What’s new in STK', archive: 'More STK updates', latest: 'Find the right race faster', organizerHref: '/en/for-organizers/', familyHref: '/en/family-friendly-races/', myRaces: '/en/my-races/', backupLink: 'Open My races' }
 ];
 
 const mockApi = async (page: Page, deferMain?: Promise<void>) => {
@@ -73,9 +73,15 @@ for (const version of versions) for (const width of [320, 390, 768, 1440]) {
       const cards = news.locator('.news-grid').getByRole('article');
       await expect(cards).toHaveCount(3);
       expect(await news.locator('.news-grid > li').evaluateAll((items) => items.map((item) => item.getAttribute('data-news-entry'))))
-        .toEqual(['social-preview', 'season', 'search-alternatives']);
-      await expect(cards.nth(1).getByRole('link')).toHaveAttribute('href', `${version.myRaces}?view=season`);
-      await expect(cards.nth(2).getByRole('link')).toHaveAttribute('href', version.finder);
+        .toEqual(['finder-refresh', 'my-races-refresh', 'family-refresh']);
+      await expect(cards.nth(0).getByRole('link')).toHaveAttribute('href', version.finder);
+      await expect(cards.nth(1).getByRole('link')).toHaveAttribute('href', version.myRaces);
+      await expect(cards.nth(2).getByRole('link')).toHaveAttribute('href', version.familyHref);
+      const organizer = news.locator('.news-organizer-callout');
+      await expect(organizer.getByRole('link')).toHaveAttribute('href', version.organizerHref);
+      await expect(organizer.locator('time, .news-badge')).toHaveCount(0);
+      await expect(page.locator(`.home-utility-card a[href="${version.organizerHref}"]`)).toHaveCount(0);
+      await expect(news.locator('.news-organizer-callout + details')).toHaveCount(1);
       await expect(news.locator('.news-badge:visible')).toHaveCount(0);
       const archive = news.locator('details');
       const summary = archive.locator('summary');
@@ -83,9 +89,9 @@ for (const version of versions) for (const width of [320, 390, 768, 1440]) {
       await page.keyboard.press('Enter');
       await expect(archive).toHaveAttribute('open', '');
       const dates = await archive.locator('time').evaluateAll((items) => items.map((item) => item.getAttribute('datetime')));
-      expect(dates.slice(0, 6)).toEqual(['2026-12-01', '2026-11-30', '2026-11-29', '2026-11-29', '2026-11-27', '2026-11-21']);
+      expect(dates.slice(0, 10)).toEqual(['2026-12-15', '2026-12-03', '2026-12-02', '2026-12-02', '2026-12-01', '2026-11-30', '2026-11-29', '2026-11-29', '2026-11-27', '2026-11-21']);
       const nearby = await page.locator('.feature-discovery-link[href$="#finder-nearby"]').count();
-      expect(dates.slice(6)).toEqual(nearby ? ['2026-11-13'] : []);
+      expect(dates.slice(10)).toEqual(nearby ? ['2026-11-13'] : []);
       await expect(summary).toBeFocused();
       expect(await summary.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('solid');
       const urls = await news.getByRole('link').evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));
@@ -103,52 +109,46 @@ test.describe('news freshness in a different browser time zone', () => {
   test.use({ timezoneId: 'America/Los_Angeles' });
 
   test('news badges expire at Ljubljana midnight on the unchanged page', async ({ page }) => {
-    await page.clock.install({ time: new Date('2026-12-01T22:59:30Z') });
-    await page.clock.pauseAt(new Date('2026-12-01T22:59:59Z'));
+    await page.clock.install({ time: new Date('2026-12-15T22:59:30Z') });
+    await page.clock.pauseAt(new Date('2026-12-15T22:59:59Z'));
     await mockApi(page);
     await page.goto('/');
     const visibleBadges = page.locator('.home-news .news-badge:visible');
     await expect(visibleBadges).toHaveCount(0);
     await page.clock.runFor(1_000);
-    await expect(visibleBadges).toHaveCount(2);
+    await expect(visibleBadges).toHaveCount(3);
 
-    await page.clock.setSystemTime(new Date('2026-12-15T22:59:59Z'));
+    await page.clock.setSystemTime(new Date('2026-12-29T22:59:59Z'));
     await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
     await expect(visibleBadges).toHaveCount(3);
-    const lead = page.locator('.news-grid > li').first();
-    await expect(lead).toHaveAttribute('data-news-entry', 'season');
     await page.clock.runFor(1_000);
-    await expect(visibleBadges).toHaveCount(1);
-    await expect(lead).toHaveAttribute('data-news-entry', 'social-preview');
-
-    await page.clock.setSystemTime(new Date('2026-12-16T23:00:00Z'));
-    await page.reload();
     await expect(visibleBadges).toHaveCount(0);
+    await expect(page.locator('.news-grid > li').first()).toHaveAttribute('data-news-entry', 'finder-refresh');
   });
 
   test('an archived editorial pick temporarily replaces the third news card', async ({ page }) => {
-    await page.clock.install({ time: new Date('2026-12-04T22:59:30Z') });
-    await page.clock.pauseAt(new Date('2026-12-04T22:59:59Z'));
+    await page.clock.install({ time: new Date('2026-12-16T22:59:30Z') });
+    await page.clock.pauseAt(new Date('2026-12-16T22:59:59Z'));
     await mockApi(page);
     await page.route('**/en/', async (route) => {
       const response = await route.fetch();
       const html = (await response.text())
         .replace(' data-news-pin-until="2026-12-16"', '')
-        .replace('data-news-entry="organizers"', 'data-news-entry="organizers" data-news-pin-until="2026-12-05"');
+        .replace('data-news-entry="organizers"', 'data-news-entry="organizers" data-news-pin-until="2026-12-17"');
       await route.fulfill({ response, body: html });
     });
     await page.goto('/en/');
     const cards = page.locator('.news-grid > li');
     const archive = page.locator('.news-archive > li');
     const keys = (items: typeof cards) => items.evaluateAll((elements) => elements.map((item) => item.getAttribute('data-news-entry')));
-    expect(await keys(cards)).toEqual(['organizers', 'social-preview', 'season']);
-    await expect(archive.first()).toHaveAttribute('data-news-entry', 'search-alternatives');
-    await expect(cards.first().locator('.news-badge')).toBeVisible();
+    expect(await keys(cards)).toEqual(['organizers', 'finder-refresh', 'my-races-refresh']);
+    await expect(archive.first()).toHaveAttribute('data-news-entry', 'family-refresh');
+    await expect(cards.first().locator('.news-badge')).toBeHidden();
 
     await cards.first().getByRole('link').focus();
     await page.clock.runFor(1_000);
-    expect(await keys(cards)).toEqual(['social-preview', 'season', 'search-alternatives']);
-    await expect(archive.first()).toHaveAttribute('data-news-entry', 'organizers');
+    expect(await keys(cards)).toEqual(['finder-refresh', 'my-races-refresh', 'family-refresh']);
+    await expect(archive.first()).toHaveAttribute('data-news-entry', 'group-runs-refresh');
     await expect(page.locator('.feature-discovery-news summary')).toBeFocused();
   });
 });
@@ -157,6 +157,7 @@ for (const version of versions) {
   test(`${version.lang} homepage uses the race profile’s actual Open Graph JPEG when available`, async ({ page }) => {
     await mockApi(page);
     await page.goto(version.home);
+    await page.locator('.feature-discovery-news summary').click();
     const card = page.locator('[data-news-entry="social-preview"]');
     const image = card.locator('img');
     const href = await card.getByRole('link').getAttribute('href');

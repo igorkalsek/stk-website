@@ -48,6 +48,26 @@ type NewsItem = {
 
 const news = [
   {
+    id: 'finder-refresh', date: '2026-12-16', icon: 'search', href: finderPath,
+    sl: { title: 'Hitreje do pravega teka', description: 'S preglednejšimi filtri zožite izbor. Na profilu teka hitro najdete štarte, prijavo in traso, ko so objavljeni.', cta: 'Poiščite tek' },
+    en: { title: 'Find the right race faster', description: 'Narrow your search with clearer filters. Open a race to find start details, registration and route information when available.', cta: 'Find a race' }
+  },
+  {
+    id: 'my-races-refresh', date: '2026-12-16', icon: 'season', href: myRacesBase,
+    sl: { title: 'Vaša sezona na enem mestu', description: 'V Mojih tekih na enem mestu vidite shranjene teke, prijave in načrt sezone.', cta: 'Odprite Moje teke' },
+    en: { title: 'Your season in one place', description: 'See your saved races, entries and season plan together in My races.', cta: 'Open My races' }
+  },
+  {
+    id: 'family-refresh', date: '2026-12-16', icon: 'flag', href: en ? '/en/family-friendly-races/' : '/druzinam-prijazni-teki/',
+    sl: { title: 'Lažje na tek z družino', description: 'Na telefonu hitreje pridete do prvega teka in takoj vidite, kaj ponuja družinam.', cta: 'Poiščite družinski tek' },
+    en: { title: 'Find a run for the whole family', description: 'Get to the first result faster on your phone and see what each race offers families.', cta: 'Find a family-friendly race' }
+  },
+  {
+    id: 'group-runs-refresh', date: '2026-12-15', icon: 'compass', href: en ? '/en/group-runs/' : '/skupinski-teki/',
+    sl: { title: 'Preglednejši skupinski teki', description: 'Hitro najdete kraj, termin in pogoje udeležbe.' },
+    en: { title: 'Clearer group run listings', description: 'Quickly find where and when to join a group run.' }
+  },
+  {
     id: 'season', date: '2026-12-02', icon: 'season', href: myRacesPath,
     sl: { title: 'Vaša tekaška sezona', description: 'Beležite opravljene teke, odkrivajte Slovenijo in osvajajte tekaške dosežke.', cta: 'Odkrijte svojo sezono' },
     en: { title: 'Your running season', description: 'Log completed races, explore Slovenia and unlock running achievements.', cta: 'Explore your season' }
@@ -127,6 +147,14 @@ const expiresOn = (date: string) =>
   {groups.map(({ archive, items }) => {
     const Group = archive ? 'details' : 'div';
     return (
+      <Fragment>
+      {archive && <aside class="news-organizer-callout" aria-labelledby="news-organizer-title">
+        <div>
+          <h3 id="news-organizer-title">{en ? 'Organising a race?' : 'Organizirate tek?'}</h3>
+          <p>{en ? 'Add or update your race for free and share its profile with runners.' : 'Brezplačno dodajte ali posodobite svoj tek in delite njegov profil s tekači.'}</p>
+        </div>
+        <a href={en ? '/en/for-organizers/' : '/za-organizatorje/'}>{en ? 'See options for organisers' : 'Poglejte možnosti za organizatorje'}</a>
+      </aside>}
       <Group class={archive ? 'feature-discovery-news' : undefined} hidden={archive && !items.length}>
         {archive && <summary>{en ? 'More STK updates' : 'Več novosti STK'}</summary>}
         <ul class={archive ? 'news-archive' : 'news-grid'} role="list">
@@ -168,6 +196,7 @@ const expiresOn = (date: string) =>
           })}
         </ul>
       </Group>
+      </Fragment>
     );
   })}
 </section>
@@ -306,6 +335,14 @@ const expiresOn = (date: string) =>
     border: 1px solid #9abeb3;
   }
   .news-achievements svg:last-child { background: #fff3dc; border-color: #d9b477; }
+  .news-organizer-callout {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: .25rem 1rem; margin-top: .65rem; padding: .55rem .85rem;
+    border: 1px solid #d6e5e8; border-radius: 12px; background: #f7fbfa;
+  }
+  .news-organizer-callout h3 { margin: 0 0 .1rem; font-size: 1rem; }
+  .news-organizer-callout p { margin: 0; line-height: 1.4; color: #37565e; }
+  .news-organizer-callout a { display: inline-flex; align-items: center; min-height: 44px; color: #0d6259; font-weight: 750; }
   .feature-discovery-news {
     margin-top: .65rem;
     border: 1px solid #d6e5e8;
