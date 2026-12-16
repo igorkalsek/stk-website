@@ -4,12 +4,12 @@ const locales = {
   sl: {
     routes: ['/za-organizatorje/', '/za-organizatorje/termini-2027/', '/dodaj-ali-popravi-tek/'],
     finder: '/iskalnik-tekov/',
-    labels: ['Naziv teka:', 'Leto:', 'Povezava do STK profila:', 'Sporočilo:']
+    labels: ['Naziv teka:', 'Leto:', 'Povezava do STK profila:', 'Povezava do javne objave, strani ali razpisa:', 'Sporočilo:']
   },
   en: {
     routes: ['/en/for-organizers/', '/en/for-organizers/2027-race-dates/', '/en/add-or-correct-race/'],
     finder: '/en/find-races/',
-    labels: ['Race name:', 'Year:', 'Link to your STK profile:', 'Message:']
+    labels: ['Race name:', 'Year:', 'Link to your STK profile:', 'Link to the public post, page or race information:', 'Message:']
   }
 };
 
@@ -72,7 +72,7 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       const confirmationLink = confirmation.getByRole('link', { name: lang === 'en' ? 'Review your race details' : 'Preverite svoj tek' });
       await expect(confirmationLink).toHaveAttribute('href', finder);
       const section = page.locator('#promotion');
-      const details = section.locator('details');
+      const details = section.locator('.organizer-promo-details');
       const summary = details.locator('summary');
       await expect(details).not.toHaveAttribute('open');
       const reach = section.getByRole('region', { name: lang === 'en'
@@ -107,19 +107,35 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       await page.keyboard.press('Space');
       await expect(details).not.toHaveAttribute('open');
       await expect(figures.first()).toBeVisible();
-      const collaboration = section.locator('.organizer-promo-collaboration a');
+      const collaboration = section.locator('.organizer-promo-collaboration a.button-primary');
       await page.keyboard.press('Tab');
       await expect(collaboration).toBeFocused();
-      await expect(collaboration).toHaveText(lang === 'en' ? 'I’m interested in collaborating' : 'Zanima me sodelovanje');
-      await expect(section.locator('.organizer-promo-collaboration p')).toContainText(lang === 'en'
-        ? 'Share your profile and apply for up to seven days of free homepage visibility.'
-        : 'Delite profil in se potegujte za do 7 dni brezplačne izpostavitve na naslovnici.');
+      await expect(collaboration).toHaveText(lang === 'en' ? 'Send your link' : 'Pošljite povezavo');
+      await expect(section.locator('.organizer-promo-collaboration > p').first()).toContainText(lang === 'en'
+        ? 'in a public post on Facebook'
+        : 'javno objavo na Facebooku');
       await expect(section.locator('.organizer-coming-soon')).toHaveText(lang === 'en' ? 'IN THE WORKS' : 'V PRIPRAVI');
       const email = new URL((await collaboration.getAttribute('href'))!);
       expect(email.pathname).toBe('tekaski.koledar@gmail.com');
       expect(email.searchParams.get('subject')).toBe('STK – Skupaj za več teka');
       expect(email.searchParams.get('body')?.trimEnd().split('\r\n')).toEqual(labels);
       const sponsor = section.locator('.organizer-promo-option:not(.organizer-promo-collaboration) a');
+      const example = section.locator('.organizer-share-example');
+      const exampleSummary = example.locator('summary');
+      await expect(example).not.toHaveAttribute('open');
+      await expect(example.locator('.organizer-example-browser')).toBeHidden();
+      await page.keyboard.press('Tab');
+      await expect(exampleSummary).toBeFocused();
+      await expect(exampleSummary).toHaveText(lang === 'en' ? 'See an example' : 'Poglejte primer');
+      await page.keyboard.press('Enter');
+      await expect(example).toHaveAttribute('open', '');
+      await expect(example.locator('li')).toHaveCount(3);
+      await expect(example.locator('.organizer-example-race')).toHaveText(lang === 'en' ? 'Example race' : 'Primer teka');
+      await expect(example.locator('.organizer-example-url')).toHaveText(lang === 'en' ? 'tekaski-koledar.si/en/races/…' : 'tekaski-koledar.si/tek/…');
+      await expect(example.locator('a, img')).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await page.keyboard.press('Space');
+      await expect(example).not.toHaveAttribute('open');
       await page.keyboard.press('Tab');
       await expect(sponsor).toBeFocused();
       const enquiry = new URL((await sponsor.getAttribute('href'))!);

@@ -14,8 +14,8 @@ const promoMailBody = en
 const promoPaidHref = `mailto:${promoEmail}?subject=${encodeURIComponent(promoPaidSubject)}&body=${encodeURIComponent(promoMailBody)}`;
 const collaborationSubject = 'STK – Skupaj za več teka';
 const collaborationBody = en
-  ? 'Race name:\r\nYear:\r\nLink to your STK profile:\r\nMessage:\r\n'
-  : 'Naziv teka:\r\nLeto:\r\nPovezava do STK profila:\r\nSporočilo:\r\n';
+  ? 'Race name:\r\nYear:\r\nLink to your STK profile:\r\nLink to the public post, page or race information:\r\nMessage:\r\n'
+  : 'Naziv teka:\r\nLeto:\r\nPovezava do STK profila:\r\nPovezava do javne objave, strani ali razpisa:\r\nSporočilo:\r\n';
 const collaborationHref = `mailto:${promoEmail}?subject=${encodeURIComponent(collaborationSubject)}&body=${encodeURIComponent(collaborationBody)}`;
 const metrics = [
   [en ? '120,000+' : '120.000+', en ? 'Google Search impressions' : 'prikazov v Googlu', 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'],
@@ -112,9 +112,33 @@ const metrics = [
           </div>
           <h3>{en ? 'Let’s get more people running' : 'Skupaj za več teka'}</h3>
           <p>{en
-            ? 'Share your profile and apply for up to seven days of free homepage visibility. For eligible races, subject to availability.'
-            : 'Delite profil in se potegujte za do 7 dni brezplačne izpostavitve na naslovnici. Za upravičene teke glede na razpoložljive termine.'}</p>
-          <a class="button button-primary" href={collaborationHref}>{en ? 'I’m interested in collaborating' : 'Zanima me sodelovanje'}</a>
+            ? 'Share your STK race profile on your website, in your race information or in a public post on Facebook or another social network. Then send us the link to the page or post.'
+            : 'Povezavo do profila teka na STK dodajte na spletno stran, v razpis ali javno objavo na Facebooku ali drugem družbenem omrežju. Nato nam pošljite povezavo do objave, strani ali razpisa.'}</p>
+          <p>
+            <strong>{en ? 'Up to 7 days in the homepage spotlight' : 'Do 7 dni v razdelku V ospredju'}</strong>
+            {en ? ' free for eligible races, subject to availability.' : ' brezplačno za teke, ki izpolnjujejo pogoje, če je na voljo termin.'}
+          </p>
+          <a class="button button-primary" href={collaborationHref}>{en ? 'Send your link' : 'Pošljite povezavo'}</a>
+          <details class="organizer-share-example">
+            <summary>{en ? 'See an example' : 'Poglejte primer'}</summary>
+            <ol>
+              <li>
+                {en ? 'Open your STK race profile and copy its address.' : 'Odprite profil svojega teka na STK in kopirajte njegov spletni naslov.'}
+                <div class="organizer-example-browser">
+                  <div class="organizer-example-address">
+                    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m10 13 4-4M7 17H5a4 4 0 0 1 0-8h4m8-2h2a4 4 0 0 1 0 8h-4"/></svg>
+                    <span><strong>{en ? 'Address bar' : 'Naslovna vrstica'}</strong>
+                    <span class="organizer-example-url">tekaski-koledar.si{en ? '/en/races/…' : '/tek/…'}</span></span>
+                  </div>
+                  <span class="organizer-example-race">{en ? 'Example race' : 'Primer teka'}</span>
+                </div>
+              </li>
+              <li>{en ? 'Paste the profile link into a public Facebook post.' : 'Povezavo do profila prilepite v javno objavo na Facebooku.'}
+                <p>{en ? 'Join us for a run! Start times and locations: [STK profile link]' : 'Se vidimo na teku! Ure in lokacije štartov: [povezava do profila STK]'}</p>
+              </li>
+              <li>{en ? 'Open the published post, copy its address and send it to us.' : 'Odprite svojo javno objavo, kopirajte njen spletni naslov in nam ga pošljite.'}</li>
+            </ol>
+          </details>
         </div>
         <div class="organizer-promo-option">
           <div class="organizer-promo-option-meta">
