@@ -10,8 +10,8 @@ const copy = en ? {
   subscribe: 'Subscribe to the STK calendar', choose: 'Choose your calendar app',
   sync: 'Your calendar app sets how often a subscription updates.',
   google: 'Add to Google Calendar', apple: 'Subscribe in Apple Calendar',
-  outlook: 'Outlook / other apps', copyLink: 'Copy link', open: 'Subscribe', googleName: 'Google Calendar',
-  manual: 'Add it manually', manualHelp: 'Choose “Add calendar from web” in your app and paste this link.',
+  outlook: 'Outlook', copyLink: 'Copy link', open: 'Subscribe', googleName: 'Google Calendar', appleName: 'Apple Calendar',
+  manual: 'Add it manually', manualHelp: 'In Outlook or another calendar app, choose “Add calendar from web” and paste this link.',
   single: 'Add one race', singleHelp: 'On the race card, choose Add to calendar.',
   finder: 'Find a race', export: 'Export your registered races',
   exportHelp: 'In My races, export your registered races in one .ics file.',
@@ -22,9 +22,9 @@ const copy = en ? {
   title: 'Osebni koledar', intro: 'Zberite termine tekov ob svojih drugih načrtih.',
   subscribe: 'Naročite se na koledar STK', choose: 'Izberite svoj koledar',
   sync: 'Pogostost osveževanja določa vaša koledarska aplikacija.',
-  google: 'Dodajte v Google Koledar', apple: 'Naročite se v Apple Calendar',
-  outlook: 'Outlook / drugi koledarji', copyLink: 'Kopirajte povezavo', open: 'Naročite se', googleName: 'Google Koledar',
-  manual: 'Ročno dodajanje', manualHelp: 'V aplikaciji izberite dodajanje koledarja iz spleta in prilepite to povezavo.',
+  google: 'Dodajte v Google Koledar', apple: 'Naročite se v Koledarju Apple',
+  outlook: 'Outlook', copyLink: 'Kopirajte povezavo', open: 'Naročite se', googleName: 'Google Koledar', appleName: 'Koledar Apple',
+  manual: 'Ročno dodajanje', manualHelp: 'V Outlooku ali drugem koledarju izberite dodajanje iz spleta in prilepite to povezavo.',
   single: 'Dodajte en tek', singleHelp: 'Na kartici teka izberite V koledar.',
   finder: 'Poiščite tek', export: 'Izvozite prijavljene teke',
   exportHelp: 'V Mojih tekih lahko prijavljene teke izvozite v eno datoteko .ics.',
@@ -52,7 +52,7 @@ const myRaces = en ? '/en/my-races/' : '/moji-teki/';
         <a class="calendar-action" href={GOOGLE_CALENDAR_SUBSCRIPTION_URL} target="_blank" rel="noopener noreferrer" aria-label={`${copy.open} · ${copy.google}`}>{copy.open}</a>
       </article>
       <article class="calendar-card">
-        <h3 class="calendar-provider-title"><span class="calendar-provider calendar-provider-apple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M7 2v4m10-4v4M3 9h18m-13 6 2 2 5-5"/></svg></span><span>Apple Calendar</span></h3>
+        <h3 class="calendar-provider-title"><span class="calendar-provider calendar-provider-apple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M7 2v4m10-4v4M3 9h18m-13 6 2 2 5-5"/></svg></span><span>{copy.appleName}</span></h3>
         <a class="calendar-action" href={WEBCAL_SUBSCRIPTION_URL} target="_blank" rel="noopener noreferrer" aria-label={`${copy.open} · ${copy.apple}`}>{copy.open}</a>
       </article>
       <article class="calendar-card">
