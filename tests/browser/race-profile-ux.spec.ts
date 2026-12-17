@@ -68,7 +68,7 @@ for (const language of ['sl', 'en']) {
         }
         if (profile.slug.includes('hrastnik')) {
           await expect(official.first()).toHaveAttribute('href', 'https://prijavim.se/calendar/checkings/6498/hrastnik-trail-2027');
-          await expect(official.last()).toHaveAttribute('href', 'https://hrastnik-trail.si/');
+          await expect(official.last()).toHaveAttribute('href', 'https://hrastnik-trail.si/wp-content/uploads/2026/12/RAZPIS_HRASTNIK-TRAIL-2027.pdf');
           await expect(official.last()).toHaveAttribute('data-analytics-link-type', 'razpis');
         }
         const primary = official.first();
