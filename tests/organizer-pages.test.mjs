@@ -165,8 +165,8 @@ test('promotion follows confirmation without a public verified-race list', () =>
   assert.match(component, /href=\{finderHref\} data-organizer-action="find_race" data-organizer-placement="hero"/);
   assert.match(component, /href=\{formHref\} data-organizer-action="add_race" data-organizer-placement="hero"/);
   assert.doesNotMatch(component, /href=\{datesHref\}/);
-  assert.match(component, /Dodajte ali posodobite tek/);
-  assert.match(component, /Add or update a race/);
+  assert.match(component, /Dodajte nov tek/);
+  assert.match(component, /Add a new race/);
   assert.ok(component.indexOf('href={formHref} data-organizer-action="add_race"') < component.indexOf('href={finderHref} data-organizer-action="find_race"'));
   for (const copy of ['brezplačnem profilu', 'one free profile', 'Najdljiv v tekaškem koledarju', 'Povezava do vaše uradne prijave', 'Ena povezava za deljenje s tekači', 'Easy to find in the race calendar', 'Direct link to your registration', 'One link to share with runners']) assert.ok(component.includes(copy), copy);
   assert.doesNotMatch(component, /Nimate spletne strani za svoj tek|No website for your race/);

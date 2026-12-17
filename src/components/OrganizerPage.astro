@@ -5,7 +5,7 @@ interface Props { lang: 'sl' | 'en'; }
 const { lang } = Astro.props;
 const en = lang === 'en';
 const finderHref = en ? '/en/find-races/' : '/iskalnik-tekov/';
-const formHref = en ? '/en/add-or-correct-race/' : '/dodaj-ali-popravi-tek/';
+const formHref = en ? '/en/add-or-correct-race/?mode=new' : '/dodaj-ali-popravi-tek/?mode=new';
 const promoEmail = 'tekaski.koledar@gmail.com';
 const promoPaidSubject = en ? 'STK – sponsored feature enquiry' : 'STK – zanimanje za sponzorirano izpostavitev';
 const promoMailBody = en
@@ -33,11 +33,14 @@ const metrics = [
         : 'Tekačem na enem brezplačnem profilu ponudite datum, razdalje in uradno prijavo. Podatke osvežite ob vsaki spremembi.'}</p>
       <div class="cta-row organizer-hero-actions">
         <a class="button button-primary" href={formHref} data-organizer-action="add_race" data-organizer-placement="hero">
-          {en ? 'Add or update a race' : 'Dodajte ali posodobite tek'}
+          {en ? 'Add a new race' : 'Dodajte nov tek'}
           <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
         </a>
-        <a class="button button-secondary-muted" href={finderHref} data-organizer-action="find_race" data-organizer-placement="hero">{en ? 'Find your profile' : 'Poiščite svoj profil'}</a>
+        <a class="button button-secondary-muted" href={finderHref} data-organizer-action="find_race" data-organizer-placement="hero">{en ? 'Update an existing race' : 'Posodobite obstoječi tek'}</a>
       </div>
+      <p class="organizer-intake-note">{en
+        ? 'Adding a race? Include a link to the official race information. For a correction, open your race profile and tell us only what changed.'
+        : 'Za nov tek dodajte povezavo do uradnega razpisa. Za popravek odprite profil teka in sporočite samo, kaj se je spremenilo.'}</p>
     </div>
 
     <section class="organizer-profile-card organizer-profile-inset" aria-labelledby="race-title">

@@ -25,7 +25,7 @@ const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eve
   <span class="eyebrow">{copy.eyebrow}</span>
   <h1 id="page-title">{copy.title}</h1>
   <p>{copy.intro}</p>
-  <p class="proposal-note">{copy.reviewSource}</p>
+  <p class="proposal-note">{lang === 'en' ? 'Link to the official race information if it is available. You do not need to copy details already in the official notice.' : 'Če je razpis že objavljen, dodajte povezavo. Podatkov, ki so že v razpisu, ni treba prepisovati.'}</p>
 </section>
 
 <section class="container organizer-workflow-section proposal-workflow">
