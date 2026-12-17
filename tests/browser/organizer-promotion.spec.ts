@@ -195,7 +195,7 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
         expect(request.postDataJSON()).toMatchObject({
           event_type: 'organizer_action_clicked', action_type: action, placement, page_path: routes[0], language: lang
         });
-        await expect(page).toHaveURL(url => url.pathname + url.hash === destination);
+        await expect(page).toHaveURL(url => url.pathname + url.search + url.hash === destination);
       }
     });
   }
