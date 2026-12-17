@@ -38,8 +38,8 @@ for (const language of ['sl', 'en']) {
         const path = `${language === 'sl' ? '/tek' : '/en/races'}/${profile.year}/${profile.slug}/`;
         await page.goto(path);
         const hero = page.locator('.event-detail-profile-hero');
-        await expect(hero.locator('time')).toHaveCount(1);
-        await expect(hero.locator('time')).toHaveAttribute('datetime', new RegExp(`^${profile.year}-`));
+        await expect(hero.locator('time.event-detail-date-card')).toHaveCount(1);
+        await expect(hero.locator('time.event-detail-date-card')).toHaveAttribute('datetime', new RegExp(`^${profile.year}-`));
         await expect(hero.locator('.event-detail-date-line')).toHaveCount(0);
         expect(await hero.locator('.event-detail-hero-chip strong').allTextContents()).not.toContain(language === 'sl' ? 'Regija' : 'Region');
         const facts = hero.locator('.event-detail-hero-fact dd');
@@ -98,7 +98,7 @@ for (const language of ['sl', 'en']) {
         await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
         await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical);
         await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', await page.title());
-        const eventDate = await hero.locator('time').getAttribute('datetime');
+        const eventDate = await hero.locator('time.event-detail-date-card').getAttribute('datetime');
         const socialImage = profile.year === '2027' && eventDate && eventDate >= getTodayIsoInLjubljana()
           ? /^https:\/\/tekaski-koledar\.si\/images\/social-previews\/[a-f0-9]{24}\.jpg$/
           : 'https://tekaski-koledar.si/stk-logo.jpeg';
