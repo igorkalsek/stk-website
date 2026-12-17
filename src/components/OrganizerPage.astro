@@ -7,6 +7,15 @@ const en = lang === 'en';
 const finderHref = en ? '/en/find-races/' : '/iskalnik-tekov/';
 const formHref = en ? '/en/add-or-correct-race/?mode=new' : '/dodaj-ali-popravi-tek/?mode=new';
 const promoEmail = 'tekaski.koledar@gmail.com';
+const emailHref = (subject: string, lines: string[]) =>
+  `mailto:${promoEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\r\n'))}`;
+const newRaceEmail = en
+  ? emailHref('STK – New race', ['Link to the official race information:', '', 'If it is not published yet:', 'Race name:', 'Date:', 'Location:', 'Distances:'])
+  : emailHref('STK – Nov tek', ['Povezava do uradnega razpisa:', '', 'Če razpis še ni objavljen:', 'Naziv teka:', 'Datum:', 'Kraj:', 'Razdalje:']);
+const correctionEmail = en
+  ? emailHref('STK – Race information correction', ['STK profile link (or race name and year):', 'What has changed:', 'Official source, if available:'])
+  : emailHref('STK – Popravek podatkov o teku', ['Povezava do profila STK (ali naziv teka in letnik):', 'Kaj se je spremenilo:', 'Uradni vir, če je na voljo:']);
+
 const promoPaidSubject = en ? 'STK – sponsored feature enquiry' : 'STK – zanimanje za sponzorirano izpostavitev';
 const promoMailBody = en
   ? 'Race name:\nYear:\nLink to race:\nWhat would you like the promotion to achieve:\n\nThank you,'
@@ -32,15 +41,22 @@ const metrics = [
         ? 'Give runners one free profile for race day, distances and official registration. Keep it current whenever the details change.'
         : 'Tekačem na enem brezplačnem profilu ponudite datum, razdalje in uradno prijavo. Podatke osvežite ob vsaki spremembi.'}</p>
       <div class="cta-row organizer-hero-actions">
-        <a class="button button-primary" href={formHref} data-organizer-action="add_race" data-organizer-placement="hero">
-          {en ? 'Add a new race' : 'Dodajte nov tek'}
-          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-        </a>
-        <a class="button button-secondary-muted" href={finderHref} data-organizer-action="find_race" data-organizer-placement="hero">{en ? 'Update an existing race' : 'Posodobite obstoječi tek'}</a>
+        <div class="organizer-intake-option">
+          <a class="button button-primary" href={formHref} data-organizer-action="add_race" data-organizer-placement="hero">
+            {en ? 'Add a new race' : 'Dodajte nov tek'}
+          </a>
+          <a class="organizer-intake-link" href={newRaceEmail}>{en ? 'Add a race by email' : 'Dodajte tek po e-pošti'}</a>
+        </div>
+        <div class="organizer-intake-option">
+          <a class="button button-secondary-muted" href={correctionEmail}>{en ? 'Email a correction' : 'Pošljite popravek po e-pošti'}</a>
+          <a class="organizer-intake-link" href={finderHref} data-organizer-action="find_race" data-organizer-placement="hero">
+            {en ? 'Find the race to use the form' : 'Poiščite tek za popravek z obrazcem'}
+          </a>
+        </div>
       </div>
       <p class="organizer-intake-note">{en
-        ? 'Adding a race? Include a link to the official race information. For a correction, open your race profile and tell us only what changed.'
-        : 'Za nov tek dodajte povezavo do uradnega razpisa. Za popravek odprite profil teka in sporočite samo, kaj se je spremenilo.'}</p>
+        ? 'If the official race information is already online, just send the link. For a correction, tell us only what changed.'
+        : 'Če je razpis že objavljen, nam pošljite samo povezavo. Pri popravku napišite le, kaj se je spremenilo.'}</p>
     </div>
 
     <section class="organizer-profile-card organizer-profile-inset" aria-labelledby="race-title">
