@@ -224,3 +224,18 @@
   .obzorje-profile .event-detail-primary-actions { margin-top: 10px; }
   .obzorje-profile .event-detail-hero-visual { margin-top: 10px; }
 }
+
+/* Obzorje C: email is a secondary path, below the two profile actions. */
+.event-detail-organizer-panel .event-detail-correction-email {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #0d6259;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.event-detail-organizer-panel .event-detail-correction-email:focus-visible {
+  outline: 2px solid #0d6259;
+  outline-offset: 3px;
+}

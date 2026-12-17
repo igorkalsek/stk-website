@@ -95,6 +95,9 @@ const searchPath = `/en/find-races/?year=${year}`;
 const copyDescription = event ? buildRaceCopyDescription({ event, language: 'en', formatDate }) : '';
 const shareLinks = event ? buildRaceShareUrls({ event, language: 'en', formatDate }) : null;
 const shareUrl = shareLinks?.detailUrl ?? '';
+const correctionEmailHref = event && shareUrl
+  ? `mailto:tekaski.koledar@gmail.com?subject=${encodeURIComponent('STK: race correction')}&body=${encodeURIComponent(`Race: ${event.title}\r\nEdition year: ${event.year}\r\nSTK profile: ${shareUrl}\r\n\r\nWhat has changed?\r\n\r\nLink to an official source (if available):\r\n`)}`
+  : '';
 const correctionUrl = event ? buildRaceCorrectionContextUrl(event, 'en', canonicalPath) : '/en/add-or-correct-race/';
 const confirmationUrl = event ? buildRaceConfirmationContextUrl(event, 'en', canonicalPath) : '/en/add-or-correct-race/?mode=confirm';
 const slovenePath = event ? buildEventDetailPath(event) : searchPath;
@@ -399,6 +402,7 @@ const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country:
                   <a class="button button-small button-secondary-light event-detail-organizer-confirm-action" href={confirmationUrl} data-organizer-confirmation-cta data-year={event.year} data-event-id={getStableEventId(event).toUpperCase()}>Confirm details</a>
                   <a class="button button-small button-secondary-light" href={correctionUrl} data-analytics-event-type="correction_clicked" data-analytics-action-type="correction_cta_click">Suggest a correction</a>
                 </div>
+                {correctionEmailHref && <a class="event-detail-correction-email" href={correctionEmailHref}>Email a correction</a>}
               </div>
             </aside>
           </div>

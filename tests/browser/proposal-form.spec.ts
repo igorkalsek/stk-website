@@ -155,7 +155,7 @@ test.describe('native proposal form', () => {
     await waitForProposalRuntime(page);
 
     await expect(page.getByText('Predloge preverimo pred objavo.')).toBeVisible();
-    await expect(page.getByText('Za hitrejši pregled dodajte uradni vir.')).toBeVisible();
+    await expect(page.getByText('Če je razpis že objavljen, dodajte povezavo.', { exact: false })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Kaj želite sporočiti?' })).toBeVisible();
     await expect(page.getByText('Predlog bo poslan v pregled. Ostali boste na tej strani.')).toHaveCount(0);
     await expect(page.locator('#proposal-email-helper')).toContainText('Uporabi se le za morebitna vprašanja o predlogu in se ne objavi.');
@@ -399,7 +399,7 @@ test.describe('native proposal form', () => {
     await waitForProposalRuntime(page);
 
     await expect(page.getByText('We check proposals before publication.')).toBeVisible();
-    await expect(page.getByText('Include an official source to speed up the review.')).toBeVisible();
+    await expect(page.getByText('Link to the official race information if it is available.', { exact: false })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Back to race page' })).toHaveAttribute('href', '/tek/2027/dolgi-tek/');
     await expect(page.locator('#proposal-source')).toBeHidden();
     await expect(page.getByTestId('basic-correction-notice-url')).toBeVisible();
@@ -986,3 +986,44 @@ test.describe('native proposal form', () => {
     await page.locator('#proposal-title').fill('Ohranjen osnutek'); await expect(page.locator('#proposal-title')).toHaveValue('Ohranjen osnutek'); expect(form.getSubmissions()).toBe(0);
   });
 });
+
+for (const lang of ['sl', 'en'] as const) {
+  for (const width of [390, 1440]) {
+    test(`new race and correction entry points: ${lang} ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.route('**/*', route => {
+        const request = route.request();
+        return new URL(request.url()).hostname === '127.0.0.1' && ['GET', 'HEAD'].includes(request.method())
+          ? route.continue() : route.abort();
+      });
+      const en = lang === 'en';
+      const organiser = en ? '/en/for-organizers/' : '/za-organizatorje/';
+      const form = en ? '/en/add-or-correct-race/' : '/dodaj-ali-popravi-tek/';
+      const finder = en ? '/en/find-races/' : '/iskalnik-tekov/';
+      const race = `${en ? '/en/races' : '/tek'}/2027/r000018-hrastnik-trail-2027/`;
+      await page.goto(organiser);
+      const hero = page.locator('.organizer-hero-actions');
+      await expect(hero.getByRole('link', { name: en ? 'Update an existing race' : 'Posodobite obstoječi tek' })).toHaveAttribute('href', finder);
+      await hero.getByRole('link', { name: en ? 'Add a new race' : 'Dodajte nov tek' }).click();
+      await expect(page).toHaveURL(url => url.pathname === form && url.searchParams.get('mode') === 'new');
+      await waitForProposalRuntime(page);
+      await expect(page.locator('input[data-proposal-type-ui][value=new]')).toBeChecked();
+      await page.goto(race);
+      const panel = page.locator('.event-detail-organizer-panel').filter({ has: page.getByRole('heading', { name: en ? 'For organizers' : 'Za organizatorje', exact: true }) });
+      const email = panel.getByRole('link', { name: en ? 'Email a correction' : 'Popravek po e-pošti' });
+      await expect(email).toBeVisible();
+      const url = new URL((await email.getAttribute('href'))!);
+      expect(url.protocol).toBe('mailto:');
+      expect(url.pathname).toBe('tekaski.koledar@gmail.com');
+      expect(url.searchParams.get('body')).toContain('Hrastnik Trail');
+      expect(url.searchParams.get('body')).toContain('https://tekaski-koledar.si' + race);
+      expect(url.searchParams.get('body')).toContain(en ? 'Edition year: 2027' : 'Leto izvedbe: 2027');
+      expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      await panel.getByRole('link', { name: en ? 'Suggest a correction' : 'Predlagajte popravek' }).click();
+      await expect(page).toHaveURL(url => url.pathname === form && url.searchParams.get('year') === '2027'
+        && url.searchParams.get('eventKey')?.toLowerCase() === 'r000018');
+      await waitForProposalRuntime(page);
+      await expect(page.locator('[data-correction-context]')).toBeVisible();
+    });
+  }
+}

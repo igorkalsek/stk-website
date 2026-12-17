@@ -50,8 +50,8 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       await expect(profile.getByRole('link')).toHaveCount(0);
       await expect(profile.locator('.organizer-benefits li svg')).toHaveCount(3);
       const hero = page.locator('.organizer-hero-actions');
-      const primary = hero.getByRole('link', { name: lang === 'en' ? 'Add or update a race' : 'Dodajte ali posodobite tek' });
-      await expect(hero.locator('a').first()).toHaveAttribute('href', routes[2]);
+      const primary = hero.getByRole('link', { name: lang === 'en' ? 'Add a new race' : 'Dodajte nov tek' });
+      await expect(hero.locator('a').first()).toHaveAttribute('href', `${routes[2]}?mode=new`);
       await expect(primary).toHaveAttribute('data-organizer-action', 'add_race');
       await expect(primary).toHaveAttribute('data-organizer-placement', 'hero');
       await expect(hero.locator('a').last()).toHaveAttribute('href', finder);
@@ -183,7 +183,7 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       const workflowPromotion = page.locator('.organizer-workflow a[href$="#promotion"]');
       for (const [link, destination, action, placement] of [
         [workflowPromotion, routes[0] + '#promotion', 'view_organizer_stats_info', 'organizer_workflow'],
-        [primary, routes[2], 'add_race', 'organizer_home'],
+        [primary, `${routes[2]}?mode=new`, 'add_race', 'organizer_home'],
         [confirmationLink, finder, 'find_race', 'organizer_home']
       ] as const) {
         await page.goto(routes[0]);
@@ -195,7 +195,7 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
         expect(request.postDataJSON()).toMatchObject({
           event_type: 'organizer_action_clicked', action_type: action, placement, page_path: routes[0], language: lang
         });
-        await expect(page).toHaveURL(url => url.pathname + url.hash === destination);
+        await expect(page).toHaveURL(url => url.pathname + url.search + url.hash === destination);
       }
     });
   }

@@ -93,6 +93,9 @@ const searchPath = `/iskalnik-tekov/?year=${year}`;
 const copyDescription = event ? buildRaceCopyDescription({ event, language: 'sl', formatDate }) : '';
 const shareLinks = event ? buildRaceShareUrls({ event, language: 'sl', formatDate }) : null;
 const shareUrl = shareLinks?.detailUrl ?? '';
+const correctionEmailHref = event && shareUrl
+  ? `mailto:tekaski.koledar@gmail.com?subject=${encodeURIComponent('STK: popravek teka')}&body=${encodeURIComponent(`Tek: ${event.title}\r\nLeto izvedbe: ${event.year}\r\nProfil STK: ${shareUrl}\r\n\r\nKaj se je spremenilo?\r\n\r\nPovezava do uradnega vira (če je na voljo):\r\n`)}`
+  : '';
 const correctionUrl = event ? buildRaceCorrectionContextUrl(event, 'sl', canonicalPath) : '/dodaj-ali-popravi-tek/';
 const confirmationUrl = event ? buildRaceConfirmationContextUrl(event, 'sl', canonicalPath) : '/dodaj-ali-popravi-tek/?mode=confirm';
 const englishPath = event ? buildEnglishEventDetailPath(event) : (year === '2027' ? '/en/find-races/?year=2027' : '/en/find-races/');
@@ -394,6 +397,7 @@ const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country:
                   <a class="button button-small button-secondary-light event-detail-organizer-confirm-action" href={confirmationUrl} data-organizer-confirmation-cta data-year={event.year} data-event-id={getStableEventId(event).toUpperCase()}>Potrdite podatke</a>
                   <a class="button button-small button-secondary-light" href={correctionUrl} data-analytics-event-type="correction_clicked" data-analytics-action-type="correction_cta_click">Predlagajte popravek</a>
                 </div>
+                {correctionEmailHref && <a class="event-detail-correction-email" href={correctionEmailHref}>Popravek po e-pošti</a>}
               </div>
             </aside>
           </div>
