@@ -165,7 +165,7 @@ const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country:
         <section class="section container event-detail-top-section" aria-labelledby="event-detail-title">
           <div class="event-detail-profile-hero premium-panel">
             <nav class="event-detail-breadcrumb" aria-label="Navigation">
-              <a href={searchPath} data-finder-return-link><span aria-hidden="true">←</span> Race finder</a>
+              <a href={searchPath} data-finder-return-link data-finder-return-context-label="Back to results"><span aria-hidden="true">←</span><span class="event-detail-breadcrumb-label" data-finder-return-label>Race finder</span></a>
             </nav>
             <div class="event-detail-language-switch">{!heroDateParts && <span class="eyebrow">Race profile · {year}</span>}<a href={slovenePath} hreflang="sl">Slovenščina</a></div>
             <div class="event-detail-hero-layout">

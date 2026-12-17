@@ -87,7 +87,7 @@ for (const [lang, home, finder, profile] of [
       await page.clock.setFixedTime(beforeMidnight);
       const filtered = `${finder}?year=2026&q=Trail&past=1`;
       const detail = `${profile}/2026/r000123-roznik-trail/`;
-      const back = page.getByRole('link', { name: lang === 'sl' ? 'Nazaj na rezultate' : 'Back to results' });
+      const back = page.locator('.event-detail-breadcrumb').getByRole('link', { name: lang === 'sl' ? 'Nazaj na rezultate' : 'Back to results' });
 
       await page.goto(filtered);
       await page.locator('.search-event-title-link').click();

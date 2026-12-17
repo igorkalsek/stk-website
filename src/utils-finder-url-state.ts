@@ -206,7 +206,9 @@ export const initializeFinderReturnLinks = () => {
   document.querySelectorAll<HTMLAnchorElement>('[data-finder-return-link]').forEach((link) => {
     link.href = resolved.href;
     if (resolved.hasContext && link.dataset.finderReturnContextLabel) {
-      link.textContent = link.dataset.finderReturnContextLabel;
+      const label = link.querySelector('[data-finder-return-label]') ?? link;
+      label.textContent = link.dataset.finderReturnContextLabel;
+      link.dataset.finderReturnActive = 'true';
     }
   });
 

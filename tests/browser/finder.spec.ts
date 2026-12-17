@@ -617,11 +617,12 @@ test('@smoke preserves English finder context through a detail opened in a new t
   await freezeFinderDate(detailPage);
   await mockFinderApis(detailPage, masterRaces);
   await detailPage.goto(detailHref!);
-  await expect(detailPage.getByRole('link', { name: 'Back to results' })).toBeVisible();
+  await expect(detailPage.locator('.event-detail-breadcrumb').getByRole('link', { name: 'Back to results' })).toBeInViewport();
   await expect(detailPage.locator('a[hreflang="sl"]').first()).toHaveAttribute('href', /\/tek\/2026\/r000123-roznik-trail\/\?from=%2Fiskalnik-tekov%2F/);
   await detailPage.reload();
-  await expect(detailPage.getByRole('link', { name: 'Back to results' })).toBeVisible();
-  await detailPage.getByRole('link', { name: 'Back to results' }).click();
+  await expect(detailPage.locator('.event-detail-breadcrumb').getByRole('link', { name: 'Back to results' })).toBeInViewport();
+  await expect(detailPage.locator('.event-detail-back').getByRole('link', { name: 'Back to results' })).toBeVisible();
+  await detailPage.locator('.event-detail-breadcrumb').getByRole('link', { name: 'Back to results' }).click();
 
   await expect(detailPage).toHaveURL(/\/en\/find-races\/\?year=2026&q=Ro%C5%BEnik&region=Osrednjeslovenska&surface=trail&sort=registration-min&family=1&quick=trail%2Ckids/);
   await expect(detailPage.locator('[data-filter="search"]')).toHaveValue('Rožnik');
@@ -649,8 +650,18 @@ test('@smoke preserves the 2027 Slovenian finder year and filters through detail
   await expect(page.locator('[data-result-count]')).toHaveText('1 dogodek');
   await page.locator('.search-event-title-link').click();
   await expect(page).toHaveURL(/\/tek\/2027\/r000020-k24-ultra-trail\/\?from=/);
-  await expect(page.getByRole('link', { name: 'Nazaj na rezultate' })).toBeVisible();
-  await page.getByRole('link', { name: 'Nazaj na rezultate' }).click();
+  const back = page.locator('.event-detail-breadcrumb').getByRole('link', { name: 'Nazaj na rezultate' });
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(back).toBeInViewport();
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await expect(page.locator('.event-detail-back').getByRole('link', { name: 'Nazaj na rezultate' })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 900 });
+  await back.focus();
+  await expect(back).toBeFocused();
+  await page.keyboard.press('Enter');
 
   await expect(page).toHaveURL(/\/iskalnik-tekov\/\?year=2027&q=K24&region=Koro%C5%A1ka&surface=trail&distance=ultra&quick=trail/);
   await expect(page.locator('[data-filter="search"]')).toHaveValue('K24');
@@ -665,11 +676,17 @@ test('@smoke preserves the 2027 Slovenian finder year and filters through detail
 });
 
 test('keeps direct and unsafe detail visits on the year-aware finder fallback', async ({ page }) => {
-  const directPath = '/en/races/2026/r000123-roznik-trail/';
-  await page.goto(directPath);
-  await expect(page.getByRole('link', { name: 'Back to race finder' }).last()).toHaveAttribute('href', '/en/find-races/?year=2026');
-  await page.goto(`${directPath}?from=${encodeURIComponent('https://evil.example/en/find-races/?q=secret')}`);
-  await expect(page.getByRole('link', { name: 'Back to race finder' }).last()).toHaveAttribute('href', '/en/find-races/?year=2026');
+  for (const config of [
+    { profile: '/en/races/2026/r000123-roznik-trail/', finder: '/en/find-races/', label: 'Race finder', footerLabel: 'Back to race finder', contextualLabel: 'Back to results' },
+    { profile: '/tek/2026/r000123-roznik-trail/', finder: '/iskalnik-tekov/', label: 'Iskalnik tekov', footerLabel: 'Nazaj na iskalnik tekov', contextualLabel: 'Nazaj na rezultate' }
+  ]) {
+    for (const from of ['', `https://evil.example${config.finder}?q=secret`, `${config.finder}?year=2027`]) {
+      await page.goto(from ? `${config.profile}?from=${encodeURIComponent(from)}` : config.profile);
+      await expect(page.getByRole('link', { name: config.contextualLabel, exact: true })).toHaveCount(0);
+      await expect(page.locator('.event-detail-breadcrumb').getByRole('link', { name: config.label, exact: true })).toHaveAttribute('href', `${config.finder}?year=2026`);
+      await expect(page.locator('.event-detail-back').getByRole('link', { name: config.footerLabel, exact: true })).toHaveAttribute('href', `${config.finder}?year=2026`);
+    }
+  }
 });
 
 
