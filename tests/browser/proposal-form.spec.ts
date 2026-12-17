@@ -155,7 +155,7 @@ test.describe('native proposal form', () => {
     await waitForProposalRuntime(page);
 
     await expect(page.getByText('Predloge preverimo pred objavo.')).toBeVisible();
-    await expect(page.getByText('Za hitrejši pregled dodajte uradni vir.')).toBeVisible();
+    await expect(page.getByText('Če je razpis že objavljen, dodajte povezavo.', { exact: false })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Kaj želite sporočiti?' })).toBeVisible();
     await expect(page.getByText('Predlog bo poslan v pregled. Ostali boste na tej strani.')).toHaveCount(0);
     await expect(page.locator('#proposal-email-helper')).toContainText('Uporabi se le za morebitna vprašanja o predlogu in se ne objavi.');
@@ -399,7 +399,7 @@ test.describe('native proposal form', () => {
     await waitForProposalRuntime(page);
 
     await expect(page.getByText('We check proposals before publication.')).toBeVisible();
-    await expect(page.getByText('Include an official source to speed up the review.')).toBeVisible();
+    await expect(page.getByText('Link to the official race information if it is available.', { exact: false })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Back to race page' })).toHaveAttribute('href', '/tek/2027/dolgi-tek/');
     await expect(page.locator('#proposal-source')).toBeHidden();
     await expect(page.getByTestId('basic-correction-notice-url')).toBeVisible();
@@ -1009,7 +1009,7 @@ for (const lang of ['sl', 'en'] as const) {
       await waitForProposalRuntime(page);
       await expect(page.locator('input[data-proposal-type-ui][value=new]')).toBeChecked();
       await page.goto(race);
-      const panel = page.locator('.event-detail-organizer-panel');
+      const panel = page.locator('.event-detail-organizer-panel').filter({ has: page.getByRole('heading', { name: en ? 'For organizers' : 'Za organizatorje', exact: true }) });
       const email = panel.getByRole('link', { name: en ? 'Email a correction' : 'Popravek po e-pošti' });
       await expect(email).toBeVisible();
       const url = new URL((await email.getAttribute('href'))!);
