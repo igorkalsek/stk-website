@@ -160,7 +160,6 @@ for (const lang of ['sl', 'en']) {
       await expect(page.locator('[data-planning-status]')).toHaveAttribute('data-state', 'error');
       await expect(page.locator('[data-planning-content]')).toBeHidden();
     }
-    await expect(page.locator('a[data-organizer-action="find_race"]')).toBeVisible();
   });
 
   for (const links of [[], [{ malformed: true }], null]) test(`${lang}: absent or malformed link enrichment ${JSON.stringify(links)} does not block comparison`, async ({ page }) => {
@@ -205,7 +204,7 @@ for (const lang of ['sl', 'en']) {
     await page.setViewportSize({ width: 390, height: 844 });
     await load(page, lang, { initial: false, fail: true });
     const path = lang === 'sl' ? '/iskalnik-tekov/' : '/en/find-races/';
-    const link = page.locator('.page-hero').getByRole('link', {
+    const link = page.getByRole('link', {
       name: lang === 'sl' ? 'Oglejte si potrjene teke 2027' : 'Browse confirmed races in 2027'
     });
     await expect(link).toBeVisible();

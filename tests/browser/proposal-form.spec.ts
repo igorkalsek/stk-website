@@ -423,7 +423,7 @@ test.describe('native proposal form', () => {
     await waitForProposalRuntime(page);
 
     await expect(page.getByText('We check proposals before publication.')).toBeVisible();
-    await expect(page.getByText('Link to the official race information if it is available.', { exact: false })).toBeVisible();
+    await expect(page.getByText('If the official notice is available, link to it instead of copying its details.', { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Back to race page' })).toHaveAttribute('href', '/tek/2027/dolgi-tek/');
     await expect(page.locator('#proposal-source')).toBeHidden();
     await expect(page.getByTestId('basic-correction-notice-url')).toBeVisible();
