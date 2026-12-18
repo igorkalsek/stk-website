@@ -459,6 +459,9 @@ export type ProfileStart = {
   kind?: 'hike' | 'family' | 'kids' | 'pairs';
   date?: string;
   time: string;
+  englishName?: string;
+  place?: string;
+  tentative?: boolean;
 };
 
 export const isStructuredStartLine = (line: string) => /^Štarti\s*:/iu.test(line.trim());
@@ -533,6 +536,46 @@ const parsePilotStart = (part: string, isCaven: boolean): ProfileStart | null =>
   return course ? { name: course[2], distance: course[3], kind: course[1] ? 'hike' : undefined, time } : null;
 };
 
+// Presentation only: recognise the already published Istrian-style note with a
+// dated heading and two named runs sharing the explicitly stated start town.
+// Do not loosen the confirmed Štarti: contract, infer a pin, or use these times
+// for exports. Any unfamiliar, partial or conflicting line stays in Notes.
+const parseAnnouncedStarts = (notes: string, event: DetailEvent) => {
+  const lines = notes.split(/\r?\n/);
+  const candidates = lines.map((line, index) => ({ line, index }))
+    .filter(({ line }) => /^Štarti\s+\d/iu.test(line.trim()));
+  if (candidates.length !== 1) return null;
+  const { line, index } = candidates[0];
+  if (line.length > 700) return null;
+  const heading = /^Štarti (\d{1,2})\.\s*(\d{1,2})\.:\s*(.+)$/iu.exec(line.trim());
+  if (!heading || event.date !== `${event.year}-${heading[2].padStart(2, '0')}-${heading[1].padStart(2, '0')}`) return null;
+
+  const layout = /^(.*?) v (Ankaranu|Izoli);\s*(.*?) in (.*?) v (Ankaranu|Izoli)\.\s*(.*?) v (Ankaranu|Izoli)\.(?=\s|$)/iu.exec(heading[3]);
+  if (!layout) return null;
+  const town = (locative: string) => locative.toLocaleLowerCase('sl-SI') === 'ankaranu' ? 'Ankaran' : 'Izola';
+  const specifications = [
+    { text: layout[1], place: town(layout[2]), name: 'Maraton', englishName: 'Marathon', isWalk: false },
+    { text: layout[3], place: town(layout[5]), name: 'Polmaraton', englishName: 'Half marathon', isWalk: false },
+    { text: layout[4], place: town(layout[5]), name: 'Rekreativni tek', englishName: 'Recreational run', isWalk: false },
+    { text: layout[6], place: town(layout[7]), name: 'Nordijska hoja', englishName: 'Nordic walking', isWalk: true }
+  ];
+  const starts: ProfileStart[] = [];
+  for (const { text, place, name, englishName, isWalk } of specifications) {
+    const entry = /^([\p{L} ]+?)(?: \((\d+(?:[,.]\d+)?) km\))?( predvidoma)? ob ((?:[01]\d|2[0-3]):[0-5]\d)$/iu.exec(text);
+    if (!entry || normalizeNote(entry[1]) !== normalizeNote(name) || Boolean(entry[2]) === isWalk) return null;
+    starts.push({ name, englishName, place, distance: entry[2] ?? '', date: event.date, time: entry[4], tentative: Boolean(entry[3]) });
+  }
+
+  const covered = [...new Set(starts.filter(({ distance }) => distance).map(({ distance }) => Number(distance.replace(',', '.'))))]
+    .sort((a, b) => a - b);
+  const expected = uniqueDistances(event.distances);
+  if (expected.length !== 3 || covered.length !== 3 || covered.some((distance, i) => distance !== expected[i])) return null;
+  const remainder = heading[3].slice(layout[0].length).trim();
+  if (hasStartNote(remainder)) return null;
+  lines[index] = remainder;
+  return { starts, publicNotes: lines.join('\n').trim() };
+};
+
 const buildRejectedProgrammeNotes = (event: DetailEvent, language: DetailLanguage) => {
   if (!event.familyFriendly && !event.kidsRaces) return { familyInfo: [], publicNotes: event.publicNotes };
 
@@ -586,6 +629,9 @@ export const buildProfileNotes = (event: DetailEvent | null | undefined, languag
   const familyInfo = buildFamilyInfo(event, language);
   const publicNotes = buildPublicNotes(event, language);
   const notes = { ...original, familyInfo, publicNotes };
+
+  const announced = parseAnnouncedStarts(publicNotes, event);
+  if (announced) return { ...notes, ...announced, hideStartTime: true, hideDistances: true };
 
   // Keep the previous note formats for the two verified pilot editions.
   if (!isCaven && !isVelenje) return notes;
