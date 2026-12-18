@@ -6,13 +6,19 @@ const read = (path) => readFileSync(path, 'utf8');
 
 test('homepage feature links have one consistent decorative icon and readable text in both languages', () => {
   const component = read('src/components/FeatureDiscovery.astro');
-  assert.equal((component.match(/class="feature-discovery-icon" aria-hidden="true"/g) ?? []).length, 3);
-  assert.equal((component.match(/<svg viewBox="0 0 24 24"/g) ?? []).length, 3);
+  const featureLinks = [...component.matchAll(/<a class="feature-discovery-link"[\s\S]*?<\/a>/g)].map((match) => match[0]);
+  assert.equal(featureLinks.length, 4);
+  for (const link of featureLinks) {
+    assert.equal((link.match(/class="feature-discovery-icon" aria-hidden="true"/g) ?? []).length, 1);
+    assert.equal((link.match(/<svg viewBox="0 0 24 24"|<HomeUiIcon kind="group"/g) ?? []).length, 1);
+    assert.match(link, /<strong>[\s\S]*?<\/strong><small>[\s\S]*?<\/small>/);
+  }
   assert.doesNotMatch(component, /aria-hidden="true">[⌖◈✓]/);
-  for (const label of ['Races near you', 'Your race preferences', 'Your running season', 'Teki v bližini', 'Moje tekaške želje', 'Moja tekaška sezona']) {
+  for (const label of ['Races near you', 'Your race preferences', 'Your running season', 'Group runs', 'Teki v bližini', 'Moje tekaške želje', 'Moja tekaška sezona', 'Skupinski teki']) {
     assert.ok(component.includes(label), `Missing visible text: ${label}`);
   }
-  assert.equal((component.match(/<a class="feature-discovery-link"/g) ?? []).length, 3);
+  assert.match(featureLinks[3], /href=\{groupPath\}/);
+
 });
 
 test('organiser workflow avoids duplicate headings and keeps verification and stats contracts', () => {

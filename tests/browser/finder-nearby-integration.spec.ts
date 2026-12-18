@@ -55,6 +55,7 @@ for(const scenario of scenarios) {
       if(!(await details.evaluate((e:HTMLDetailsElement)=>e.open)))
         await details.locator(':scope > summary').click();
     }
+    await page.locator('[data-nearby-shortcut]').click();
     await expect(panel).toBeVisible();
     await expect(panel.locator('[data-nearby-sources]')).toBeHidden();
     await panel.locator('[data-nearby-manual] > summary').click();

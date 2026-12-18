@@ -46,23 +46,32 @@ for (const home of homes) for (const width of [390, 1440]) {
     } : {
       finder: '/en/find-races/', family: '/en/family-friendly-races/', groups: '/en/group-runs/'
     };
-    await expect(stats.locator('.home-stat-chip')).toHaveCount(5);
-    const links = await stats.locator('.home-stat-chip').evaluateAll(elements => elements.map(element => element.getAttribute('href')));
+    await expect(stats.locator('.home-hero-metric')).toHaveCount(4);
+    const links = await stats.locator('.home-hero-metric').evaluateAll(elements => elements.map(element => element.getAttribute('href')));
     expect(links).toEqual([
-      `${prefixes.finder}?year=2026`, `${prefixes.family}?year=2026`, prefixes.groups,
+      `${prefixes.finder}?year=2026`, `${prefixes.family}?year=2026`,
       `${prefixes.finder}?year=2027`, `${prefixes.family}?year=2027`
     ]);
     const confirmedLabel = home.path === '/' ? 'Potrjeni teki' : 'Confirmed races in';
-    await expect(stats.locator('.home-stat-chip').first()).toHaveAccessibleName(new RegExp(`${confirmedLabel} 2026: 0`));
-    await expect(stats.locator('.home-stat-chip').nth(3)).toHaveAccessibleName(new RegExp(`${confirmedLabel} 2027:`));
+    const current = stats.locator('[data-home-stat-panel="2026"]');
+    const future = stats.locator('[data-home-stat-panel="2027"]');
+    await expect(future).toBeVisible();
+    await expect(current).toBeHidden();
+    await expect(future.locator('.home-hero-metric').first()).toHaveAccessibleName(new RegExp(`${confirmedLabel} 2027:`));
+    await stats.getByRole('button', { name: '2026' }).click();
+    await expect(current.locator('.home-hero-metric').first()).toHaveAccessibleName(new RegExp(`${confirmedLabel} 2026: 0`));
+    await expect(future).toBeHidden();
     await expect(stats.locator('.home-stats-year-link')).toHaveCount(0);
-    await expect(stats.locator('.home-stat-chip strong').first()).toHaveText('0');
-    for (const chip of await stats.locator('.home-stat-chip').all()) {
+    await expect(current.locator('.home-hero-metric strong').first()).toHaveText('0');
+    await expect(page.locator(`.feature-discovery a[href="${prefixes.groups}"]`)).toBeVisible();
+    await stats.getByRole('button', { name: '2027' }).focus();
+    for (const chip of await current.locator('.home-hero-metric').all()) {
       const rect = (await chip.boundingBox())!;
       expect(rect.height).toBeGreaterThanOrEqual(44);
       expect(rect.x).toBeGreaterThanOrEqual(0);
       expect(rect.x + rect.width).toBeLessThanOrEqual(width + 1);
-      await chip.focus();
+      await page.keyboard.press('Tab');
+      await expect(chip).toBeFocused();
       expect(await chip.evaluate(element => getComputedStyle(element).outlineStyle)).not.toBe('none');
     }
     expect(interestRequests).toEqual([]);

@@ -2,51 +2,171 @@
 import type { PublicYear } from '../utils-public-year';
 import HomeUiIcon from './HomeUiIcon.astro';
 
-interface Props { lang: 'sl' | 'en'; activeYear: PublicYear }
-const { lang, activeYear } = Astro.props;
+interface Props { lang: 'sl' | 'en'; }
+const { lang } = Astro.props;
 const en = lang === 'en';
+const defaultYear: PublicYear = '2027';
+const yearOptions: PublicYear[] = ['2026', '2027'];
 const missing = en ? 'Not available' : 'Ni podatka';
 const loading = en ? 'Loading' : 'Nalaganje';
 const finder = en ? '/en/find-races/' : '/iskalnik-tekov/';
 const family = en ? '/en/family-friendly-races/' : '/druzinam-prijazni-teki/';
-const groups = en ? '/en/group-runs/' : '/skupinski-teki/';
-const years: PublicYear[] = activeYear === '2027' ? ['2027', '2026'] : ['2026', '2027'];
 ---
-{years.map((year) => year === '2026' ? (
-  <article class:list={['home-year-stats', { 'home-year-stats-primary': activeYear === year }]} aria-labelledby="home-stats-2026">
-    <h2 id="home-stats-2026" class="home-stats-label">STK 2026</h2>
-    <p class="home-stat-chips">
-      <a class="home-stat-chip home-stat-chip-confirmed" href={`${finder}?year=2026`}>
-        <HomeUiIcon kind="confirmed" /><span class="sr-only">{en ? 'Confirmed races in 2026: ' : 'Potrjeni teki 2026: '}</span>
+
+<section class="home-stats-strip" data-home-year-picker aria-label={en ? 'Slovenian Race Calendar statistics' : 'Statistika Slovenskega Tekaškega Koledarja'}>
+  <div class="home-stat-years" role="group" aria-label={en ? 'Calendar year' : 'Leto koledarja'}>
+    {yearOptions.map((year) => (
+      <button type="button" data-home-stat-year={year} aria-pressed={year === defaultYear ? 'true' : 'false'} aria-controls={`home-stat-panel-${year}`}>{year}</button>
+    ))}
+  </div>
+  {yearOptions.map((year) => year === '2026' ? (
+    <article id="home-stat-panel-2026" class="home-year-panel" aria-label="STK 2026" hidden data-home-stat-panel="2026">
+      <a class="home-hero-metric home-hero-metric-confirmed" href={`${finder}?year=2026`}>
+        <span class="home-metric-icon"><HomeUiIcon kind="confirmed" /></span><span class="sr-only">{en ? 'Confirmed races in 2026: ' : 'Potrjeni teki 2026: '}</span>
         <strong class="stat-loading" data-stat="confirmed_public_events_total" aria-label={loading}></strong>
-        <span aria-hidden="true">{en ? 'races' : 'tekov'}</span>
+        <span class="home-metric-label" aria-hidden="true">{en ? 'Confirmed' : 'Potrjeni'}</span>
       </a>
-      <a class="home-stat-chip" href={`${family}?year=2026`}>
-        <HomeUiIcon kind="family" /><span class="sr-only">{en ? 'Family-friendly races in 2026: ' : 'Družinam prijazni teki 2026: '}</span>
+      <a class="home-hero-metric home-hero-metric-family" href={`${family}?year=2026`}>
+        <span class="home-metric-icon"><HomeUiIcon kind="family" /></span><span class="sr-only">{en ? 'Family-friendly races in 2026: ' : 'Družinam prijazni teki 2026: '}</span>
         <strong class="stat-loading" data-stat="family_friendly_total" aria-label={loading}></strong>
-        <span aria-hidden="true">{en ? 'for families' : 'za družine'}</span>
+        <span class="home-metric-label" aria-hidden="true">{en ? 'For families' : 'Za družine'}</span>
       </a>
-      <a class="home-stat-chip" href={groups}>
-        <HomeUiIcon kind="group" /><span class="sr-only">{en ? 'Group runs: ' : 'Skupinski teki: '}</span>
-        <strong class="stat-loading" data-stat="group_runs_total" aria-label={loading}></strong>
-        <span aria-hidden="true">{en ? 'group runs' : 'skupinskih'}</span>
-      </a>
-    </p>
-  </article>
-) : (
-  <article class:list={['home-year-stats', { 'home-year-stats-primary': activeYear === year }]} aria-labelledby="home-stats-2027" data-home-year-stats="2027" data-missing={missing}>
-    <h2 id="home-stats-2027" class="home-stats-label">STK 2027</h2>
-    <p class="home-stat-chips">
-      <a class="home-stat-chip home-stat-chip-confirmed" href={`${finder}?year=2027`}>
-        <HomeUiIcon kind="confirmed" /><span class="sr-only">{en ? 'Confirmed races in 2027: ' : 'Potrjeni teki 2027: '}</span>
+    </article>
+  ) : (
+    <article id="home-stat-panel-2027" class="home-year-panel" aria-label="STK 2027" data-home-stat-panel="2027" data-home-year-stats="2027" data-missing={missing}>
+      <a class="home-hero-metric home-hero-metric-confirmed" href={`${finder}?year=2027`}>
+        <span class="home-metric-icon"><HomeUiIcon kind="confirmed" /></span><span class="sr-only">{en ? 'Confirmed races in 2027: ' : 'Potrjeni teki 2027: '}</span>
         <strong class="stat-loading" data-year-stat="confirmed" aria-label={loading}></strong>
-        <span aria-hidden="true">{en ? 'races' : 'tekov'}</span>
+        <span class="home-metric-label" aria-hidden="true">{en ? 'Confirmed' : 'Potrjeni'}</span>
       </a>
-      <a class="home-stat-chip" href={`${family}?year=2027`}>
-        <HomeUiIcon kind="family" /><span class="sr-only">{en ? 'Family-friendly races in 2027: ' : 'Družinam prijazni teki 2027: '}</span>
+      <a class="home-hero-metric home-hero-metric-family" href={`${family}?year=2027`}>
+        <span class="home-metric-icon"><HomeUiIcon kind="family" /></span><span class="sr-only">{en ? 'Family-friendly races in 2027: ' : 'Družinam prijazni teki 2027: '}</span>
         <strong class="stat-loading" data-year-stat="family" aria-label={loading}></strong>
-        <span aria-hidden="true">{en ? 'for families' : 'za družine'}</span>
+        <span class="home-metric-label" aria-hidden="true">{en ? 'For families' : 'Za družine'}</span>
       </a>
-    </p>
-  </article>
-))}
+    </article>
+  ))}
+</section>
+
+<script>
+  for (const strip of document.querySelectorAll('[data-home-year-picker]')) {
+    const buttons = strip.querySelectorAll<HTMLButtonElement>('[data-home-stat-year]');
+    const panels = strip.querySelectorAll<HTMLElement>('[data-home-stat-panel]');
+
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        const year = button.dataset.homeStatYear;
+        for (const option of buttons) option.setAttribute('aria-pressed', String(option === button));
+        for (const panel of panels) panel.hidden = panel.dataset.homeStatPanel !== year;
+      });
+    }
+  }
+</script>
+
+<style>
+  :global(.home-page) .home-stats-strip[data-home-year-picker] {
+    grid-column: 1 / -1;
+    isolation: isolate;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) max-content minmax(0, 1fr);
+    align-items: center;
+    min-height: 60px;
+    margin: 0;
+    padding: 4px clamp(8px, 2vw, 23px);
+    gap: clamp(4px, 2vw, 15px);
+    background: linear-gradient(112deg, #123b46, #174953 56%, #102f3b);
+    border-top: 1px solid #75a59a69;
+    color: #fff6e8;
+  }
+  .home-stats-strip::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    background: repeating-radial-gradient(ellipse at 86% 210%, transparent 0 11px, #a6d2c714 12px 13px, transparent 14px 20px);
+    mask-image: linear-gradient(90deg, transparent 26%, black 85%);
+  }
+  .home-stat-years {
+    display: flex;
+    gap: 2px;
+    justify-self: start;
+    overflow: visible;
+    padding: 2px;
+    border: 1px solid #8cc2b85c;
+    border-radius: 9px;
+    background: #0b303a;
+  }
+  .home-stat-years button {
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 7px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #dbf1e9;
+    font: 800 .78rem/1 system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .home-stat-years button:hover, .home-hero-metric:hover { background-color: #ffffff19; }
+  .home-stat-years button[aria-pressed="true"] { background: #ffcb72; color: #233c3c; }
+  .home-year-panel { display: flex; gap: clamp(8px, 3.5vw, 37px); align-items: center; }
+  .home-year-panel[hidden] { display: none; }
+  .home-hero-metric {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 4px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 8px;
+    color: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .home-hero-metric:focus-visible, .home-stat-years button:focus-visible {
+    outline: 2px solid #ffe2a5;
+    outline-offset: 1px;
+  }
+  .home-metric-icon {
+    width: 31px; height: 31px;
+    border: 1px solid #97c5b07a; border-radius: 9px;
+    background: #94cfba18; color: #c2eedb;
+    display: grid; place-items: center;
+  }
+  .home-metric-icon :global(svg) { width: 19px; height: 19px; }
+  .home-hero-metric-family .home-metric-icon { background: #ffca6e20; border-color: #ffcc777d; color: #ffcf80; }
+  .home-hero-metric strong {
+    color: inherit; font-size: clamp(1.13rem, 2vw, 1.48rem); font-weight: 850;
+    font-variant-numeric: tabular-nums; letter-spacing: -.03em; min-width: 1.35rem;
+  }
+  .home-metric-label { font-size: .73rem; font-weight: 650; color: #e2f2eb; }
+  .home-hero-metric :global(.home-stat-unavailable::before) { content: '—'; }
+  .home-hero-metric :global(.home-stat-unavailable-label) {
+    position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+
+  @media (max-width: 760px) {
+    :global(.home-page) .home-stats-strip[data-home-year-picker] { grid-template-columns: auto minmax(0, 1fr); min-height: 58px; }
+    .home-year-panel { justify-content: flex-end; gap: 6px; }
+    .home-hero-metric {
+      display: grid; align-content: center;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas: 'icon number' 'icon label';
+      gap: 0 5px;
+      padding-inline: 3px;
+    }
+    .home-metric-icon { grid-area: icon; width: 25px; height: 25px; border-radius: 7px; }
+    .home-metric-icon :global(svg) { width: 16px; height: 16px; }
+    .home-hero-metric strong { grid-area: number; line-height: 1; }
+    .home-metric-label { grid-area: label; font-size: .60rem; }
+  }
+  @media (max-width: 335px) {
+    .home-stat-years button { padding: 0; }
+    .home-hero-metric { gap: 0 4px; padding-inline: 2px; }
+    .home-metric-icon { width: 22px; height: 22px; }
+  }
+</style>

@@ -61,7 +61,7 @@ test('homepages preserve race sections and follow the compact editorial order', 
   assert.match(pages.en, /<h2 id="nearest-title">Upcoming races<\/h2>/);
   for (const [lang, source] of Object.entries(pages)) {
     const orderedSections = [
-      'home-stats-strip',
+      '<HomeYearStats ',
       'home-current-sections',
       'home-secondary-section',
       'home-update-section',
@@ -81,7 +81,8 @@ test('homepages preserve race sections and follow the compact editorial order', 
 test('homepages keep stats and one chronological calendar before independent interest', () => {
   assert.match(pages.sl, /<HomeYearStats lang="sl"/);
   assert.match(pages.en, /<HomeYearStats lang="en"/);
-  assert.match(yearStats, /confirmed_public_events_total[\s\S]*family_friendly_total[\s\S]*group_runs_total/);
+  assert.match(yearStats, /confirmed_public_events_total[\s\S]*family_friendly_total/);
+  assert.doesNotMatch(yearStats, /group_runs_total/);
   for (const source of Object.values(pages)) {
     assert.doesNotMatch(source, /home-featured-upcoming|renderFeaturedUpcoming|home-hero-text-link/);
   }

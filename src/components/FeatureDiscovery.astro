@@ -1,10 +1,13 @@
 ---
+import HomeUiIcon from './HomeUiIcon.astro';
+
 interface Props {
   lang: 'sl' | 'en';
 }
 const { lang } = Astro.props;
 const nearbyEnabled = import.meta.env.PUBLIC_STK_NEARBY_ENABLED === '1';
 const finderPath = lang === 'en' ? '/en/find-races/' : '/iskalnik-tekov/';
+const groupPath = lang === 'en' ? '/en/group-runs/' : '/skupinski-teki/';
 const myRacesPath = lang === 'en' ? '/en/my-races/?view=season' : '/moji-teki/?view=season';
 const copy = lang === 'en' ? {
   title: 'Make more of the calendar',
@@ -12,12 +15,14 @@ const copy = lang === 'en' ? {
   general: ['Explore races', 'Find a race that fits your plans.'],
   preferences: ['Your race preferences', 'Set distances and terrain.'],
   season: ['Your running season', 'See saved races and season progress.'],
+  groups: ['Group runs', 'Find a group to run with.'],
 } : {
   title: 'Izkoristite več iz koledarja',
   nearby: ['Teki v bližini', 'Izberite kraj ali svojo lokacijo.'],
   general: ['Raziščite teke', 'Poiščite prireditev po svojih željah.'],
   preferences: ['Moje tekaške želje', 'Nastavite razdalje in podlago.'],
   season: ['Moja tekaška sezona', 'Preglejte shranjene teke in sezono.'],
+  groups: ['Skupinski teki', 'Poiščite skupino v bližini.'],
 };
 ---
 
@@ -39,21 +44,27 @@ const copy = lang === 'en' ? {
       <span><strong>{copy.season[0]}</strong><small>{copy.season[1]}</small></span>
       <span class="feature-discovery-arrow" aria-hidden="true">→</span>
     </a>
+    <a class="feature-discovery-link" href={groupPath}>
+      <span class="feature-discovery-icon" aria-hidden="true"><HomeUiIcon kind="group" /></span>
+      <span><strong>{copy.groups[0]}</strong><small>{copy.groups[1]}</small></span>
+      <span class="feature-discovery-arrow" aria-hidden="true">→</span>
+    </a>
   </div>
 </section>
 
 <style>
   .feature-discovery { margin-top: 16px; margin-bottom: 8px; }
   .feature-discovery h2 { font-size: clamp(1.1rem, 2vw, 1.3rem); margin: 0 0 10px; }
-  .feature-discovery-links { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .feature-discovery-links { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .feature-discovery-link { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 13px; border: 1px solid #d6e5e8; border-radius: 12px; background: #f7fbfa; color: #173c46; text-decoration: none; }
   .feature-discovery-link:hover { background: #eaf6f2; border-color: #87b6ae; }
   .feature-discovery-link:focus-visible { outline: 3px solid #0f716a; outline-offset: 3px; }
   .feature-discovery-icon { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 9px; background: #e1efed; }
-  .feature-discovery-icon svg { width: 21px; height: 21px; }
+  .feature-discovery-icon :global(svg) { width: 21px; height: 21px; }
   .feature-discovery-link strong, .feature-discovery-link small { display: block; }
   .feature-discovery-link strong { line-height: 1.2; }
   .feature-discovery-link small { margin-top: 4px; color: #49636a; font-size: 0.85rem; line-height: 1.35; }
   .feature-discovery-arrow { margin-left: auto; font-size: 1.2rem; }
+  @media (min-width: 801px) and (max-width: 999px) { .feature-discovery-links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 800px) { .feature-discovery-links { grid-template-columns: 1fr; gap: 8px; } .feature-discovery-link { padding: 11px; } }
 </style>

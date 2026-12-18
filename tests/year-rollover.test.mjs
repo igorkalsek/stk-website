@@ -40,7 +40,8 @@ test('both homepages prepare year-spanning static and live upcoming races', () =
     assert.match(source, /data-analytics-event-year="\$\{escapeHtml\(getEventYear\(event\)\)\}"/);
     assert.match(source, /applyHomeYearRollover\(\);/);
     assert.match(source, /interestYear\.value = year/);
-    assert.match(source, /stats\.prepend\(currentCard\)/);
+    assert.doesNotMatch(source, /stats\.prepend\(currentCard\)/, 'rollover cannot reorder or reset the visitor’s homepage year selection');
+    assert.match(source, /if \(yearChanged\) \{[\s\S]*?void loadFutureYearStats\(\);/);
     assert.match(source, /loadJson\('\/additional\?year=2027',/);
     assert.match(source, /sort\(compareDeadlineCandidates\)\.slice\(0, 3\)/);
   }

@@ -25,17 +25,20 @@ test('spotlight remains keyboard-accessible with a compact icon action', () => {
   assert.match(component, /class="sr-only">\{en \? 'Explore this race' : 'Oglejte si tek'\}/);
 });
 
-test('both years use icon chips and keep the original live-data hooks', () => {
+test('hero strip defaults to 2027, keeps two live metrics per year and leaves groups in discovery', () => {
   const component = source('../src/components/HomeYearStats.astro');
-  assert.doesNotMatch(component, /Koledar se dopolnjuje|Calendar in progress/);
-  assert.equal((component.match(/class="home-stat-chip(?: home-stat-chip-confirmed)?"/g) ?? []).length, 5);
-  for (const hook of ['confirmed_public_events_total', 'family_friendly_total', 'group_runs_total', 'data-year-stat="confirmed"', 'data-year-stat="family"']) {
+  const discovery = source('../src/components/FeatureDiscovery.astro');
+  assert.match(component, /const defaultYear: PublicYear = '2027'/);
+  assert.match(component, /data-home-stat-year=\{year\} aria-pressed=/);
+  assert.match(component, /hidden data-home-stat-panel="2026"/);
+  assert.doesNotMatch(component, /Koledar se dopolnjuje|Calendar in progress|home-stats-year-link|group_runs_total/);
+  assert.equal((component.match(/class="home-hero-metric /g) ?? []).length, 4);
+  for (const hook of ['confirmed_public_events_total', 'family_friendly_total', 'data-year-stat="confirmed"', 'data-year-stat="family"']) {
     assert.ok(component.includes(hook), hook);
   }
   assert.match(component, /data-home-year-stats="2027"/);
-  assert.doesNotMatch(component, /home-stats-year-link/);
   for (const path of ['?year=2026', '?year=2027']) assert.ok(component.includes(path), path);
-  assert.match(component, /href=\{groups\}/);
   assert.match(component, /href=\{`\$\{family\}\?year=2027`\}/);
   assert.match(component, /'Confirmed races in 2026: '/);
+  assert.match(discovery, /href=\{groupPath\}/);
 });

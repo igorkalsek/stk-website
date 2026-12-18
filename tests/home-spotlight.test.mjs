@@ -48,7 +48,8 @@ test('SL/EN hero share one spotlight component with a live advertiser disclosure
   for (const [lang, source] of [['sl', sl], ['en', en]]) {
     assert.match(source, /selectHomepageSpotlightRace\(/);
     assert.ok(source.includes('<HomeSpotlightRace lang="' + lang + '" initialRace={initialSpotlightRace} />'));
-    assert.ok(source.indexOf('HomeSpotlightRace') < source.indexOf('home-stats-strip'));
+    assert.ok(source.indexOf('<HomeSpotlightRace ') < source.indexOf('<HomeYearStats ')
+      && source.indexOf('<HomeYearStats ') < source.indexOf('<PlaceAiNotice '));
   }
   assert.match(component, /<h2 data-spotlight-label>\{en \? 'Spotlight' : 'V ospredju'\}<\/h2>/);
   assert.match(component, /class="home-spotlight-kicker"/);

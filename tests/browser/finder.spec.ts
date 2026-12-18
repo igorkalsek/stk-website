@@ -537,14 +537,14 @@ test('@smoke restores shareable URL filters, chips and language/year links', asy
 
 test('removes individual chips and preserves direct filters distinct from quick picks', async ({ page }) => {
   await openFinder(page);
+  const moreFilters = page.locator('[data-more-filters]');
+  await moreFilters.locator('summary').click();
   await page.locator('[data-quick-pick="budget"]').click();
   await expect(page).toHaveURL(/quick=budget/);
   await expect(page.locator('[data-filter="registration-fee"]')).toHaveValue('20');
   await page.locator('[data-remove-filter="quick"][data-remove-filter-value="budget"]').click();
   await expect(page.locator('[data-filter="registration-fee"]')).toHaveValue('');
 
-  const moreFilters = page.locator('[data-more-filters]');
-  await moreFilters.locator('summary').click();
   await expect(moreFilters.locator('[data-filter="registration-fee"]')).toBeVisible();
   await moreFilters.locator('[data-filter="registration-fee"]').selectOption('20');
   await expect(page).toHaveURL(/fee=20/);
@@ -854,16 +854,20 @@ test('keeps mobile filters accessible while active filters stay beside results i
     await mobileSummary.click();
     await expect(mobileFilters).toHaveAttribute('open', '');
     await expect(mobileFilters.locator('[data-filter="month"]')).toBeVisible();
-    await expect(mobileFilters.getByRole('button', { name: quickLabel })).toBeVisible();
+    await expect(mobileFilters.getByRole('button', { name: quickLabel })).not.toBeVisible();
 
     const moreFilters = mobileFilters.locator('[data-more-filters]');
     await moreFilters.locator('summary').click();
+    await expect(moreFilters.locator('dialog:modal')).toBeVisible();
     await expect(moreFilters.locator('[data-filter="surface"]')).toBeVisible();
-    await moreFilters.locator('summary').click();
+    await page.keyboard.press('Escape');
+    await expect(moreFilters.locator('summary')).toBeFocused();
     await expect(moreFilters.locator('[data-filter="surface"]')).not.toBeVisible();
 
+    await moreFilters.locator('summary').click();
     await mobileFilters.locator('[data-quick-pick="route"]').click();
     await expect(page).toHaveURL(/quick=route/);
+    await moreFilters.locator('[data-close-advanced-dialog]').last().click();
     await expect(mobileSummary).toContainText('(1)');
     await mobileSummary.click();
     await expect(mobileFilters).not.toHaveAttribute('open', '');
@@ -873,6 +877,31 @@ test('keeps mobile filters accessible while active filters stay beside results i
     await expect(page.locator('[data-active-filters]')).not.toBeVisible();
     await expect(mobileSummary).not.toContainText('(1)');
   }
+});
+
+test('resets advanced mobile filters without clearing primary filters or closing the sheet', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openFinder(page, '/en/find-races/?month=08&distance=up-to-5&fee=20&quick=trail', 'en');
+  const panel = page.locator('[data-mobile-filter-panel]');
+  const mobile = panel.locator(':scope > summary');
+  const more = panel.locator('[data-more-filters]');
+  const trigger = more.locator(':scope > summary');
+  await expect(mobile).toContainText('(4)');
+  await mobile.click();
+  await trigger.click();
+  const sheet = more.locator('dialog:modal');
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: 'Clear additional filters' }).click();
+  await expect(sheet).toBeVisible();
+  await expect(page).not.toHaveURL(/fee=/);
+  await expect(page).toHaveURL(/month=08.*distance=up-to-5.*quick=trail/);
+  await sheet.getByRole('button', { name: 'Show races' }).click();
+  await expect(trigger).toBeFocused();
+  await mobile.click();
+  await expect(panel).not.toHaveAttribute('open', '');
+  await expect(chip(page, 'month', '08')).toBeVisible();
+  await expect(chip(page, 'distance', 'up-to-5')).toBeVisible();
+  await expect(chip(page, 'quick', 'trail')).toBeVisible();
 });
 
 test('shows primary filters and keeps optional filters in one disclosure', async ({ page }) => {
@@ -1218,11 +1247,19 @@ for (const { path, label, badge, width } of [
       if (url.origin === API_HOST && url.pathname === '/') masterRequests++;
     });
     await page.goto(path);
-    const toggle = page.getByRole('checkbox', { name: label });
+    const toggle = page.locator('[data-filter="past"]');
     const cards = page.locator('.search-event-card');
     const past = cards.filter({ has: page.locator('[data-past-race]') });
     const search = page.locator('[data-filter="search"]');
     const panel = page.locator('[data-mobile-filter-panel]');
+    const more = page.locator('[data-more-filters]');
+    await expect(page.locator('[data-finder-controls]')).not.toHaveAttribute('inert', '');
+    const openAdvanced = () => more.locator('summary').click();
+    const closeOnMobile = async () => {
+      if (width < 960) await more.locator('[data-close-advanced-dialog]').last().click();
+    };
+    if (width < 960) await panel.locator(':scope > summary').click();
+    await openAdvanced();
     await expect(toggle).toBeVisible();
     await expect(toggle).not.toBeChecked();
     await expect(cards).toHaveCount(1);
@@ -1246,7 +1283,7 @@ for (const { path, label, badge, width } of [
     await expect(toggle).toBeChecked();
     await expect(cards).toHaveCount(4);
 
-    if (width === 390) await panel.locator('summary').first().click();
+    await closeOnMobile();
     await page.locator('[data-filter="month"]').selectOption('10');
     await page.locator('[data-filter="region"]').selectOption('Goriška');
     await page.locator('[data-filter="distance"]').selectOption('ultra');
@@ -1264,6 +1301,7 @@ for (const { path, label, badge, width } of [
     await expect(page).not.toHaveURL(/past=/);
     await expect(cards).toHaveCount(1);
 
+    if (width < 960) await openAdvanced();
     await toggle.check();
     await page.locator('[data-quick-pick="deadlines-soon"]').click();
     await expect(cards).toHaveCount(1);
@@ -1276,14 +1314,14 @@ for (const { path, label, badge, width } of [
     await page.locator('[data-quick-pick="deadlines-soon"]').click();
     await expect(cards).toHaveCount(4);
     const advanced = page.locator('[data-filter="day-of-registration"]');
-    const advancedPanel = advanced.locator('xpath=ancestor::details[1]');
-    await advancedPanel.locator('summary').click();
+
     await expect(past.getByText(/Tudi na dan tekme|Also on race day/)).toHaveCount(0);
     await advanced.check();
     await expect(cards).toHaveCount(0);
     await advanced.uncheck();
     await expect(cards).toHaveCount(4);
     expect(masterRequests).toBe(1);
+    await closeOnMobile();
 
     const languageLink = page.locator('a[data-language-switch]').first();
     const languageHref = await languageLink.getAttribute('href');
