@@ -554,3 +554,35 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
     await expect(menu.locator('a[href*="calendar.google.com"]')).toHaveAttribute('href', /dates=20260914T061500Z%2F20260914T071500Z/);
   });
 }
+
+
+for (const home of homes) for (const width of [320, 390, 768, 1363]) {
+  test(`${home.path} footer stays usable and preserves its destinations at ${width}px`, async ({ page }) => {
+    const sl = home.path === '/';
+    await page.setViewportSize({ width, height: 900 });
+    await page.route('**/*', route => ['GET', 'HEAD'].includes(route.request().method()) ? route.continue() : route.abort());
+    await mockHomepageApis(page);
+    await page.goto(home.path);
+    const footer = page.locator('footer');
+    const runners = footer.getByRole('navigation', { name: sl ? 'Za tekače' : 'For runners' });
+    const organisers = footer.getByRole('navigation', { name: sl ? 'Organizatorji in kontakt' : 'Organisers and contact' });
+    await expect(runners.locator('a')).toHaveCount(6);
+    await expect(runners.locator(`a[href="${home.finderHref}"]`)).toBeVisible();
+    const mail = organisers.getByRole('link', { name: sl ? 'Pišite nam' : 'Email us', exact: true });
+    await expect(mail).toHaveAttribute('href', 'mailto:tekaski.koledar@gmail.com');
+    await expect(organisers.locator('a[href*="popravi-tek"], a[href*="correct-race"]')).toBeVisible();
+    await expect(footer.locator('a[href="/o-projektu-in-zasebnost/"]')).toHaveAccessibleName(sl ? 'O projektu in zasebnosti' : 'About & privacy (Slovenian)');
+    await expect(footer.locator('a[href*="pogoji-uporabe"], a[href*="terms-of-use"]')).toBeVisible();
+    await expect(footer.locator('a[href*="facebook.com"]')).toBeVisible();
+    await expect(footer.locator('a[href*="instagram.com"]')).toBeVisible();
+    await mail.focus();
+    await expect(mail).toBeFocused();
+    expect(await mail.evaluate(element => getComputedStyle(element).outlineStyle)).not.toBe('none');
+    expect(await footer.evaluate(element => element.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    expect(await mail.evaluate(element => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return range.getClientRects().length;
+    })).toBe(1);
+  });
+}

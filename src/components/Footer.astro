@@ -1,11 +1,6 @@
 ---
 import SocialLinks from './SocialLinks.astro';
 
-interface FooterLink {
-  href: string;
-  label: string;
-}
-
 interface Props {
   lang?: 'sl' | 'en' | string;
   languageSwitchHref?: string;
@@ -13,28 +8,31 @@ interface Props {
 
 const { lang = 'sl', languageSwitchHref } = Astro.props;
 const isEnglish = lang === 'en';
+const privacyLink = isEnglish
+  ? { href: '/o-projektu-in-zasebnost/', label: 'About & privacy (Slovenian)' }
+  : { href: '/o-projektu-in-zasebnost/', label: 'O projektu in zasebnosti' };
 
-const links: FooterLink[] = isEnglish ? [
+const runnerLinks = isEnglish ? [
   { href: '/en/find-races/', label: 'Find races' },
   { href: '/en/my-races/', label: 'My races' },
   { href: '/en/family-friendly-races/', label: 'Family-friendly races' },
   { href: '/en/group-runs/', label: 'Group runs' },
   { href: '/en/personal-calendar/', label: 'Personal calendar' },
-  { href: '/en/for-organizers/', label: 'For organisers' },
-  { href: '/en/add-or-correct-race/', label: 'Add or correct a race' },
-  { href: '/en/stk-tekobot/', label: 'STK Tekobot' },
-  { href: languageSwitchHref ?? '/', label: 'Slovenščina' }
+  { href: '/en/stk-tekobot/', label: 'STK Tekobot' }
 ] : [
   { href: '/iskalnik-tekov/', label: 'Iskalnik tekov' },
   { href: '/moji-teki/', label: 'Moji teki' },
   { href: '/druzinam-prijazni-teki/', label: 'Družinam prijazni teki' },
   { href: '/skupinski-teki/', label: 'Skupinski teki' },
   { href: '/osebni-koledar/', label: 'Osebni koledar' },
+  { href: '/stk-tekobot/', label: 'STK Tekobot' }
+];
+const organizerLinks = isEnglish ? [
+  { href: '/en/for-organizers/', label: 'For organisers' },
+  { href: '/en/add-or-correct-race/', label: 'Add or correct a race' }
+] : [
   { href: '/za-organizatorje/', label: 'Za organizatorje' },
-  { href: '/dodaj-ali-popravi-tek/', label: 'Dodajte ali popravite tek' },
-  { href: '/stk-tekobot/', label: 'STK Tekobot' },
-  { href: '/o-projektu-in-zasebnost/', label: 'O projektu in zasebnosti' },
-  { href: languageSwitchHref ?? '/en/', label: 'English' }
+  { href: '/dodaj-ali-popravi-tek/', label: 'Dodajte ali popravite tek' }
 ];
 ---
 
@@ -42,39 +40,36 @@ const links: FooterLink[] = isEnglish ? [
   <div class="container footer-inner">
     <div class="footer-column footer-identity">
       <div class="footer-brand">
-        <img class="footer-logo" src="/stk-logo.jpeg" alt="Slovenski Tekaški Koledar" />
+        <img class="footer-logo" src="/stk-logo.jpeg" alt="" />
         <p class="footer-title">Slovenski Tekaški Koledar</p>
       </div>
       <p>{isEnglish ? 'An independent overview of running events in Slovenia.' : 'Neodvisen pregled tekaških prireditev po Sloveniji.'}</p>
+      <p class="footer-note">{isEnglish ? 'Information is for guidance. Please check the official race information before entering.' : 'Podatki so informativni. Pred prijavo preverite uradni razpis.'}</p>
     </div>
 
-    <div class="footer-column footer-info">
-      <p>{isEnglish ? 'Race information is updated regularly, but it is provided for orientation only. Before registering, always check the official race announcement or the organiser’s website.' : 'Podatki se sproti posodabljajo, vendar so informativne narave. Pred prijavo vedno preverite uradni razpis ali stran organizatorja.'}</p>
-
-    </div>
-
-    <nav class="footer-column footer-links" aria-label={isEnglish ? 'Footer links' : 'Povezave v nogi'}>
-      <h2 class="footer-heading">{isEnglish ? 'Links' : 'Povezave'}</h2>
+    <nav class="footer-column footer-links" aria-labelledby="footer-runners-title">
+      <h2 class="footer-heading" id="footer-runners-title">{isEnglish ? 'For runners' : 'Za tekače'}</h2>
       <div class="footer-link-list">
-        {links.map((link) => (
-          <a href={link.href}>
-            <span>{link.label}</span>
-          </a>
-        ))}
+        {runnerLinks.map(({ href, label }) => <a href={href}>{label}</a>)}
       </div>
     </nav>
 
-    <div class="footer-column footer-contact">
-      <h2 class="footer-heading">{isEnglish ? 'Contact' : 'Kontakt'}</h2>
-      <a href="mailto:tekaski.koledar@gmail.com">tekaski.koledar@gmail.com</a>
+    <nav class="footer-column footer-links footer-contact" aria-labelledby="footer-organisers-title">
+      <h2 class="footer-heading" id="footer-organisers-title">{isEnglish ? 'Organisers and contact' : 'Organizatorji in kontakt'}</h2>
+      {organizerLinks.map(({ href, label }) => <a href={href}>{label}</a>)}
+      <a href="mailto:tekaski.koledar@gmail.com">{isEnglish ? 'Email us' : 'Pišite nam'}</a>
       <div class="footer-social-block">
-        <p class="footer-social-heading" id={isEnglish ? 'footer-social-title-en' : 'footer-social-title'}>{isEnglish ? 'Social' : 'Družbena omrežja'}</p>
-        <SocialLinks lang={lang} variant="footer" labelledby={isEnglish ? 'footer-social-title-en' : 'footer-social-title'} />
+        <p class="footer-social-heading" id="footer-social-title">{isEnglish ? 'Social media' : 'Družbena omrežja'}</p>
+        <SocialLinks lang={lang} variant="footer" labelledby="footer-social-title" />
       </div>
-    </div>
+    </nav>
   </div>
   <div class="container footer-bottom">
-    {isEnglish ? '© 2026 Slovenian Running Calendar · STK database · ' : '© 2026 Slovenski tekaški koledar · Podatkovna zbirka STK · '}
-    <a href={isEnglish ? '/en/terms-of-use/' : '/pogoji-uporabe/'}>{isEnglish ? 'Terms of data use' : 'Pogoji uporabe'}</a>
+    <span>{isEnglish ? '© 2026 Slovenian Running Calendar · STK database' : '© 2026 Slovenski tekaški koledar · Podatkovna zbirka STK'}</span>
+    <div class="footer-meta-links">
+      <a href={privacyLink.href}>{privacyLink.label}</a>
+      <a href={isEnglish ? '/en/terms-of-use/' : '/pogoji-uporabe/'}>{isEnglish ? 'Terms of data use' : 'Pogoji uporabe'}</a>
+      <a href={languageSwitchHref ?? (isEnglish ? '/' : '/en/')} lang={isEnglish ? 'sl' : 'en'}>{isEnglish ? 'Slovenščina' : 'English'}</a>
+    </div>
   </div>
 </footer>
