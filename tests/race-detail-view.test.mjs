@@ -40,6 +40,48 @@ const richAdditional = {
 };
 const fmt = (value) => `date:${value}`;
 
+describe('publication-only overview for an announced programme', () => {
+  const announced = 'Štarti 11. 4.: maraton (42,195 km) ob 08:00 v Ankaranu; polmaraton (21,098 km) predvidoma ob 10:30 in rekreativni tek (9,5 km) predvidoma ob 10:00 v Izoli. Nordijska hoja predvidoma ob 10:00 v Izoli.';
+  const event = { ...baseEvent, year: '2027', date: '2027-04-11', distances: '9.5;21.098;42.195',
+    startTime: '', familyFriendly: true, kidsRaces: true,
+    publicNotes: `Družinam prijazno: Kapkovi otroški teki. Program vključuje tudi nordijsko hojo.\n\n${announced} Otroški in mladinski teki so v soboto, 10. 4.\nPrihod z avtobusom.` };
+
+  it('distinguishes towns and tentative times and keeps unrelated public and family notes', () => {
+    for (const language of ['sl', 'en']) {
+      const shown = buildProfileNotes(event, language);
+      assert.equal(shown.hideStartTime, true);
+      assert.equal(shown.hideDistances, true);
+      assert.deepEqual(shown.starts.map(({ englishName, place, time, tentative, distance }) =>
+        [englishName, place, time, tentative, distance]), [
+        ['Marathon', 'Ankaran', '08:00', false, '42,195'],
+        ['Half marathon', 'Izola', '10:30', true, '21,098'],
+        ['Recreational run', 'Izola', '10:00', true, '9,5'],
+        ['Nordic walking', 'Izola', '10:00', true, '']
+      ]);
+      assert.match(shown.publicNotes, /Prihod z avtobusom/);
+      assert.doesNotMatch(shown.publicNotes, /08:00|10:30/);
+      assert.ok(shown.familyInfo.some(text => text.includes('10. 4.')));
+    }
+  });
+
+  it('keeps prose for an unmatched date, partial programme, duplicate or unrecognised format', () => {
+    for (const input of [
+      { ...event, date: '2027-04-12' },
+      { ...event, distances: '9.5;21.1;42.195' },
+      { ...event, publicNotes: announced.replace('predvidoma ob 10:30', 'med 10:15 in 10:45') },
+      { ...event, publicNotes: announced.replace('v Ankaranu', 'v Kopru') },
+      { ...event, publicNotes: announced.replace(/Nordijska hoja.*$/, '') },
+      { ...event, publicNotes: `${announced} Štart dodatnega teka še ni znan.` },
+      { ...event, publicNotes: `${announced}\n${announced}` }
+    ]) {
+      const shown = buildProfileNotes(input, 'sl');
+      assert.deepEqual(shown.starts, []);
+      assert.match(shown.publicNotes, /Štarti.*08:00/s);
+      assert.equal(shown.hideDistances, false);
+    }
+  });
+});
+
 describe('structured public start times', () => {
   const event = { ...baseEvent, date: '2027-03-07', year: '2027', distances: '12.3;19.5', startTime: '10:00' };
   const entryA = 'Trasa 2 | 19,5 km | 2027-03-07 10:00 | 390 m+';

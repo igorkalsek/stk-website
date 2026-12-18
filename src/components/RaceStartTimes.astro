@@ -23,17 +23,19 @@ const elevationLabel = (value: string) =>
 <section class="event-detail-start-times" aria-labelledby="race-start-times-title" style={`--start-columns: ${starts.length > 4 ? 3 : starts.length}`}>
   <h2 id="race-start-times-title">{isEnglish ? 'Start times' : 'Štarti po disciplinah'}</h2>
   <ol role="list" aria-labelledby="race-start-times-title">
-    {starts.map(({ name, elevation, kind, date, time }, index) => (
+    {starts.map(({ name, englishName, place, tentative, elevation, kind, date, time }, index) => (
       <li>
         <div class="start-entry">
-          <span class="start-details">
+          {(distances[index] || elevation || kind) && <span class="start-details">
             {distances[index]}{elevation && ` · ${elevationLabel(elevation)}`}{kind && (date || kind === 'hike') &&
               (isEnglish || name.toLocaleLowerCase('sl-SI') !== kindLabels[kind]) && ` · ${kindLabels[kind]}`}
-          </span>
-          <strong lang={isEnglish ? 'sl' : undefined}>{name}</strong>
+          </span>}
+          <strong lang={isEnglish && !englishName ? 'sl' : undefined}>{isEnglish && englishName ? englishName : name}</strong>
+          {place && <span class="start-place">{place}</span>}
         </div>
-        <time datetime={date ? `${date}T${time}` : time} data-start-label={isEnglish ? 'Start' : 'Štart'}>
+        <time datetime={date ? `${date}T${time}` : time} data-start-label={tentative ? undefined : isEnglish ? 'Start' : 'Štart'}>
           {showDate && date && <span class="start-date">{dateFormatter.format(new Date(`${date}T00:00:00Z`))}</span>}
+          {tentative && <span class="start-qualifier">{isEnglish ? 'Provisional' : 'Predvidoma'}</span>}
           <span class="start-clock">{time}</span>
         </time>
       </li>
@@ -101,6 +103,16 @@ const elevationLabel = (value: string) =>
     overflow-wrap: anywhere;
   }
 
+  .start-place, .start-qualifier {
+    font-size: .82rem;
+    color: rgba(255, 255, 255, .86);
+    overflow-wrap: anywhere;
+  }
+
+  .start-qualifier {
+    color: #ffe4a3;
+  }
+
   .start-date {
     font-size: 0.78rem;
     font-weight: 700;
@@ -118,7 +130,7 @@ const elevationLabel = (value: string) =>
     line-height: 1.25;
   }
 
-  time::before {
+  time[data-start-label]::before {
     color: rgba(255, 255, 255, 0.78);
     content: attr(data-start-label);
     font-weight: 500;

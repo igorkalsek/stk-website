@@ -203,3 +203,33 @@ for (const language of ['sl', 'en']) {
     });
   }
 }
+
+for (const language of ['sl', 'en']) for (const width of [320, 390, 1440]) {
+  test(`Istrski 2027: published starts show places and tentative times (${language}, ${width}px)`, async ({ page }) => {
+    const sl = language === 'sl';
+    await page.setViewportSize({ width, height: 900 });
+    await page.clock.setFixedTime(new Date('2026-12-18T10:00:00Z'));
+    await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' && route.request().method() === 'GET' ? route.continue() : route.abort());
+    await page.goto(`${sl ? '/tek' : '/en/races'}/2027/r000007-luka-koper-13-istrski-maraton/`);
+    const starts = page.locator('.event-detail-start-times li');
+    await expect(starts).toHaveCount(4);
+    await expect(starts.nth(0)).toContainText('Ankaran');
+    await expect(starts.nth(0).locator('time')).toHaveAttribute('datetime', '2027-04-11T08:00');
+    await expect(starts.nth(0).locator('.start-qualifier')).toHaveCount(0);
+    for (const [row, time] of [[1, '10:30'], [2, '10:00'], [3, '10:00']] as const) {
+      await expect(starts.nth(row)).toContainText('Izola');
+      await expect(starts.nth(row).locator('time')).toHaveAttribute('datetime', `2027-04-11T${time}`);
+      await expect(starts.nth(row).locator('.start-qualifier')).toHaveText(sl ? 'Predvidoma' : 'Provisional');
+    }
+    await expect(starts.nth(1).locator('strong')).toHaveText(sl ? 'Polmaraton' : 'Half marathon');
+    await expect(starts.nth(3).locator('strong')).toHaveText(sl ? 'Nordijska hoja' : 'Nordic walking');
+    await expect(starts.nth(3).locator('.start-details')).toHaveCount(0);
+    await expect(page.locator('.event-detail-notes-link')).toHaveCount(0);
+    const googleCalendar = new URL((await page.locator('a[data-analytics-calendar-type="google"]').getAttribute('href'))!);
+    expect(googleCalendar.searchParams.get('dates')).toBe('20270411/20270412');
+    await expect(page.locator('.event-detail-family-callout')).toContainText('10. 4.');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(overflow).toBe(false);
+  });
+}
