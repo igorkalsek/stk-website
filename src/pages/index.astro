@@ -8,6 +8,7 @@ import HomeUpcomingRaces from '../components/HomeUpcomingRaces.astro';
 import PlaceAiNotice from '../components/PlaceAiNotice.astro';
 import HomeSpotlightRace from '../components/HomeSpotlightRace.astro';
 import FeatureDiscovery from '../components/FeatureDiscovery.astro';
+import HomeNews from '../components/HomeNews.astro';
 import HomeRecentUpdateSnapshot from '../components/HomeRecentUpdateSnapshot.astro';
 import { getPublicYearData } from '../utils-build-data';
 import { getHomepageRecentSnapshot } from '../utils-home-recent-snapshot';
@@ -95,7 +96,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
       </div>
     </div>
 
-    <FeatureDiscovery lang="sl" upcomingEvents={allUpcomingEvents} />
+    <FeatureDiscovery lang="sl" />
 
     {showInterestOnHomepage && (
     <section class="section container home-secondary-section" aria-labelledby="voted-title">
@@ -135,6 +136,8 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         <button type="button" class="button updates-toggle" data-updates-toggle aria-expanded="false" aria-controls="recent-updates" hidden>Poglejte več sprememb</button>
       </article>
     </section>
+
+    <HomeNews lang="sl" upcomingEvents={allUpcomingEvents} />
 
     <section class="container home-calendar-stats my-stk" data-my-stk data-language="sl" aria-labelledby="my-stk-title">
       <div data-my-stk-content><div class="my-stk-heading"><h2 id="my-stk-title">Moj STK</h2></div><div class="my-stk-loading" role="status" aria-label="Nalagamo vašo tekaško sezono"><span></span><span></span><span></span></div></div>

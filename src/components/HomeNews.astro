@@ -5,17 +5,17 @@ import { buildEnglishEventDetailPath, buildEventDetailPath, type PublicRaceEvent
 
 interface Props {
   lang: 'sl' | 'en';
-  nearbyEnabled: boolean;
-  finderPath: string;
-  myRacesPath: string;
   upcomingEvents: PublicRaceEvent[];
 }
 
-const { lang, nearbyEnabled, finderPath, myRacesPath, upcomingEvents } = Astro.props;
+const { lang, upcomingEvents } = Astro.props;
+const nearbyEnabled = import.meta.env.PUBLIC_STK_NEARBY_ENABLED === '1';
 const en = lang === 'en';
 const eventPath = en ? buildEnglishEventDetailPath : buildEventDetailPath;
 const racePrefix = en ? '/en/races/' : '/tek/';
 const myRacesBase = en ? '/en/my-races/' : '/moji-teki/';
+const finderPath = en ? '/en/find-races/' : '/iskalnik-tekov/';
+const myRacesPath = `${myRacesBase}?view=season`;
 const today = getTodayIsoInLjubljana();
 // Master row 11 is the 2027 Maraton treh src edition.
 const examples = upcomingEvents.filter((race) => race.year === '2027' && race.row === '11');
@@ -142,7 +142,7 @@ const expiresOn = (date: string) =>
   new Date(Date.parse(date) + 14 * 86_400_000).toISOString().slice(0, 10);
 ---
 
-<section class="home-news" aria-labelledby="home-news-title">
+<section class="container home-news" aria-labelledby="home-news-title">
   <h2 id="home-news-title">{en ? 'What’s new in STK' : 'Novosti STK'}</h2>
   {groups.map(({ archive, items }) => {
     const Group = archive ? 'details' : 'div';

@@ -34,9 +34,10 @@ for (const version of versions) for (const width of [390, 1440]) {
       return Boolean(upcoming && (upcoming.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING));
     })).toBe(true);
     await expect(discovery.locator('.feature-discovery-link')).toHaveCount(3);
-    await expect(discovery.getByRole('heading', { name: version.latest })).toBeVisible();
-    await discovery.getByText(version.archive, { exact: true }).click();
-    await expect(discovery.locator('.feature-discovery-news')).toHaveAttribute('open', '');
+    const news = page.getByRole('region', { name: version.news });
+    await expect(news.getByRole('heading', { name: version.latest })).toBeVisible();
+    await news.getByText(version.archive, { exact: true }).click();
+    await expect(news.locator('.feature-discovery-news')).toHaveAttribute('open', '');
     await discovery.getByText(version.preferences, { exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${version.finder}#finder-preferences$`));
     await expect(page.locator('#finder-preferences')).toBeVisible();

@@ -167,8 +167,11 @@ for (const home of homes) {
     await expect(page.getByRole('link', { name: home.calendar, exact: true })).toBeVisible();
     await expect(page.locator('.news-organizer-callout').getByRole('link', { name: home.organisers, exact: true })).toBeVisible();
 
-    const tops = await page.locator('#nearest-title, #updates-title, #my-stk-title, #trust-title, #utility-title')
-      .evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().top + window.scrollY)));
+    const sectionIds = ['nearest-title', 'feature-discovery-title', 'updates-title', 'home-news-title', 'my-stk-title', 'trust-title', 'utility-title'];
+    const sectionHeadings = page.locator(sectionIds.map((id) => `#${id}`).join(','));
+    // Keep visual and keyboard/reading order in sync without CSS reordering.
+    expect(await sectionHeadings.evaluateAll((elements) => elements.map((element) => element.id))).toEqual(sectionIds);
+    const tops = await sectionHeadings.evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().top + window.scrollY)));
     expect(tops).toEqual([...tops].sort((a, b) => a - b));
   });
 
