@@ -54,12 +54,7 @@ const formHref=en?'/en/add-or-correct-race/':'/dodaj-ali-popravi-tek/';
         <noscript><p>{en?'Enable JavaScript to compare dates. You can still browse the overview below.':'Za primerjavo terminov omogočite JavaScript. Spodnji pregled lahko uporabljate tudi brez njega.'}</p></noscript>
       </section>
       <script is:inline type="application/json" data-planning-links set:html={JSON.stringify(planningLinks).replace(/</g,'\\u003c')} />
-      <div class="planning-overview-heading">
-        <h2 id="overview-title">{en?'Race date overview':'Pregled terminov'}</h2>
-        <a class="runner-link" href={finderHref} data-organizer-action="find_race" data-organizer-placement="planner_final">
-          {en ? 'Browse confirmed races in 2027' : 'Oglejte si potrjene teke 2027'} <span aria-hidden="true">→</span>
-        </a>
-      </div>
+      <h2 class="planning-overview-heading" id="overview-title">{en?'Race date overview':'Pregled terminov'}</h2>
       <div class="planning-overview-guide">
         <ul class="planning-status-guide" aria-label={en?'Date status explanation':'Pojasnilo statusov terminov'}>
           <li><strong>{en?'Confirmed':'Potrjeno'}</strong><span> — {en?'official date':'uradni termin'}</span></li>
@@ -77,14 +72,21 @@ const formHref=en?'/en/add-or-correct-race/':'/dodaj-ali-popravi-tek/';
     </div>
   </div>
   <section class="container organizer-workflow-section planning-workflow"><OrganizerWorkflow {lang} active={1} /></section>
-  <section class="section container organizer-final-cta" aria-labelledby="next-action"><h2 id="next-action">{en?'Have you set your race date?':'Ste določili termin svojega teka?'}</h2><div class="cta-row"><a class="button button-primary" href={formHref} data-organizer-action="confirm_race" data-organizer-placement="planner_final">{en?'Add or update a race':'Dodajte ali posodobite tek'}</a></div></section>
+  <section class="section container organizer-final-cta" aria-labelledby="next-action">
+    <h2 id="next-action">{en?'Have you set your race date?':'Ste določili termin svojega teka?'}</h2>
+    <div class="cta-row">
+      <a class="button button-primary" href={formHref} data-organizer-action="confirm_race" data-organizer-placement="planner_final">{en?'Add or update a race':'Dodajte ali posodobite tek'}</a>
+      <a class="runner-link" href={finderHref} data-organizer-action="find_race" data-organizer-placement="planner_final">
+        {en ? 'Browse confirmed races in 2027' : 'Oglejte si potrjene teke 2027'} <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  </section>
 </main>
 <script is:inline type="application/json" id={`planning-2027-data-${lang}`} set:html={JSON.stringify(payload).replace(/</g,'\\u003c')} />
 <script>import { initializePlanning2027 } from '../planning-2027-client'; document.querySelectorAll<HTMLElement>('[data-planning-root]').forEach(root=>{const lang=root.dataset.lang==='en'?'en':'sl';initializePlanning2027(root,JSON.parse(document.getElementById(`planning-2027-data-${lang}`)?.textContent??'null'),lang);});</script>
 
 <style>
-  .planning-overview-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 18px; }
-  .planning-overview-heading h2 { margin: 0; }
+  .planning-overview-heading { margin: 0; }
   .planning-overview-guide { display: grid; gap: 8px; margin: 8px 0 16px; }
   .planning-comparison .comparison-controls { margin: 10px 0 12px; }
   .planning-comparison .planning-filters { border-top: 1px solid rgba(16,64,80,.12); padding-top: 12px; }

@@ -160,6 +160,7 @@ for (const lang of ['sl', 'en']) {
       await expect(page.locator('[data-planning-status]')).toHaveAttribute('data-state', 'error');
       await expect(page.locator('[data-planning-content]')).toBeHidden();
     }
+    await expect(page.locator('a[data-organizer-action="find_race"]')).toBeVisible();
   });
 
   for (const links of [[], [{ malformed: true }], null]) test(`${lang}: absent or malformed link enrichment ${JSON.stringify(links)} does not block comparison`, async ({ page }) => {
