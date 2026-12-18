@@ -1,12 +1,8 @@
 ---
-import HomeNews from './HomeNews.astro';
-import type { PublicRaceEvent } from '../utils-event-detail';
-
 interface Props {
   lang: 'sl' | 'en';
-  upcomingEvents: PublicRaceEvent[];
 }
-const { lang, upcomingEvents } = Astro.props;
+const { lang } = Astro.props;
 const nearbyEnabled = import.meta.env.PUBLIC_STK_NEARBY_ENABLED === '1';
 const finderPath = lang === 'en' ? '/en/find-races/' : '/iskalnik-tekov/';
 const myRacesPath = lang === 'en' ? '/en/my-races/?view=season' : '/moji-teki/?view=season';
@@ -44,7 +40,6 @@ const copy = lang === 'en' ? {
       <span class="feature-discovery-arrow" aria-hidden="true">→</span>
     </a>
   </div>
-  <HomeNews {lang} {nearbyEnabled} {finderPath} {myRacesPath} {upcomingEvents} />
 </section>
 
 <style>
