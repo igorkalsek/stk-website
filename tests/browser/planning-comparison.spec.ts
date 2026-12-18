@@ -41,6 +41,20 @@ async function choose(page: Page, date: string, mode = 'weekend') {
 }
 
 for (const lang of ['sl', 'en']) {
+  for (const width of [320, 390, 1440]) {
+    test(`${lang}: date can be entered in first viewport at ${width}px`, async ({ page }) => {
+      const height = width === 320 ? 568 : 844;
+      await page.setViewportSize({ width, height });
+      await load(page, lang);
+      const date = page.locator('[data-comparison-date]');
+      await expect(date).toBeInViewport({ ratio: 1 });
+      const workflowFollowsDate = await date.evaluate(el =>
+        Boolean(el.compareDocumentPosition(document.querySelector('.organizer-workflow')!) & Node.DOCUMENT_POSITION_FOLLOWING));
+      expect(workflowFollowsDate).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+  }
+
   for (const width of [390, 1440]) {
     test(`${lang} ${width}px: actual A/B/C scenarios, filters, Sunday, links and existing overview`, async ({ page }) => {
       await page.setViewportSize({ width, height: 1000 });
@@ -190,7 +204,7 @@ for (const lang of ['sl', 'en']) {
     await page.setViewportSize({ width: 390, height: 844 });
     await load(page, lang, { initial: false, fail: true });
     const path = lang === 'sl' ? '/iskalnik-tekov/' : '/en/find-races/';
-    const link = page.locator('.page-hero').getByRole('link', {
+    const link = page.getByRole('link', {
       name: lang === 'sl' ? 'Oglejte si potrjene teke 2027' : 'Browse confirmed races in 2027'
     });
     await expect(link).toBeVisible();

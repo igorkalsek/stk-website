@@ -9,11 +9,11 @@ const routes = [
 ];
 const labels = en ? [
   ['Check the date', 'Plan your race.'],
-  ['Publish or update a race', 'Keep race details current.'],
+  ['Send race details', 'Keep race details current.'],
   ['Promote your race', 'Reach more runners.']
 ] : [
   ['Preverite termin', 'Načrtujte svoj tek.'],
-  ['Objavite ali posodobite tek', 'Poskrbite za aktualne podatke.'],
+  ['Pošljite podatke o teku', 'Poskrbite za aktualne podatke.'],
   ['Promovirajte svoj tek', 'Dosezite več tekačev.']
 ];
 if (overview) {
@@ -42,7 +42,7 @@ const icons = [
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d={icons[index]}/></svg>
               <span class="organizer-step-number">{index + 1}</span>
             </span>
-            <span><strong>{title}</strong><small>{description}</small></span>
+            <span><strong>{title}</strong>{!active && <small>{description}</small>}</span>
           </Step>
         </li>
       );
