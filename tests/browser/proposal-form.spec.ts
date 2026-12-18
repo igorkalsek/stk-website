@@ -69,6 +69,30 @@ async function enterSlovenianManualCorrectionMode(page: Page) {
   await expect(page.locator('#proposal-date')).toBeVisible();
 }
 
+for (const [path, name, review] of [
+  ['/dodaj-ali-popravi-tek/', 'Nov tek', 'Predloge preverimo pred objavo.'],
+  ['/en/add-or-correct-race/', 'New race', 'We check proposals before publication.']
+]) {
+  for (const width of [320, 390, 1440]) {
+    test(`first proposal choice is visible without scrolling: ${path} at ${width}px`, async ({ page }) => {
+      const height = width === 320 ? 568 : 844;
+      await page.setViewportSize({ width, height });
+      await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
+      await page.goto(path);
+      await waitForProposalRuntime(page);
+      const firstChoice = page.locator('.proposal-choice').filter({ has: page.getByRole('radio', { name, exact: true }) });
+      await expect(firstChoice).toBeInViewport({ ratio: 1 });
+      await expect(page.getByText(review, { exact: true })).toBeVisible();
+      const bounds = await firstChoice.boundingBox();
+      expect(bounds!.height).toBeGreaterThanOrEqual(44);
+      const workflowFollowsForm = await page.locator('[data-proposal-form]').evaluate(el =>
+        Boolean(el.compareDocumentPosition(document.querySelector('.organizer-workflow')!) & Node.DOCUMENT_POSITION_FOLLOWING));
+      expect(workflowFollowsForm).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+  }
+}
+
 test.describe('native proposal form', () => {
   test('current workflow step preserves proposal query context and entered data', async ({ page }) => {
     await mockRacePickerApi(page);
@@ -76,7 +100,7 @@ test.describe('native proposal form', () => {
     await waitForProposalRuntime(page);
     const originalUrl = page.url();
     const currentStep = page.locator('.organizer-workflow [aria-current="step"]');
-    await expect(currentStep).toHaveText(/Objavite ali posodobite tek/);
+    await expect(currentStep).toHaveText(/Pošljite podatke o teku/);
     await expect(currentStep).not.toHaveAttribute('href');
     await expect(currentStep).toHaveAttribute('aria-current', 'step');
     await page.locator('#proposal-description').fill('Podatek, ki se ne sme izgubiti.');

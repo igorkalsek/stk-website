@@ -25,11 +25,6 @@ const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eve
   <span class="eyebrow">{copy.eyebrow}</span>
   <h1 id="page-title">{copy.title}</h1>
   <p>{copy.intro}</p>
-  <p class="proposal-note">{lang === 'en' ? 'Link to the official race information if it is available. You do not need to copy details already in the official notice.' : 'Če je razpis že objavljen, dodajte povezavo. Podatkov, ki so že v razpisu, ni treba prepisovati.'}</p>
-</section>
-
-<section class="container organizer-workflow-section proposal-workflow">
-  <OrganizerWorkflow {lang} active={2} />
 </section>
 
 <section class="section container correction-context" aria-labelledby="selected-race-title" data-correction-context hidden>
@@ -46,7 +41,7 @@ const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eve
   </article>
 </section>
 
-<section class="section container" aria-labelledby="form-title">
+<section class="section container proposal-task" aria-labelledby="form-title">
   <div class="proposal-panel">
     <div class="section-heading compact-heading">
       <h2 id="form-title" data-form-title>{copy.chooseType}</h2>
@@ -63,6 +58,7 @@ const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eve
         </div>
         <p class="other-proposal-link"><a href={`${copy.cleanPath}?mode=other`} data-other-proposal-link>{lang === 'en' ? 'Other question or message' : 'Drugo vprašanje ali sporočilo'}</a><small>{lang === 'en' ? 'For a question or information that is not a new race or a correction to an existing race.' : 'Za vprašanje ali informacijo, ki ni nov tek oziroma popravek ali dopolnitev obstoječega teka.'}</small></p>
       </fieldset>
+      <p class="proposal-note">{lang === 'en' ? 'If the official notice is available, link to it instead of copying its details.' : 'Če je razpis že objavljen, dodajte povezavo. Podatkov ni treba prepisovati.'}</p>
       <input type="radio" name="proposal-type-ui" value="existing" hidden data-context-existing-radio data-proposal-type-ui data-field-label={copy.labels.proposalType} />
       <input type="radio" name="proposal-type-ui" value="other" hidden data-context-other-radio data-proposal-type-ui data-field-label={copy.labels.proposalType} />
       <input type="hidden" name={googleProposalFormContract.fields.proposalType} value="" data-backend-proposal-type />
@@ -185,6 +181,9 @@ const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eve
       </div>
     </form>
   </div>
+</section>
+<section class="container organizer-workflow-section proposal-workflow">
+  <OrganizerWorkflow {lang} active={2} />
 </section>
 <script type="application/json" data-race-api-paths set:html={JSON.stringify(raceApiPaths)}></script>
 <script>
@@ -761,7 +760,13 @@ const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eve
   @media (max-width:333px) {
     .proposal-panel:has([data-proposal-protection]:not([hidden])) { margin-inline:-7px; }
   }
-  .proposal-hero { padding-bottom: 24px; } .proposal-note { font-weight: 700; color: var(--green-dark); }
+  .proposal-hero { padding-bottom: 12px; }
+  .proposal-task { padding-top: 12px; }
+  .proposal-note { margin: 0; color: var(--muted); font-size: .9rem; }
+  @media (max-width: 520px) {
+    .proposal-hero { gap: 8px; padding-top: 24px; }
+    .proposal-hero h1 { font-size: clamp(1.75rem, 7vw, 2.2rem); }
+  }
   .correction-context { padding-top: 0; } .correction-context-card { display:grid; gap:8px; padding:20px; border-color:rgba(50,121,61,.22); background:linear-gradient(135deg,rgba(200,230,201,.62),rgba(255,255,255,.94)),var(--white); }
   .correction-context-card h2,.correction-context-card p{margin:0}.correction-context-back{width:fit-content;font-weight:700;color:var(--green-dark)}
   .proposal-hero [hidden],.correction-context[hidden],.proposal-panel [hidden]{display:none!important}.proposal-panel{padding:22px;border:1px solid rgba(16,64,80,.1);border-radius:var(--radius-lg);background:rgba(255,255,255,.92);box-shadow:0 16px 40px rgba(16,64,80,.08)}
