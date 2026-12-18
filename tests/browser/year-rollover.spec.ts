@@ -119,12 +119,22 @@ for (const [lang, home, finder, profile] of [
       const primaryStats = page.locator('.home-stats-strip .home-year-stats').first();
       const cards = page.locator('[data-nearest-events] [data-analytics-event-year]');
       const deadlines = page.locator('[data-registration-deadlines] li');
+      const deadlineLinks = page.locator('[data-registration-deadline-links] a');
+      const deadlineHref = (year: number) => `${finder}?year=${year}&deadline=upcoming&sort=registration-deadline`;
+
       await expect(page.locator('[data-interest-year]')).toHaveCount(0);
       await expect(primaryStats).toHaveAttribute('aria-labelledby', 'home-stats-2026');
       await expect(cards.locator('h3')).toHaveText(['Silvestrski tek', 'Novoletni testni tek', 'Januarski testni tek']);
       await expect(deadlines.locator('a')).toHaveText(['Silvestrski tek', 'Novoletni testni tek', 'Januarski testni tek']);
       await expect(deadlines.first().locator('a')).toHaveAttribute('href', `${profile}/2026/r000002-silvestrski-tek/`);
       await expect(deadlines.first().locator('time')).toHaveAttribute('datetime', '2026-12-31');
+      await expect(deadlineLinks).toHaveText(lang === 'sl'
+        ? ['Roki za teke 2026', 'Roki za teke 2027'] : ['Deadlines for 2026 races', 'Deadlines for 2027 races']);
+      for (const [index, year] of [2026, 2027].entries()) {
+        await expect(deadlineLinks.nth(index)).toHaveAttribute('href', deadlineHref(year));
+        expect((await deadlineLinks.nth(index).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+
       await expect(page.locator('[data-top-events]')).toHaveCount(0);
       expect(interestYears).toEqual([]);
 
@@ -155,6 +165,9 @@ for (const [lang, home, finder, profile] of [
       await expect(deadlines.locator('a')).toHaveText(['Novoletni testni tek', 'Januarski testni tek']);
       await expect(deadlines.first().locator('a')).toHaveAttribute('href', firstPath);
       await expect(deadlines.first().locator('time')).toHaveAttribute('datetime', '2027-01-02');
+      await expect(deadlineLinks).toHaveCount(1);
+      await expect(deadlineLinks).toHaveAttribute('href', deadlineHref(2027));
+
       expect(interestYears).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 

@@ -88,7 +88,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
             </div>
           </div>
           <ol class="registration-deadlines-list" data-registration-deadlines></ol>
-          <a class="registration-deadlines-cta" href="/iskalnik-tekov/?year=2027&amp;deadline=upcoming&amp;sort=registration-deadline">Vsi roki</a>
+          <div class="registration-deadlines-links" data-registration-deadline-links></div>
         </article>
       </section>
 
@@ -180,6 +180,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
 </BaseLayout>
 
 <script>
+  import { renderHomeDeadlineLinks } from '../home-deadline-links';
   import { getRegistrationFeeBounds } from '../utils-registration-fees';
   import { loadPublicYearStats, replaceWithEmptyHomeRaceList, setMissingHomeStat } from '../utils-home-stats';
   import { getTodayIsoInLjubljana } from '../utils-date';
@@ -1050,12 +1051,8 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
       if (!deadlineEvents.length) return;
 
       list.innerHTML = renderRegistrationDeadlineItems(deadlineEvents);
-      const targetYear = getEventYear(deadlineEvents[0].event);
-      const cta = section.querySelector<HTMLAnchorElement>('.registration-deadlines-cta');
-      if (cta) {
-        cta.href = `/iskalnik-tekov/?year=${targetYear}&deadline=upcoming&sort=registration-deadline`;
-        cta.setAttribute('aria-label', `Vsi prihodnji roki ${targetYear}`);
-      }
+      const links = section.querySelector<HTMLElement>('[data-registration-deadline-links]');
+      if (links) renderHomeDeadlineLinks(links, deadlineEvents.map(item => getEventYear(item.event)), 'sl');
       section.hidden = false;
     } catch (error) {
       if (requestDay === homeCalendarDay) section.hidden = true;

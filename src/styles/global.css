@@ -649,7 +649,17 @@ main {
   line-height: 1.4;
 }
 
+.registration-deadlines-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  align-items: center;
+}
+
 .registration-deadlines-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   width: fit-content;
   color: var(--deep-teal);
   font-size: 0.92rem;
@@ -1437,10 +1447,6 @@ main {
   letter-spacing: -0.02em;
 }
 
-.footer-info {
-  max-width: 36rem;
-}
-
 .footer-note {
   color: var(--muted);
   font-size: 0.85rem;
@@ -1479,7 +1485,8 @@ main {
 }
 
 .footer-contact > a[href^="mailto:"] {
-  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .footer-link-list a {
@@ -1500,11 +1507,21 @@ main {
 }
 
 .footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
   margin-top: 24px;
   border-top: 1px solid rgba(16, 64, 80, 0.08);
   color: var(--muted);
   font-size: 0.82rem;
   padding-top: 16px;
+}
+
+.footer-meta-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
 }
 
 .footer-bottom a {
@@ -1630,7 +1647,7 @@ main {
   }
 
   .footer-inner {
-    grid-template-columns: 1fr 1fr minmax(320px, 1.25fr) minmax(170px, 0.7fr);
+    grid-template-columns: minmax(0, 1fr) minmax(290px, 1.4fr) minmax(175px, 0.75fr);
     align-items: start;
   }
 
