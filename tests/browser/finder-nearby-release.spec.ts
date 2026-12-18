@@ -61,6 +61,7 @@ for (const year of ['2026','2027']) for (const lang of ['sl','en']) for (const w
     // The normal Finder initially renders a page of results.
     await expect(cards.first()).toBeVisible();
     if (width < 960) await page.locator('[data-mobile-filter-panel] > summary').click();
+    await page.locator("[data-nearby-shortcut]").click();
     await expect(panel).toBeVisible();
     await expect(panel.locator('[data-nearby-sources]')).toContainText('Wikidata (CC0)');
     expect(await page.evaluate(()=>(window as any).__geo.calls)).toBe(0);
@@ -220,6 +221,7 @@ for (const year of ['2026','2027']) for (const lang of ['sl','en']) for (const w
     await expect(cards.first()).toBeVisible();
     await expect(page.locator('[data-nearby-distance]')).toHaveCount(0);
     if (width < 960) await page.locator('[data-mobile-filter-panel] > summary').click();
+    await page.locator("[data-nearby-shortcut]").click();
     await origin.selectOption('Q15930');
     const otherFull = currentEvents.filter((e:any) => e.year === otherYear);
     const otherMissing = summarizeNearbyCoverage(otherFull, NEARBY_EDITION_LOCATIONS).unlocatedEditionKeys.length;
@@ -297,6 +299,7 @@ for (const lang of ['sl','en']) {
     });
     await page.goto(`${lang === 'en' ? '/en/find-races/' : '/iskalnik-tekov/'}?year=2027`);
     await expect(page.locator('[data-search-results] .search-event-card').first()).toBeVisible();
+    await page.locator("[data-nearby-shortcut]").click();
     await page.locator('[data-nearby-origin-place]').selectOption('Q631387');
     const details = page.locator('[data-nearby-unlocated]');
     const count = summarizeNearbyCoverage(full, NEARBY_EDITION_LOCATIONS).unlocatedEditionKeys.length;
@@ -311,6 +314,7 @@ for (const lang of ['sl','en']) {
     empty = true;
     await page.reload();
     await expect(page.locator('[data-search-results] .search-event-card')).toHaveCount(0);
+    await page.locator("[data-nearby-shortcut]").click();
     await page.locator('[data-nearby-origin-place]').selectOption('Q631387');
     await expect(details).toBeHidden();
   });

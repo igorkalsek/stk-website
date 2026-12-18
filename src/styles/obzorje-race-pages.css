@@ -258,3 +258,228 @@
   outline: 2px solid #0d6259;
   outline-offset: 3px;
 }
+
+/* Finder: compact Obzorje masthead and progressive filtering in one form. */
+.obzorje-finder .finder-hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  align-items: center;
+  margin-top: clamp(.55rem, 2vw, 1.15rem);
+  padding: clamp(.75rem, 2vw, 1.25rem);
+  border: 1px solid #6c9b91;
+  border-radius: 16px;
+  background: linear-gradient(112deg, #07323f, #0d4952 62%, #145c55);
+  box-shadow: 0 7px 22px rgba(6, 46, 54, .17);
+}
+.obzorje-finder .finder-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-radial-gradient(ellipse at 87% 175%, transparent 0 11px, #a4d5c625 12px 13px, transparent 14px 23px);
+  mask-image: linear-gradient(90deg, transparent 30%, #000 85%);
+  pointer-events: none;
+}
+.obzorje-finder .finder-hero-copy { min-width: 0; }
+.obzorje-finder .finder-hero-kicker {
+  color: #ffd28b;
+  font-size: .73rem;
+  font-weight: 800;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+.obzorje-finder .finder-hero h1 {
+  margin: 3px 0 0;
+  color: #fff;
+  line-height: 1.08;
+  font-weight: 850;
+  letter-spacing: -.04em;
+}
+.obzorje-finder .finder-hero .year-switcher {
+  width: fit-content;
+  border: 1px solid #a6cfc26a;
+  background: #082a32b3;
+}
+.obzorje-finder .finder-hero .year-switcher-link { color: #fff; background: transparent; }
+.obzorje-finder .finder-hero .year-switcher-link.is-active { color: #18383e; background: #ffd28b; }
+.obzorje-finder .finder-hero .year-switcher-link:focus-visible { outline: 2px solid #ffd28b; outline-offset: 2px; }
+.obzorje-finder .finder-hero .calendar-year-notice { color: #e0efed; margin: 0; }
+.obzorje-finder .finder-primary-quick .quick-pick[data-quick-pick="trail"]:not([aria-pressed="true"]) {
+  border-color: #e5c588;
+  color: #654012;
+  background: #fff0d6;
+}
+.obzorje-finder .finder-nearby-shortcut:not([hidden]) {
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding-inline: 5px;
+  font-size: .82rem;
+  font-weight: 750;
+  color: #235953;
+  text-underline-offset: .15em;
+}
+.obzorje-finder .finder-advanced-dialog {
+  position: static;
+  inset: auto;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+}
+.obzorje-finder .finder-sheet-heading,
+.obzorje-finder .finder-sheet-actions [data-close-advanced-dialog] { display: none; }
+.obzorje-finder .finder-sheet-actions { padding-top: 8px; }
+.obzorje-finder .finder-advanced-group {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 8px;
+  border: 0;
+  border-bottom: 1px solid #dfece4;
+}
+.obzorje-finder .finder-advanced-group:last-child { padding-bottom: 0; border: 0; }
+.obzorje-finder .finder-advanced-group legend {
+  margin: 0 0 4px;
+  padding: 0;
+  font-size: .86rem;
+  font-weight: 800;
+  color: #153f47;
+}
+.obzorje-finder .finder-advanced-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+.obzorje-finder .finder-advanced-group .field { font-size: .84rem; }
+.obzorje-finder .finder-advanced-group .checkbox-field { margin: 0; font-size: .84rem; }
+.obzorje-finder .finder-advanced-help { margin: 0; color: #466561; font-size: .75rem; line-height: 1.4; }
+.obzorje-finder .finder-sidebar .finder-more-filters-content { grid-template-columns: minmax(0, 1fr); }
+.obzorje-finder .finder-results-column .search-event-card { box-shadow: 0 1px 5px #143f480a; }
+.obzorje-finder .search-event-row-date time { color: #69430f; background: #fff0d6; }
+.obzorje-finder .search-event-title-link { line-height: 1.14; letter-spacing: -.018em; }
+.obzorje-finder .search-event-card .race-place-thumbnail { align-self: start; }
+
+@media (max-width: 959px) {
+  .obzorje-finder .finder-hero { row-gap: 5px; padding-block: 9px; }
+  .obzorje-finder .finder-hero .calendar-year-notice { font-size: .78rem; }
+  .obzorje-finder .finder-sidebar {
+    --finder-toggle-width: 7.5rem;
+    position: relative;
+    display: block;
+  }
+  .obzorje-finder .finder-sidebar .finder-search-field {
+    width: calc(100% - var(--finder-toggle-width) - 6px);
+  }
+  .obzorje-finder .finder-sidebar .finder-filter-panel {
+    border: 0;
+    background: transparent;
+    padding: 0;
+  }
+  .obzorje-finder .finder-filter-panel > summary {
+    position: absolute;
+    inset-block-start: 7px;
+    inset-inline-end: 7px;
+    justify-content: center;
+    width: var(--finder-toggle-width);
+    min-height: 44px;
+    gap: 4px;
+    padding: 4px 5px;
+    border: 1px solid #b2c9c3;
+    border-radius: 11px;
+    background: #edf5f0;
+    font-size: .84rem;
+  }
+  .obzorje-finder .finder-filter-panel > summary::before {
+    content: '';
+    flex: 0 0 15px;
+    height: 15px;
+    background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23164543' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16M9 4v4m6 2v4m-4 2v4'/%3E%3C/svg%3E");
+  }
+  .obzorje-finder .finder-filter-panel > summary::after { margin-left: 2px; flex-basis: 6px; height: 6px; }
+  .obzorje-finder .finder-filter-panel > summary span:last-child:not([hidden]) { padding: 2px 3px; font-size: .74rem; }
+  .obzorje-finder .finder-filter-panel > summary [hidden] { display: none; }
+  .obzorje-finder .finder-filter-panel-content { gap: 8px; padding: 8px 0 1px; }
+  .obzorje-finder .finder-sidebar .finder-primary-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .obzorje-finder .finder-primary-filters .field { min-width: 0; font-size: .79rem; }
+  .obzorje-finder .finder-primary-filters select { min-width: 0; min-height: 44px; padding-inline: 4px; font-size: .78rem; }
+  .obzorje-finder .finder-sidebar .finder-nearby-shortcut:not([hidden]) { min-height: 44px; }
+  .obzorje-finder .finder-advanced-dialog:not(:modal) { display: none; }
+  .obzorje-finder .finder-advanced-dialog:modal {
+    position: fixed;
+    inset: auto 0 0;
+    width: min(100%, 34rem);
+    max-height: min(86vh, 86dvh);
+    margin-inline: auto;
+    border-radius: 19px 19px 0 0;
+    border: 1px solid #dce9df;
+    background: #fbfdfb;
+    box-shadow: 0 -12px 35px #0f373950;
+    display: flex;
+    flex-direction: column;
+  }
+  .obzorje-finder .finder-advanced-dialog::backdrop { background: #0c303773; }
+  html:has(.finder-advanced-dialog:modal) { overflow: hidden; }
+  .obzorje-finder .finder-sheet-heading,
+  .obzorje-finder .finder-sheet-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 13px;
+    border-bottom: 1px solid #dfece4;
+  }
+  .obzorje-finder .finder-sheet-heading h3 { margin: 0; font-size: 1.22rem; }
+  .obzorje-finder .finder-sheet-close { width: 44px; height: 44px; border: 1px solid #cfe0d9; border-radius: 9px; background: #edf5ef; color: #153f47; font-size: 1.5rem; }
+  .obzorje-finder .finder-sidebar .finder-advanced-dialog .finder-more-filters-content {
+    padding: 8px 13px;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .obzorje-finder .finder-advanced-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .obzorje-finder .finder-advanced-group .field select,
+  .obzorje-finder .finder-advanced-group .checkbox-field { min-height: 44px; min-width: 0; }
+  .obzorje-finder .finder-sheet-actions {
+    justify-content: flex-end;
+    border: 0;
+    border-top: 1px solid #dfece4;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .obzorje-finder .finder-sheet-actions .button { min-height: 44px; }
+}
+.obzorje-finder [data-nearby-disclosure] .finder-nearby-panel:not([data-nearby-expanded]) { display: none; }
+@media (max-width: 959px) {
+  .obzorje-finder .finder-sheet-actions { justify-content: space-between; }
+}
+@media (max-width: 959px) {
+  .obzorje-finder .finder-sheet-actions [data-close-advanced-dialog] { display: inline-flex; }
+}
+.obzorje-finder .search-event-card .race-place-thumbnail {
+  border-radius: 8px;
+}
+.obzorje-finder .search-event-row-actions {
+  border-top: 1px solid #e8eee8;
+  padding-top: 5px;
+}
+.obzorje-finder .search-event-primary-actions:has(.search-detail-cta:only-child) .search-detail-cta {
+  color: #fff;
+  background: #123f48;
+  border-color: #123f48;
+}
+.obzorje-finder .search-event-primary-actions:has(.search-detail-cta:only-child) .search-detail-cta:hover {
+  background: #195451;
+}
+@media (min-width: 960px) {
+  .obzorje-finder .finder-results-column .search-event-card {
+    grid-template-columns: minmax(74px, max-content) minmax(0, 1fr);
+    column-gap: 13px;
+  }
+  .obzorje-finder .search-event-card .search-event-row-actions {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}

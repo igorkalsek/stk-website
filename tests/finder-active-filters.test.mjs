@@ -15,7 +15,7 @@ describe('active finder filters utility', () => {
   it('empty state returns no active filters', () => assert.deepEqual(getActiveFinderFilters({}, 'sl'), []));
   it('default values are hidden', () => assert.deepEqual(getActiveFinderFilters({ year: '2026', distance: 'all', sort: 'date', quick: [] }, 'sl'), []));
   it('all public filters receive chips', () => assert.equal(getActiveFinderFilters(full, 'sl', lookup).length, 16));
-  it('quick picks receive individual chips', () => assert.deepEqual(getActiveFinderFilters(full, 'sl', lookup).filter((c) => c.kind === 'quick').map((c) => c.label), ['Roki se iztekajo', 'Poceni teki', 'Trail izzivi', 'Z otroki']));
+  it('quick picks receive individual chips', () => assert.deepEqual(getActiveFinderFilters(full, 'sl', lookup).filter((c) => c.kind === 'quick').map((c) => c.label), ['Roki se iztekajo', 'Startnina do 20 €', 'Trail izzivi', 'Z otroki']));
   it('chips have a stable order', () => assert.deepEqual(getActiveFinderFilters(full, 'sl', lookup).map((c) => c.kind), ['q','month','region','surface','distance','fee','deadline','family','raceDay','route','elevation','sort','quick','quick','quick','quick']));
   it('uses Slovenian labels', () => assert.deepEqual(getActiveFinderFilters(full, 'sl', lookup).slice(0, 3).map((c) => c.label), ['Iskanje: Triglav', 'Avgust', 'Gorenjska']));
   it('uses English labels', () => assert.deepEqual(getActiveFinderFilters(full, 'en', { ...lookup, fee: { 20: 'Up to €20' } }).slice(0, 3).map((c) => c.label), ['Search: Triglav', 'August', 'Gorenjska']));

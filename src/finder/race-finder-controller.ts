@@ -123,6 +123,16 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     });
   };
   const mobileFilterMedia = window.matchMedia('(max-width: 959px)');
+  const nearbyShortcut = document.querySelector<HTMLElement>('[data-nearby-shortcut]');
+  const nearbyPanel = document.querySelector<HTMLElement>('[data-nearby-panel]');
+  const expandNearbyControls = (expanded: boolean) => {
+    nearbyPanel?.toggleAttribute('data-nearby-expanded', expanded);
+    nearbyShortcut?.setAttribute('aria-expanded', String(expanded));
+  };
+  nearbyShortcut?.addEventListener('click', (event) => {
+    event.preventDefault();
+    expandNearbyControls(!nearbyPanel?.hasAttribute('data-nearby-expanded'));
+  });
   const getDiscoveryTarget = () => {
     const hash = window.location.hash;
     if (hash !== '#finder-nearby' && hash !== '#finder-preferences') return null;
@@ -135,6 +145,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const revealDiscoveryTarget = () => {
     const target = getDiscoveryTarget();
     if (!target) return;
+    if (target === nearbyPanel) expandNearbyControls(true);
     if (mobileFilterPanel) mobileFilterPanel.open = true;
     window.requestAnimationFrame(() => {
       target.scrollIntoView({ block: 'start' });
@@ -144,6 +155,42 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     });
   };
   const advancedFiltersSummary = document.querySelector<HTMLElement>('[data-advanced-filters-summary]');
+  const advancedFilters = document.querySelector<HTMLDetailsElement>('[data-more-filters]');
+  const advancedDialog = document.querySelector<HTMLDialogElement>('[data-advanced-dialog]');
+  // Keep the original inputs in the form so URL hydration, validation, chips and
+  // analytics all use the same controls on both layouts.
+  const syncAdvancedDialog = () => {
+    if (!advancedDialog || !advancedFilters) return;
+    if (mobileFilterMedia.matches && advancedFilters.open && mobileFilterPanel?.open) {
+      if (!advancedDialog.matches(':modal')) {
+        if (advancedDialog.open) advancedDialog.close();
+        advancedDialog.showModal();
+      }
+    } else {
+      if (advancedDialog.matches(':modal')) advancedDialog.close();
+      if (!advancedDialog.open) advancedDialog.open = true;
+    }
+  };
+  const dismissAdvancedDialog = () => {
+    if (advancedFilters) advancedFilters.open = false;
+    syncAdvancedDialog();
+    advancedFiltersSummary?.focus({ preventScroll: true });
+  };
+  advancedFilters?.addEventListener('toggle', syncAdvancedDialog);
+  mobileFilterPanel?.addEventListener('toggle', syncAdvancedDialog);
+  advancedDialog?.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    dismissAdvancedDialog();
+  });
+  advancedDialog?.addEventListener('click', (event) => {
+    if (event.target === advancedDialog && advancedDialog.matches(':modal')) {
+      const box = advancedDialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dismissAdvancedDialog();
+    }
+  });
+  advancedDialog?.querySelectorAll('[data-close-advanced-dialog]').forEach((button) => {
+    button.addEventListener('click', dismissAdvancedDialog);
+  });
   const quickPickButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-quick-pick]')];
   const selectedQuickPicks = new Set<string>();
   // Build-time release switch; unset means off. No URL or storage can enable it.
@@ -785,7 +832,8 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       filters.family,
       filters.dayOfRegistration,
       filters.route,
-      Boolean(filters.elevation)
+      Boolean(filters.elevation),
+      filters.past
     ].filter(Boolean).length;
 
     advancedFiltersSummary.textContent = activeCount ? `${locale.advancedFiltersLabel} (${activeCount})` : locale.advancedFiltersLabel;
@@ -1299,6 +1347,26 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     resetVisibleResults();
   };
 
+  document.querySelector('[data-clear-advanced-filters]')?.addEventListener('click', () => {
+    const current = getFinderUrlStateForUrl();
+    const defaults = clearFinderUrlState(activeYear);
+    const keptQuickPicks = current.quick.filter((quickPick) => quickPick === 'trail');
+    const next = {
+      ...current,
+      surface: defaults.surface,
+      fee: defaults.fee,
+      deadline: defaults.deadline,
+      past: defaults.past,
+      family: defaults.family,
+      raceDay: defaults.raceDay,
+      route: defaults.route,
+      elevation: defaults.elevation,
+      quick: keptQuickPicks
+    };
+    rebuildControlsFromFinderState(next);
+    resetVisibleResults();
+  });
+
   savePreferencesButton?.addEventListener('click', () => {
     const next = collectPreferenceControls(true);
     if (!next || (!next.distanceBuckets.length && !next.surfaceCategories.length && !next.regions.length && !next.familyFriendly)) { setPreferenceMessage(String(locale.messages.choosePreference)); return; }
@@ -1446,7 +1514,11 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     syncMobileFilterPanel();
     revealDiscoveryTarget();
   });
-  mobileFilterMedia.addEventListener('change', (event) => syncMobileFilterPanel(event.matches));
+  mobileFilterMedia.addEventListener('change', (event) => {
+    if (event.matches && advancedFilters) advancedFilters.open = false;
+    syncMobileFilterPanel(event.matches);
+    syncAdvancedDialog();
+  });
 
   nearbyUi = mountNearbyFinderUi({
     enabled: NEARBY_PUBLIC_ENABLED,
@@ -1462,8 +1534,11 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     }
   });
 
+  if (nearbyShortcut) nearbyShortcut.hidden = !nearbyUi;
+  finderControls?.toggleAttribute('data-nearby-disclosure', Boolean(nearbyUi));
   syncMobileFilterPanel();
   revealDiscoveryTarget();
+  syncAdvancedDialog();
   updateAdvancedFiltersSummary();
   initializeYearUi();
   updateDerivedFinderLinks(initialUrlState);

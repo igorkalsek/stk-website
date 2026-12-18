@@ -57,12 +57,9 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
           </div>
         </div>
         <HomeSpotlightRace lang="sl" initialRace={initialSpotlightRace} />
+        <HomeYearStats lang="sl" />
       </div>
       <PlaceAiNotice lang="sl" home class="home-place-ai-note" />
-    </section>
-
-    <section class="container home-stats-strip" aria-label="Statistika Slovenskega Tekaškega Koledarja">
-      <HomeYearStats lang="sl" activeYear={activeYear} />
     </section>
 
     <div class="section container home-current-sections">
@@ -1444,13 +1441,6 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   function applyHomeYearRollover() {
     const year = getCurrentPublicYear(homeCalendarDay);
     if (interestYear) interestYear.value = year;
-
-    const stats = document.querySelector<HTMLElement>('.home-stats-strip');
-    const currentCard = stats?.querySelector<HTMLElement>(`[aria-labelledby="home-stats-${year}"]`);
-    if (!stats || !currentCard) return;
-    stats.querySelector('.home-year-stats-primary')?.classList.remove('home-year-stats-primary');
-    currentCard.classList.add('home-year-stats-primary');
-    stats.prepend(currentCard);
   }
 
   let homeCalendarTimer: ReturnType<typeof setTimeout>;

@@ -33,8 +33,8 @@ const KIND_LABELS = {
   en: { q: 'Search', month: 'Month', region: 'Region', surface: 'Surface', distance: 'Distance', fee: 'Entry fee', deadline: 'Registration deadline', family: 'Family-friendly', raceDay: 'Race-day registration', route: 'Route', elevation: 'Elevation gain', sort: 'Sort', quick: 'Quick pick' }
 } as const;
 const QUICK_LABELS = {
-  sl: { 'deadlines-soon': 'Roki se iztekajo', budget: 'Poceni teki', 'first-race': 'Za prvi tek', trail: 'Trail izzivi', kids: 'Z otroki', route: 'S traso' },
-  en: { 'deadlines-soon': 'Deadlines soon', budget: 'Budget-friendly', 'first-race': 'First race', trail: 'Trail challenges', kids: 'With kids', route: 'With route' }
+  sl: { 'deadlines-soon': 'Roki se iztekajo', budget: 'Startnina do 20 €', 'first-race': 'Za prvi tek', trail: 'Trail izzivi', kids: 'Z otroki', route: 'S traso' },
+  en: { 'deadlines-soon': 'Deadlines soon', budget: 'Entry fee up to €20', 'first-race': 'First race', trail: 'Trail challenges', kids: 'With kids', route: 'With route' }
 } as const;
 const MONTH_LABELS = {
   sl: ['Januar', 'Februar', 'Marec', 'April', 'Maj', 'Junij', 'Julij', 'Avgust', 'September', 'Oktober', 'November', 'December'],

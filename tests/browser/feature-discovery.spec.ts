@@ -33,7 +33,9 @@ for (const version of versions) for (const width of [390, 1440]) {
       const upcoming = document.querySelector('.home-current-sections');
       return Boolean(upcoming && (upcoming.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING));
     })).toBe(true);
-    await expect(discovery.locator('.feature-discovery-link')).toHaveCount(3);
+    await expect(discovery.locator('.feature-discovery-link')).toHaveCount(4);
+    const groupRuns = version.lang === 'sl' ? '/skupinski-teki/' : '/en/group-runs/';
+    await expect(discovery.locator('a[href="' + groupRuns + '"]')).toHaveCount(1);
     const news = page.getByRole('region', { name: version.news });
     await expect(news.getByRole('heading', { name: version.latest })).toBeVisible();
     await news.getByText(version.archive, { exact: true }).click();
