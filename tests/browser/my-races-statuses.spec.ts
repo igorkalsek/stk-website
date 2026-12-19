@@ -1081,7 +1081,7 @@ test('lets runners record distance for a completed race no longer in the public 
   ]);
   await openMyRaces(page, '/moji-teki/?view=season&year=2026');
   const summary = page.locator('[data-my-races-stats]');
-  await expect(summary).toContainText('Brez razdalje: 1');
+  await expect(summary).toContainText('1 tek brez razdalje');
   await expect(summary).not.toContainText('30 km');
   const stamp = page.locator('.mr-passport-entry').filter({ hasText: 'Arhivski tek brez profila' });
   await stamp.locator('summary').click();
@@ -1420,7 +1420,8 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
     await expect(status).toContainText(otherPast.naziv_prireditve);
     await expect(status).not.toContainText(/Osvojeno|Unlocked/);
     await expect(page.locator('[data-my-races-group="completed"] .my-race-card')).toHaveCount(2);
-    await expect(stats).toHaveText(['21', '2', /10 km/, /1/]);
+    await expect(stats).toHaveText(['21', '2', /10 km/]);
+    await expect(page.locator('.mr-overview-note')).toHaveText(language === 'sl' ? '1 tek brez razdalje' : '1 race without a distance');
     await expect(card(page, '2026:r000104').locator('.my-race-action-details')).toHaveCount(0);
     await expect(card(page, '2026:r000104').locator('.mr-race-more > summary')).toBeVisible();
     await expect(card(page, '2026:r000104').locator('.mr-completed-distance > summary')).toContainText('10 km');
@@ -1435,9 +1436,11 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
     await distance.locator('summary').click();
     await distance.locator('input').fill('10.4');
     await distance.locator('button').click();
-    await expect(stats).toHaveText(['21', '2', /10[,.]4 km/, /1/]);
+    await expect(stats).toHaveText(['21', '2', /10[,.]4 km/]);
+    await expect(page.locator('.mr-overview-note')).toHaveText(language === 'sl' ? '1 tek brez razdalje' : '1 race without a distance');
     await page.reload();
-    await expect(stats).toHaveText(['21', '2', /10[,.]4 km/, /1/]);
+    await expect(stats).toHaveText(['21', '2', /10[,.]4 km/]);
+    await expect(page.locator('.mr-overview-note')).toHaveText(language === 'sl' ? '1 tek brez razdalje' : '1 race without a distance');
     await expect(page.locator('[data-achievement]')).toHaveCount(6);
     await expectNoUnexpectedErrors(pageErrors);
   });
@@ -1531,7 +1534,7 @@ for (const path of ['/moji-teki/', '/en/my-races/']) for (const width of [320, 3
     const seasonPanel = page.locator('#my-races-season-panel');
     const status = card(page, '2026:r000101').locator('[data-my-race-status-select]');
     const withinViewport = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
-    await expect(page.locator('[data-my-races-stats] .mr-distance-source')).toBeVisible();
+    await expect(page.locator('[data-my-races-stats] dd')).toHaveCount(3);
     await expect(status).toHaveValue('registered');
     await expect(plan).toHaveAttribute('aria-selected', 'true');
     for (const control of [plan, season, status]) {
@@ -1569,6 +1572,33 @@ test.describe('season planner', () => {
     });
     await page.route(ANALYTICS_HOST+'/**',r=>r.fulfill({status:204,body:''}));
   }
+  for (const [path, width, three, two, hint] of [
+    ['/moji-teki/', 320, 'Dodajte 3 teke v načrt', 'Dodajte 2 teka v načrt', 'To ni prijava na tek.'],
+    ['/moji-teki/', 390, 'Dodajte 3 teke v načrt', 'Dodajte 2 teka v načrt', 'To ni prijava na tek.'],
+    ['/en/my-races/', 320, 'Add 3 races to plan', 'Add 2 races to plan', 'This does not register you for a race.'],
+    ['/en/my-races/', 1440, 'Add 3 races to plan', 'Add 2 races to plan', 'This does not register you for a race.']
+  ] as const) test(`save action remains legible and counts selected races ${path} ${width}px`, async ({page}) => {
+    await setupPlanner(page);
+    await page.setViewportSize({width,height:900});
+    await page.goto(path+'?view=planner');
+    const save=page.getByRole('button',{name:three,exact:true});
+    await expect(save).toBeVisible();
+    await expect(save).toHaveAccessibleDescription(hint);
+    const button=(await save.boundingBox())!;
+    const container=(await page.locator('.sp-save').boundingBox())!;
+    const note=(await page.locator('#sp-save-note').boundingBox())!;
+    expect(button.height).toBeGreaterThanOrEqual(44);
+    expect(button.height).toBeLessThanOrEqual(64);
+    if(width<570) {
+      expect(button.width).toBeGreaterThanOrEqual(container.width-28);
+      expect(note.y).toBeGreaterThanOrEqual(button.y+button.height);
+    }
+    await page.locator('[data-sp-select]').first().uncheck();
+    await expect(page.getByRole('button',{name:two,exact:true})).toBeEnabled();
+    await page.getByRole('button',{name:two,exact:true}).click();
+    await expect(page.locator('[data-sp-plan-feedback]')).toBeVisible();
+    await expect(page.locator('[data-planned-distance]')).toHaveCount(2);
+  });
   test('SL mobile locks a goal, confirms only one replacement, adds races without overwriting status and warns on revisit',async({page})=>{
     const moved={enabled:false};await setupPlanner(page,moved);
     await page.setViewportSize({width:390,height:900});
@@ -1596,7 +1626,7 @@ test.describe('season planner', () => {
     await expect(planner.getByRole('link',{name:'March Trail'})).toBeVisible();
     await expect(goal.getByText('Glavni tek',{exact:true})).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-    await planner.getByRole('button',{name:/Dodajte v Načrt/}).click();
+    await planner.getByRole('button',{name:/^Dodajte(?: .*te[kv][a-z]*)? v načrt$/i}).click();
     const planPanel=page.locator('#my-races-plan-panel');
     await expect(page.getByRole('tab',{name:'Moj načrt',exact:true})).toHaveAttribute('aria-selected','true');
     await expect(planPanel.locator('[data-sp-plan-feedback]')).toBeVisible();
@@ -1608,7 +1638,7 @@ test.describe('season planner', () => {
     await page.route(API_HOST+'/?year=2027',r=>r.fulfill({json:{data:starts.map(x=>x.row==='404'?{...x,datum:'2027-03-27'}:x)}}));
     await page.goto('/moji-teki/?view=planner');
     await expect(planner.getByText('Načrt ni bil samodejno spremenjen',{exact:false})).toBeVisible();
-    await expect(planner.getByRole('button',{name:/Dodajte v Načrt/})).toHaveCount(0);
+    await expect(planner.getByRole('button',{name:/^Dodajte(?: .*te[kv][a-z]*)? v načrt$/i})).toHaveCount(0);
     expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races)).toEqual(before);
   });
   test('keeps an explicitly chosen distance when saving just one race',async({page})=>{
@@ -1627,7 +1657,7 @@ test.describe('season planner', () => {
     await expect(planner.locator('.sp-summary')).toContainText('1 tek');
     await expect(planner.locator('.sp-summary')).toContainText('20 km');
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-    await planner.getByRole('button',{name:/Dodajte v Načrt/}).click();
+    await planner.getByRole('button',{name:/^Dodajte(?: .*te[kv][a-z]*)? v načrt$/i}).click();
     await expect(page.locator('[data-planned-distance]')).toHaveText('20 km');
     const races=await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races);
     expect(races).toHaveLength(1);
@@ -1646,18 +1676,18 @@ test.describe('season planner', () => {
     await planner.getByRole('button',{name:'Zamenjajte glavni tek'}).click();
     const goal=planner.locator('.sp-race').filter({hasText:'May Goal'});
     await goal.locator('[data-sp-distance]').selectOption('20');
-    await planner.getByRole('button',{name:/Dodajte v Načrt/}).click();
+    await planner.getByRole('button',{name:/^Dodajte(?: .*te[kv][a-z]*)? v načrt$/i}).click();
     await expect(page.locator('[data-season-goal]')).toBeVisible();
     await page.route(API_HOST+'/?year=2027',r=>r.fulfill({json:{data:starts.map(x=>x.row==='403'?{...x,razdalje_km:'10'}:x)}}));
     await page.goto('/moji-teki/?view=planner');
     await expect(planner.getByText('Načrt ni bil samodejno spremenjen',{exact:false})).toBeVisible();
-    await expect(planner.getByRole('button',{name:/Dodajte v Načrt/})).toHaveCount(0);
+    await expect(planner.getByRole('button',{name:/^Dodajte(?: .*te[kv][a-z]*)? v načrt$/i})).toHaveCount(0);
     await planner.locator('.sp-quick-goal summary').click();
     await planner.getByRole('searchbox',{name:'Poiščite tek po imenu ali kraju'}).fill('posebni kraj');
     await planner.getByRole('button',{name:'Zamenjajte glavni tek'}).click();
     await expect(goal).toContainText('10 km');
     await expect(goal).not.toContainText('20 km');
-    await planner.getByRole('button',{name:/Dodajte v Načrt/}).click();
+    await planner.getByRole('button',{name:/^Dodajte(?: .*te[kv][a-z]*)? v načrt$/i}).click();
     await expect(page.locator('.my-race-card').filter({hasText:'May Goal'}).locator('[data-planned-distance]')).toHaveText('10 km');
   });
   test('keeps unsaved controls and their focus during a public calendar refresh',async({page})=>{
@@ -1698,7 +1728,7 @@ test.describe('season planner', () => {
     await expect(planner.locator('.sp-race')).toHaveCount(2);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     await planner.locator('.sp-race').filter({hasText:'March Trail'}).getByRole('checkbox').uncheck();
-    await planner.getByRole('button',{name:/Dodajte v Načrt/}).click();
+    await planner.getByRole('button',{name:/^Dodajte(?: .*te[kv][a-z]*)? v načrt$/i}).click();
     const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races);
     expect(saved).toHaveLength(2);
     expect(saved.find((race:{eventId:string})=>race.eventId==='r000403').status).toBe('registered');
@@ -1742,7 +1772,7 @@ test.describe('season planner', () => {
     const planner=page.locator('#my-races-planner-panel');
     await expect(planner.getByText('Načrt ni bil samodejno spremenjen',{exact:false})).toBeVisible();
     await expect(planner.getByRole('link',{name:'May Goal',exact:true})).toHaveCount(0);
-    await expect(planner.getByRole('button',{name:/Dodajte v Načrt/})).toHaveCount(0);
+    await expect(planner.getByRole('button',{name:/^Dodajte(?: .*te[kv][a-z]*)? v načrt$/i})).toHaveCount(0);
   });
   test('opens the planner from an unvisited region without writing saved races',async({page})=>{
     await setupPlanner(page);
@@ -1787,8 +1817,8 @@ for (const [language, path, width] of [['sl', '/moji-teki/', 390], ['en', '/en/m
     const historic = card(page, '2026:r000103');
     await expect(historic.locator('.mr-completed-distance > summary')).toContainText(language === 'sl' ? '5 km · S profila teka' : '5 km · From race profile');
     expect((await readSavedRacesV2(page)).races.find((row: SavedRaceFixture) => row.eventId === 'r000103').completedKm).toBeUndefined();
-    await expect(page.locator('[data-my-races-stats] dd:not(.mr-distance-source)')).toHaveText(['0', '1', /5 km/]);
-    await expect(page.locator('[data-my-races-stats]')).toContainText(language === 'sl' ? 'S profilov tekov: 1' : 'From race profiles: 1');
+    await expect(page.locator('[data-my-races-stats] dd')).toHaveText(['0', '1', /5 km/]);
+    await expect(page.locator('[data-my-races-stats]')).not.toContainText(/S profilov tekov|From race profiles/);
 
     await page.locator('.mr-past-summary > summary').click();
     await card(page, '2026:r000104').locator('[data-mark-completed]').click();

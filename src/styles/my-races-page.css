@@ -60,6 +60,13 @@
   font-size: .8rem;
 }
 
+.my-races-page .my-races-header .mr-overview-note {
+  margin: .35rem 0 0;
+  color: var(--premium-muted);
+  font-size: .79rem;
+  line-height: 1.25;
+}
+
 .my-races-page [data-my-races-update-status-mount] p {
   margin: .45rem 0 0;
 }
