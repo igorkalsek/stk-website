@@ -529,9 +529,9 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     await expect(first).toBeInViewport();
     const tabs = page.getByRole('tab');
     await tabs.first().focus();
-    await page.keyboard.press('ArrowRight');
-    await expect(tabs.nth(1)).toBeFocused();
-    await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('End');
+    await expect(tabs.last()).toBeFocused();
+    await expect(tabs.last()).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('[data-my-races-panel="season"]')).toBeVisible();
     await page.keyboard.press('Home');
     await expect(tabs.first()).toBeFocused();

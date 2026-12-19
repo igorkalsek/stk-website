@@ -5,7 +5,7 @@ const API_HOST = 'https://stk-master-api.igor-kalsek.workers.dev';
 const SAVED = 'stkSavedRacesV2';
 const SNAPSHOTS = 'stkCompletedRaceSnapshotsV1';
 const saved = [
-  { version: 2, eventId: 'r000101', year: '2026', date: '2026-08-15', title: 'Ljubljana Test Run', status: 'completed' },
+  { version: 2, eventId: 'r000101', year: '2026', date: '2026-08-15', title: 'Ljubljana Test Run', status: 'completed', completedKm: 10.4 },
   { version: 2, eventId: 'r000102', year: '2027', date: '2027-09-20', title: 'Jesenski tek', status: 'registered' }
 ];
 const snapshot = { version: 1, eventId: 'r000101', year: '2026', date: '2026-08-15', title: 'Ljubljana Test Run', place: 'Ljubljana', region: 'Osrednjeslovenska', surface: 'cesta' };
@@ -42,6 +42,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
     expect(download.suggestedFilename()).toMatch(/^stk-my-races-backup-\d{4}-\d{2}-\d{2}\.json$/);
     const exported = JSON.parse(await readFile(await download.path(), 'utf-8'));
     expect(exported.savedRaces.races.map((item: { status: string }) => item.status)).toEqual(['completed', 'registered']);
+    expect(exported.savedRaces.races[0].completedKm).toBe(10.4);
     expect(exported.completedSnapshots.snapshots).toEqual([snapshot]);
 
     const targetContext = await browser.newContext({ viewport: { width, height: 900 } });
@@ -60,7 +61,9 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
       expect(await target.evaluate(key => JSON.parse(localStorage.getItem(key) || 'null'), SNAPSHOTS)).toEqual(exported.completedSnapshots);
       expect(await target.evaluate(key => JSON.parse(localStorage.getItem(key) || 'null').races.map((race: { status: string }) => race.status), SAVED)).toEqual(['completed', 'registered']);
       await target.locator('[data-my-races-tab="season"]').click();
-      await expect(target.locator('.season-metric-primary')).toHaveText(language === 'sl' ? '1Opravljeni teki' : '1Completed races');
+      const summary = target.locator('[data-my-races-stats]');
+      await expect(summary.locator('dl > div').nth(1).locator('dd')).toHaveText('1');
+      await expect(summary.locator('dl > div').nth(2)).toContainText(language === 'sl' ? '10,4 km' : '10.4 km');
       expect(await target.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     } finally { await targetContext.close(); }
   });
