@@ -596,12 +596,12 @@ export const initMyRacesTabs = (root = document) => {
     if (updateUrl) {
       const url = new URL(location.href);
       if (selected === 'planner') url.searchParams.set('view', 'planner');
-      else if (url.searchParams.get('view') === 'planner') {
+      else {
         url.searchParams.delete('plannerFrom');
         if (selected === 'season') url.searchParams.set('view', 'season');
         else url.searchParams.delete('view');
       }
-      if (url.href !== location.href) history.replaceState(null, '', url.pathname + url.search + url.hash);
+      if (url.href !== location.href) history.replaceState(history.state, '', url.pathname + url.search + url.hash);
     }
     if (selected === 'planner') {
       const plannerMount = root.querySelector<HTMLElement>('[data-season-planner]');

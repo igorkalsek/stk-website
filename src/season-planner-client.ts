@@ -198,7 +198,26 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
       });
     });
    }catch{if(seq!==loadSeq)return;failed=true;}
-   finally{if(seq===loadSeq){loading=false;render();}}
+   finally{
+    if(seq===loadSeq){
+     loading=false;
+     // Keep the draft in the controls, separate from the last submitted preferences.
+     const form=revisit?mount.querySelector<HTMLFormElement>('[data-sp-form]'):null;
+     const draft=form?new FormData(form):null;
+     const focused=form?.contains(document.activeElement)?(document.activeElement as HTMLElement):null;
+     if(revisit)edit=Boolean(mount.querySelector('.sp-choices[open]'));
+     render();
+     const restored=mount.querySelector<HTMLFormElement>('[data-sp-form]');
+     if(draft&&restored)for(const field of restored.querySelectorAll<HTMLInputElement|HTMLSelectElement>('select[name], input[name]')){
+      if(field instanceof HTMLInputElement&&field.type==='checkbox')field.checked=draft.has(field.name);
+      else {
+       const value=draft.get(field.name);
+       if(typeof value==='string')field.value=value;
+      }
+     }
+     if(focused)restored?.querySelector<HTMLElement>(focused.matches('button[type="submit"]')?'button[type="submit"]':'[name="'+(focused as HTMLInputElement).name+'"]')?.focus({preventScroll:true});
+    }
+   }
  }
  const refresh=()=>{
    if(!mount.closest('[data-my-races-panel]')?.hasAttribute('hidden')&&!loading&&!mount.querySelector('dialog[open]')&&(!catalog||Date.now()-lastFetch>=90_000))void loadYear(pref.year,Boolean(catalog));
@@ -214,7 +233,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
    if(act==='close'){mount.querySelector<HTMLDialogElement>('dialog')?.close();return;}
    if(act==='open'){document.querySelector<HTMLButtonElement>('[data-my-races-tab="plan"]')?.click();return;}
    if(loading || !catalog)return;
-   if(act==='replace'&&!stale){openReplace(key);return;}
+   if(!loading&&act==='replace'&&!stale){openReplace(key);return;}
    if(act==='pin'&&!stale&&plan.some(p=>p.key===key)) {anchorKey=anchorKey===key?'':key;success=false;notice='';render('[data-sp-heading]');return;}
    if(act==='unlock'&&stale){anchorKey='';notice='';render('[data-sp-heading]');return;}
    if(act==='refresh'){

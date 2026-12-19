@@ -950,7 +950,7 @@ test('opens plan by default and supports the shared season deep link and accessi
   await seedV2SavedRaces(page, [{ version: 2, eventId: '104', year: '2026', date: '2026-01-10', title: 'Past Test Run', status: 'completed' }]);
 
   await openMyRaces(page, '/moji-teki/');
-  await expect(page.getByRole('tab', { name: 'Načrt' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Načrt', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('[data-my-races-panel="plan"]')).toBeVisible();
   await expect(page.locator('[data-my-races-panel="season"]')).toBeHidden();
 
@@ -961,11 +961,16 @@ test('opens plan by default and supports the shared season deep link and accessi
   await page.reload();
   await expect(slSeason).toHaveAttribute('aria-selected', 'true');
   await slSeason.press('ArrowLeft');
-  await expect(page.getByRole('tab', { name: 'Načrt' })).toHaveAttribute('aria-selected', 'true');
-  await page.getByRole('tab', { name: 'Načrt' }).press('End');
+  await expect(page.getByRole('tab', { name: 'Načrt', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Načrt', exact: true }).press('End');
+  const slPlanner = page.getByRole('tab', { name: 'Načrtuj sezono' });
+  await expect(slPlanner).toHaveAttribute('aria-selected', 'true');
+  await slPlanner.press('ArrowLeft');
   await expect(slSeason).toHaveAttribute('aria-selected', 'true');
   await slSeason.press('Home');
-  await expect(page.getByRole('tab', { name: 'Načrt' })).toHaveAttribute('aria-selected', 'true');
+  expect(new URL(page.url()).searchParams.has('view')).toBe(false);
+  await page.reload();
+  await expect(page.getByRole('tab', { name: 'Načrt', exact: true })).toHaveAttribute('aria-selected', 'true');
   await slSeason.click();
   await expect(page.locator('[data-my-races-panel="season"]')).toBeVisible();
 
@@ -1566,6 +1571,30 @@ test.describe('season planner', () => {
     await expect(planner.getByText('Načrt ni bil samodejno spremenjen',{exact:false})).toBeVisible();
     await expect(planner.getByRole('button',{name:'Shrani v Moje teke'})).toHaveCount(0);
     expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races)).toEqual(before);
+  });
+  test('keeps unsaved controls and their focus during a public calendar refresh',async({page})=>{
+    await setupPlanner(page);
+    await page.goto('/moji-teki/?view=planner');
+    const planner=page.locator('#my-races-planner-panel');
+    await expect(planner.locator('.sp-race')).toHaveCount(3);
+    const choices=planner.locator('.sp-choices');
+    await choices.locator('summary').click();
+    const length=choices.locator('select[name="to"]');
+    const monthly=choices.locator('input[name="monthly"]');
+    await length.selectOption('4');
+    await monthly.uncheck();
+    await length.focus();
+    const previousInput=await length.elementHandle();
+    await page.clock.setFixedTime(new Date('2026-12-19T08:32:00+01:00'));
+    const request=page.waitForResponse(r=>r.url().startsWith(API_HOST+'/?year=2027'));
+    await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+    await request;
+    await page.waitForFunction(old=>!old?.isConnected,previousInput);
+    await expect.poll(()=>planner.locator('.sp-race').count()).toBe(3);
+    await expect(choices).toHaveAttribute('open','');
+    await expect(length).toHaveValue('4');
+    await expect(monthly).not.toBeChecked();
+    await expect(length).toBeFocused();
   });
   test('English mobile Finder hands only supported filters to planner and keeps normal tab as default',async({page})=>{
     await setupPlanner(page); await page.setViewportSize({width:320,height:900});
