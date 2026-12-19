@@ -6,7 +6,7 @@ import { parseFinderUrlState } from './utils-finder-url-state.js';
 import { getSavedRaceDetailPath } from './utils-my-races.js';
 import { buildMasterApiPath, isSupportedPublicYear, SUPPORTED_PUBLIC_YEARS, type PublicYear } from './utils-public-year.js';
 import { buildRegistrationDeadlineViews } from './utils-registration-deadlines.js';
-import { buildPlannerPlan, plannerAlternatives, plannerDistances, plannerKey, plannerPool, savePlannerRaces, seasonDays, sortPlannerPlan, type PlannerEvent, type PlannerPick, type PlannerPreferences, type PlannerStamp } from './utils-season-planner.js';
+import { buildPlannerPlan, monthlyPlannerPool, monthlyPlannerPreferences, plannerCommitments, plannerMonth, plannerOverlap, plannerAlternatives, plannerDistances, plannerKey, plannerPool, savePlannerRaces, seasonDays, sortPlannerPlan, type PlannerEvent, type PlannerPick, type PlannerPreferences, type PlannerStamp } from './utils-season-planner.js';
 import { readSavedRaces, type MinimalStorage } from './utils-saved-races.js';
 import { dispatchSavedRacesChanged } from './saved-races-events.js';
 import { hasExplicitFamilyOffer } from './utils-home-stats.js';
@@ -16,6 +16,11 @@ const STORAGE='stkSeasonPlannerV1';
 const mounted=new WeakMap<HTMLElement,()=>void>();
 const text=(value:unknown)=>String(value??'').replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[v]??v));
 const sl={
+ mode:'Način načrtovanja', shortMode:'Okoli glavnega teka', calendarMode:'Po en tek na mesec',
+ shortHint:'Do 3 predlogi. Obdobje določa, med katerimi teki iščemo.',
+ calendarHint:'Dopolnite prazne mesece. Teki, ki so že v Načrtu, ostanejo.',
+ inPlan:'Že v Načrtu', emptyMonth:'Ni ustreznega predloga', pastMonth:'Mesec je že minil',
+ overlap:'Isti vikend imate v Načrtu:', savedOverlap:'Nekateri shranjeni teki so isti dan ali isti vikend.',
  pickGoal:'Izberite glavni tek', searchGoal:'Poiščite tek po imenu ali kraju', applyGoal:'Uporabite glavni tek', noGoal:'Brez glavnega teka', goalSaved:'Že v Mojih tekih', distance:'Izbrana razdalja', selectRace:'Dodajte v Načrt', selected:'Izbrano za Načrt',
  title:'Predlog sezone', summary:'Izberite teke, ki jih želite dodati v Načrt.', edit:'Prilagodite predlog', make:'Pripravite predlog',
  goal:'Glavni tek', pin:'Določite kot glavni tek', unpin:'Odklenite', replace:'Zamenjajte', details:'Podrobnosti', close:'Zaprite', confirm:'Potrdite zamenjavo', save:'Dodajte izbrane teke v Načrt', open:'Odprite Načrt', saved:'Izbrani teki so v Načrtu. Njihovi obstoječi statusi se niso spremenili.', errorSave:'Shranjevanje ni uspelo. Preverite nastavitve brskalnika ali prostor za shranjene teke.',
@@ -28,6 +33,11 @@ const sl={
  imported:'Preneseni so podprti filtri iz Iskalnika. Druge filtre lahko nastavite v željah.', shortCount:(n:number)=>n===1?'1 tek':n===2?'2 teka':n<5?n+' teki':n+' tekov'
 };
 const en:typeof sl={
+ mode:'Planning mode', shortMode:'Around your goal race', calendarMode:'One race per month',
+ shortHint:'Up to 3 suggestions. The date range sets which races are considered.',
+ calendarHint:'Fill gaps in your season. Races already in Plan stay as they are.',
+ inPlan:'Already in Plan', emptyMonth:'No matching race', pastMonth:'This month has passed',
+ overlap:'Already in Plan that weekend:', savedOverlap:'Some saved races fall on the same day or weekend.',
  pickGoal:'Choose a goal race', searchGoal:'Search by name or place', applyGoal:'Use goal race', noGoal:'No goal race', goalSaved:'In My races', distance:'Selected distance', selectRace:'Add to plan', selected:'Selected for plan',
  title:'Season suggestions',summary:'Pick races that fit together.',edit:'Edit preferences',make:'Build plan',goal:'Goal race',pin:'Make goal race',unpin:'Unlock',replace:'Replace',details:'Details',close:'Close',confirm:'Confirm replacement',save:'Add selected races to Plan',open:'View saved races',saved:'Plan saved. Previously saved races were not changed.',errorSave:'Could not save. Check browser storage or the saved-race limit.',
  year:'Year',from:'From month',to:'To month',surface:'Surface',region:'Region',km:'Maximum km',bucket:'Distance range',gap:'Minimum days between races',monthly:'At most one race a month',family:'At least one family-friendly race',query:'Search term',all:'Any',any:'No limit',length:'Distance not published',
@@ -43,7 +53,7 @@ type RecordV1={v:1; pref:PlannerPreferences; anchor:string; picks:PlannerStamp[]
 const defaults=(today:string):PlannerPreferences=>{
  const year=today<'2027-01-01'?'2027':(SUPPORTED_PUBLIC_YEARS.at(-1)??'2027');
  const m=today.slice(0,4)===year ? Math.max(3,Number(today.slice(5,7))) : 3;
- return {year,from:m,to:Math.min(12,m+2),surface:'',region:'',bucket:'all',maxKm:0,gap:14,monthly:true,family:false,query:''};
+ return {year,from:m,to:Math.min(12,m+2),surface:'',region:'',bucket:'all',maxKm:0,gap:14,monthly:true,mode:'short',family:false,query:''};
 };
 const validNumber=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&Number(v)>=min&&Number(v)<=max;
 const isStamp=(p:unknown):p is PlannerStamp=>{
@@ -58,7 +68,7 @@ const readRecord=(store:MinimalStorage|null):RecordV1|null=>{
   if(x?.v!==1||!p||!isSupportedPublicYear(p.year)||!validNumber(p.from,1,12)||!validNumber(p.to,p.from,12)
     ||!validNumber(p.gap,0,45)||!validNumber(p.maxKm,0,300)||!DISTANCE_FILTER_VALUES.includes(p.bucket)
     ||![p.region,p.surface,p.query,x.anchor].every(x=>typeof x==='string'&&x.length<=120)
-    ||[p.monthly,p.family].some(x=>typeof x!=='boolean')||!Array.isArray(x.picks)||x.picks.length<1||x.picks.length>3||!x.picks.every(isStamp)
+    ||[p.monthly,p.family].some(x=>typeof x!=='boolean')||!Array.isArray(x.picks)||x.picks.length<1||(p.mode!==undefined&&p.mode!=='short'&&p.mode!=='calendar')||x.picks.length>(p.mode==='calendar'?p.to-p.from+1:3)||!x.picks.every(isStamp)
     ||new Set(x.picks.map((p:PlannerStamp)=>p.key)).size!==x.picks.length)return null;
   return x;
  }catch{return null;}
@@ -92,12 +102,19 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
  let record=imported?null:readRecord(store);
  let pref=record?.pref ?? (imported?finderPrefs(defaults(today()),params,today()):defaults(today()));
  let catalog:Catalog|null=null, plan:PlannerPick[]=[], anchorKey=record?.anchor??'', snapshots:PlannerStamp[]=record?.picks??[], stale=false;
+ let reopenCalendar=pref.mode==='calendar'&&Boolean(record);
  let notice=imported?l.imported:'', success=false, loading=false, failed=false, edit=false, loadSeq=0, lastFetch=0;
  const excluded=new Set<string>();
  let alternatives:PlannerPick[]=[];let replaceKey='';
  const shortDate=(date:string)=>new Intl.DateTimeFormat(locale,{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
  const kmText=(km:number|null)=>km===null?l.length:new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(km)+' km';
- const getPool=()=>plannerPool(catalog?.events??[],pref,today(),readSavedRaces(store).state.races);
+ const savedRaces=()=>readSavedRaces(store).state.races;
+ const commitments=()=>plannerCommitments(catalog?.events??[],pref,savedRaces());
+ const suggestionPreferences=()=>monthlyPlannerPreferences(pref,today(),commitments());
+ const getPool=()=>plannerPool(catalog?.events??[],pref,today(),savedRaces());
+ const suggestions=(pool:PlannerPick[], goal=anchorKey)=>pref.mode==='calendar'
+   ? monthlyPlannerPool(pool,pref,commitments(),new Set(savedRaces().map(r=>r.year+':'+r.eventId)),goal)
+   : pool;
  const canRetainDistance=(event:PlannerEvent,km:number|null)=>{
    const liveDistances=plannerDistances(event,pref);
    return km===null?liveDistances.length===0:liveDistances.includes(km);
@@ -115,7 +132,8 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
   });
  };
  const build=(pool=getPool(), pinned=plan.find(p=>p.key===anchorKey))=>{
-   plan=buildPlannerPlan(pool,pref,pinned); excluded.clear();
+   plan=buildPlannerPlan(suggestions(pool,pinned?.key),suggestionPreferences(),pinned); excluded.clear();
+   if(pref.mode==='calendar'&&pinned&&savedRaces().some(r=>r.year+':'+r.eventId===pinned.key))excluded.add(pinned.key);
    snapshots=plan.map(stamp); stale=false; success=false;
  };
  const option=(value:string|number,label:string|number,selected:string|number)=>'<option value="'+text(value)+'"'+(String(value)===String(selected)?' selected':'')+'>'+text(label)+'</option>';
@@ -132,7 +150,10 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
   const number=l.shortCount(selected.length)+(selected.length&&selected.every(p=>p.km!==null)?' · '+kmText(selected.reduce((sum,p)=>sum+(p.km??0),0)):'');
   const period=new Intl.DateTimeFormat(locale,{month:'short',timeZone:'UTC'});
   const monthLabel=(m:number)=>period.format(new Date(Date.UTC(Number(pref.year),m-1,1)));
-  const prefDescription=[(pref.from===pref.to?monthLabel(pref.from):monthLabel(pref.from)+' – '+monthLabel(pref.to))+' '+pref.year, pref.surface&&fmtSurface(pref.surface,language), pref.maxKm&&(language==='sl'?'Do ':'Up to ')+kmText(pref.maxKm), pref.region, pref.monthly&&l.monthly].filter(Boolean).join(' · ');
+  const calendar=pref.mode==='calendar';
+  const fullMonth=(m:number)=>new Intl.DateTimeFormat(locale,{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(Number(pref.year),m-1,1)));
+  const existing=calendar?commitments():[];
+  const prefDescription=[(pref.from===pref.to?monthLabel(pref.from):monthLabel(pref.from)+' – '+monthLabel(pref.to))+' '+pref.year, pref.surface&&fmtSurface(pref.surface,language), pref.maxKm&&(language==='sl'?'Do ':'Up to ')+kmText(pref.maxKm), pref.region, !calendar&&pref.monthly&&l.monthly].filter(Boolean).join(' · ');
   const optionYear=SUPPORTED_PUBLIC_YEARS.map(y=>option(y,y,pref.year)).join('');
   const savedKeys=new Set(readSavedRaces(store).state.races.map(r=>r.year+':'+r.eventId));
   const goals=[...getPool()].sort((a,b)=>Number(savedKeys.has(b.key))-Number(savedKeys.has(a.key)));
@@ -142,8 +163,15 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
   const icon=(name:keyof typeof icons)=>'<svg class="sp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">'+icons[name]+'</svg>';
   const field=(title:string,name:string,opts:string)=>'<label>'+title+'<select name="'+name+'">'+opts+'</select></label>';
   const checkbox=(title:string,name:string,checked:boolean)=>'<label class="sp-check"><input name="'+name+'" type="checkbox"'+(checked?' checked':'')+'> '+title+'</label>';
-  const currentNotice=notice||(!plan.length&&!stale?l.noMatch:plan.length<3&&!stale?l.partial:'');
-  mount.innerHTML='<div class="sp-surface"><div class="sp-head"><h2 tabindex="-1" data-sp-heading>'+l.title+'</h2><span>'+text(number)+'</span></div><p class="sp-lead">'+l.summary+'</p>'+
+  const currentNotice=notice||(calendar?'':!plan.length&&!stale?l.noMatch:plan.length<3&&!stale?l.partial:'');
+  const modeButton=(value:'short'|'calendar',label:string)=>'<button type="button" class="sp-mode-button" data-planner-action="mode" data-key="'+value+'" aria-pressed="'+(value===(pref.mode??'short'))+'">'+label+'</button>';
+  const items=calendar?Array.from({length:pref.to-pref.from+1},(_,i)=>pref.from+i).flatMap(m=>{
+    const picks=snapshots.filter(s=>plannerMonth(s.date)===m);
+    const scheduled=existing.filter(c=>plannerMonth(c.date)===m&&!picks.some(s=>s.key===c.key));
+    const key=pref.year+'-'+String(m).padStart(2,'0');
+    return [{month:m,scheduled,past:key<today().slice(0,7),empty:!picks.length&&!scheduled.length},...picks];
+  }):snapshots;
+  mount.innerHTML='<div class="sp-surface"><div class="sp-head"><h2 tabindex="-1" data-sp-heading>'+l.title+'</h2><span>'+text(number)+'</span></div><p class="sp-lead">'+l.summary+'</p><div class="sp-modes" role="group" aria-label="'+l.mode+'">'+modeButton('short',l.shortMode)+modeButton('calendar',l.calendarMode)+'</div><p class="sp-mode-hint">'+(calendar?l.calendarHint:l.shortHint)+'</p>'+
    '<details class="sp-quick-goal"><summary>'+icon('target')+'<strong>'+l.pickGoal+'</strong>'+(anchor?'<span>'+text(anchor.event.displayTitle)+'</span>':'')+'</summary><form data-sp-goal-form><label>'+l.searchGoal+'<input type="search" data-sp-goal-search></label><label>'+l.goal+'<select name="quickGoal">'+goalOptions+'</select></label><button class="button button-secondary-light" type="submit">'+l.applyGoal+'</button></form></details>'+
    '<details class="sp-choices"'+(edit?' open':'')+'><summary>'+icon('sliders')+'<strong>'+l.edit+'</strong><span>'+text(prefDescription)+'</span></summary><form data-sp-form><div class="sp-grid">'+
    field(l.year,'year',optionYear)+field(l.from,'from',months(pref.from))+field(l.to,'to',months(pref.to))+
@@ -153,20 +181,24 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
    (pref.bucket!=='all'?field(l.bucket,'bucket',DISTANCE_FILTER_VALUES.map((v,i)=>option(v,ranges[i],pref.bucket)).join('')):'')+
    field(l.gap,'gap',[0,7,14,21,28].map(v=>option(v,v?String(v):l.any,pref.gap)).join(''))+
    (pref.query?'<label>'+l.query+'<input name="query" value="'+text(pref.query)+'" maxlength="120"></label>':'')+
-   '</div><div class="sp-checks">'+checkbox(l.monthly,'monthly',pref.monthly)+checkbox(l.family,'family',pref.family)+'</div><button class="button button-primary" type="submit">'+l.make+'</button></form></details>'+
+   '</div><div class="sp-checks">'+(calendar?'':checkbox(l.monthly,'monthly',pref.monthly))+checkbox(l.family,'family',pref.family)+'</div><button class="button button-primary" type="submit">'+l.make+'</button></form></details>'+
    (stale?'<div class="sp-warning" role="status">'+l.stale+' <button class="button button-secondary-light" data-planner-action="refresh">'+l.refresh+'</button>'+(anchorKey?' <button class="button button-secondary-light" data-planner-action="unlock">'+l.unpin+'</button>':'')+'</div>':'')+
    (currentNotice?'<p class="sp-message" role="status">'+text(currentNotice)+'</p>':'')+
-   '<ol class="sp-races">'+(snapshots.length?snapshots.map((s,i)=>{
+   '<ol class="sp-races">'+(items.length?items.map((s,i)=>{
+    if('month' in s)return '<li class="sp-month" data-sp-month="'+s.month+'"><strong>'+text(fullMonth(s.month))+'</strong>'+
+      (s.scheduled.length?'<span>'+l.inPlan+': '+s.scheduled.map(c=>text(c.title)).join(', ')+'</span>'+
+        (s.scheduled.some(c=>existing.some(other=>other.key!==c.key&&plannerOverlap(c.date,other.date)))?'<span class="sp-changed">'+l.savedOverlap+'</span>':''):s.empty?'<span>'+(s.past?l.pastMonth:l.emptyMonth)+'</span>':'')+'</li>';
     const p=plan.find(x=>x.key===s.key);
     if(!p)return '<li class="sp-race"><div><strong>'+text(s.title)+'</strong><p>'+text(shortDate(s.date))+' · '+l.unavailable+'</p></div></li>';
     const locked=anchorKey===p.key, d=ownerDeadline(p);
     const changed=s.date!==p.event.date||!canRetainDistance(p.event,s.km);
-    const prev=snapshots[i-1];
-    const reason=locked?l.locked:prev?l.interval+': '+seasonDays(prev.date,s.date)+' '+l.day:l.fits;
+    const prev=calendar?undefined:snapshots[i-1];
+    const reason=locked?l.locked:calendar?[p.event.surface&&fmtSurface(p.event.surface,language),p.event.region].filter(Boolean).join(' · ')||l.fits:prev?l.interval+': '+seasonDays(prev.date,s.date)+' '+l.day:l.fits;
+    const clashes=existing.filter(c=>c.key!==p.key&&plannerOverlap(c.date,p.event.date));
     const distances=plannerDistances(p.event,pref);
     const distanceControl=distances.length>1&&!stale?'<label class="sp-distance"><span class="sp-sr">'+l.distance+' · '+text(p.event.displayTitle)+'</span><select data-sp-distance data-key="'+text(p.key)+'">'+distances.map(k=>option(k,kmText(k),s.km??'')).join('')+'</select></label>':text(kmText(s.km));
     return '<li class="sp-race'+(locked?' sp-anchor':'')+'"><time datetime="'+text(s.date)+'">'+text(shortDate(s.date))+'</time><div><h3><a href="'+text(getSavedRaceDetailPath(p.event,language))+'">'+text(p.event.displayTitle)+'</a>'+(locked?'<span class="sp-goal">'+l.goal+'</span>':'')+'</h3><p>'+text(p.event.place)+' · '+distanceControl+(p.event.familyFriendly?' · '+l.familyLabel:'')+'</p>'+
-    '<small>'+text(reason)+' · <span data-sp-deadline data-key="'+text(p.key)+'">'+text(d.label)+'</span></small>'+(changed?'<strong class="sp-changed">'+l.liveChanged+' · '+l.currentDate+': '+text(shortDate(p.event.date))+'</strong>':'')+'</div><div class="sp-row-actions">'+
+    '<small>'+text(reason)+' · <span data-sp-deadline data-key="'+text(p.key)+'">'+text(d.label)+'</span></small>'+(clashes.length?'<strong class="sp-changed">'+l.overlap+' '+clashes.map(c=>text(c.title)).join(', ')+'</strong>':'')+(changed?'<strong class="sp-changed">'+l.liveChanged+' · '+l.currentDate+': '+text(shortDate(p.event.date))+'</strong>':'')+'</div><div class="sp-row-actions">'+
     (!stale?'<label class="sp-select-race" title="'+l.selectRace+'"><input type="checkbox" data-sp-select data-key="'+text(p.key)+'"'+(!excluded.has(p.key)?' checked':'')+'><span class="sp-sr">'+l.selectRace+' · '+text(p.event.displayTitle)+'</span></label>':'')+
     (!stale?'<button class="sp-text" data-planner-action="pin" data-key="'+text(p.key)+'">'+(locked?l.unpin:l.pin)+'</button>':'')+(!locked&&!stale?'<button class="button button-secondary-light button-small" data-planner-action="replace" data-key="'+text(p.key)+'">'+l.replace+'</button>':'')+'</div></li>';
    }).join(''):'')+'</ol>'+
@@ -177,7 +209,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
  const openReplace=(key:string)=>{
    const dialog=mount.querySelector<HTMLDialogElement>('[data-sp-dialog]');
    if(!dialog)return;
-   replaceKey=key; alternatives=plannerAlternatives(plan,key,getPool(),pref,anchorKey);
+   replaceKey=key; alternatives=plannerAlternatives(plan,key,suggestions(getPool()),suggestionPreferences(),anchorKey);
    const old=plan.find(x=>x.key===key);
    const targetFocus=mount.querySelector<HTMLElement>('[data-planner-action="replace"][data-key="'+CSS.escape(key)+'"]');
    dialog.addEventListener('close',()=>targetFocus?.focus(),{once:true});
@@ -198,7 +230,13 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     const events:(PlannerEvent & {additionalData:AdditionalEventData|null})[]=rows.flatMap(row=>{const p=mapPublicRaceEvent(row,year,0);return p&&/^\d+$/.test(p.row)&&!ambiguous.has(p.row)?[{...p,familyFriendly:hasExplicitFamilyOffer(p.publicNotes),additionalData:null}]:[];});
     if(seq!==loadSeq)return;
     catalog={events,deadlines:new Map(),available:false};lastFetch=Date.now();
-    if(snapshots.length)matchSaved();else build();
+    if(reopenCalendar){
+      reopenCalendar=false;
+      const goal=snapshots.find(s=>s.key===anchorKey), pool=getPool();
+      const anchored=goal&&current(goal)?pool.find(p=>p.key===goal.key):undefined;
+      if(goal&&(!anchored||goal.date!==anchored.event.date||!canRetainDistance(anchored.event,goal.km)))matchSaved();
+      else build(pool,anchored&&goal?{...anchored,km:goal.km}:undefined);
+    }else if(snapshots.length)matchSaved();else build();
     // A slow deadline source must not hold back the plan or rerender the
     // controls while the runner is choosing an alternative.
     void add.then(result=>{
@@ -249,6 +287,13 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
    if(act==='close'){mount.querySelector<HTMLDialogElement>('dialog')?.close();return;}
    if(act==='open'){document.querySelector<HTMLButtonElement>('[data-my-races-tab="plan"]')?.click();return;}
    if(loading || !catalog)return;
+   if(act==='mode'&&(key==='short'||key==='calendar')&&key!==(pref.mode??'short')){
+     const pinned=plan.find(p=>p.key===anchorKey);
+     pref={...pref,mode:key,...(key==='calendar'?{from:1,to:12}:{})};
+     notice='';edit=false;
+     if(!stale)build(getPool(),pinned);
+     render('[data-planner-action="mode"][data-key="'+key+'"]');return;
+   }
    if(!loading&&act==='replace'&&!stale){openReplace(key);return;}
    if(act==='pin'&&!stale&&plan.some(p=>p.key===key)) {anchorKey=anchorKey===key?'':key; excluded.delete(key);success=false;notice='';render('[data-sp-heading]');return;}
    if(act==='unlock'&&stale){anchorKey='';notice='';render('[data-sp-heading]');return;}
@@ -259,12 +304,14 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
    }
    if(act==='save'&&!stale){
     // Re-check the saved list in case another tab added a conflicting commitment.
-    const allowed=getPool(), selected=plan.filter(p=>!excluded.has(p.key));
+    const allowed=suggestions(getPool()), selected=plan.filter(p=>!excluded.has(p.key));
     if(!selected.length)return;
     if(selected.some(p=>!allowed.some(x=>x.key===p.key&&canRetainDistance(x.event,p.km)))){stale=true;render('[data-sp-heading]');return;}
     const r=savePlannerRaces(store,selected,anchorKey);success=r.ok;notice=r.ok?l.saved:l.errorSave;
     if(r.ok){
-     record={v:1,pref,anchor:selected.some(p=>p.key===anchorKey)?anchorKey:'',picks:selected.map(stamp)};
+     const keptGoal=pref.mode==='calendar' ? plan.find(p=>p.key===anchorKey&&savedRaces().some(r=>r.year+':'+r.eventId===p.key&&r.seasonGoal)) : undefined;
+     const stored=sortPlannerPlan(keptGoal&&!selected.some(p=>p.key===keptGoal.key)?[...selected,keptGoal]:selected);
+     record={v:1,pref,anchor:stored.some(p=>p.key===anchorKey)?anchorKey:'',picks:stored.map(stamp)};
      try {
       store?.setItem(STORAGE,JSON.stringify(record));
       if(imported && store?.getItem(STORAGE)===JSON.stringify(record)){
@@ -273,6 +320,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
       }
      } catch{/* races remain saved even if the draft preferences do not persist */}
      dispatchSavedRacesChanged(); onSaved();
+     if(pref.mode==='calendar'){anchorKey=record.anchor;build(getPool(),plan.find(p=>p.key===anchorKey));notice='';}
      render();
      const planTab=document.querySelector<HTMLButtonElement>('[data-my-races-tab="plan"]');
      planTab?.click();planTab?.focus();
@@ -315,18 +363,18 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     const pool=getPool(), prior=plan.find(p=>p.key===key), next=pool.find(p=>p.key===key);
     if(key&&!next)return;
     const pinned=next&&prior&&canRetainDistance(next.event,prior.km)?{...next,km:prior.km}:next;
-    anchorKey=pinned?.key??'';notice='';edit=false;build(pool,pinned);render('[data-sp-heading]');return;
+    anchorKey=pinned?.key??'';notice='';edit=false;build(pool,pinned);if(anchorKey)excluded.delete(anchorKey);render('[data-sp-heading]');return;
    }
    if(form.hasAttribute('data-sp-replacement')){
     const picked=alternatives[Number(values.get('choice'))];if(!picked||!values.has('choice')||stale)return;
-    const still=plannerAlternatives(plan,replaceKey,getPool(),pref,anchorKey).find(p=>p.key===picked.key&&p.km===picked.km);
+    const still=plannerAlternatives(plan,replaceKey,suggestions(getPool()),suggestionPreferences(),anchorKey).find(p=>p.key===picked.key&&p.km===picked.km);
     if(!still)return;
     if(excluded.delete(replaceKey))excluded.add(still.key);
     mount.querySelector<HTMLDialogElement>('dialog')?.close(); plan=sortPlannerPlan(plan.map(p=>p.key===replaceKey?still:p));snapshots=plan.map(stamp);success=false;notice='';render('[data-sp-heading]');return;
    }
    const y=String(values.get('year'));
    const next:PlannerPreferences={year:isSupportedPublicYear(y)?y:pref.year,from:Number(values.get('from')),to:Number(values.get('to')),maxKm:Number(values.get('maxKm')),gap:Number(values.get('gap')),
-    surface:String(values.get('surface')??''),region:String(values.get('region')??''),monthly:values.has('monthly'),family:values.has('family'),
+    surface:String(values.get('surface')??''),region:String(values.get('region')??''),monthly:pref.mode==='calendar'?pref.monthly:values.has('monthly'),mode:pref.mode,family:values.has('family'),
     query:String(values.get('query')??'').trim().slice(0,120),bucket:(String(values.get('bucket')??'all') as DistanceFilterValue)};
    if(next.from>next.to){edit=true;notice=l.invalid; const msg=mount.querySelector<HTMLElement>('.sp-message');if(msg)msg.textContent=notice;else form.insertAdjacentHTML('beforeend','<p class="sp-message" role="alert">'+text(notice)+'</p>');return;}
    const requestedGoal=next.year===pref.year?anchorKey:'';

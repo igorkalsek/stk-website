@@ -289,11 +289,24 @@ const renderNextStepSummary = (items: ReturnType<typeof getUpcomingSavedRaceDead
       <time datetime="${escapeHtml(race.event.date)}">${escapeHtml(formatDate(race.event.date, language))}</time>
     </a>
   </section>` : '';
+  const changes = races.filter(({ event, savedRace, ambiguousMasterIdentity }) =>
+    event && !ambiguousMasterIdentity && savedRace.title === event.title && savedRace.date !== event.date);
+  const recentChange = changes[0];
+  const changedRace = recentChange?.event;
+  const changed = changedRace && recentChange ? `<section class="next-race-step" data-my-races-date-change>
+    <a href="#${escapeHtml(getRaceCardId(recentChange.key))}">
+      <span class="action-icon" aria-hidden="true">${renderActionIcon('calendar')}</span>
+      <span class="next-race-label">${language === 'sl' ? 'Spremenjen datum' : 'Race date changed'}</span>
+      <strong>${escapeHtml(changedRace.title)}</strong>
+      <span><del>${escapeHtml(formatDate(recentChange.savedRace.date, language))}</del> <span aria-hidden="true">→</span>
+      <time datetime="${escapeHtml(changedRace.date)}">${escapeHtml(formatDate(changedRace.date, language))}</time></span>
+    </a>
+  </section>` : '';
   const item = items[0];
-  if (!item) return next;
+  if (!item) return next || changed ? `<div class="my-races-overview">${next}${changed}</div>` : '';
   const detailUrl = getSavedRaceDetailPath(item.event, language);
   const verified = item.event.verifiedDeadlines?.find(candidate => candidate.deadline.date === item.deadline.date);
-  return `<div class="my-races-overview">${next}<section class="next-registration-deadline" data-next-registration-deadline><p class="next-registration-deadline-title"><span class="action-icon">${renderActionIcon('calendar')}</span> ${escapeHtml(labels.nextDeadline)}</p><p class="next-registration-deadline-race"><a href="${escapeHtml(detailUrl)}">${escapeHtml(item.event.title)}</a></p><p class="next-registration-deadline-copy">${escapeHtml(verified?.label ?? deadlineLabel(item.deadline, labels))} ${escapeHtml(formatDeadlineDateAfterUntil(item.deadline.date, language))} · ${escapeHtml(conciseRelative(item.deadline, labels, language))}</p><a class="next-registration-deadline-jump" href="#${escapeHtml(getRaceCardId(item.key))}">${escapeHtml(labels.viewRace)}</a></section></div>`;
+  return `<div class="my-races-overview">${next}<section class="next-registration-deadline" data-next-registration-deadline><p class="next-registration-deadline-title"><span class="action-icon">${renderActionIcon('calendar')}</span> ${escapeHtml(labels.nextDeadline)}</p><p class="next-registration-deadline-race"><a href="${escapeHtml(detailUrl)}">${escapeHtml(item.event.title)}</a></p><p class="next-registration-deadline-copy">${escapeHtml(verified?.label ?? deadlineLabel(item.deadline, labels))} ${escapeHtml(formatDeadlineDateAfterUntil(item.deadline.date, language))} · ${escapeHtml(conciseRelative(item.deadline, labels, language))}</p><a class="next-registration-deadline-jump" href="#${escapeHtml(getRaceCardId(item.key))}">${escapeHtml(labels.viewRace)}</a></section>${changed}</div>`;
 };
 
 export const renderRaceWatch = (watch: RaceWatchResult, savedCount: number, language: 'sl' | 'en', loading = false, todayIso = getTodayIsoInLjubljana()) => {

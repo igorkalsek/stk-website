@@ -3,14 +3,14 @@ import { getStableEventId, normalizeFinderSearchText, type PublicRaceEvent } fro
 import { MAX_SAVED_RACES, SAVED_RACES_STORAGE_KEY, getSavedRaceKey, isSavedRaceStatus, normalizeSavedRaceInput, readSavedRaces, validateSavedRace, type MinimalStorage, type SavedRace } from './utils-saved-races.js';
 import type { PublicYear } from './utils-public-year.js';
 
-export type PlannerPreferences = { year: PublicYear; from: number; to: number; surface: string; region: string; bucket: DistanceFilterValue; maxKm: number; gap: number; monthly: boolean; family: boolean; query: string; };
+export type PlannerPreferences = { year: PublicYear; from: number; to: number; surface: string; region: string; bucket: DistanceFilterValue; maxKm: number; gap: number; monthly: boolean; mode?: 'short' | 'calendar'; family: boolean; query: string; };
 export type PlannerEvent = PublicRaceEvent & { familyFriendly: boolean };
 export type PlannerPick = { event: PlannerEvent; key: string; km: number | null };
 export type PlannerStamp = { key: string; title: string; date: string; km: number | null; deadline?: string };
 const DAY = 86400000;
 export const seasonDays = (a: string, b: string) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / DAY);
 export const plannerKey = (event: PlannerEvent) => getSavedRaceKey({ year: event.year, eventId: getStableEventId(event) });
-const month = (date: string) => Number(date.slice(5, 7));
+export const plannerMonth = (date: string) => Number(date.slice(5, 7));
 const byDate = (a: PlannerPick, b: PlannerPick) => a.event.date.localeCompare(b.event.date) || a.key.localeCompare(b.key);
 export const plannerDistances = (event: PlannerEvent, pref: PlannerPreferences) => [...new Set(parseRaceDistancesKm(event.distances))]
   .filter(km => (!pref.maxKm || km <= pref.maxKm) && isDistanceInRange(km, pref.bucket)).sort((a,b) => a-b);
@@ -25,7 +25,7 @@ export function plannerPool(events: PlannerEvent[], pref: PlannerPreferences, to
   return events.flatMap(event => {
     const key = plannerKey(event);
     const commitments = busy.get(event.date);
-    const m = month(event.date);
+    const m = plannerMonth(event.date);
     if (seen.has(key) || event.year !== pref.year || event.date < today || m < pref.from || m > pref.to
         || pref.region && pref.region !== event.region || pref.surface && normalizeFinderSearchText(pref.surface) !== normalizeFinderSearchText(event.surface)
         || pref.query && !normalizeFinderSearchText([event.title,event.place,event.region].join(' ')).includes(normalizeFinderSearchText(pref.query))
@@ -37,8 +37,38 @@ export function plannerPool(events: PlannerEvent[], pref: PlannerPreferences, to
   }).sort(byDate);
 }
 
+export function plannerCommitments(events: PlannerEvent[], pref: PlannerPreferences, saved: SavedRace[]) {
+  const live = new Map(events.map(event => [plannerKey(event), event]));
+  return saved.filter(race => race.year === pref.year && race.status !== 'completed')
+    .map(race => {
+      const key = getSavedRaceKey(race), event = live.get(key);
+      // A reused row must not replace the identity of a saved race.
+      const match = event && normalizeFinderSearchText(event.naziv_prireditve) === normalizeFinderSearchText(race.title) ? event : undefined;
+      return { key, date: match?.date ?? race.date, title: race.title, familyFriendly: match?.familyFriendly === true };
+    });
+}
+
+export function monthlyPlannerPreferences(pref: PlannerPreferences, today: string, commitments: ReturnType<typeof plannerCommitments>): PlannerPreferences {
+  const alreadyFamilyFriendly = pref.mode === 'calendar' && pref.family && commitments.some(c =>
+    c.familyFriendly && c.date >= today && plannerMonth(c.date) >= pref.from && plannerMonth(c.date) <= pref.to);
+  return alreadyFamilyFriendly ? { ...pref, family: false } : pref;
+}
+
+const weekend = (date: string) => {
+  const t = Date.parse(date + 'T00:00:00Z'), day = new Date(t).getUTCDay();
+  return day === 0 ? t - DAY : day === 6 ? t : null;
+};
+export const plannerOverlap = (a: string, b: string) => a === b || (weekend(a) !== null && weekend(a) === weekend(b));
+
+export function monthlyPlannerPool(pool: PlannerPick[], pref: PlannerPreferences, commitments: ReturnType<typeof plannerCommitments>, savedKeys: Set<string>, anchorKey = '') {
+  return pool.filter(p => p.key === anchorKey || (!savedKeys.has(p.key) && !commitments.some(c =>
+    plannerMonth(c.date) === plannerMonth(p.event.date) || plannerOverlap(c.date, p.event.date)
+    || Math.abs(seasonDays(c.date, p.event.date)) < pref.gap)));
+}
+
 const compatible = (a: PlannerPick, b: PlannerPick, pref: PlannerPreferences) =>
-  a.key !== b.key && a.event.date !== b.event.date && (!pref.monthly || month(a.event.date) !== month(b.event.date))
+  a.key !== b.key && a.event.date !== b.event.date && (pref.mode !== 'calendar' || !plannerOverlap(a.event.date, b.event.date))
+  && (!(pref.monthly || pref.mode === 'calendar') || plannerMonth(a.event.date) !== plannerMonth(b.event.date))
   && Math.abs(seasonDays(a.event.date, b.event.date)) >= pref.gap;
 
 function chooseDistance(pick: PlannerPick, pref: PlannerPreferences, index: number, anchor?: PlannerPick): PlannerPick {
@@ -46,11 +76,11 @@ function chooseDistance(pick: PlannerPick, pref: PlannerPreferences, index: numb
   const options = plannerDistances(pick.event,pref);
   if (!options.length) return pick;
   const max = anchor?.km ?? (pref.maxKm || Math.min(20, options.at(-1)!));
-  const target = max * (anchor && pick.event.date >= anchor.event.date ? .65 : [0.52,0.68,0.86][index]);
+  const target = max * (anchor && pick.event.date >= anchor.event.date ? .65 : [0.52,0.68,0.86][Math.min(2,index)]);
   return {...pick, km: options.reduce((a,b) => Math.abs(a-target) <= Math.abs(b-target) ? a : b)};
 }
 
-// A bounded three-slot search. A state keeps the best prefix per endpoint,
+// A bounded search (three picks or one per month). A state keeps the best prefix per endpoint,
 // length, family-match bit and anchor bit. Future compatibility depends only
 // on the last date because picks are in chronological order.
 export function buildPlannerPlan(pool: PlannerPick[], pref: PlannerPreferences, anchor?: PlannerPick): PlannerPick[] {
@@ -73,7 +103,7 @@ export function buildPlannerPlan(pool: PlannerPick[], pref: PlannerPreferences, 
     for(let j=0;j<i;j++){
       if(!compatible(rows[j],candidate,pref))continue;
       for(const path of states[j].values()){
-        if(path.picks.length>=3)continue;
+        if(path.picks.length >= (pref.mode === 'calendar' ? pref.to - pref.from + 1 : 3))continue;
         const pick=chooseDistance(candidate,pref,path.picks.length,anchor);
         const prev=path.picks.at(-1)!;
         const gap=seasonDays(prev.event.date,pick.event.date);
@@ -95,14 +125,14 @@ export function plannerAlternatives(plan: PlannerPick[], replaceKey: string, poo
   const old=plan.find(p=>p.key===replaceKey);
   if (!old || old.key===anchorKey) return [];
   const kept=plan.filter(p=>p.key!==replaceKey);
-  return pool.filter(p=>!kept.some(k=>!compatible(k,p,pref)))
+  return pool.filter(p=>(pref.mode !== 'calendar' || plannerMonth(p.event.date) === plannerMonth(old.event.date)) && !kept.some(k=>!compatible(k,p,pref)))
     .filter(p=>!pref.family || p.event.familyFriendly || kept.some(k=>k.event.familyFriendly))
     .flatMap(p=> {
       const km=plannerDistances(p.event,pref);
       const nearest=km.filter(n=>p.key!==old.key||n!==old.km).sort((a,b)=>Math.abs(a-(old.km??0))-Math.abs(b-(old.km??0))||a-b)[0];
       return nearest!==undefined||(!km.length&&p.key!==old.key)?[{...p,km:nearest??null}]:[];
     })
-    .sort((a,b)=>Number(month(a.event.date)!==month(old.event.date))-Number(month(b.event.date)!==month(old.event.date))
+    .sort((a,b)=>Number(plannerMonth(a.event.date)!==plannerMonth(old.event.date))-Number(plannerMonth(b.event.date)!==plannerMonth(old.event.date))
       || Math.abs(seasonDays(old.event.date,a.event.date))-Math.abs(seasonDays(old.event.date,b.event.date)) || byDate(a,b))
     .slice(0,3);
 }

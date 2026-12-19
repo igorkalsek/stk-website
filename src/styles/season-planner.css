@@ -102,3 +102,10 @@
   white-space:nowrap;
  }
 }
+
+.sp-modes{display:flex;flex-wrap:wrap;gap:.3rem;width:fit-content;max-width:100%;padding:.25rem;border:1px solid #d6e4e3;border-radius:.85rem;background:#edf4f3}
+.sp-mode-button{border:0;border-radius:.62rem;padding:.54rem .72rem;min-height:44px;background:transparent;color:#345456;font:inherit;font-size:.88rem;font-weight:650;cursor:pointer}
+.sp-mode-button[aria-pressed=true]{background:#153f42;color:#fff}
+.sp-mode-hint{margin:.45rem 0 .85rem;color:#486468;font-size:.88rem}
+.sp-month{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .65rem;padding:.38rem .55rem;border-bottom:1px solid #dce8e7;font-size:.85rem;color:#486468}
+.sp-month strong{color:#153f42;text-transform:capitalize}
