@@ -187,3 +187,25 @@ describe('nearby finder alternatives', () => {
       state => state.month === '01' ? 2 : 0, { month: { '01': 'Januar' } }), []);
   });
 });
+
+describe('same-month regional recovery', () => {
+  const regions = { Podravska: 'Podravska', Savinjska: 'Savinjska', 'Osrednjeslovenska': 'Osrednjeslovenska' };
+  const input = { year: '2027', q: 'trail', month: '03', region: 'Podravska', surface: 'trail', distance: 'over-5-to-10', family: true };
+  it('offers the best named matching region and keeps the month and all remaining criteria', () => {
+    const suggestions = getFinderRecoverySuggestions(input, 'sl', (state) => {
+      if (state.year !== input.year || state.q !== input.q || state.month !== input.month || state.surface !== input.surface || state.distance !== input.distance || !state.family) return 0;
+      return state.region === 'Savinjska' ? 2 : state.region === 'Osrednjeslovenska' ? 1 : !state.region ? 3 : 0;
+    }, { region: regions }, 2);
+    assert.deepEqual(suggestions.map(({ filter, replacement, replacementLabel, resultCount }) => [filter.kind, replacement, replacementLabel, resultCount]), [['region','Savinjska','Savinjska',2]]);
+  });
+  it('keeps broad removal for an undated search, or when no offered region yields a result', () => {
+    for (const month of ['', '03']) {
+      const suggestions = getFinderRecoverySuggestions({ ...input, month }, 'en', (state) => !state.region ? 3 : 0, { region: regions });
+      assert.equal(suggestions[0].filter.kind, 'region');
+      assert.equal(suggestions[0].replacement, undefined);
+    }
+  });
+  it('honors the two-action presentation limit even when more relaxations match', () => {
+    assert.equal(getFinderRecoverySuggestions(input, 'en', () => 1, { region: regions }, 2).length, 2);
+  });
+});

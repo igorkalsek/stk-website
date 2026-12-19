@@ -578,21 +578,27 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     `).join('');
   };
 
+  const FINDER_RECOVERY_LIMIT = 2;
+
   const applyFinderRecoveryReplacement = (kind: string, value: string) => {
-    if (kind !== 'month' && kind !== 'distance') return;
+    if (kind !== 'month' && kind !== 'distance' && kind !== 'region') return;
     if (nearbySelection || getFilters().sort === 'my-races') return;
     const finderState = getFinderUrlStateForUrl();
     const available = getActiveFilterLabelLookup();
     if (!available[kind] || !Object.hasOwn(available[kind]!, value)) return;
     const suggestions = getFinderRecoverySuggestions(finderState, locale.language,
-      (candidate) => filterFinderEvents(getFiltersForFinderState(candidate), false).length, available);
+      (candidate) => filterFinderEvents(getFiltersForFinderState(candidate), false).length, available, FINDER_RECOVERY_LIMIT);
     if (!suggestions.some((candidate) => candidate.filter.kind === kind && candidate.replacement === value)) return;
     if (searchUrlTimer) window.clearTimeout(searchUrlTimer);
     state.userInteracted = true;
     state.visibleCount = PAGE_SIZE;
     rebuildControlsFromFinderState(stateForYear({ ...finderState, [kind]: value }, activeYear));
     renderResults();
-    syncUrlFromControls();
+    syncUrlFromControls(getFinderUrlStateForUrl(), true);
+    // The chosen button has been replaced by results; give keyboard users a stable destination.
+    const resultsTitle = document.getElementById('results-title');
+    resultsTitle?.setAttribute('tabindex', '-1');
+    resultsTitle?.focus();
   };
 
   const removeActiveFilterChip = (kind: string, value: string) => {
@@ -1251,7 +1257,8 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
               getFinderUrlStateForUrl(),
               locale.language,
               (finderState) => filterFinderEvents(getFiltersForFinderState(finderState), false).length,
-              getActiveFilterLabelLookup()
+              getActiveFilterLabelLookup(),
+              FINDER_RECOVERY_LIMIT
             );
         renderFilterEmptyState(recoverySuggestions);
       }

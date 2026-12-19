@@ -84,7 +84,11 @@ export const removeActiveFinderFilter = (input: Partial<FinderUrlState>, kind: A
 };
 
 // Try a nearby existing option before dropping a constraint altogether.
-const nearbyRecoveryValues = (filter: ActiveFilterChip, lookup: ActiveFilterLabelLookup): string[] => {
+const nearbyRecoveryValues = (filter: ActiveFilterChip, lookup: ActiveFilterLabelLookup, selectedMonth: string): string[] => {
+  // A named region is a useful alternative for the same month, not a claim of proximity.
+  if (filter.kind === 'region') {
+    return selectedMonth ? Object.keys(lookup.region ?? {}).filter((value) => value && value !== filter.value) : [];
+  }
   if (filter.kind !== 'month' && filter.kind !== 'distance') return [];
   const values: readonly string[] = filter.kind === 'month'
     ? Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'))
@@ -104,7 +108,7 @@ export const getFinderRecoverySuggestions = (
 ): FinderRecoverySuggestion[] => getActiveFinderFilters(input, language, lookup)
   .filter((filter) => filter.kind !== 'sort')
   .map((filter, order) => {
-    const narrow = nearbyRecoveryValues(filter, lookup)
+    const narrow = nearbyRecoveryValues(filter, lookup, sanitizeFinderUrlState(input).month)
       .map((replacement) => ({
         replacement,
         replacementLabel: fallbackLabel(language, filter.kind, replacement, lookup),
