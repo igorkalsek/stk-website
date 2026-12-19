@@ -1646,6 +1646,55 @@ test.describe('season planner', () => {
     await expect(monthly).not.toBeChecked();
     await expect(length).toBeFocused();
   });
+  test('monthly mode shows all months, preserves the existing race and adds only checked suggestions',async({page})=>{
+    await setupPlanner(page);
+    await page.setViewportSize({width:320,height:900});
+    await page.addInitScript(()=>{ if(!localStorage.getItem('stkSavedRacesV2'))localStorage.setItem('stkSavedRacesV2',JSON.stringify({version:2,races:[{version:2,eventId:'r000403',year:'2027',date:'2027-05-22',title:'May Goal',status:'registered'}]})); });
+    await page.goto('/moji-teki/?view=planner');
+    const planner=page.locator('#my-races-planner-panel');
+    await expect(planner.getByText('Do 3 predlogi.',{exact:false})).toBeVisible();
+    await planner.getByRole('button',{name:'Po en tek na mesec'}).click();
+    await expect(planner.locator('[data-sp-month]')).toHaveCount(12);
+    await expect(planner.locator('[data-sp-month="5"]')).toContainText('Že v Načrtu: May Goal');
+    await expect(planner.locator('[data-sp-month="1"]')).toContainText('Ni ustreznega predloga');
+    await expect(planner.locator('.sp-race')).toHaveCount(2);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await planner.locator('.sp-race').filter({hasText:'March Trail'}).getByRole('checkbox').uncheck();
+    await planner.getByRole('button',{name:'Dodajte izbrane teke v Načrt'}).click();
+    const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races);
+    expect(saved).toHaveLength(2);
+    expect(saved.find((race:{eventId:string})=>race.eventId==='r000403').status).toBe('registered');
+    await page.goto('/moji-teki/?view=planner');
+    await expect(planner.getByRole('button',{name:'Po en tek na mesec'})).toHaveAttribute('aria-pressed','true');
+    await expect(planner.locator('[data-sp-month="4"]')).toContainText('Že v Načrtu');
+  });
+  test('shows a live date change beside the next registration deadline without rewriting the saved date',async({page})=>{
+    await setupPlanner(page,{enabled:true});
+    await page.addInitScript(()=>localStorage.setItem('stkSavedRacesV2',JSON.stringify({version:2,races:[
+      {version:2,eventId:'r000402',year:'2027',date:'2027-04-17',title:'April Trail',status:'planning'},
+      {version:2,eventId:'r000401',year:'2027',date:'2027-03-27',title:'March Trail',status:'planning'}
+    ]})));
+    await page.goto('/moji-teki/');
+    const note=page.locator('[data-my-races-date-change]');
+    await expect(note).toContainText('Spremenjen datum');
+    await expect(note.locator('del')).toContainText('17.');
+    await expect(note.locator('time')).toHaveAttribute('datetime','2027-03-27');
+    await expect(page.locator('[data-next-registration-deadline]')).toContainText('March Trail');
+    const storage=await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races);
+    expect(storage.find((r:{eventId:string})=>r.eventId==='r000402').date).toBe('2027-04-17');
+  });
+  test('English desktop separates the monthly plan from the short shortlist',async({page})=>{
+    await setupPlanner(page);
+    await page.setViewportSize({width:1440,height:940});
+    await page.goto('/en/my-races/?view=planner');
+    const planner=page.locator('#my-races-planner-panel');
+    await expect(planner.getByRole('button',{name:'Around your goal race'})).toHaveAttribute('aria-pressed','true');
+    await planner.getByRole('button',{name:'One race per month'}).click();
+    await expect(planner.locator('[data-sp-month]')).toHaveCount(12);
+    await expect(planner.locator('[data-sp-month="12"]')).toContainText('No matching race');
+    await planner.getByRole('button',{name:'Around your goal race'}).click();
+    await expect(planner.locator('.sp-race')).toHaveCount(3);
+  });
   test('English mobile Finder hands only supported filters to planner and keeps normal tab as default',async({page})=>{
     await setupPlanner(page); await page.setViewportSize({width:320,height:900});
     await page.goto('/en/find-races/?year=2027&month=04&region=Podravska&surface=trail&distance=over-5-to-10',{waitUntil:'domcontentloaded'});

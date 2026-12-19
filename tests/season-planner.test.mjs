@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPlannerPlan, plannerAlternatives, plannerPool, savePlannerRaces } from '../.cache/dist-test/utils-season-planner.js';
+import { buildPlannerPlan, monthlyPlannerPool, plannerCommitments, plannerOverlap, plannerAlternatives, plannerPool, savePlannerRaces } from '../.cache/dist-test/utils-season-planner.js';
 import { SAVED_RACES_STORAGE_KEY, readSavedRaces, setSavedRaceStatusInStorage } from '../.cache/dist-test/utils-saved-races.js';
 const ev=(row,date,distances,familyFriendly=false,surface='trail')=>({row:String(row),year:'2027',date,distances,surface,naziv_prireditve:'Test '+row,title:'Test '+row,region:'Goriška',place:'Kraj',familyFriendly});
 const pref={year:'2027',from:3,to:5,surface:'trail',region:'',bucket:'all',maxKm:20,gap:14,monthly:true,family:false,query:''};
@@ -66,4 +66,37 @@ test('a selected discipline and goal survive reload and status edits, without ad
  assert.equal(all.filter(r=>r.seasonGoal).length,1);
  assert.equal(all.find(r=>r.seasonGoal).eventId,'r000001');
  assert.equal(all.find(r=>r.eventId===saved.eventId).status,'registered');
+});
+
+test('calendar fills twelve slots, leaves existing races intact and respects missing months',()=>{
+ const y={...pref,mode:'calendar',from:1,to:12,gap:14};
+ const year=Array.from({length:12},(_,i)=>ev(100+i,'2027-'+String(i+1).padStart(2,'0')+'-15','7;12;20'));
+ const ready=plannerPool(year,y,'2026-12-19',[]);
+ const goal={...ready[4],km:20};
+ const full=buildPlannerPlan(ready,y,goal);
+ assert.equal(full.length,12);
+ assert.deepEqual(full[4],goal);
+ assert.ok(full.every(p=>Number.isFinite(p.km)));
+ assert.equal(buildPlannerPlan(ready,{...y,mode:'short'}).length,3);
+ const existing=stamp(104,'registered','2027-05-15');
+ const existingRaw=JSON.stringify({version:2,races:[existing]});
+ const eligible=monthlyPlannerPool(ready.filter(p=>p.event.row!=='101'),y,plannerCommitments(year,y,[existing]),new Set([goal.key]));
+ const plan=buildPlannerPlan(eligible,y);
+ assert.deepEqual(plan.map(p=>p.event.date.slice(5,7)),['01','03','04','06','07','08','09','10','11','12']);
+ const storage=memory(existingRaw);
+ assert.deepEqual(savePlannerRaces(storage,plan),{ok:true,added:10});
+ assert.deepEqual(JSON.parse(storage.getItem(SAVED_RACES_STORAGE_KEY)).races.at(-1),existing);
+ const july=plan.find(p=>p.event.date.includes('-07-'));
+ assert.ok(plannerAlternatives(plan,july.key,eligible,y).every(p=>p.event.date.includes('-07-')));
+});
+test('calendar honours live saved dates and single-weekend collisions across month boundaries',()=>{
+ const y={...pref,mode:'calendar',from:7,to:9,gap:0};
+ const year=[ev(50,'2027-07-31','10'),ev(51,'2027-08-01','10'),ev(52,'2027-08-22','10')];
+ const saved=stamp(50,'registered','2027-07-24');
+ const commitments=plannerCommitments(year,y,[saved]);
+ assert.equal(commitments[0].date,'2027-07-31');
+ assert.equal(plannerOverlap('2027-07-31','2027-08-01'),true);
+ assert.equal(plannerOverlap('2027-07-31','2027-08-02'),false);
+ const eligible=monthlyPlannerPool(plannerPool(year,y,'2026-12-19',[]),y,commitments,new Set([commitments[0].key]));
+ assert.deepEqual(eligible.map(p=>p.event.row),['52']);
 });
