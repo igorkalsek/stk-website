@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { initializeStkAnalyticsClickTracking, normalizeOrganizerPlacement } from '../.cache/dist-test/lib/stkAnalytics.js';
+import { initializeStkAnalyticsClickTracking, normalizeOrganizerPlacement, trackStkCalendarSubscription } from '../.cache/dist-test/lib/stkAnalytics.js';
 
 const organizerPage = readFileSync('src/components/OrganizerPage.astro', 'utf8');
+const calendarPage = readFileSync('src/components/PersonalCalendarContent.astro', 'utf8');
+const homeNews = readFileSync('src/components/HomeNews.astro', 'utf8');
 const organizerWorkflow = readFileSync('src/components/OrganizerWorkflow.astro', 'utf8');
 
 test('organizer placement values use the backend contract and fail safely', () => {
@@ -14,7 +16,7 @@ test('organizer placement values use the backend contract and fail safely', () =
   assert.equal(normalizeOrganizerPlacement(undefined), 'unknown');
 });
 
-test('SL and EN organizer links share the five-action analytics contract', () => {
+test('SL and EN organizer links share the existing actions and wire both new CTAs', () => {
   for (const action of ['check_2027_dates', 'confirm_race', 'find_race', 'add_race', 'view_organizer_stats_info']) {
     assert.match(`${organizerPage}\n${organizerWorkflow}`, new RegExp(action));
   }
@@ -27,6 +29,11 @@ test('SL and EN organizer links share the five-action analytics contract', () =>
   assert.doesNotMatch(organizerPage, /data-organizer-action="check_2027_dates"/);
   assert.match(organizerWorkflow, /const labels = en \?/);
   assert.doesNotMatch(organizerWorkflow, /data-analytics-event-type/);
+  assert.match(homeNews, /data-organizer-action="view_organizer_options"/);
+  assert.match(organizerPage, /data-organizer-action="open_share_link_email"/);
+  assert.match(calendarPage, /data-calendar-subscription-provider="google"/);
+  assert.match(calendarPage, /data-calendar-subscription-provider="apple"/);
+  assert.match(calendarPage, /await navigator.clipboard.writeText\(url\);\s+trackStkCalendarSubscription\('outlook'\)/);
 });
 
 test('delegated organizer clicks emit once, remain navigable, avoid external analytics, and honor opt-out', async () => {
@@ -102,7 +109,9 @@ test('delegated organizer clicks emit once, remain navigable, avoid external ana
       ['find_race', 'confirmation', 'organizer_home'],
       ['find_race', 'planner_final', 'organizer_planner'],
       ['confirm_race', 'planner_final', 'organizer_planner'],
-      ['add_race', 'main', 'organizer_home']
+      ['add_race', 'main', 'organizer_home'],
+      ['view_organizer_options', 'home_updates', 'home_updates'],
+      ['open_share_link_email', 'main', 'organizer_home']
     ];
 
     for (const [action, placement] of cases) {
@@ -120,11 +129,29 @@ test('delegated organizer clicks emit once, remain navigable, avoid external ana
     const activeStep = new FakeElement({ tag: 'span', dataset: { organizerAction: 'confirm_race', organizerPlacement: 'workflow' } });
     clickHandler({ target: activeStep, defaultPrevented: false });
 
+    for (const provider of ['google', 'apple']) {
+      const link = new FakeElement({ href: '/destination/?private=hidden', dataset: { calendarSubscriptionProvider: provider } });
+      clickHandler({ target: link, defaultPrevented: false });
+    }
+    trackStkCalendarSubscription('outlook');
+
     optedOut = true;
+    trackStkCalendarSubscription('outlook');
     const optedOutLink = new FakeElement({ href: '/en/find-races/', dataset: { organizerAction: 'find_race', organizerPlacement: 'main' } });
     clickHandler({ target: optedOutLink, defaultPrevented: false });
 
-    const sent = await Promise.all(payloads);
+    const allSent = await Promise.all(payloads);
+    const sent = allSent.filter((entry) => entry.event_type === 'organizer_action_clicked');
+    const calendarEvents = allSent.filter((entry) => entry.event_type === 'calendar_add_clicked');
+    assert.equal(allSent.length, sent.length + 3);
+    assert.deepEqual(calendarEvents.map((e) => [e.action_type, e.calendar_type, e.placement]), [
+      ['subscription_google_open', 'google', 'personal_calendar'],
+      ['subscription_apple_open', 'apple', 'personal_calendar'],
+      ['subscription_outlook_copy', 'outlook', 'personal_calendar']
+    ]);
+    for (const event of calendarEvents) {
+      assert.deepEqual(Object.keys(event).sort(), ['action_type','calendar_type','event_type','language','page_path','placement','user_agent_group']);
+    }
     assert.equal(sent.length, cases.length + 1);
     assert.deepEqual(sent.map(({ event_type }) => event_type), Array(sent.length).fill('organizer_action_clicked'));
     assert.equal(sent.filter(({ event_type }) => event_type === 'external_link_clicked').length, 0);
