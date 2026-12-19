@@ -5,7 +5,7 @@ export const MAX_SAVED_RACES = 500;
 
 export type MinimalStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 export type SavedRaceStatus = 'following' | 'planning' | 'registered' | 'completed';
-export type SavedRace = { version: 2; eventId: string; year: string; date: string; title: string; status: SavedRaceStatus };
+export type SavedRace = { version: 2; eventId: string; year: string; date: string; title: string; status: SavedRaceStatus; plannedKm?: number; seasonGoal?: true };
 export type SavedRacesState = { version: 2; races: SavedRace[] };
 export type SavedRaceInput = Omit<SavedRace, 'version' | 'status'> & { status?: SavedRaceStatus };
 export type SavedRacesResult = { state: SavedRacesState; persistent: boolean };
@@ -41,7 +41,10 @@ export const validateSavedRace = (value: unknown): SavedRace | null => {
   if (record.version !== SAVED_RACES_VERSION) return null;
   const identity = validateIdentity(record);
   if (!identity) return null;
-  return { version: 2, ...identity, status: isSavedRaceStatus(record.status) ? record.status : DEFAULT_SAVED_RACE_STATUS };
+  const km = record.plannedKm;
+  return { version: 2, ...identity, status: isSavedRaceStatus(record.status) ? record.status : DEFAULT_SAVED_RACE_STATUS,
+    ...(typeof km === 'number' && Number.isFinite(km) && km > 0 && km <= 1000 ? { plannedKm: km } : {}),
+    ...(record.seasonGoal === true ? { seasonGoal: true as const } : {}) };
 };
 
 const validateLegacySavedRace = (value: unknown): Omit<SavedRace, 'version' | 'status'> | null => {
@@ -150,7 +153,7 @@ export const setSavedRaceStatus = (state: SavedRacesState, race: SavedRaceInput,
   const index = validState.races.findIndex((savedRace) => getSavedRaceKey(savedRace) === key);
   if (index < 0) return addSavedRace(validState, validRace);
   const races = [...validState.races];
-  races[index] = validRace;
+  races[index] = { ...races[index], ...validRace };
   return { version: 2, races };
 };
 
@@ -176,3 +179,4 @@ export const toggleSavedRaceInStorage = (storage: MinimalStorage | null | undefi
   const result = toggleSavedRace(readSavedRaces(storage).state, race);
   return { ...writeSavedRaces(storage, result.state), saved: result.saved };
 };
+
