@@ -9,11 +9,11 @@ const catalogue = JSON.parse(readFileSync(new URL('../src/data/place-ai-pilot.js
 const expected = ['Q1010', 'Q1012', 'Q1021', 'Q12803854', 'Q1378440', 'Q15930', 'Q1944509', 'Q3500293', 'Q392333', 'Q437', 'Q4779331', 'Q631387', 'Q8011202', 'Q903426'];
 const imageOnlyBindings = JSON.parse(readFileSync(new URL('../src/data/place-ai-edition-bindings.json', import.meta.url), 'utf8'));
 
-test('193 approved place illustrations have local WebP pairs and valid release status', () => {
+test('198 approved place illustrations have local WebP pairs and valid release status', () => {
   assert.equal(catalogue.releaseStatus, 'PENDING_RELEASE_REVIEW');
-  assert.equal(catalogue.entries.length, 193);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 193);
-  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 193);
+  assert.equal(catalogue.entries.length, 198);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.placeId)).size, 198);
+  assert.equal(new Set(catalogue.entries.map(entry => entry.assetPath)).size, 198);
   const legacy = catalogue.entries.filter(entry => entry.status === 'OWNER_APPROVED_DRAFT_PILOT');
   assert.deepEqual(legacy.map(entry => entry.placeId).sort(), [...expected, 'Q15886'].sort());
   const revised = new Map([['Q1021', 'V2'], ['Q3500293', 'V3'], ['Q4779331', 'V3'], ['Q2409039', 'V2'],
@@ -560,7 +560,7 @@ test('two final first-time series 13/14 motifs match Master 2026 without reselec
 
 test('image-only bindings match full Master snapshots and fail closed without modifying DEV-056 locations', () => {
   const legacy = imageOnlyBindings.entries.slice(0, 19);
-  assert.equal(imageOnlyBindings.entries.filter(item => item.placeId).length, 134);
+  assert.equal(imageOnlyBindings.entries.filter(item => item.placeId).length, 149);
   const allowed = new Map([['Krvavec', 'Q1378440'], ['Trboje', 'Q3500293'], ['Trbovlje', 'Q8011202'], ['Tacen (Ljubljana)', 'Q12803854']]);
   const seen = new Set();
   for (const item of imageOnlyBindings.entries) {
@@ -598,6 +598,41 @@ test('image-only bindings match full Master snapshots and fail closed without mo
     place: kocevsko.expectedPlace, region: kocevsko.expectedRegion };
   assert.equal(resolveExactPlaceAiEditionId(edition, imageOnlyBindings.entries, catalogue.entries), kocevsko.placeId);
   assert.equal(resolveExactPlaceAiEditionId({ ...edition, date: '2027-05-28' }, imageOnlyBindings.entries, catalogue.entries), null);
+});
+
+test('December package illustrations only fill the reviewed edition snapshots', () => {
+  const reviewed = [
+    ['2026', 25, 'lucija'],
+    ['2026', 44, 'lucija'],
+    ['2026', 79, 'mekinje'],
+    ['2026', 84, 'lisca'],
+    ['2026', 276, 'zetale'],
+    ['2026', 308, 'skalsko-jezero'],
+    ['2027', 3, 'lucija'],
+    ['2027', 5, 'lucija']
+  ];
+  for (const [year, row, asset] of reviewed) {
+    const binding = imageOnlyBindings.entries.find(item => item.year === year && item.masterRow === row);
+    assert.ok(binding, `missing image binding ${year}!${row}`);
+    const identity = {
+      year, row: String(row), date: binding.expectedDate, rawTitle: binding.expectedTitle,
+      place: binding.expectedPlace, region: binding.expectedRegion
+    };
+    for (const lang of ['sl', 'en']) {
+      const choose = (race, bindings = imageOnlyBindings.entries) => selectRacePlaceAi(
+        race, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS, catalogue.entries, lang, bindings
+      );
+      const selected = choose(identity);
+      assert.equal(selected?.match, 'edition');
+      assert.equal(selected?.image.src, `/images/places/ai/${asset}-aerial.webp`);
+      assert.equal(selected?.image.responsive?.thumbnail, `/images/places/ai/${asset}-aerial-thumb.webp`);
+      assert.equal(choose({ ...identity, date: '2028-01-01' }), null);
+      assert.equal(choose({ ...identity, region: 'Druga regija' }), null);
+      assert.equal(choose(identity, [...imageOnlyBindings.entries, binding]), null);
+      assert.notEqual(choose({ ...identity, year: '2028' })?.placeId, selected.placeId);
+      assert.notEqual(choose({ ...identity, row: '9999' })?.placeId, selected.placeId);
+    }
+  }
 });
 
 test('Ribnica 2027!76 uses the verified Master region and preserves fail-closed matching', () => {
