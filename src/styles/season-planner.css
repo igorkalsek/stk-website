@@ -1,0 +1,54 @@
+.my-races-page .my-races-tabs:has([data-my-races-tab="planner"]) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
+.my-races-page .my-races-tabs:has([data-my-races-tab="planner"]) button {min-width:0;padding-inline:.18rem;text-wrap:balance;}
+.my-races-page [data-my-races-panel][hidden], .my-races-page [data-my-races-backup][hidden] {display:none!important}
+.sp-surface {background:#fff;border:1px solid #d5e5dc;border-radius:16px;padding:clamp(.65rem,2.4vw,1.3rem); color:#173a3b;overflow-wrap:anywhere}
+.sp-head {display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.sp-head h2 {margin:0;line-height:1.08;letter-spacing:-.032em;font-size:clamp(1.42rem,3vw,2rem)}
+.sp-head>span {white-space:nowrap;border-radius:99px;background:#e8f1e7;color:#235a4f;padding:.26rem .55rem;font-size:.81rem;font-weight:750}
+.sp-lead,.sp-message {color:#45635a;margin:.38rem 0 .65rem;font-size:.9rem}
+.sp-warning {padding:.6rem;background:#fff3db;border:1px solid #ecd7a8;border-radius:9px;font-size:.87rem;margin:.5rem 0}
+.sp-warning button {margin-top:.25rem}
+.sp-choices {border:1px solid #dbe8df;border-radius:10px;background:#f1f5ee;margin-block:.6rem}
+.sp-choices>summary {display:flex;gap:.6rem;justify-content:space-between;align-items:center;cursor:pointer;padding:.55rem .65rem;color:#355550;font-size:.86rem}
+.sp-choices>summary strong {flex:none;color:#164e48;text-decoration:underline;text-underline-offset:.2em}
+.sp-choices form {padding:.2rem .65rem .65rem}
+.sp-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:.5rem}
+.sp-grid label {display:grid;gap:.2rem;align-content:start;font-size:.81rem;font-weight:700}
+.sp-grid :is(select,input) {display:block;width:100%;min-width:0;min-height:44px;background:white;color:#1f4943;border:1px solid #b9d1c6;border-radius:8px;padding:.3rem .45rem;font:inherit}
+.sp-checks {display:flex;flex-wrap:wrap;gap:.1rem .75rem;margin:.5rem 0;font-size:.81rem}
+.sp-check {min-height:37px;display:inline-flex;align-items:center;gap:.35rem}
+.sp-races {list-style:none;padding:0;margin:.65rem 0;display:grid;gap:.45rem}
+.sp-race {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.55rem;padding:.56rem;border:1px solid #dbe6dd;border-radius:10px}
+.sp-race.sp-anchor {background:#fffaf0;border-color:#e4cf9f}
+.sp-race time {border-radius:8px;padding:.35rem .45rem;background:#ecf2e9;color:#245a54;font-size:.82rem;font-weight:800;white-space:nowrap;text-align:center}
+.sp-anchor time {background:#f5e8c7;color:#654914}
+.sp-race h3,.sp-race p {margin:0}
+.sp-race h3 {font-size:clamp(1rem,1.75vw,1.15rem);line-height:1.2}
+.sp-race h3 a {color:#184741;text-underline-offset:.16em}
+.sp-race p,.sp-race small,.sp-save small,.sp-option small {color:#48685e;font-size:.79rem}
+.sp-race small {display:block;line-height:1.25}
+.sp-goal {display:inline-block;background:#f3e5c4;color:#624714;border-radius:4px;padding:.08rem .26rem;font-size:.72rem;font-weight:790;margin:.10rem .3rem}
+.sp-changed {display:block;color:#705012;font-size:.78rem}
+.sp-row-actions {display:flex;align-items:flex-end;justify-content:flex-end;gap:.3rem;flex-wrap:wrap}
+.sp-text {cursor:pointer;background:none;border:0;color:#214f48;text-decoration:underline;text-underline-offset:.18em;font:inherit;font-size:.79rem;min-height:44px;padding:.2rem}
+.sp-row-actions .button {min-height:44px}
+.sp-save {display:flex;gap:.5rem;align-items:center;justify-content:space-between;background:#e3efe4;border:1px solid #d3e6d9;border-radius:10px;padding:.45rem .6rem}
+.sp-save .button {flex:none;min-height:44px}
+.sp-dialog {width:min(32rem,calc(100vw - 1rem));max-height:85dvh;overflow:auto;background:white;color:#173b3b;border:1px solid #d2e3d8;border-radius:15px;padding:.8rem;margin:auto}
+.sp-dialog::backdrop {background:#132f355e}
+.sp-dialog-top {display:flex;justify-content:space-between;align-items:start;gap:.45rem}
+.sp-dialog h2 {margin:0;font-size:1.3rem;line-height:1.12}
+.sp-dialog p {font-size:.87rem;color:#45635a}
+.sp-option {cursor:pointer;display:flex;gap:.55rem;align-items:center;border:1px solid #d5e5da;border-radius:9px;padding:.55rem;margin:.4rem 0}
+.sp-option:has(input:checked) {background:#eef6eb;border-color:#4b8676}
+.sp-option strong,.sp-option small {display:block}
+.sp-option span {min-width:0}
+.sp-option em {font-size:.73rem;color:#295b50;font-style:normal;padding:.14rem .26rem;margin-left:auto;border-radius:5px;background:#e6f0e2}
+.sp-dialog form>.button {width:100%;min-height:44px;margin-top:.35rem}
+@media (max-width:570px){
+ .my-races-page .my-races-tabs:has([data-my-races-tab="planner"]) button {font-size:.79rem;min-height:44px}
+ .sp-race {grid-template-columns:auto minmax(0,1fr);align-items:start;gap:.25rem .55rem}
+ .sp-row-actions {grid-column:2;justify-content:flex-start;align-items:center}
+ .sp-save {align-items:center}
+ .sp-dialog {inset:auto 0 0;width:100%;max-width:none;margin:0;border-radius:17px 17px 0 0;padding-bottom:max(.8rem,env(safe-area-inset-bottom))}
+}

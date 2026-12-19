@@ -56,6 +56,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const resultsElement = document.querySelector<HTMLElement>('[data-search-results]');
   const resultsTitle = document.querySelector<HTMLElement>('[data-live-results-title]');
   const statusElement = document.querySelector<HTMLElement>('[data-search-status]');
+  const seasonPlannerLink = document.querySelector<HTMLAnchorElement>('[data-finder-season-planner]');
   const countElement = document.querySelector<HTMLElement>('[data-result-count]');
   const formElement = document.querySelector<HTMLFormElement>('[data-search-form]');
   const finderControls = formElement?.querySelector<HTMLElement>('[data-finder-controls]');
@@ -538,6 +539,16 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   };
 
   const updateDerivedFinderLinks = (finderState = getFinderUrlStateForUrl()) => {
+    if (seasonPlannerLink) {
+      const params = new URLSearchParams({ view: 'planner', plannerFrom: 'finder', year: activeYear });
+      for (const key of ['q', 'month', 'region', 'surface', 'distance'] as const) {
+        const value = finderState[key];
+        if (value && value !== 'all') params.set(key, value);
+      }
+      if (finderState.family || finderState.quick.includes('kids')) params.set('family', '1');
+      if (!params.has('surface') && finderState.quick.includes('trail')) params.set('surface', 'trail');
+      seasonPlannerLink.href = (locale.language === 'en' ? '/en/my-races/' : '/moji-teki/') + '?' + params;
+    }
     yearLinkElements.forEach((link) => {
       const year = link.dataset.yearLink === '2027' ? '2027' : '2026';
       link.href = buildFinderUrlForYear(locale.finderPath, finderState, year);
