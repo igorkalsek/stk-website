@@ -1436,9 +1436,11 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
     await distance.locator('summary').click();
     await distance.locator('input').fill('10.4');
     await distance.locator('button').click();
-    await expect(stats).toHaveText(['21', '2', /10[,.]4 km/, /1/]);
+    await expect(stats).toHaveText(['21', '2', /10[,.]4 km/]);
+    await expect(page.locator('.mr-overview-note')).toHaveText(language === 'sl' ? '1 tek brez razdalje' : '1 race without a distance');
     await page.reload();
-    await expect(stats).toHaveText(['21', '2', /10[,.]4 km/, /1/]);
+    await expect(stats).toHaveText(['21', '2', /10[,.]4 km/]);
+    await expect(page.locator('.mr-overview-note')).toHaveText(language === 'sl' ? '1 tek brez razdalje' : '1 race without a distance');
     await expect(page.locator('[data-achievement]')).toHaveCount(6);
     await expectNoUnexpectedErrors(pageErrors);
   });

@@ -205,7 +205,14 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
       await page.evaluate(() => document.fonts.ready);
       const box = (await card.boundingBox())!;
       dimensions ??= { width: box.width, height: box.height };
-      expect({ width: box.width, height: box.height }).toEqual(dimensions);
+      expect(box.width).toBe(dimensions.width);
+      // A disclosed ad may need one extra line. Do not reserve it on ordinary cards.
+      if (advertising) {
+        expect(box.height).toBeGreaterThanOrEqual(dimensions.height);
+        expect(box.height).toBeLessThanOrEqual(dimensions.height + 24);
+      } else {
+        expect(box.height).toBe(dimensions.height);
+      }
       if (mode === 'editorial') continue;
       const filename = `spotlight-${en ? 'en' : 'sl'}-${mode}-${width}.png`;
       const image = await card.screenshot({ path: info.outputPath(filename), animations: 'disabled' });
