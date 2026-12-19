@@ -45,7 +45,7 @@ async function mock(page: Page, current: ReturnType<typeof event>[], next: Retur
 }
 
 for (const home of homes) for (const width of [390, 1440]) {
-  test('hero spotlight editorial event appears beside or below main heading ' + home.path + ' ' + width, async ({ page }) => {
+  test('hero spotlight editorial event spans nearly the full width under the main heading ' + home.path + ' ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const closest = [
       event(1, '2026-11-04', 'Nearby one'),
@@ -69,7 +69,7 @@ for (const home of homes) for (const width of [390, 1440]) {
     const premiumDetails = await card.evaluate(el => ({
       topAccent: getComputedStyle(el, '::after').height,
       topGradient: getComputedStyle(el, '::after').backgroundImage,
-      divider: getComputedStyle(el.querySelector('.home-spotlight-foot')!).borderTopWidth,
+      divider: getComputedStyle(el.querySelector('.home-spotlight-foot')!)[innerWidth >= 960 ? 'borderInlineStartWidth' : 'borderTopWidth'],
       emblemSize: getComputedStyle(el.querySelector('.home-spotlight-emblem')!).width
     }));
     expect(premiumDetails).toMatchObject({ topAccent: '3px', divider: '1px', emblemSize: '24px' });
@@ -78,12 +78,12 @@ for (const home of homes) for (const width of [390, 1440]) {
     const bounds = await page.evaluate(() => {
       const left = document.querySelector('.home-hero-copy')?.getBoundingClientRect();
       const right = document.querySelector('[data-home-spotlight]')?.getBoundingClientRect();
-      return { left: left ? { top: left.top, right: left.right } : null, right: right ? { top: right.top, left: right.left } : null,
+      return { left: left ? { bottom: left.bottom, width: left.width } : null, right: right ? { top: right.top, width: right.width } : null,
         scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth };
     });
     expect(bounds.scrollWidth).toBeLessThanOrEqual(bounds.clientWidth);
-    if (width === 1440) expect(bounds.right!.left).toBeGreaterThanOrEqual(bounds.left!.right - 2);
-    else expect(bounds.right!.top).toBeGreaterThanOrEqual(bounds.left!.top);
+    expect(bounds.right!.top).toBeGreaterThanOrEqual(bounds.left!.bottom - 2);
+    expect(bounds.right!.width).toBeGreaterThanOrEqual(bounds.left!.width - 46);
   });
 }
 
@@ -356,8 +356,11 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
           for (const ratio of contrasts) expect(ratio).toBeGreaterThanOrEqual(4.5);
         }
         expect(await card.locator('h3').evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)).toBe(true);
-        if (width === 390 && scenario !== 'long') expect((await card.boundingBox())!.height).toBeLessThanOrEqual(205);
-        if (width === 1440 && scenario === 'automatic') expect((await card.boundingBox())!.width).toBeLessThanOrEqual(380);
+        if (width === 390 && scenario !== 'long') expect((await card.boundingBox())!.height).toBeLessThanOrEqual(142);
+        if (width === 1440 && scenario === 'automatic') {
+          expect((await card.boundingBox())!.width).toBeGreaterThanOrEqual((await page.locator('.home-hero-card').boundingBox())!.width - 46);
+          expect((await card.boundingBox())!.height).toBeLessThanOrEqual(105);
+        }
         if (width === 390) {
           const actions = await page.locator('.home-hero-actions a').evaluateAll(links => links.map(link => link.getBoundingClientRect().toJSON()));
           expect(actions).toHaveLength(2);

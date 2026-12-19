@@ -28,15 +28,17 @@ const dateLabel = initialRace
   aria-label={en ? 'STK race spotlight' : 'Tek v ospredju STK'}
   hidden
 >
-  <div class="home-spotlight-kicker">
-    <span class="home-spotlight-emblem premium-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-8 12h6l-1 8 9-12h-6l1-8Z"/></svg>
-    </span>
-    <h2 data-spotlight-label>{en ? 'Spotlight' : 'V ospredju'}</h2>
-  </div>
-  <h3><a data-spotlight-title href={detailHref}>{initialRace?.displayTitle ?? ''}</a></h3>
-  <div class="home-spotlight-disclosure">
-    <p data-spotlight-disclosure hidden><strong>{en ? 'Ad' : 'Oglas'}</strong> · {en ? 'Advertiser:' : 'Naročnik:'} <span data-spotlight-advertiser></span></p>
+  <div class="home-spotlight-main">
+    <div class="home-spotlight-kicker">
+      <span class="home-spotlight-emblem premium-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-8 12h6l-1 8 9-12h-6l1-8Z"/></svg>
+      </span>
+      <h2 data-spotlight-label>{en ? 'Spotlight' : 'V ospredju'}</h2>
+    </div>
+    <h3><a data-spotlight-title href={detailHref}>{initialRace?.displayTitle ?? ''}</a></h3>
+    <div class="home-spotlight-disclosure">
+      <p data-spotlight-disclosure hidden><strong>{en ? 'Ad' : 'Oglas'}</strong> · {en ? 'Advertiser:' : 'Naročnik:'} <span data-spotlight-advertiser></span></p>
+    </div>
   </div>
   <div class="home-spotlight-foot">
     <div class="home-spotlight-meta">
