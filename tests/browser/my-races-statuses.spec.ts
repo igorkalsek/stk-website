@@ -1695,6 +1695,17 @@ test.describe('season planner', () => {
     await planner.getByRole('button',{name:'Around your goal race'}).click();
     await expect(planner.locator('.sp-race')).toHaveCount(3);
   });
+  test('monthly mode never substitutes another race for a saved goal on a reused calendar row',async({page})=>{
+    await setupPlanner(page);
+    await page.addInitScript(()=>localStorage.setItem('stkSeasonPlannerV1',JSON.stringify({v:1,pref:{
+      year:'2027',from:1,to:12,surface:'',region:'',bucket:'all',maxKm:0,gap:14,monthly:true,mode:'calendar',family:false,query:''
+    },anchor:'2027:r000403',picks:[{key:'2027:r000403',title:'Previous unrelated goal',date:'2027-05-22',km:20}]})));
+    await page.goto('/moji-teki/?view=planner');
+    const planner=page.locator('#my-races-planner-panel');
+    await expect(planner.getByText('Načrt ni bil samodejno spremenjen',{exact:false})).toBeVisible();
+    await expect(planner.getByRole('link',{name:'May Goal',exact:true})).toHaveCount(0);
+    await expect(planner.getByRole('button',{name:'Dodajte izbrane teke v Načrt'})).toHaveCount(0);
+  });
   test('English mobile Finder hands only supported filters to planner and keeps normal tab as default',async({page})=>{
     await setupPlanner(page); await page.setViewportSize({width:320,height:900});
     await page.goto('/en/find-races/?year=2027&month=04&region=Podravska&surface=trail&distance=over-5-to-10',{waitUntil:'domcontentloaded'});

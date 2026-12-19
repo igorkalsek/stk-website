@@ -6,7 +6,7 @@ import { parseFinderUrlState } from './utils-finder-url-state.js';
 import { getSavedRaceDetailPath } from './utils-my-races.js';
 import { buildMasterApiPath, isSupportedPublicYear, SUPPORTED_PUBLIC_YEARS, type PublicYear } from './utils-public-year.js';
 import { buildRegistrationDeadlineViews } from './utils-registration-deadlines.js';
-import { buildPlannerPlan, monthlyPlannerPool, plannerCommitments, plannerMonth, plannerOverlap, plannerAlternatives, plannerDistances, plannerKey, plannerPool, savePlannerRaces, seasonDays, sortPlannerPlan, type PlannerEvent, type PlannerPick, type PlannerPreferences, type PlannerStamp } from './utils-season-planner.js';
+import { buildPlannerPlan, monthlyPlannerPool, monthlyPlannerPreferences, plannerCommitments, plannerMonth, plannerOverlap, plannerAlternatives, plannerDistances, plannerKey, plannerPool, savePlannerRaces, seasonDays, sortPlannerPlan, type PlannerEvent, type PlannerPick, type PlannerPreferences, type PlannerStamp } from './utils-season-planner.js';
 import { readSavedRaces, type MinimalStorage } from './utils-saved-races.js';
 import { dispatchSavedRacesChanged } from './saved-races-events.js';
 import { hasExplicitFamilyOffer } from './utils-home-stats.js';
@@ -110,6 +110,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
  const kmText=(km:number|null)=>km===null?l.length:new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(km)+' km';
  const savedRaces=()=>readSavedRaces(store).state.races;
  const commitments=()=>plannerCommitments(catalog?.events??[],pref,savedRaces());
+ const suggestionPreferences=()=>monthlyPlannerPreferences(pref,today(),commitments());
  const getPool=()=>plannerPool(catalog?.events??[],pref,today(),savedRaces());
  const suggestions=(pool:PlannerPick[], goal=anchorKey)=>pref.mode==='calendar'
    ? monthlyPlannerPool(pool,pref,commitments(),new Set(savedRaces().map(r=>r.year+':'+r.eventId)),goal)
@@ -131,7 +132,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
   });
  };
  const build=(pool=getPool(), pinned=plan.find(p=>p.key===anchorKey))=>{
-   plan=buildPlannerPlan(suggestions(pool,pinned?.key),pref,pinned); excluded.clear();
+   plan=buildPlannerPlan(suggestions(pool,pinned?.key),suggestionPreferences(),pinned); excluded.clear();
    if(pref.mode==='calendar'&&pinned&&savedRaces().some(r=>r.year+':'+r.eventId===pinned.key))excluded.add(pinned.key);
    snapshots=plan.map(stamp); stale=false; success=false;
  };
@@ -208,7 +209,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
  const openReplace=(key:string)=>{
    const dialog=mount.querySelector<HTMLDialogElement>('[data-sp-dialog]');
    if(!dialog)return;
-   replaceKey=key; alternatives=plannerAlternatives(plan,key,suggestions(getPool()),pref,anchorKey);
+   replaceKey=key; alternatives=plannerAlternatives(plan,key,suggestions(getPool()),suggestionPreferences(),anchorKey);
    const old=plan.find(x=>x.key===key);
    const targetFocus=mount.querySelector<HTMLElement>('[data-planner-action="replace"][data-key="'+CSS.escape(key)+'"]');
    dialog.addEventListener('close',()=>targetFocus?.focus(),{once:true});
@@ -232,7 +233,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     if(reopenCalendar){
       reopenCalendar=false;
       const goal=snapshots.find(s=>s.key===anchorKey), pool=getPool();
-      const anchored=pool.find(p=>p.key===goal?.key);
+      const anchored=goal&&current(goal)?pool.find(p=>p.key===goal.key):undefined;
       if(goal&&(!anchored||goal.date!==anchored.event.date||!canRetainDistance(anchored.event,goal.km)))matchSaved();
       else build(pool,anchored&&goal?{...anchored,km:goal.km}:undefined);
     }else if(snapshots.length)matchSaved();else build();
@@ -366,7 +367,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
    }
    if(form.hasAttribute('data-sp-replacement')){
     const picked=alternatives[Number(values.get('choice'))];if(!picked||!values.has('choice')||stale)return;
-    const still=plannerAlternatives(plan,replaceKey,suggestions(getPool()),pref,anchorKey).find(p=>p.key===picked.key&&p.km===picked.km);
+    const still=plannerAlternatives(plan,replaceKey,suggestions(getPool()),suggestionPreferences(),anchorKey).find(p=>p.key===picked.key&&p.km===picked.km);
     if(!still)return;
     if(excluded.delete(replaceKey))excluded.add(still.key);
     mount.querySelector<HTMLDialogElement>('dialog')?.close(); plan=sortPlannerPlan(plan.map(p=>p.key===replaceKey?still:p));snapshots=plan.map(stamp);success=false;notice='';render('[data-sp-heading]');return;

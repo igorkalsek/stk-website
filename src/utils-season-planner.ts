@@ -43,9 +43,15 @@ export function plannerCommitments(events: PlannerEvent[], pref: PlannerPreferen
     .map(race => {
       const key = getSavedRaceKey(race), event = live.get(key);
       // A reused row must not replace the identity of a saved race.
-      const date = event && normalizeFinderSearchText(event.naziv_prireditve) === normalizeFinderSearchText(race.title) ? event.date : race.date;
-      return { key, date, title: race.title };
+      const match = event && normalizeFinderSearchText(event.naziv_prireditve) === normalizeFinderSearchText(race.title) ? event : undefined;
+      return { key, date: match?.date ?? race.date, title: race.title, familyFriendly: match?.familyFriendly === true };
     });
+}
+
+export function monthlyPlannerPreferences(pref: PlannerPreferences, today: string, commitments: ReturnType<typeof plannerCommitments>): PlannerPreferences {
+  const alreadyFamilyFriendly = pref.mode === 'calendar' && pref.family && commitments.some(c =>
+    c.familyFriendly && c.date >= today && plannerMonth(c.date) >= pref.from && plannerMonth(c.date) <= pref.to);
+  return alreadyFamilyFriendly ? { ...pref, family: false } : pref;
 }
 
 const weekend = (date: string) => {

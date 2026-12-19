@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPlannerPlan, monthlyPlannerPool, plannerCommitments, plannerOverlap, plannerAlternatives, plannerPool, savePlannerRaces } from '../.cache/dist-test/utils-season-planner.js';
+import { buildPlannerPlan, monthlyPlannerPool, monthlyPlannerPreferences, plannerCommitments, plannerOverlap, plannerAlternatives, plannerPool, savePlannerRaces } from '../.cache/dist-test/utils-season-planner.js';
 import { SAVED_RACES_STORAGE_KEY, readSavedRaces, setSavedRaceStatusInStorage } from '../.cache/dist-test/utils-saved-races.js';
 const ev=(row,date,distances,familyFriendly=false,surface='trail')=>({row:String(row),year:'2027',date,distances,surface,naziv_prireditve:'Test '+row,title:'Test '+row,region:'Goriška',place:'Kraj',familyFriendly});
 const pref={year:'2027',from:3,to:5,surface:'trail',region:'',bucket:'all',maxKm:20,gap:14,monthly:true,family:false,query:''};
@@ -99,4 +99,20 @@ test('calendar honours live saved dates and single-weekend collisions across mon
  assert.equal(plannerOverlap('2027-07-31','2027-08-02'),false);
  const eligible=monthlyPlannerPool(plannerPool(year,y,'2026-12-19',[]),y,commitments,new Set([commitments[0].key]));
  assert.deepEqual(eligible.map(p=>p.event.row),['52']);
+});
+
+test('a verified future family race already in the selected months satisfies monthly preferences',()=>{
+ const y={...pref,mode:'calendar',family:true,from:3,to:5};
+ const saved=stamp(4,'registered','2027-04-10');
+ const commitments=plannerCommitments(events,y,[saved]);
+ const effective=monthlyPlannerPreferences(y,'2027-03-01',commitments);
+ assert.equal(effective.family,false);
+ const available=monthlyPlannerPool(pool(y),y,commitments,new Set([commitments[0].key]));
+ assert.deepEqual(buildPlannerPlan(available,effective).map(p=>p.event.row),['1','3']);
+ const plan=buildPlannerPlan(available,effective);
+ const alternatives=plannerAlternatives(plan,plan.at(-1).key,available,effective);
+ assert.ok(alternatives.length && alternatives.every(p=>!p.event.familyFriendly));
+ assert.equal(monthlyPlannerPreferences({...y,from:5},'2027-03-01',commitments).family,true);
+ assert.equal(monthlyPlannerPreferences(y,'2027-04-11',commitments).family,true);
+ assert.equal(monthlyPlannerPreferences(y,'2027-03-01',plannerCommitments(events,y,[{...saved,title:'Old race'}])).family,true);
 });
