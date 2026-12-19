@@ -950,7 +950,7 @@ test('opens plan by default and supports the shared season deep link and accessi
   await seedV2SavedRaces(page, [{ version: 2, eventId: '104', year: '2026', date: '2026-01-10', title: 'Past Test Run', status: 'completed' }]);
 
   await openMyRaces(page, '/moji-teki/');
-  await expect(page.getByRole('tab', { name: 'Načrt' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Načrt', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('[data-my-races-panel="plan"]')).toBeVisible();
   await expect(page.locator('[data-my-races-panel="season"]')).toBeHidden();
 
@@ -961,11 +961,16 @@ test('opens plan by default and supports the shared season deep link and accessi
   await page.reload();
   await expect(slSeason).toHaveAttribute('aria-selected', 'true');
   await slSeason.press('ArrowLeft');
-  await expect(page.getByRole('tab', { name: 'Načrt' })).toHaveAttribute('aria-selected', 'true');
-  await page.getByRole('tab', { name: 'Načrt' }).press('End');
+  await expect(page.getByRole('tab', { name: 'Načrt', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Načrt', exact: true }).press('End');
+  const slPlanner = page.getByRole('tab', { name: 'Načrtuj sezono' });
+  await expect(slPlanner).toHaveAttribute('aria-selected', 'true');
+  await slPlanner.press('ArrowLeft');
   await expect(slSeason).toHaveAttribute('aria-selected', 'true');
   await slSeason.press('Home');
-  await expect(page.getByRole('tab', { name: 'Načrt' })).toHaveAttribute('aria-selected', 'true');
+  expect(new URL(page.url()).searchParams.has('view')).toBe(false);
+  await page.reload();
+  await expect(page.getByRole('tab', { name: 'Načrt', exact: true })).toHaveAttribute('aria-selected', 'true');
   await slSeason.click();
   await expect(page.locator('[data-my-races-panel="season"]')).toBeVisible();
 
@@ -1511,3 +1516,97 @@ for (const path of ['/moji-teki/', '/en/my-races/']) for (const width of [320, 3
     await expect(status).toHaveValue('registered');
   });
 }
+
+test.describe('season planner', () => {
+  const starts = [
+    { ...races2026[1], row:'401', datum:'2027-03-27', naziv_prireditve:'March Trail', razdalje_km:'10;29' },
+    { ...races2026[1], row:'402', datum:'2027-04-17', naziv_prireditve:'April Trail', razdalje_km:'7;12' },
+    { ...races2026[1], row:'403', datum:'2027-05-22', naziv_prireditve:'May Goal', razdalje_km:'10;20' },
+    { ...races2026[1], row:'404', datum:'2027-04-10', naziv_prireditve:'April Alternative', razdalje_km:'14' }
+  ];
+  async function setupPlanner(page:Page, move:{enabled:boolean}={enabled:false}){
+    await page.clock.setFixedTime(new Date('2026-12-19T08:30:00+01:00'));
+    await page.route(API_HOST+'/**',async (route)=>{
+      const u=new URL(route.request().url());
+      if(u.pathname==='/additional')return route.fulfill({ json:{data:[{leto:'2027',master_sheet:'2027',master_row:'401',datum:'2027-03-27',naziv_prireditve:'March Trail',zanesljivost:'visoka',rok_prijave:'2027-03-10'}]} });
+      if(u.pathname!=='/')return route.fulfill({json:{data:[]}});
+      const data=u.searchParams.get('year')==='2027'?starts.map((r)=>move.enabled&&r.row==='402'?{...r,datum:'2027-03-27'}:r):races2026;
+      return route.fulfill({json:{data}});
+    });
+    await page.route(ANALYTICS_HOST+'/**',r=>r.fulfill({status:204,body:''}));
+  }
+  test('SL mobile locks a goal, confirms only one replacement, adds races without overwriting status and warns on revisit',async({page})=>{
+    const moved={enabled:false};await setupPlanner(page,moved);
+    await page.setViewportSize({width:390,height:900});
+    await page.addInitScript(()=>{ if(!localStorage.getItem('stkSavedRacesV2'))localStorage.setItem('stkSavedRacesV2',JSON.stringify({version:2,races:[{version:2,eventId:'r000403',year:'2027',date:'2027-05-22',title:'May Goal',status:'registered'}]})); });
+    await page.goto('/moji-teki/');
+    await expect(page.getByRole('tab',{name:'Načrt',exact:true})).toHaveAttribute('aria-selected','true');
+    await page.getByRole('tab',{name:'Načrtuj sezono'}).click();
+    const planner=page.locator('#my-races-planner-panel');
+    await expect(planner.locator('.sp-race')).toHaveCount(3);
+    await expect(planner.getByText('Rok prijave:',{exact:false}).first()).toBeVisible();
+    const goal=planner.locator('.sp-race').filter({hasText:'May Goal'});
+    await goal.getByRole('button',{name:'Določi kot glavni tek'}).click();
+    await expect(goal.getByText('Glavni tek',{exact:true})).toBeVisible();
+    await expect(goal.getByRole('button',{name:'Zamenjaj',exact:true})).toHaveCount(0);
+    const april=planner.locator('.sp-race').filter({hasText:'April Trail'});
+    await april.getByRole('button',{name:'Zamenjaj',exact:true}).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('button',{name:'Zapri',exact:true}).click();
+    await expect(april).toBeVisible();
+    await april.getByRole('button',{name:'Zamenjaj',exact:true}).click();
+    await page.getByRole('radio',{name:/April Alternative/}).check();
+    await page.getByRole('button',{name:'Potrdi zamenjavo'}).click();
+    await expect(planner.getByRole('link',{name:'April Alternative'})).toBeVisible();
+    await expect(planner.getByRole('link',{name:'March Trail'})).toBeVisible();
+    await expect(goal.getByText('Glavni tek',{exact:true})).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await planner.getByRole('button',{name:'Shrani v Moje teke'}).click();
+    await expect(planner.getByRole('status')).toContainText('Načrt je shranjen');
+    const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races);
+    expect(before.map((x:SavedRaceFixture)=>[x.eventId,x.status]).sort()).toEqual([['r000401','planning'],['r000403','registered'],['r000404','planning']]);
+    // The chosen replacement is the race whose date changes.
+    await page.route(API_HOST+'/?year=2027',r=>r.fulfill({json:{data:starts.map(x=>x.row==='404'?{...x,datum:'2027-03-27'}:x)}}));
+    await page.reload();
+    await expect(planner.getByText('Načrt ni bil samodejno spremenjen',{exact:false})).toBeVisible();
+    await expect(planner.getByRole('button',{name:'Shrani v Moje teke'})).toHaveCount(0);
+    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races)).toEqual(before);
+  });
+  test('keeps unsaved controls and their focus during a public calendar refresh',async({page})=>{
+    await setupPlanner(page);
+    await page.goto('/moji-teki/?view=planner');
+    const planner=page.locator('#my-races-planner-panel');
+    await expect(planner.locator('.sp-race')).toHaveCount(3);
+    const choices=planner.locator('.sp-choices');
+    await choices.locator('summary').click();
+    const length=choices.locator('select[name="to"]');
+    const monthly=choices.locator('input[name="monthly"]');
+    await length.selectOption('4');
+    await monthly.uncheck();
+    await length.focus();
+    const previousInput=await length.elementHandle();
+    await page.clock.setFixedTime(new Date('2026-12-19T08:32:00+01:00'));
+    const request=page.waitForResponse(r=>r.url().startsWith(API_HOST+'/?year=2027'));
+    await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+    await request;
+    await page.waitForFunction(old=>!old?.isConnected,previousInput);
+    await expect.poll(()=>planner.locator('.sp-race').count()).toBe(3);
+    await expect(choices).toHaveAttribute('open','');
+    await expect(length).toHaveValue('4');
+    await expect(monthly).not.toBeChecked();
+    await expect(length).toBeFocused();
+  });
+  test('English mobile Finder hands only supported filters to planner and keeps normal tab as default',async({page})=>{
+    await setupPlanner(page); await page.setViewportSize({width:320,height:900});
+    await page.goto('/en/find-races/?year=2027&month=04&region=Podravska&surface=trail&distance=over-5-to-10',{waitUntil:'domcontentloaded'});
+    const link=page.getByRole('link',{name:'Plan season',exact:true});
+    await expect(link).toHaveAttribute('href',/plannerFrom=finder.*month=04.*region=Podravska.*surface=trail.*distance=over-5-to-10/);
+    await link.click();
+    await expect(page.getByRole('tab',{name:'Plan season'})).toHaveAttribute('aria-selected','true');
+    const planner=page.locator('#my-races-planner-panel');
+    await expect(planner.locator('.sp-race')).toHaveCount(1);
+    await expect(planner.locator('.sp-race')).toContainText('April Trail');
+    await expect(planner.locator('.sp-race')).toContainText('7 km');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  });
+});

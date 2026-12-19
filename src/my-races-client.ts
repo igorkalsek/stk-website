@@ -587,10 +587,28 @@ const updateSeasonMount = (root: ParentNode, items: ReturnType<typeof resolveSav
 
 export const initMyRacesTabs = (root = document) => {
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-my-races-tab]')];
-  const selectTab = (button: HTMLButtonElement) => {
+  const selectTab = (button: HTMLButtonElement, updateUrl = false) => {
     const selected = button.dataset.myRacesTab || 'plan';
     const overviewStats = root.querySelector<HTMLElement>('[data-my-races-stats]');
-    if (overviewStats) overviewStats.hidden = selected === 'season';
+    if (overviewStats) overviewStats.hidden = selected !== 'plan';
+    const backup = root.querySelector<HTMLElement>('[data-my-races-backup]');
+    if (backup) backup.hidden = selected === 'planner';
+    if (updateUrl) {
+      const url = new URL(location.href);
+      if (selected === 'planner') url.searchParams.set('view', 'planner');
+      else {
+        url.searchParams.delete('plannerFrom');
+        if (selected === 'season') url.searchParams.set('view', 'season');
+        else url.searchParams.delete('view');
+      }
+      if (url.href !== location.href) history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    }
+    if (selected === 'planner') {
+      const plannerMount = root.querySelector<HTMLElement>('[data-season-planner]');
+      if (plannerMount) void import('./season-planner-client.js').then(({ mountSeasonPlanner }) => {
+        if (button.getAttribute('aria-selected') === 'true') mountSeasonPlanner(plannerMount, plannerMount.dataset.language === 'en' ? 'en' : 'sl', () => { void initMyRacesPage(root); });
+      }).catch(() => { plannerMount.textContent = plannerMount.dataset.language === 'en' ? 'Could not open the planner. Reload the page to try again.' : 'Načrtovalnika ni bilo mogoče odpreti. Poskusi osvežiti stran.'; });
+    }
     root.querySelectorAll<HTMLElement>('[data-my-races-panel]').forEach((panel) => { panel.hidden = panel.dataset.myRacesPanel !== selected; });
     tabs.forEach((tab) => { const active = tab === button; tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1; });
     if (selected === 'season') {
@@ -604,15 +622,16 @@ export const initMyRacesTabs = (root = document) => {
     }
   };
   tabs.forEach((button, index) => {
-    button.addEventListener('click', () => { selectTab(button); if (button.dataset.myRacesTab === 'season') void initMyRacesPage(root); });
+    button.addEventListener('click', () => { selectTab(button, true); if (button.dataset.myRacesTab === 'season') void initMyRacesPage(root); });
     button.addEventListener('keydown', (event) => {
       const nextIndex = event.key === 'ArrowRight' ? (index + 1) % tabs.length : event.key === 'ArrowLeft' ? (index - 1 + tabs.length) % tabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
       if (nextIndex < 0) return;
-      event.preventDefault(); tabs[nextIndex].focus(); selectTab(tabs[nextIndex]);
+      event.preventDefault(); tabs[nextIndex].focus(); selectTab(tabs[nextIndex], true);
       if (tabs[nextIndex].dataset.myRacesTab === 'season') void initMyRacesPage(root);
     });
   });
-  const initialView = getInitialMyRacesView(typeof window === 'undefined' ? '' : window.location.search);
+  const initialSearch = typeof window === 'undefined' ? '' : window.location.search;
+  const initialView = new URLSearchParams(initialSearch).get('view') === 'planner' ? 'planner' : getInitialMyRacesView(initialSearch);
   const initialTab = tabs.find((tab) => tab.dataset.myRacesTab === initialView) ?? tabs[0];
   if (initialTab) selectTab(initialTab);
 };

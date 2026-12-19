@@ -483,3 +483,5 @@
     justify-content: flex-start;
   }
 }
+
+.finder-season-link { color:#1e574e; font-weight:700; font-size:.84rem; text-decoration:underline; text-underline-offset:.18em; }

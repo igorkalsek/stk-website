@@ -1,4 +1,5 @@
 ---
+import '../styles/season-planner.css';
 import MyRacesHeader from '../components/MyRacesHeader.astro';
 import RacePlaceThumbnails from '../components/RacePlaceThumbnails.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -11,6 +12,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <div class="my-races-tabs" role="tablist" aria-label="Pogledi Mojih tekov">
         <button id="my-races-plan-tab" type="button" role="tab" aria-controls="my-races-plan-panel" aria-selected="true" data-my-races-tab="plan">Načrt</button>
         <button id="my-races-season-tab" type="button" role="tab" aria-controls="my-races-season-panel" aria-selected="false" tabindex="-1" data-my-races-tab="season">Moja sezona</button>
+        <button id="my-races-planner-tab" type="button" role="tab" aria-controls="my-races-planner-panel" aria-selected="false" tabindex="-1" data-my-races-tab="planner">Načrtuj sezono</button>
       </div>
       <p class="sr-only" data-my-races-completion-status role="status" aria-atomic="true"></p>
       <div class="my-races-completion" data-my-races-completion hidden>
@@ -23,6 +25,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <RacePlaceThumbnails lang="sl" />
       </div>
       <div id="my-races-season-panel" role="tabpanel" aria-labelledby="my-races-season-tab" data-my-races-panel="season" hidden><div data-my-season-app data-season-loading class="my-season-app season-loading"><div class="season-loading-status" role="status" aria-live="polite" aria-atomic="true">Pripravljamo sezono …</div><div class="season-loading-skeleton" aria-hidden="true"><span class="season-loading-summary"></span><span class="season-loading-map"></span><span class="season-loading-card"></span><span class="season-loading-card"></span></div></div></div>
+      <div id="my-races-planner-panel" role="tabpanel" aria-labelledby="my-races-planner-tab" data-my-races-panel="planner" hidden><div data-season-planner data-language="sl"></div></div>
       <section id="my-races-backup" class="my-races-backup" data-my-races-backup data-language="sl">
         <details>
           <summary>Prenos in varnostna kopija</summary>
