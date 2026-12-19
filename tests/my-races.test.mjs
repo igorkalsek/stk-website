@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { countSavedRaceStatuses, filterSavedRaceResolutionsByStatus, groupPlannedRacesOnSameDay, resolveSavedRaces, sortResolvedSavedRaces } from '../.cache/dist-test/utils-my-races.js';
-import { getExportableUpcomingRaceEvents, getStorage, initMyRacesPage, rebuildProgressiveRaceResolutions, removeSavedRaceFromMyRaces, renderPrimaryActionLinks, renderSameDayNotes } from '../.cache/dist-test/my-races-client.js';
+import { getExportableUpcomingRaceEvents, getStorage, initMyRacesPage, rebuildProgressiveRaceResolutions, removeSavedRaceFromMyRaces, renderPrimaryActionLinks, renderSameDayNotes, summarizeMyRaceDistances } from '../.cache/dist-test/my-races-client.js';
 import { attachAdditionalDataByMasterRow } from '../.cache/dist-test/utils-additional.js';
 import { getStableEventId } from '../.cache/dist-test/utils-event-detail.js';
 
@@ -389,4 +389,13 @@ describe('my races upcoming registration deadlines', () => {
     assert.deepEqual(deadlines.map((item) => item.deadline.kind), Array(6).fill('registration'));
     assert.ok(deadlines[0].event.title.includes('<Race'));
   });
+});
+
+
+it('does not count planned or unknown race distances as completed kilometres', () => {
+  const planned = { ...saved('r000173'), plannedKm: 20 };
+  const completed = { ...saved('r000174'), plannedKm: 25, completedKm: 10.4 };
+  assert.deepEqual(summarizeMyRaceDistances([planned, completed], 'completedKm'), { km: 10.4, missing: 1 });
+  assert.deepEqual(summarizeMyRaceDistances([planned], 'completedKm'), { km: null, missing: 1 });
+  assert.deepEqual(summarizeMyRaceDistances([completed], 'plannedKm'), { km: 25, missing: 0 });
 });

@@ -109,3 +109,31 @@
 .sp-mode-hint{margin:.45rem 0 .85rem;color:#486468;font-size:.88rem}
 .sp-month{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .65rem;padding:.38rem .55rem;border-bottom:1px solid #dce8e7;font-size:.85rem;color:#486468}
 .sp-month strong{color:#153f42;text-transform:capitalize}
+
+/* Common orientation and focused actions in My races. */
+.sp-summary { display:flex; flex-wrap:wrap; align-items:baseline; gap:.3rem .85rem; margin:.65rem 0 1rem; padding:.65rem .8rem; border-radius:.8rem; background:#edf5f2; color:#204945; }
+.sp-summary strong {font-variant-numeric:tabular-nums}
+.sp-summary small,.mr-missing-km {font-size:.77rem}
+.sp-mode-label {margin:0 0 .35rem;font-size:.84rem;font-weight:700}
+.sp-quick-goal summary strong {min-width:0;overflow-wrap:anywhere}
+.sp-quick-goal .sp-change-goal {margin-inline-start:auto;text-decoration:underline;white-space:nowrap}
+.sp-quick-goal .sp-change-goal+* {min-width:0}
+.sp-select-race {display:flex;align-items:center;gap:.32rem;font-size:.8rem;font-weight:650}
+.sp-more summary,.mr-race-more summary {cursor:pointer;min-height:44px;min-width:44px;display:grid;place-items:center;list-style:none;border:1px solid #d5e5dc;border-radius:.55rem;font-weight:800}
+.sp-more summary::-webkit-details-marker,.mr-race-more summary::-webkit-details-marker {display:none}
+.sp-more[open] {min-width:min(100%,7rem)}
+.mr-race-more {min-width:44px}
+.mr-race-more[open] {width:100%}
+.mr-race-more[open] .my-race-actions-secondary {display:flex;flex-wrap:wrap;gap:.4rem;padding-block:.4rem}
+.mr-plan-summary {display:flex;align-items:baseline;flex-wrap:wrap;gap:.25rem .65rem;padding:.6rem .75rem;background:#edf5f2;color:#234d47;border-radius:.65rem;font-size:.86rem}
+.mr-past-summary>summary,.mr-other-achievements>summary,.mr-completed-distance>summary {min-height:44px;align-content:center;cursor:pointer;font-weight:650}
+.mr-completed-distance input {display:block;width:min(9rem,100%);min-height:44px}
+.mr-passport-entry {min-width:0}
+.mr-passport-entry .season-stamp {height:auto}
+.season-region-planner {display:block;padding:.35rem .65rem .65rem;font-size:.8rem;text-underline-offset:.18em}
+.my-races-page .my-races-header dd.mr-missing-km {margin:0;font-size:.73rem;font-weight:500;line-height:1.15}
+.my-races-page .next-race-step .next-registration-deadline a {display:inline;padding:0;min-height:0}
+@media (max-width:570px) { .sp-grid {grid-template-columns:1fr} }
+.my-races-page .next-race-step > .next-registration-deadline {
+ border:0;border-top:1px solid #d5e5dc;border-radius:0;background:transparent;
+}
