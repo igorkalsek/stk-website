@@ -1521,7 +1521,7 @@ test.describe('season planner', () => {
   const starts = [
     { ...races2026[1], row:'401', datum:'2027-03-27', naziv_prireditve:'March Trail', razdalje_km:'10;29' },
     { ...races2026[1], row:'402', datum:'2027-04-17', naziv_prireditve:'April Trail', razdalje_km:'7;12' },
-    { ...races2026[1], row:'403', datum:'2027-05-22', naziv_prireditve:'May Goal', razdalje_km:'10;20' },
+    { ...races2026[1], row:'403', datum:'2027-05-22', naziv_prireditve:'May Goal', kraj:'Posebni kraj', razdalje_km:'10;20' },
     { ...races2026[1], row:'404', datum:'2027-04-10', naziv_prireditve:'April Alternative', razdalje_km:'14' }
   ];
   async function setupPlanner(page:Page, move:{enabled:boolean}={enabled:false}){
@@ -1597,6 +1597,30 @@ test.describe('season planner', () => {
     expect(races[0]).toMatchObject({title:'May Goal',plannedKm:20,seasonGoal:true,status:'planning'});
     await page.reload();
     await expect(page.locator('[data-planned-distance]')).toHaveText('20 km');
+  });
+  test('searches by place and will not save a withdrawn goal distance',async({page})=>{
+    await setupPlanner(page);
+    await page.goto('/moji-teki/?view=planner');
+    const planner=page.locator('#my-races-planner-panel');
+    await expect(planner.locator('.sp-race')).toHaveCount(3);
+    await planner.getByText('Izberite glavni tek',{exact:true}).click();
+    await planner.getByRole('searchbox',{name:'Poiščite tek po imenu ali kraju'}).fill('posebni kraj');
+    await expect(planner.locator('select[name="quickGoal"] option:checked')).toContainText('May Goal');
+    await planner.getByRole('button',{name:'Uporabite glavni tek'}).click();
+    const goal=planner.locator('.sp-race').filter({hasText:'May Goal'});
+    await goal.locator('[data-sp-distance]').selectOption('20');
+    await planner.getByRole('button',{name:'Dodajte izbrane teke v Načrt'}).click();
+    await expect(page.locator('[data-season-goal]')).toBeVisible();
+    await page.route(API_HOST+'/?year=2027',r=>r.fulfill({json:{data:starts.map(x=>x.row==='403'?{...x,razdalje_km:'10'}:x)}}));
+    await page.goto('/moji-teki/?view=planner');
+    await expect(planner.getByText('Načrt ni bil samodejno spremenjen',{exact:false})).toBeVisible();
+    await expect(planner.getByRole('button',{name:'Dodajte izbrane teke v Načrt'})).toHaveCount(0);
+    await planner.getByText('Izberite glavni tek',{exact:true}).click();
+    await planner.getByRole('button',{name:'Uporabite glavni tek'}).click();
+    await expect(goal).toContainText('10 km');
+    await expect(goal).not.toContainText('20 km');
+    await planner.getByRole('button',{name:'Dodajte izbrane teke v Načrt'}).click();
+    await expect(page.locator('.my-race-card').filter({hasText:'May Goal'}).locator('[data-planned-distance]')).toHaveText('10 km');
   });
   test('keeps unsaved controls and their focus during a public calendar refresh',async({page})=>{
     await setupPlanner(page);

@@ -98,6 +98,10 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
  const shortDate=(date:string)=>new Intl.DateTimeFormat(locale,{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
  const kmText=(km:number|null)=>km===null?l.length:new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(km)+' km';
  const getPool=()=>plannerPool(catalog?.events??[],pref,today(),readSavedRaces(store).state.races);
+ const canRetainDistance=(event:PlannerEvent,km:number|null)=>{
+   const liveDistances=plannerDistances(event,pref);
+   return km===null?liveDistances.length===0:liveDistances.includes(km);
+ };
  const stamp=(p:PlannerPick):PlannerStamp=>({...{key:p.key,title:p.event.naziv_prireditve,date:p.event.date,km:p.km},deadline:ownerDeadline(p).raw});
  const ownerDeadline=(p:PlannerPick)=>deadlineLabelForPick(catalog??{events:[],deadlines:new Map(),available:false},p,today(),l,shortDate);
  const current=(s:PlannerStamp)=>catalog?.events.find(p=>plannerKey(p)===s.key && normalizeFinderSearchText(p.naziv_prireditve)===normalizeFinderSearchText(s.title));
@@ -106,8 +110,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
   plan=snapshots.flatMap(s=>{
    const event=current(s);
    if(!event){stale=true;return [];}
-   const km=plannerDistances(event,pref);
-   if(s.date!==event.date||event.date<today()||s.km!==null&&!km.includes(s.km))stale=true;
+   if(s.date!==event.date||event.date<today()||!canRetainDistance(event,s.km))stale=true;
    return [{event,key:s.key,km:s.km}];
   });
  };
@@ -133,7 +136,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
   const optionYear=SUPPORTED_PUBLIC_YEARS.map(y=>option(y,y,pref.year)).join('');
   const savedKeys=new Set(readSavedRaces(store).state.races.map(r=>r.year+':'+r.eventId));
   const goals=[...getPool()].sort((a,b)=>Number(savedKeys.has(b.key))-Number(savedKeys.has(a.key)));
-  const goalOptions=option('',l.noGoal,anchorKey)+goals.map(p=>option(p.key,p.event.displayTitle+' · '+shortDate(p.event.date)+(savedKeys.has(p.key)?' · '+l.goalSaved:''),anchorKey)).join('');
+  const goalOptions=option('',l.noGoal,anchorKey)+goals.map(p=>option(p.key,p.event.displayTitle+' · '+p.event.place+' · '+shortDate(p.event.date)+(savedKeys.has(p.key)?' · '+l.goalSaved:''),anchorKey)).join('');
   const anchor=plan.find(p=>p.key===anchorKey);
   const icons={ target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', sliders:'<path d="M4 7h16M4 17h16m-11-3v6m6-16v6"/>', check:'<path d="m5 12 4 4L19 6"/>' };
   const icon=(name:keyof typeof icons)=>'<svg class="sp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">'+icons[name]+'</svg>';
@@ -157,7 +160,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     const p=plan.find(x=>x.key===s.key);
     if(!p)return '<li class="sp-race"><div><strong>'+text(s.title)+'</strong><p>'+text(shortDate(s.date))+' · '+l.unavailable+'</p></div></li>';
     const locked=anchorKey===p.key, d=ownerDeadline(p);
-    const changed=s.date!==p.event.date||s.km!==null&&!plannerDistances(p.event,pref).includes(s.km);
+    const changed=s.date!==p.event.date||!canRetainDistance(p.event,s.km);
     const prev=snapshots[i-1];
     const reason=locked?l.locked:prev?l.interval+': '+seasonDays(prev.date,s.date)+' '+l.day:l.fits;
     const distances=plannerDistances(p.event,pref);
@@ -258,7 +261,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     // Re-check the saved list in case another tab added a conflicting commitment.
     const allowed=getPool(), selected=plan.filter(p=>!excluded.has(p.key));
     if(!selected.length)return;
-    if(selected.some(p=>!allowed.some(x=>x.key===p.key))){stale=true;render('[data-sp-heading]');return;}
+    if(selected.some(p=>!allowed.some(x=>x.key===p.key&&canRetainDistance(x.event,p.km)))){stale=true;render('[data-sp-heading]');return;}
     const r=savePlannerRaces(store,selected,anchorKey);success=r.ok;notice=r.ok?l.saved:l.errorSave;
     if(r.ok){
      record={v:1,pref,anchor:selected.some(p=>p.key===anchorKey)?anchorKey:'',picks:selected.map(stamp)};
@@ -311,7 +314,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     if(typeof key!=='string')return;
     const pool=getPool(), prior=plan.find(p=>p.key===key), next=pool.find(p=>p.key===key);
     if(key&&!next)return;
-    const pinned=prior??next;
+    const pinned=next&&prior&&canRetainDistance(next.event,prior.km)?{...next,km:prior.km}:next;
     anchorKey=pinned?.key??'';notice='';edit=false;build(pool,pinned);render('[data-sp-heading]');return;
    }
    if(form.hasAttribute('data-sp-replacement')){
