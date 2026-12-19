@@ -2,7 +2,7 @@ import { findAmbiguousRaceRows, observeRacePlaceThumbnails, renderRacePlaceThumb
 import { trackStkEvent, trackStkPageLoadEventOnce } from './lib/stkAnalytics.js';
 import { buildGoogleCalendarEventUrl, buildIcsCalendar, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput, getRaceCalendarStartTime, type MultiIcsCalendarEventInput } from './utils-calendar.js';
 import { countSavedRaceStatuses, filterSavedRaceResolutionsByStatus, getInitialMyRacesView, getSavedRaceDetailPath, getUpcomingSavedRaceDeadlines, groupPlannedRacesOnSameDay, resolveSavedRaces, sortResolvedSavedRaces, type MyRacesStatusFilter } from './utils-my-races.js';
-import { getSavedRaceKey, getSavedRaceStatus, isRaceSaved, isSavedRaceStatus, readSavedRaces, removeSavedRaceFromStorage, SAVED_RACE_STATUSES, SAVED_RACE_STATUS_COPY, SAVED_RACE_STATUS_LABELS, setSavedRaceStatusInStorage, writeSavedRaces, type MinimalStorage, type SavedRace, type SavedRaceStatus } from './utils-saved-races.js';
+import { getSavedRaceKey, getSavedRaceStatus, inferCompletedRaceKm, isRaceSaved, isSavedRaceStatus, readSavedRaces, removeSavedRaceFromStorage, SAVED_RACE_STATUSES, SAVED_RACE_STATUS_COPY, SAVED_RACE_STATUS_LABELS, setSavedRaceStatusInStorage, writeSavedRaces, type MinimalStorage, type SavedRace, type SavedRaceStatus } from './utils-saved-races.js';
 import { buildMasterApiPath, DEFAULT_PUBLIC_YEAR, getCurrentPublicYear, getPublicYearFromSearchParams, isAdditionalDataEnabledForYear, SUPPORTED_PUBLIC_YEARS, type PublicYear } from './utils-public-year.js';
 import { getStableEventId, mapPublicRaceEvent, toApiRecords, type PublicRaceEvent } from './utils-event-detail.js';
 import { buildPrimaryActions } from './utils-race-detail-view.js';
@@ -430,6 +430,17 @@ const downloadUpcomingRacesIcs = (events: MultiIcsCalendarEventInput[], labels: 
 
 const renderFallback = (race: SavedRace, labels: Labels, language: 'sl' | 'en') => `<article class="my-race-card is-muted${race.status === 'completed' ? ' is-completed' : ''}" data-key="${escapeHtml(getSavedRaceKey(race))}"><div class="my-race-overview"><div class="my-race-main"><h3>${escapeHtml(race.title || labels.unresolved)}</h3><p>${escapeHtml(formatDate(race.date, language) || race.year)}</p></div><div class="my-race-card-status">${renderStatusSelect(race, language)}</div></div><div class="my-race-actions-secondary"><button class="my-race-remove" type="button" aria-label="${escapeHtml(`${labels.remove}: ${race.title || labels.unresolved}`)}" data-remove-saved-race data-event-id="${escapeHtml(race.eventId)}" data-event-year="${escapeHtml(race.year)}" data-event-title="${escapeHtml(race.title || labels.unresolved)}" data-event-date="${escapeHtml(race.date)}">${escapeHtml(labels.remove)}</button></div></article>`;
 
+const renderCompletedDistanceEditor = (item: ReturnType<typeof resolveSavedRaces>[number], language: Language, todayIso: string) => {
+  const en = language === 'en';
+  const recorded = item.savedRace.completedKm;
+  const published = getVerifiedCompletedEvent(item, todayIso)?.distances;
+  const suggestion = recorded === undefined ? inferCompletedRaceKm(item.savedRace, published) : undefined;
+  const label = recorded !== undefined ? `${formatMyRaceKm(recorded, language)} · ${en ? 'Edit' : 'Uredite'}`
+    : suggestion !== undefined ? (en ? `Confirm ${formatMyRaceKm(suggestion, language)}` : `Potrdite ${formatMyRaceKm(suggestion, language)}`)
+    : en ? 'Record distance' : 'Vpišite pretečeno razdaljo';
+  return `<details class="mr-completed-distance"><summary>${escapeHtml(label)}</summary><form data-completed-distance data-distance-key="${escapeHtml(item.key)}"><label>${en ? 'Completed distance (km)' : 'Pretečena razdalja (km)'}<input type="number" name="km" min="0.01" max="1000" step="0.01" inputmode="decimal" value="${recorded ?? suggestion ?? ''}"></label><button type="submit" class="button button-small">${en ? 'Save' : 'Shranite'}</button><p role="status" data-completed-distance-feedback></p></form></details>`;
+};
+
 type PlanItem = ReturnType<typeof resolveSavedRaces>[number] & { thumbnail?: string };
 
 const renderEvent = (item: PlanItem, labels: Labels, language: 'sl' | 'en', todayIso: string, isNext = false) => {
@@ -442,11 +453,12 @@ const renderEvent = (item: PlanItem, labels: Labels, language: 'sl' | 'en', toda
   const planBadges = item.savedRace.status === 'completed' || (!seasonGoal && !plannedKm) ? '' :
     `<div class="mr-plan-badges">${plannedKm ? `<span class="mr-plan-km" data-planned-distance>${new Intl.NumberFormat(language === 'en' ? 'en-GB' : 'sl-SI', {maximumFractionDigits:2}).format(plannedKm)} km</span>` : ''}</div>`;
 
+  const completed = item.savedRace.status === 'completed';
   const actions = buildPrimaryActions(event, language);
   const registration = actions.filter((action) => action.kind === 'registration');
   const notices = actions.filter((action) => action.kind === 'notice');
   const renderActions = (items: typeof actions) => items.map((action) => `<a class="button button-small ${action.kind === 'registration' ? 'my-race-action-registration' : 'button-secondary-light my-race-action-notice'}" href="${escapeHtml(action.url)}" target="_blank" rel="noopener noreferrer"><span class="action-icon">${renderActionIcon(action.kind === 'registration' ? 'registration' : 'notice')}</span> ${escapeHtml(action.label)}</a>`).join('');
-  return `<article id="${escapeHtml(getRaceCardId(item.key))}" class="my-race-card${isNext ? ' is-next' : ''}${item.savedRace.status === 'completed' ? ' is-completed' : ''}" data-key="${escapeHtml(item.key)}" data-analytics-placement="my_races" data-analytics-event-id="${escapeHtml(event.id)}" data-analytics-event-name="${escapeHtml(event.title)}" data-analytics-event-date="${escapeHtml(event.date)}" data-analytics-event-year="${escapeHtml(event.year)}"${isNext ? ` data-next-race="true" aria-label="${escapeHtml(`${labels.nextRace} · ${event.title}`)}"` : ''}><div class="my-race-overview"><p class="my-race-date"><span class="action-icon">${renderActionIcon('calendar')}</span>${escapeHtml(formatDate(event.date, language))}</p><div class="my-race-main race-place-heading"><div><h3><a href="${escapeHtml(detailPath)}">${escapeHtml(event.title)}</a>${goalBadge}</h3><p class="my-race-location"><span class="action-icon">${renderActionIcon('location')}</span>${escapeHtml(location)}</p>${planBadges}</div>${item.thumbnail ?? ''}</div><div class="my-race-card-status">${renderStatusSelect({ ...item.savedRace, date: event.date, title: event.title }, language, todayIso)}</div></div>${renderRaceCardDeadlines(event, detailPath, labels, language, todayIso)}${isCompletionAllowed(event.date, todayIso) && item.savedRace.status !== 'completed' ? `<aside class="post-race-cta"><strong>${language === 'en' ? 'Did you run it?' : 'Ste tekli?'}</strong><button class="button button-small" type="button" data-mark-completed data-event-id="${escapeHtml(item.savedRace.eventId)}" data-event-year="${escapeHtml(item.savedRace.year)}">${language === 'en' ? 'Mark as completed' : 'Označi kot opravljeno'}</button></aside>` : ''}<div class="my-race-actions"><div class="my-race-actions-primary">${renderActions(registration)}<a class="button button-small button-secondary-light my-race-action-details" href="${escapeHtml(detailPath)}"><span class="action-icon">${renderActionIcon('facts')}</span> ${escapeHtml(labels.details)}</a></div><details class="mr-race-more"><summary aria-label="${language === 'en' ? 'More actions' : 'Več dejanj'}">⋯</summary><div class="my-race-actions-secondary">${renderActions(notices)}${renderRaceCalendarMenu(event, location, labels, language)}<button class="my-race-remove" type="button" aria-label="${escapeHtml(`${labels.remove}: ${event.title}`)}" data-remove-saved-race data-event-id="${escapeHtml(item.savedRace.eventId)}" data-event-year="${escapeHtml(item.savedRace.year)}" data-event-title="${escapeHtml(event.title)}" data-event-date="${escapeHtml(event.date)}"><span class="action-icon">${renderActionIcon('remove')}</span>${escapeHtml(labels.remove)}</button></div></details></div></article>`;
+  return `<article id="${escapeHtml(getRaceCardId(item.key))}" class="my-race-card${isNext ? ' is-next' : ''}${item.savedRace.status === 'completed' ? ' is-completed' : ''}" data-key="${escapeHtml(item.key)}" data-analytics-placement="my_races" data-analytics-event-id="${escapeHtml(event.id)}" data-analytics-event-name="${escapeHtml(event.title)}" data-analytics-event-date="${escapeHtml(event.date)}" data-analytics-event-year="${escapeHtml(event.year)}"${isNext ? ` data-next-race="true" aria-label="${escapeHtml(`${labels.nextRace} · ${event.title}`)}"` : ''}><div class="my-race-overview"><p class="my-race-date"><span class="action-icon">${renderActionIcon('calendar')}</span>${escapeHtml(formatDate(event.date, language))}</p><div class="my-race-main race-place-heading"><div><h3><a href="${escapeHtml(detailPath)}">${escapeHtml(event.title)}</a>${goalBadge}</h3><p class="my-race-location"><span class="action-icon">${renderActionIcon('location')}</span>${escapeHtml(location)}</p>${planBadges}</div>${item.thumbnail ?? ''}</div><div class="my-race-card-status">${renderStatusSelect({ ...item.savedRace, date: event.date, title: event.title }, language, todayIso)}</div></div>${completed ? '' : renderRaceCardDeadlines(event, detailPath, labels, language, todayIso)}${isCompletionAllowed(event.date, todayIso) && item.savedRace.status !== 'completed' ? `<aside class="post-race-cta"><strong>${language === 'en' ? 'Did you run it?' : 'Ste tekli?'}</strong><button class="button button-small" type="button" data-mark-completed data-event-id="${escapeHtml(item.savedRace.eventId)}" data-event-year="${escapeHtml(item.savedRace.year)}">${language === 'en' ? 'Mark as completed' : 'Označi kot opravljeno'}</button></aside>` : ''}<div class="my-race-actions"><div class="my-race-actions-primary">${completed ? renderCompletedDistanceEditor(item, language, todayIso) : `${renderActions(registration)}<a class="button button-small button-secondary-light my-race-action-details" href="${escapeHtml(detailPath)}"><span class="action-icon">${renderActionIcon('facts')}</span> ${escapeHtml(labels.details)}</a>`}</div><details class="mr-race-more"><summary aria-label="${language === 'en' ? 'More actions' : 'Več dejanj'}">⋯</summary><div class="my-race-actions-secondary">${completed ? '' : renderActions(notices) + renderRaceCalendarMenu(event, location, labels, language)}<button class="my-race-remove" type="button" aria-label="${escapeHtml(`${labels.remove}: ${event.title}`)}" data-remove-saved-race data-event-id="${escapeHtml(item.savedRace.eventId)}" data-event-year="${escapeHtml(item.savedRace.year)}" data-event-title="${escapeHtml(event.title)}" data-event-date="${escapeHtml(event.date)}"><span class="action-icon">${renderActionIcon('remove')}</span>${escapeHtml(labels.remove)}</button></div></details></div></article>`;
 };
 
 
@@ -559,7 +571,7 @@ export const renderSeason = (items: ReturnType<typeof resolveSavedRaces>, availa
   });
   const firstAchievement = Math.max(0, achievements.findIndex(achievement => achievement.key === nextAchievement?.key));
   const stamps = summary.completed.map((item) => {
-    const entry = (stamp: string) => `<div class="mr-passport-entry">${stamp}<details class="mr-completed-distance"><summary>${item.savedRace.completedKm ? `${formatMyRaceKm(item.savedRace.completedKm, language)} · ${en ? 'Edit' : 'Uredite'}` : (en ? 'Record distance' : 'Vpišite pretečeno razdaljo')}</summary><form data-completed-distance data-distance-key="${escapeHtml(item.key)}"><label>${en ? 'Completed distance (km)' : 'Pretečena razdalja (km)'}<input type="number" name="km" min="0.01" max="1000" step="0.01" inputmode="decimal" value="${item.savedRace.completedKm ?? ''}"></label><button type="submit" class="button button-small">${en ? 'Save' : 'Shranite'}</button><p role="status" data-completed-distance-feedback></p></form></details></div>`;
+    const entry = (stamp: string) => `<div class="mr-passport-entry">${stamp}${renderCompletedDistanceEditor(item, language, todayIso)}</div>`;
     const event = item.event || item.snapshot;
     if (!event) return entry(`<article class="season-stamp is-unresolved"><strong>${escapeHtml(item.savedRace.title || copy.old)}</strong><span>${escapeHtml(item.savedRace.date || item.savedRace.year)}</span></article>`);
     const region = formatSeasonRegionLabel(event.region, language);
@@ -860,11 +872,15 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     // A card can resolve by row after that row has been assigned to a different edition.
     race = existing ?? race;
     if (existing?.status === status || (status === 'completed' && !isCompletionAllowed(race.date, getTodayIsoInLjubljana()))) return false;
-    const result = setSavedRaceStatusInStorage(storage, race, status);
+    const year = race.year as PublicYear;
+    const completion = status === 'completed'
+      ? resolveSavedRaces([{ version: 2, ...race, status }], { [year]: payloads[year] }, todayIso)[0]
+      : undefined;
+    const published = completion ? getVerifiedCompletedEvent(completion, todayIso)?.distances : undefined;
+    const result = setSavedRaceStatusInStorage(storage, race, status, published);
     const verified = readSavedRaces(storage);
     if (!result.persistent || !verified.persistent || getSavedRaceStatus(verified.state, race) !== status) return false;
     if (status === 'completed') {
-      const year = race.year as PublicYear;
       const previous = new Set(getSeasonAchievements(resolved, year, todayIso).filter(item => item.achieved).map(item => item.key));
       // Compare on the same public and snapshot data so loading a race cannot
       // masquerade as an achievement earned by this action.
@@ -960,7 +976,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     bindPastRacePicker(previousPicker);
     const achievementsDisclosure = seasonMount?.querySelector<HTMLDetailsElement>('.mr-other-achievements');
     if (achievementsDisclosure && achievementsOpen) achievementsDisclosure.open = true;
-    seasonMount?.querySelectorAll<HTMLFormElement>('[data-completed-distance]').forEach(form => form.addEventListener('submit', event => {
+    const bindCompletedDistance = (container: HTMLElement | null) => container?.querySelectorAll<HTMLFormElement>('[data-completed-distance]').forEach(form => form.addEventListener('submit', event => {
       event.preventDefault();
       const input = form.elements.namedItem('km') as HTMLInputElement;
       if (!input.reportValidity()) return;
@@ -979,6 +995,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
       dispatchSavedRacesChanged();
       void initMyRacesPage(root);
     }));
+    bindCompletedDistance(seasonMount);
     if (regionDetailsOpen) {
       const details = seasonMount?.querySelector<HTMLDetailsElement>('.season-regions-disclosure');
       if (details) details.open = true;
@@ -1062,6 +1079,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
       root.querySelector<HTMLButtonElement>('[data-my-races-tab="season"]')?.click();
       root.querySelector<HTMLButtonElement>('[data-toggle-past-races]')?.click();
     });
+    bindCompletedDistance(mount);
     observeRacePlaceThumbnails(mount);
     mount.closest<HTMLElement>('[data-my-races-panel="plan"]')?.removeAttribute('aria-busy');
     const exportStatus = mount.querySelector<HTMLElement>('[data-calendar-export-status]');
@@ -1086,13 +1104,15 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     }));
     mount.querySelectorAll<HTMLButtonElement>('[data-remove-saved-race]').forEach((button) => button.addEventListener('click', () => { removeSavedRaceFromMyRaces(getStorage(), { eventId: button.dataset.eventId || '', year: button.dataset.eventYear || '' }, { eventName: button.dataset.eventTitle || '', eventDate: button.dataset.eventDate || '', language }); initMyRacesPage(root); }));
     let replacement: HTMLElement | null | undefined;
-    if (activeCard) {
+    if (activeDistance) {
+      const activeDistanceMount = activeCard ? mount : seasonMount;
+      replacement = [...activeDistanceMount?.querySelectorAll<HTMLFormElement>('[data-completed-distance]') ?? []]
+        .find(form => form.dataset.distanceKey === activeDistance)?.parentElement?.querySelector('summary');
+    } else if (activeCard) {
       replacement = [...mount.querySelectorAll<HTMLElement>('[data-key]')]
         .find(card => card.dataset.key === activeCard.dataset.key)?.querySelector('[data-my-race-status-select]');
       replacement ??= mount.querySelector<HTMLElement>('[data-my-races-status-filter][aria-pressed="true"], [data-start-past-race]');
-    } else if (activeDistance) {
-      replacement = [...seasonMount?.querySelectorAll<HTMLFormElement>('[data-completed-distance]') ?? []]
-        .find(form => form.dataset.distanceKey === activeDistance)?.parentElement?.querySelector('summary');
+
     } else if (activeInPicker) {
       replacement = seasonMount?.querySelector('[data-past-race-search]');
     } else if (active?.id === 'my-season-year') {

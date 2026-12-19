@@ -1,3 +1,5 @@
+import { parseRaceDistancesKm } from './utils-distance-filter.js';
+
 export const SAVED_RACES_STORAGE_KEY = 'stkSavedRacesV2';
 export const LEGACY_SAVED_RACES_STORAGE_KEY = 'stkSavedRacesV1';
 export const SAVED_RACES_VERSION = 2 as const;
@@ -147,15 +149,31 @@ export const addSavedRace = (state: SavedRacesState, race: SavedRaceInput): Save
   return { version: 2, races: [validRace, ...withoutCurrent].slice(0, MAX_SAVED_RACES) };
 };
 
-export const setSavedRaceStatus = (state: SavedRacesState, race: SavedRaceInput, status: SavedRaceStatus): SavedRacesState => {
+// Only accept one explicit distance; a range or a partly parsed list is ambiguous.
+export const inferCompletedRaceKm = (race: Pick<SavedRaceInput, 'completedKm' | 'plannedKm'>, publishedDistances?: string): number | undefined => {
+  const valid = (km: unknown): km is number => typeof km === 'number' && Number.isFinite(km) && km >= 0.01 && km <= 1000;
+  if (valid(race.completedKm)) return race.completedKm;
+  if (valid(race.plannedKm)) return race.plannedKm;
+  if (!publishedDistances || !/^\d+(?:[.,]\d+)?\s*(?:km)?$/iu.test(publishedDistances.trim())) return undefined;
+  const [km] = parseRaceDistancesKm(publishedDistances);
+  return valid(km) ? km : undefined;
+};
+
+export const setSavedRaceStatus = (state: SavedRacesState, race: SavedRaceInput, status: SavedRaceStatus, publishedDistances?: string): SavedRacesState => {
   const validRace = normalizeSavedRaceInput({ ...race, status });
   const validState = validateSavedRacesState(state) ?? emptyState();
   if (!validRace) return validState;
   const key = getSavedRaceKey(validRace);
   const index = validState.races.findIndex((savedRace) => getSavedRaceKey(savedRace) === key);
-  if (index < 0) return addSavedRace(validState, validRace);
+  const existing = validState.races[index];
+  const next = { ...existing, ...validRace };
+  if (status === 'completed' && existing?.status !== 'completed') {
+    const km = inferCompletedRaceKm({ ...next, completedKm: existing?.completedKm ?? next.completedKm }, publishedDistances);
+    if (km !== undefined) next.completedKm = km;
+  }
+  if (index < 0) return addSavedRace(validState, next);
   const races = [...validState.races];
-  races[index] = { ...races[index], ...validRace };
+  races[index] = next;
   return { version: 2, races };
 };
 
@@ -175,7 +193,7 @@ export const toggleSavedRace = (state: SavedRacesState, race: SavedRaceInput) =>
 
 export const readSavedRaceFromStorage = (storage: MinimalStorage | null | undefined, race: Pick<SavedRace, 'year' | 'eventId'>) => isRaceSaved(readSavedRaces(storage).state, race);
 export const addSavedRaceToStorage = (storage: MinimalStorage | null | undefined, race: SavedRaceInput) => writeSavedRaces(storage, addSavedRace(readSavedRaces(storage).state, race));
-export const setSavedRaceStatusInStorage = (storage: MinimalStorage | null | undefined, race: SavedRaceInput, status: SavedRaceStatus): SavedRacesResult => writeSavedRaces(storage, setSavedRaceStatus(readSavedRaces(storage).state, race, status));
+export const setSavedRaceStatusInStorage = (storage: MinimalStorage | null | undefined, race: SavedRaceInput, status: SavedRaceStatus, publishedDistances?: string): SavedRacesResult => writeSavedRaces(storage, setSavedRaceStatus(readSavedRaces(storage).state, race, status, publishedDistances));
 export const removeSavedRaceFromStorage = (storage: MinimalStorage | null | undefined, race: Pick<SavedRace, 'year' | 'eventId'>) => writeSavedRaces(storage, removeSavedRace(readSavedRaces(storage).state, race));
 export const toggleSavedRaceInStorage = (storage: MinimalStorage | null | undefined, race: SavedRaceInput) => {
   const result = toggleSavedRace(readSavedRaces(storage).state, race);

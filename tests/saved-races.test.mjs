@@ -9,6 +9,7 @@ import {
   SAVED_RACE_STATUSES,
   getSavedRaceStatus,
   isSavedRaceStatus,
+  inferCompletedRaceKm,
   addSavedRace,
   dedupeSavedRaces,
   isRaceSaved,
@@ -415,5 +416,24 @@ describe('saved races UI interactions', () => {
 
     assert.deepEqual(sl.options.map((option) => option.textContent), ['Ni v Mojih tekih', 'Spremljam', 'Planiram', 'Prijavljen', 'Opravljen']);
     assert.deepEqual(en.options.map((option) => option.textContent), ['Not in My races', 'Following', 'Planning', 'Registered', 'Completed']);
+  });
+});
+
+describe('completed race distance defaults', () => {
+  it('uses the selected race distance before a published option and preserves recorded values', () => {
+    const saved = state([{ ...race(), status: 'registered', plannedKm: 5 }]);
+    assert.equal(setSavedRaceStatus(saved, race(), 'completed', '10 km').races[0].completedKm, 5);
+    const alreadyRecorded = state([{ ...race(), plannedKm: 5, completedKm: 7 }]);
+    assert.equal(setSavedRaceStatus(alreadyRecorded, race(), 'completed', '10').races[0].completedKm, 7);
+  });
+  it('uses a single numeric published distance, never part of a list or range', () => {
+    for (const bad of ['5;10', '5;otroci', '5–10', '5, 10', '5 km / 10 km', '0', '1001', '', undefined])
+      assert.equal(inferCompletedRaceKm({}, bad), undefined, String(bad));
+    assert.equal(setSavedRaceStatus(state(), race(), 'completed', '12,2 km').races[0].completedKm, 12.2);
+  });
+  it('does not backfill existing completions during a status refresh or set a distance before completion', () => {
+    const saved = state([{ ...race(), status: 'completed' }]);
+    assert.equal(setSavedRaceStatus(saved, race(), 'completed', '10').races[0].completedKm, undefined);
+    assert.equal(setSavedRaceStatus(state(), race(), 'registered', '10').races[0].completedKm, undefined);
   });
 });
