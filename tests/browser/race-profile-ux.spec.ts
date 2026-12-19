@@ -233,3 +233,37 @@ for (const language of ['sl', 'en']) for (const width of [320, 390, 1440]) {
     expect(overflow).toBe(false);
   });
 }
+
+for (const [prefix, width, link, message] of [
+  ['/tek', 390, '/moji-teki/', 'Žig je dodan'],
+  ['/en/races', 1440, '/en/my-races/', 'Stamp added']
+] as const) {
+  test(`one in-page passport action after the race, with an edition-year link (${prefix})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.addInitScript(() => { localStorage.setItem('stkAnalyticsOptOut', 'true'); });
+    await page.route('**/*', route => {
+      const request = route.request();
+      return new URL(request.url()).hostname === '127.0.0.1' ? route.continue() : route.abort();
+    });
+    const path = `${prefix}/2026/r000221-13-vojniski-krog-tek-za-vse-generacije/`;
+    await page.clock.setFixedTime(new Date('2026-09-12T12:00:00Z'));
+    await page.goto(path);
+    await expect(page.locator('[data-race-passport-prompt]')).toBeHidden();
+    await page.clock.setFixedTime(new Date('2026-09-14T12:00:00Z'));
+    await page.reload();
+    const button = page.locator('[data-race-passport-complete]');
+    await expect(button).toBeVisible();
+    await expect(page.locator('[data-race-passport-feedback]')).toBeHidden();
+    await button.click();
+    await expect(page.locator('#race-detail-status-select')).toHaveValue('completed');
+    await expect(button).toBeHidden();
+    await expect(page.locator('[data-race-passport-message]')).toHaveText(`${message} · 5 km.`);
+    const season = page.locator('[data-race-passport-season]');
+    await expect(season).toHaveAttribute('href', `${link}?view=season&year=2026`);
+    await expect(season).toBeFocused();
+    await expect(page.locator('[data-feature-action-hint]')).toBeHidden();
+    await page.reload();
+    await expect(button).toBeHidden();
+    await expect(page.locator('[data-race-passport-feedback]')).toBeHidden();
+  });
+}

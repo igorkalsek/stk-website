@@ -1,7 +1,7 @@
 import { trackStkEvent } from './lib/stkAnalytics.js';
 import { getSavedRaceStatus, isRaceSaved, isSavedRaceStatus, readSavedRaces, removeSavedRaceFromStorage, SAVED_RACE_STATUS_COPY, SAVED_RACE_STATUS_LABELS, setSavedRaceStatusInStorage, toggleSavedRaceInStorage, type MinimalStorage, type SavedRaceInput } from './utils-saved-races.js';
 import { dispatchSavedRacesChanged } from './saved-races-events.js';
-import { isCompletionAllowed } from './utils-date.js';
+import { getEventDatePhase, isCompletionAllowed } from './utils-date.js';
 import { ensureCompletedRaceSnapshot, upsertCompletedRaceSnapshot } from './utils-completed-snapshots.js';
 import { dispatchFeatureDiscoveryHint } from './feature-discovery-events.js';
 
@@ -41,9 +41,21 @@ const setButtonState = (button: HTMLButtonElement, saved: boolean) => {
 };
 
 const setControlState = (control: HTMLSelectElement, status: string | null) => { control.value = status || ''; };
+const syncPassportPrompt = (control: HTMLSelectElement, status?: string | null) => {
+  const panel = control.closest('.event-detail-my-race-panel');
+  const prompt = panel?.querySelector<HTMLElement>('[data-race-passport-prompt]');
+  const feedback = panel?.querySelector<HTMLElement>('[data-race-passport-feedback]');
+  if (prompt) prompt.hidden = status === 'completed' || getEventDatePhase(control.dataset.eventDate || '') !== 'past';
+  if (feedback && status !== 'completed') feedback.hidden = true;
+};
+
 const syncRaceControls = (race: SavedRaceInput, saved: boolean, status?: string | null) => {
   buttonsForRace(race).forEach((relatedButton) => setButtonState(relatedButton, saved));
-  controlsForRace(race).forEach((control) => setControlState(control, saved ? status || 'following' : null));
+  controlsForRace(race).forEach((control) => {
+    const next = saved ? status || 'following' : null;
+    setControlState(control, next);
+    syncPassportPrompt(control, next);
+  });
 };
 const prepareStatusControl = (control: HTMLSelectElement) => {
   const language = control.dataset.language === 'en' ? 'en' : 'sl';
@@ -99,9 +111,20 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
     const race = getRace(control);
     const current = race ? getSavedRaceStatus(state, race) : null;
     setControlState(control, current);
+    syncPassportPrompt(control, current);
     if (race) ensureCompletedSnapshotForControl(control, race, current);
     if (control.dataset.raceStatusInitialized === 'true') return;
     control.dataset.raceStatusInitialized = 'true';
+    const panel = control.closest('.event-detail-my-race-panel');
+    const stampButton = panel?.querySelector<HTMLButtonElement>('[data-race-passport-complete]');
+    const feedback = panel?.querySelector<HTMLElement>('[data-race-passport-feedback]');
+    const message = feedback?.querySelector<HTMLElement>('[data-race-passport-message]');
+    stampButton?.addEventListener('click', () => {
+      if (getEventDatePhase(control.dataset.eventDate || '') !== 'past' || control.value === 'completed') return;
+      control.value = 'completed';
+      control.dispatchEvent(new Event('change', { bubbles: true }));
+      if (feedback && !feedback.hidden) feedback.querySelector<HTMLElement>('[data-race-passport-season]')?.focus({ preventScroll: true });
+    });
     control.addEventListener('change', () => {
       const changedRace = getRace(control);
       if (!changedRace) return;
@@ -112,13 +135,22 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
         const oldRace = readSavedRaces(getStorage()).state.races.find(saved => saved.year === changedRace.year && saved.eventId === changedRace.eventId);
         const sameEdition = !oldRace || (oldRace.date === changedRace.date && oldRace.title === changedRace.title);
         const result = setSavedRaceStatusInStorage(getStorage(), changedRace, nextStatus, sameEdition ? control.dataset.eventDistances : undefined);
-        if (!result.persistent) return;
+        if (!result.persistent) { setControlState(control, beforeStatus); return; }
         syncRaceControls(changedRace, true, nextStatus);
         ensureCompletedSnapshotForControl(control, changedRace, nextStatus, true);
         if (!beforeStatus) trackStkEvent({ event_type: 'race_saved', event_id: changedRace.eventId, event_name: changedRace.title, event_date: changedRace.date, event_year: changedRace.year, language: getLanguage(control), placement: getPlacement(control) });
-        if (beforeStatus !== nextStatus && getSavedRaceStatus(readSavedRaces(getStorage()).state, changedRace) === nextStatus) {
+        const verified = readSavedRaces(getStorage()).state.races.find(saved => saved.year === changedRace.year && saved.eventId === changedRace.eventId);
+        if (beforeStatus !== nextStatus && verified?.status === nextStatus) {
           dispatchSavedRacesChanged();
-          if (nextStatus === 'completed') dispatchFeatureDiscoveryHint('completed');
+          if (nextStatus === 'completed' && feedback && message) {
+            const previousHint = document.querySelector<HTMLElement>('[data-feature-action-hint]');
+            if (previousHint) previousHint.hidden = true;
+            const en = getLanguage(control) === 'en';
+            const km = verified.completedKm;
+            const distance = km === undefined ? '' : ` · ${new Intl.NumberFormat(en ? 'en-GB' : 'sl-SI', { maximumFractionDigits: 2 }).format(km)} km`;
+            feedback.hidden = false;
+            message.textContent = (en ? 'Stamp added' : 'Žig je dodan') + distance + '.';
+          } else if (nextStatus === 'completed') dispatchFeatureDiscoveryHint('completed');
           else if (!beforeStatus) dispatchFeatureDiscoveryHint('saved');
         }
       } else {
