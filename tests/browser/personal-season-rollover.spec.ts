@@ -63,7 +63,7 @@ for (const [language, path, home] of [
     await expect(page.locator('[data-my-season-year] option[value="2026"]')).toHaveText(language === 'en' ? '2026 · archive' : '2026 · arhiv');
     await expect(page.locator('.season-stamp')).toHaveCount(1);
     await expect(page.locator('.season-stamp')).toContainText('Novoletni tek');
-    await expect(page.locator('.season-summary .season-metric-primary strong')).toHaveText('1');
+    await expect(page.locator('[data-my-races-stats] dl > div').nth(1).locator('dd')).toHaveText('1');
 
     await page.locator('[data-my-season-year]').selectOption('2026');
     await expect(page).toHaveURL(`${path}?view=season&year=2026`);
@@ -120,8 +120,9 @@ for (const [language, path, home] of [
       await expect(disclosure.getByRole('link').first()).toBeFocused();
     }
     await expect(disclosure).toHaveAttribute('open', '');
-    const links = disclosure.getByRole('link');
+    const links = disclosure.locator('a.season-region-link');
     await expect(links).toHaveCount(3);
+    await expect(disclosure.locator('a.season-region-planner')).toHaveCount(3);
     expect(await links.evaluateAll(elements => elements.map(element => {
       const query = new URL((element as HTMLAnchorElement).href).searchParams;
       return [query.get('year'), query.get('region')];
@@ -136,8 +137,7 @@ for (const [language, path, home] of [
     expect(requests.sort()).toEqual(['/', '/', '/additional', '/additional', '/deadlines', '/recent_updates']);
     if (width === 390) await alias.click();
     else {
-      await page.keyboard.press('Tab');
-      await page.keyboard.press('Tab');
+      for (let count = 0; count < 4; count++) await page.keyboard.press('Tab');
       await expect(alias).toBeFocused();
       await page.keyboard.press('Enter');
     }
@@ -232,6 +232,7 @@ for (const [language, path] of [['sl', '/moji-teki/'], ['en', '/en/my-races/']] 
       return route.fulfill({ json: { data: url.pathname === '/' && url.searchParams.get('year') !== '2027' ? monthly : [] } });
     });
     await page.goto(`${path}?view=season&year=2026`);
+    await page.locator('.mr-other-achievements > summary').click();
     const badge = page.getByRole('article', { name: en ? 'Phoenix' : 'Feniks' });
     await expect(badge).toHaveAttribute('data-achievement-state', 'active');
     await expect(badge).toContainText(en ? '9/10 months' : '9/10 mesecev');
