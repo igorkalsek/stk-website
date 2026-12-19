@@ -186,15 +186,26 @@ export const summarizeMyRaceDistances = (races: SavedRace[], field: 'plannedKm' 
   return { km: values.length ? values.reduce((sum, value) => sum + value, 0) : null, missing: races.length - values.length };
 };
 
+// Older records stay untouched. Only a sole distance on the verified edition
+// can fill a missing result in the overview; an explicit result always wins.
+const getPublishedCompletionKm = (item: ReturnType<typeof resolveSavedRaces>[number], todayIso: string) =>
+  inferCompletedRaceKm({}, getVerifiedCompletedEvent(item, todayIso)?.distances);
+
 const renderOverviewStats = (items: ReturnType<typeof resolveSavedRaces>, year: PublicYear, todayIso: string, language: Language, pending: Set<string>) => {
   const en = language === 'en';
   const upcoming = items.filter(item => item.status === 'upcoming' && item.savedRace.status !== 'completed');
   const unresolved = items.some(item => !item.event && item.savedRace.status !== 'completed' && (pending.has(`master:${item.savedRace.year}`) || !item.savedRace.date || item.savedRace.date >= todayIso));
   const completed = getSeasonSummary(items, year, todayIso);
-  const distance = summarizeMyRaceDistances(completed.completed.map(item => item.savedRace), 'completedKm');
-  const metric = (icon: Parameters<typeof renderActionIcon>[0], label: string, value: string | number | null, period = '', missing = 0) =>
-    `<div><dt>${label}${period ? ` <small>${period}</small>` : ''}</dt><dd><span class="action-icon" aria-hidden="true">${renderActionIcon(icon)}</span>${value === null ? `<span aria-hidden="true">–</span><span class="sr-only">${en ? 'Not yet verified' : 'Še ni preverjeno'}</span>` : value}</dd>${missing ? `<dd class="mr-missing-km">${en ? `Without distance: ${missing}` : `Brez razdalje: ${missing}`}</dd>` : ''}</div>`;
-  return `<dl>${metric('calendar', en ? 'Upcoming saved' : 'Prihodnji teki', unresolved ? null : upcoming.length)}${metric('cup', en ? 'Completed' : 'Opravljeni teki', completed.completedCount, year)}${metric('distances', en ? 'Race distance' : 'Pretečeno na tekmah', distance.km === null ? null : formatMyRaceKm(distance.km, language), year, distance.missing)}</dl>`;
+  const distances = completed.completed.map(item => {
+    const inferred = item.savedRace.completedKm === undefined ? getPublishedCompletionKm(item, todayIso) : undefined;
+    return { ...item.savedRace, completedKm: item.savedRace.completedKm ?? inferred, inferred: inferred !== undefined };
+  });
+  const distance = summarizeMyRaceDistances(distances, 'completedKm');
+  const fromProfile = distances.filter(item => item.inferred).length;
+  const source = fromProfile ? `<small class="mr-missing-km"> · ${en ? 'From race profiles' : 'S profilov tekov'}: ${fromProfile}</small>` : '';
+  const metric = (icon: Parameters<typeof renderActionIcon>[0], label: string, value: string | number | null, period = '', missing = 0, note = '') =>
+    `<div><dt>${label}${period ? ` <small>${period}</small>` : ''}</dt><dd><span class="action-icon" aria-hidden="true">${renderActionIcon(icon)}</span>${value === null ? `<span aria-hidden="true">–</span><span class="sr-only">${en ? 'Not yet verified' : 'Še ni preverjeno'}</span>` : value}${note}</dd>${missing ? `<dd class="mr-missing-km">${en ? `Without distance: ${missing}` : `Brez razdalje: ${missing}`}</dd>` : ''}</div>`;
+  return `<dl>${metric('calendar', en ? 'Upcoming saved' : 'Prihodnji teki', unresolved ? null : upcoming.length)}${metric('cup', en ? 'Completed' : 'Opravljeni teki', completed.completedCount, year)}${metric('distances', en ? 'Race distance' : 'Pretečeno na tekmah', distance.km === null ? null : formatMyRaceKm(distance.km, language), year, distance.missing, source)}</dl>`;
 };
 
 const renderPlanStats = (items: ReturnType<typeof resolveSavedRaces>, year: PublicYear, language: Language) => {
@@ -434,8 +445,10 @@ const renderCompletedDistanceEditor = (item: ReturnType<typeof resolveSavedRaces
   const en = language === 'en';
   const recorded = item.savedRace.completedKm;
   const published = getVerifiedCompletedEvent(item, todayIso)?.distances;
-  const suggestion = recorded === undefined ? inferCompletedRaceKm(item.savedRace, published) : undefined;
+  const automatic = recorded === undefined ? getPublishedCompletionKm(item, todayIso) : undefined;
+  const suggestion = recorded === undefined ? automatic ?? inferCompletedRaceKm(item.savedRace, published) : undefined;
   const label = recorded !== undefined ? `${formatMyRaceKm(recorded, language)} · ${en ? 'Edit' : 'Uredite'}`
+    : automatic !== undefined ? `${formatMyRaceKm(automatic, language)} · ${en ? 'From race profile' : 'S profila teka'}`
     : suggestion !== undefined ? (en ? `Confirm ${formatMyRaceKm(suggestion, language)}` : `Potrdite ${formatMyRaceKm(suggestion, language)}`)
     : en ? 'Record distance' : 'Vpišite pretečeno razdaljo';
   return `<details class="mr-completed-distance"><summary>${escapeHtml(label)}</summary><form data-completed-distance data-distance-key="${escapeHtml(item.key)}"><label>${en ? 'Completed distance (km)' : 'Pretečena razdalja (km)'}<input type="number" name="km" min="0.01" max="1000" step="0.01" inputmode="decimal" value="${recorded ?? suggestion ?? ''}"></label><button type="submit" class="button button-small">${en ? 'Save' : 'Shranite'}</button><p role="status" data-completed-distance-feedback></p></form></details>`;

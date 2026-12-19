@@ -1775,7 +1775,7 @@ test.describe('season planner', () => {
 
 
 for (const [language, path, width] of [['sl', '/moji-teki/', 390], ['en', '/en/my-races/', 1440]] as const) {
-  test(`uses the chosen distance and offers a historic suggestion without editing it automatically (${language})`, async ({ page }) => {
+  test(`uses the chosen distance and includes a single historic distance without editing the record (${language})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const planned = { ...v2Race('r000104', 'registered'), plannedKm: 5 };
     const priorCompleted = { ...v2Race('r000103', 'completed') };
@@ -1784,17 +1784,22 @@ for (const [language, path, width] of [['sl', '/moji-teki/', 390], ['en', '/en/m
     await seedV2SavedRaces(page, [planned, priorCompleted]);
     await openMyRaces(page, path, '2026-10-20');
     const historic = card(page, '2026:r000103');
-    await expect(historic.locator('.mr-completed-distance > summary')).toContainText(language === 'sl' ? 'Potrdite 5 km' : 'Confirm 5 km');
+    await expect(historic.locator('.mr-completed-distance > summary')).toContainText(language === 'sl' ? '5 km · S profila teka' : '5 km · From race profile');
     expect((await readSavedRacesV2(page)).races.find((row: SavedRaceFixture) => row.eventId === 'r000103').completedKm).toBeUndefined();
+    await expect(page.locator('[data-my-races-stats] dd')).toHaveText(['0', '1', /5 km/]);
+    await expect(page.locator('[data-my-races-stats]')).toContainText(language === 'sl' ? 'S profilov tekov: 1' : 'From race profiles: 1');
+
     await page.locator('.mr-past-summary > summary').click();
     await card(page, '2026:r000104').locator('[data-mark-completed]').click();
     await expect(card(page, '2026:r000104').locator('.mr-completed-distance > summary')).toContainText('5 km');
     const edit = historic.locator('.mr-completed-distance');
     await edit.locator('summary').click();
     await expect(edit.locator('input')).toHaveValue('5');
+    await edit.locator('input').fill('6');
     await edit.locator('button').click();
-    await expect(page.locator('[data-my-races-stats] dd')).toHaveText(['0', '2', /10 km/]);
+    await expect(page.locator('[data-my-races-stats] dd')).toHaveText(['0', '2', /11 km/]);
+    await expect(page.locator('[data-my-races-stats]')).not.toContainText(/S profilov tekov|From race profiles/);
     await page.reload();
-    await expect(page.locator('[data-my-races-stats] dd')).toHaveText(['0', '2', /10 km/]);
+    await expect(page.locator('[data-my-races-stats] dd')).toHaveText(['0', '2', /11 km/]);
   });
 }
