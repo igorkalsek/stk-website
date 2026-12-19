@@ -306,7 +306,13 @@ for (const lang of ['sl', 'en'] as const) {
 
       await page.locator('[data-my-races-tab="plan"]').focus();
       await page.keyboard.press('ArrowRight');
-      await expect(page.locator('[data-my-races-tab="season"]')).toBeFocused();
+      const plannerTab = page.locator('[data-my-races-tab="planner"]');
+      await expect(plannerTab).toBeFocused();
+      await expect(plannerTab).toHaveAttribute('aria-selected', 'true');
+      await page.keyboard.press('ArrowRight');
+      const seasonTab = page.locator('[data-my-races-tab="season"]');
+      await expect(seasonTab).toBeFocused();
+      await expect(seasonTab).toHaveAttribute('aria-selected', 'true');
       await expect(page.locator(notice)).toBeHidden();
       await expect(page.locator('[data-my-races-panel="season"]').locator(thumbnail)).toHaveCount(0);
     });
