@@ -310,6 +310,14 @@ const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country:
                     </select>
                   </div>
                 </div>
+                <div data-race-passport-prompt hidden>
+                  <p class="muted-note"><strong>Did you run this race?</strong> Add a stamp to your running passport.</p>
+                  <button type="button" class="button button-small button-primary" data-race-passport-complete>Add stamp</button>
+                </div>
+                <div data-race-passport-feedback hidden>
+                  <p role="status" data-race-passport-message></p>
+                  <a href={`/en/my-races/?view=season&year=${event.year}`} data-race-passport-season>View My season</a>
+                </div>
                 <p id="race-detail-status-helper" class="muted-note">Data is stored only in this browser.</p>
               </section>
 
