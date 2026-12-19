@@ -94,6 +94,7 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
     });
   });
   root.querySelectorAll<HTMLSelectElement>('[data-race-status-control]').forEach((control) => {
+    if (control.dataset.myRaceStatusSelect !== undefined) return;
     prepareStatusControl(control);
     const race = getRace(control);
     const current = race ? getSavedRaceStatus(state, race) : null;
@@ -108,7 +109,9 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
       const nextStatus = control.value;
       if (nextStatus && isSavedRaceStatus(nextStatus)) {
         if (nextStatus === 'completed' && !isCompletionAllowed(changedRace.date)) { setControlState(control, beforeStatus); return; }
-        const result = setSavedRaceStatusInStorage(getStorage(), changedRace, nextStatus);
+        const oldRace = readSavedRaces(getStorage()).state.races.find(saved => saved.year === changedRace.year && saved.eventId === changedRace.eventId);
+        const sameEdition = !oldRace || (oldRace.date === changedRace.date && oldRace.title === changedRace.title);
+        const result = setSavedRaceStatusInStorage(getStorage(), changedRace, nextStatus, sameEdition ? control.dataset.eventDistances : undefined);
         if (!result.persistent) return;
         syncRaceControls(changedRace, true, nextStatus);
         ensureCompletedSnapshotForControl(control, changedRace, nextStatus, true);

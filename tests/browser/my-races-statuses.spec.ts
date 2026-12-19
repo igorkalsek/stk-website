@@ -1389,7 +1389,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
 
   test(`separates plan groups and confirms both card completion actions (${language}, ${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    const otherPast = { ...races2026[3], row: '105', datum: '2026-03-10', naziv_prireditve: 'Another Past Race' };
+    const otherPast = { ...races2026[3], row: '105', datum: '2026-03-10', naziv_prireditve: 'Another Past Race', razdalje_km: '5;10' };
     const future = Array.from({ length: 20 }, (_, i) => ({ ...races2026[1], row: String(200 + i), naziv_prireditve: `Future Trail ${i + 1}` }));
     const { pageErrors } = await mockMyRacesApis(page, { races2026: [...races2026, ...future, otherPast] });
     await seedV2SavedRaces(page, [
@@ -1420,14 +1420,18 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
     await expect(status).toContainText(otherPast.naziv_prireditve);
     await expect(status).not.toContainText(/Osvojeno|Unlocked/);
     await expect(page.locator('[data-my-races-group="completed"] .my-race-card')).toHaveCount(2);
-    await expect(stats).toHaveText(['21', '2', /–/, /2/]);
+    await expect(stats).toHaveText(['21', '2', /10 km/, /1/]);
+    await expect(card(page, '2026:r000104').locator('.my-race-action-details')).toHaveCount(0);
+    await expect(card(page, '2026:r000104').locator('.mr-race-more > summary')).toBeVisible();
+    await expect(card(page, '2026:r000104').locator('.mr-completed-distance > summary')).toContainText('10 km');
+    await expect(card(page, '2026:r000105').locator('.mr-completed-distance > summary')).toContainText(language === 'sl' ? 'Vpišite pretečeno razdaljo' : 'Record distance');
     await page.locator('[data-my-races-completion-link]').click();
     await expect(page).toHaveURL(/view=season&year=2026/);
     await expect(page.locator('[data-my-season-year]')).toHaveValue('2026');
     await expect(page.locator('[data-my-races-stats]')).toBeVisible();
     await expect(page.locator('.season-summary .season-metric strong')).toHaveText(['1 / 12', '1']);
     await expect(page.locator('.season-stamp')).toHaveCount(2);
-    const distance = page.locator('.mr-completed-distance').first();
+    const distance = page.locator('[data-my-season-app] .mr-completed-distance').first();
     await distance.locator('summary').click();
     await distance.locator('input').fill('10.4');
     await distance.locator('button').click();
@@ -1769,3 +1773,28 @@ test.describe('season planner', () => {
   });
 });
 
+
+for (const [language, path, width] of [['sl', '/moji-teki/', 390], ['en', '/en/my-races/', 1440]] as const) {
+  test(`uses the chosen distance and offers a historic suggestion without editing it automatically (${language})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const planned = { ...v2Race('r000104', 'registered'), plannedKm: 5 };
+    const priorCompleted = { ...v2Race('r000103', 'completed') };
+    await mockMyRacesApis(page, { races2026: races2026.map(row =>
+      row.row === '104' ? { ...row, razdalje_km: '5;10' } : row) });
+    await seedV2SavedRaces(page, [planned, priorCompleted]);
+    await openMyRaces(page, path, '2026-10-20');
+    const historic = card(page, '2026:r000103');
+    await expect(historic.locator('.mr-completed-distance > summary')).toContainText(language === 'sl' ? 'Potrdite 5 km' : 'Confirm 5 km');
+    expect((await readSavedRacesV2(page)).races.find((row: SavedRaceFixture) => row.eventId === 'r000103').completedKm).toBeUndefined();
+    await page.locator('.mr-past-summary > summary').click();
+    await card(page, '2026:r000104').locator('[data-mark-completed]').click();
+    await expect(card(page, '2026:r000104').locator('.mr-completed-distance > summary')).toContainText('5 km');
+    const edit = historic.locator('.mr-completed-distance');
+    await edit.locator('summary').click();
+    await expect(edit.locator('input')).toHaveValue('5');
+    await edit.locator('button').click();
+    await expect(page.locator('[data-my-races-stats] dd')).toHaveText(['0', '2', /10 km/]);
+    await page.reload();
+    await expect(page.locator('[data-my-races-stats] dd')).toHaveText(['0', '2', /10 km/]);
+  });
+}

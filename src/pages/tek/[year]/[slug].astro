@@ -296,7 +296,7 @@ const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country:
 
                   <div class="race-status-control" data-analytics-placement="race_detail">
                     <label for="race-detail-status-select">Moj status</label>
-                    <select id="race-detail-status-select" data-race-status-control data-event-id={savedRaceEventId} data-event-year={event.year} data-event-date={event.date} data-event-title={event.title} data-event-place={event.place} data-event-region={event.region} data-event-surface={event.surface} data-language="sl" aria-describedby="race-detail-status-helper">
+                    <select id="race-detail-status-select" data-race-status-control data-event-distances={event.distances} data-event-id={savedRaceEventId} data-event-year={event.year} data-event-date={event.date} data-event-title={event.title} data-event-place={event.place} data-event-region={event.region} data-event-surface={event.surface} data-language="sl" aria-describedby="race-detail-status-helper">
                       <option value="">Ni v Mojih tekih</option>
                       <option value="following">Spremljam</option>
                       <option value="planning">Planiram</option>
