@@ -1464,3 +1464,39 @@ for (const fail of [false, true]) {
     expect(errors).toEqual([]);
   });
 }
+
+for (const { path, language, width } of [
+  { path: '/iskalnik-tekov/', language: 'sl', width: 390 },
+  { path: '/en/find-races/', language: 'en', width: 1440 }
+] as const) {
+  test(`offers specific date and region alternatives to a dry search: ${language} ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mockFinderApis(page, { '2026': races2026, '2027': [
+      race('401', '2027-03-13', 'Trail Celje', 'Celje', 'Savinjska', 'trail', '8', ''),
+      race('402', '2027-03-20', 'Trail Mozirje', 'Mozirje', 'Savinjska', 'trail', '9', ''),
+      race('403', '2027-04-04', 'Trail Maribor', 'Maribor', 'Podravska', 'trail', '7', ''),
+      race('404', '2027-03-21', 'Trail Ultra Celje', 'Celje', 'Savinjska', 'trail', '55', '')
+    ] });
+    await page.goto(`${path}?year=2027&q=Trail&month=03&region=Podravska&surface=trail&distance=over-5-to-10`);
+    const empty = page.locator('.search-empty-card');
+    const choices = empty.locator('[data-replace-recovery-filter]');
+    await expect(choices).toHaveCount(2);
+    const regional = empty.locator('[data-replace-recovery-filter="region"]');
+    await expect(regional).toHaveAttribute('data-replace-recovery-value', 'Savinjska');
+    await expect(regional).toContainText(language === 'sl' ? '2 dogodka' : '2 races');
+    await expect(empty.locator('[data-replace-recovery-filter="month"]')).toHaveAttribute('data-replace-recovery-value', '04');
+    await expect(chip(page, 'region', 'Podravska')).toBeVisible();
+    await regional.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#results-title')).toBeFocused();
+    const results = page.locator('.search-event-card');
+    await expect(results).toHaveCount(2);
+    await expect(results).toContainText(['Trail Celje', 'Trail Mozirje']);
+    const params = new URL(page.url()).searchParams;
+    expect(Object.fromEntries(params)).toMatchObject({ year: '2027', q: 'Trail', month: '03', region: 'Savinjska', surface: 'trail', distance: 'over-5-to-10' });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await page.goBack();
+    await expect(regional).toBeVisible();
+    await expect(chip(page, 'region', 'Podravska')).toBeVisible();
+  });
+}
