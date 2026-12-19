@@ -109,7 +109,7 @@ export function plannerAlternatives(plan: PlannerPick[], replaceKey: string, poo
 
 export const sortPlannerPlan = (plan: PlannerPick[]) => [...plan].sort(byDate);
 
-export function savePlannerRaces(storage: MinimalStorage | null, plan: PlannerPick[]) {
+export function savePlannerRaces(storage: MinimalStorage | null, plan: PlannerPick[], goalKey = '') {
   if (!storage || !plan.length) return { ok:false, added:0 };
   try {
     let source=storage.getItem(SAVED_RACES_STORAGE_KEY);
@@ -120,16 +120,28 @@ export function savePlannerRaces(storage: MinimalStorage | null, plan: PlannerPi
     const keys=new Set(raw.races.map(getSavedRaceKey));
     if(keys.size!==raw.races.length)return {ok:false,added:0};
     const additions:SavedRace[]=[];
+    const selectedGoal=plan.find(p=>p.key===goalKey);
+    const updates=new Map<string,PlannerPick>();
     for(const p of plan){
-      if(keys.has(p.key))continue;
-      const valid=normalizeSavedRaceInput({eventId:getStableEventId(p.event),year:p.event.year,date:p.event.date,title:p.event.naziv_prireditve,status:'planning'});
+      if(updates.has(p.key))return {ok:false,added:0};
+      const valid=normalizeSavedRaceInput({eventId:getStableEventId(p.event),year:p.event.year,date:p.event.date,title:p.event.naziv_prireditve,status:'planning',
+        ...(p.km!==null?{plannedKm:p.km}:{}), ...(p.key===selectedGoal?.key?{seasonGoal:true}:{})});
       if(!valid || getSavedRaceKey(valid)!==p.key)return {ok:false,added:0};
-      additions.push(valid);keys.add(p.key);
+      updates.set(p.key,p);
+      if(!keys.has(p.key)) additions.push(valid);
     }
-    if(!additions.length)return {ok:true,added:0};
     if(raw.races.length+additions.length>MAX_SAVED_RACES)return {ok:false,added:0};
-    const next=JSON.stringify({...raw,races:[...additions,...raw.races]});
+    const existing=raw.races.map((race:SavedRace)=>{
+      const key=getSavedRaceKey(race), pick=updates.get(key);
+      if(race.status==='completed'||(!pick&&race.year!==selectedGoal?.event.year))return race;
+      const {seasonGoal,plannedKm,...base}=race;
+      const km=pick?pick.km:plannedKm;
+      return {...base,...(km!=null?{plannedKm:km}:{}),...(key===selectedGoal?.key?{seasonGoal:true}:!selectedGoal&&!pick&&seasonGoal?{seasonGoal:true}:{})};
+    });
+    const next=JSON.stringify({...raw,races:[...additions,...existing]});
+    if(next===source)return {ok:true,added:0};
     storage.setItem(SAVED_RACES_STORAGE_KEY,next);
     return storage.getItem(SAVED_RACES_STORAGE_KEY)===next ? {ok:true,added:additions.length}:{ok:false,added:0};
   }catch{return {ok:false,added:0};}
 }
+
