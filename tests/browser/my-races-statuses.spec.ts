@@ -1531,6 +1531,7 @@ for (const path of ['/moji-teki/', '/en/my-races/']) for (const width of [320, 3
     const seasonPanel = page.locator('#my-races-season-panel');
     const status = card(page, '2026:r000101').locator('[data-my-race-status-select]');
     const withinViewport = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+    await expect(page.locator('[data-my-races-stats] .mr-distance-source')).toBeVisible();
     await expect(status).toHaveValue('registered');
     await expect(plan).toHaveAttribute('aria-selected', 'true');
     for (const control of [plan, season, status]) {
@@ -1786,7 +1787,7 @@ for (const [language, path, width] of [['sl', '/moji-teki/', 390], ['en', '/en/m
     const historic = card(page, '2026:r000103');
     await expect(historic.locator('.mr-completed-distance > summary')).toContainText(language === 'sl' ? '5 km · S profila teka' : '5 km · From race profile');
     expect((await readSavedRacesV2(page)).races.find((row: SavedRaceFixture) => row.eventId === 'r000103').completedKm).toBeUndefined();
-    await expect(page.locator('[data-my-races-stats] dd')).toHaveText(['0', '1', /5 km/]);
+    await expect(page.locator('[data-my-races-stats] dd:not(.mr-distance-source)')).toHaveText(['0', '1', /5 km/]);
     await expect(page.locator('[data-my-races-stats]')).toContainText(language === 'sl' ? 'S profilov tekov: 1' : 'From race profiles: 1');
 
     await page.locator('.mr-past-summary > summary').click();

@@ -202,9 +202,9 @@ const renderOverviewStats = (items: ReturnType<typeof resolveSavedRaces>, year: 
   });
   const distance = summarizeMyRaceDistances(distances, 'completedKm');
   const fromProfile = distances.filter(item => item.inferred).length;
-  const source = fromProfile ? `<small class="mr-missing-km"> · ${en ? 'From race profiles' : 'S profilov tekov'}: ${fromProfile}</small>` : '';
+  const source = fromProfile ? `<dd class="mr-missing-km mr-distance-source">${en ? 'From race profiles' : 'S profilov tekov'}: ${fromProfile}</dd>` : '';
   const metric = (icon: Parameters<typeof renderActionIcon>[0], label: string, value: string | number | null, period = '', missing = 0, note = '') =>
-    `<div><dt>${label}${period ? ` <small>${period}</small>` : ''}</dt><dd><span class="action-icon" aria-hidden="true">${renderActionIcon(icon)}</span>${value === null ? `<span aria-hidden="true">–</span><span class="sr-only">${en ? 'Not yet verified' : 'Še ni preverjeno'}</span>` : value}${note}</dd>${missing ? `<dd class="mr-missing-km">${en ? `Without distance: ${missing}` : `Brez razdalje: ${missing}`}</dd>` : ''}</div>`;
+    `<div><dt>${label}${period ? ` <small>${period}</small>` : ''}</dt><dd><span class="action-icon" aria-hidden="true">${renderActionIcon(icon)}</span>${value === null ? `<span aria-hidden="true">–</span><span class="sr-only">${en ? 'Not yet verified' : 'Še ni preverjeno'}</span>` : value}</dd>${note}${missing ? `<dd class="mr-missing-km">${en ? `Without distance: ${missing}` : `Brez razdalje: ${missing}`}</dd>` : ''}</div>`;
   return `<dl>${metric('calendar', en ? 'Upcoming saved' : 'Prihodnji teki', unresolved ? null : upcoming.length)}${metric('cup', en ? 'Completed' : 'Opravljeni teki', completed.completedCount, year)}${metric('distances', en ? 'Race distance' : 'Pretečeno na tekmah', distance.km === null ? null : formatMyRaceKm(distance.km, language), year, distance.missing, source)}</dl>`;
 };
 

@@ -132,6 +132,7 @@
 .mr-passport-entry .season-stamp {height:auto}
 .season-region-planner {display:block;padding:.35rem .65rem .65rem;font-size:.8rem;text-underline-offset:.18em}
 .my-races-page .my-races-header dd.mr-missing-km {margin:0;font-size:.73rem;font-weight:500;line-height:1.15}
+.my-races-page .my-races-header dd.mr-distance-source {order:-1;display:block;overflow-wrap:anywhere}
 .my-races-page .next-race-step .next-registration-deadline a {display:inline;padding:0;min-height:0}
 @media (max-width:570px) { .sp-grid {grid-template-columns:1fr} }
 .my-races-page .next-race-step > .next-registration-deadline {
