@@ -64,7 +64,8 @@ for (const language of ['sl', 'en']) {
             await expect(link).toHaveAttribute('data-analytics-placement', 'race_detail');
           }
           const rect = await link.boundingBox();
-          expect(rect!.height).toBeGreaterThanOrEqual(44);
+          // Chromium can report 43.999969px for a 44px CSS box.
+          expect(rect!.height).toBeGreaterThanOrEqual(44 - 0.001);
         }
         if (profile.slug.includes('hrastnik')) {
           await expect(official.first()).toHaveAttribute('href', 'https://prijavim.se/calendar/checkings/6498/hrastnik-trail-2027');
