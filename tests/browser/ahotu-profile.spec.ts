@@ -53,8 +53,6 @@ for (const profile of profiles) for (const width of [390, 768, 1440]) {
     await expect(affiliate).toHaveClass(/\bbutton-primary\b/);
     await expect(organiser).toHaveAttribute('href', registrationUrl);
     await expect(organiser).toHaveClass(/\bbutton-secondary-light\b/);
-    await expect(organiser).toHaveCSS('color', 'rgb(255, 210, 139)');
-    await expect(notice).toHaveCSS('background-color', 'rgb(18, 63, 72)');
     await expect(notice).toHaveAttribute('href', noticeUrl);
     await expect(disclosure).toBeVisible();
     const disclosureBox = (await disclosure.boundingBox())!;

@@ -31,83 +31,87 @@ const formHref=en?'/en/add-or-correct-race/':'/dodaj-ali-popravi-tek/';
 ---
 <main class="race-dates-page" data-planning-root data-lang={lang}>
   <section class="page-hero container">
-    <ObzorjeHeader><span class="eyebrow">{en?'FOR ORGANISERS':'ZA ORGANIZATORJE'}</span><h1>{en?'Plan 2027 race dates':'Termini tekov 2027'}</h1><p>{en?'Find out which races STK knows about on your date.':'Preverite, katere teke STK že beleži na izbrani datum.'}</p></ObzorjeHeader>
-    </section>
-    <div class="section container planning-browser">
-      <div class="planning-fallback" data-planning-fallback data-planning-status data-state={payload?'ready':'loading'} hidden={Boolean(payload)} role="status" aria-live="polite">{en?'Loading race dates …':'Nalagamo termine …'}</div>
-      <div data-planning-content hidden={!payload}>
-        <section class="planning-comparison" aria-labelledby="comparison-title">
-          <h2 id="comparison-title">{en?'Compare dates':'Primerjajte termin'}</h2>
-          <div class="comparison-controls">
-            <label><span>{en?'Date in 2027':'Datum v letu 2027'}</span><input type="date" min="2027-01-01" max="2027-12-31" data-comparison-date /></label>
-            <label><span>{en?'Compare':'Primerjajte'}</span><select data-comparison-mode><option value="day">{en?'Day':'Dan'}</option><option value="weekend">{en?'Weekend':'Vikend'}</option></select></label>
-          </div>
-          <p class="comparison-note" id="comparison-guide">{en?'Compare a day or its Saturday–Sunday weekend. Filter the comparison by region or surface. The month filter only affects the overview.':'Primerjajte dan ali pripadajoči vikend sobota–nedelja. Regija in podlaga veljata tudi za primerjavo. Mesec omejuje le pregled terminov.'}</p>
-          <form class="planning-filters" aria-describedby="comparison-guide" aria-label={en?'Filter the planner':'Filtriranje načrtovalnika'}>
-            <label><span>{en?'Month':'Mesec'}</span><select name="month" data-planning-filter><option value="">{en?'All months':'Vsi meseci'}</option>{months.map((m,i)=><option value={String(i+1).padStart(2,'0')}>{m}</option>)}</select></label>
-            <label><span>{en?'Region':'Regija'}</span><select name="region" data-planning-filter><option value="">{en?'All regions':'Vse regije'}</option>{regions.map(v=><option value={v}>{formatPlanningRegion(v,lang)}</option>)}</select></label>
-            <label><span>{en?'Surface':'Tip podlage'}</span><select name="surface" data-planning-filter><option value="">{en?'All surfaces':'Vsi tipi podlage'}</option>{surfaces.map(v=><option value={v}>{formatPlanningSurface(v,lang)}</option>)}</select></label>
-            <button type="button" class="planning-clear" data-planning-clear hidden>{en?'Clear filters':'Počisti filtre'}</button>
-          </form>
-          <div aria-live="polite" aria-atomic="true">
-            <p class="comparison-note" data-comparison-status>{en?'Checking the latest race dates …':'Preverjamo najnovejše termine …'}</p>
-            <div data-comparison-results></div>
-          </div>
-          <noscript><p>{en?'Enable JavaScript to compare dates. You can still browse the overview below.':'Za primerjavo terminov omogočite JavaScript. Spodnji pregled lahko uporabljate tudi brez njega.'}</p></noscript>
-        </section>
-        <script is:inline type="application/json" data-planning-links set:html={JSON.stringify(planningLinks).replace(/</g,'\\u003c')} />
-        <h2 class="planning-overview-heading" id="overview-title">{en?'Race date overview':'Pregled terminov'}</h2>
-        <div class="planning-overview-guide">
-          <ul class="planning-status-guide" aria-label={en?'Date status explanation':'Pojasnilo statusov terminov'}>
-            <li><strong>{en?'Confirmed':'Potrjeno'}</strong><span> — {en?'official date':'uradni termin'}</span></li>
-            <li><strong>{en?'Date window known':'Termin znan'}</strong><span> — {en?'officially known period':'uradno znano obdobje'}</span></li>
-            <li><strong>{en?'Expected · STK estimate':'Pričakovano · ocena STK'}</strong><span> — {en?'an estimate, not organiser-confirmed':'ocena, ni potrditev organizatorja'}</span></li>
-          </ul>
-          <p class="planning-updated" data-planning-updated hidden={!formatPlanningUpdated(payload?.generated_at ?? '',lang)}>{en?'Last updated:':'Nazadnje osveženo:'} <time>{formatPlanningUpdated(payload?.generated_at ?? '',lang)}</time></p>
+    <ObzorjeHeader>
+      <span class="eyebrow">{en?'FOR ORGANISERS':'ZA ORGANIZATORJE'}</span>
+      <h1>{en?'Plan 2027 race dates':'Termini tekov 2027'}</h1>
+      <p>{en?'Find out which races STK knows about on your date.':'Preverite, katere teke STK že beleži na izbrani datum.'}</p>
+    </ObzorjeHeader>
+  </section>
+  <div class="section container planning-browser">
+    <div class="planning-fallback" data-planning-fallback data-planning-status data-state={payload?'ready':'loading'} hidden={Boolean(payload)} role="status" aria-live="polite">{en?'Loading race dates …':'Nalagamo termine …'}</div>
+    <div data-planning-content hidden={!payload}>
+      <section class="planning-comparison" aria-labelledby="comparison-title">
+        <h2 id="comparison-title">{en?'Compare dates':'Primerjajte termin'}</h2>
+        <div class="comparison-controls">
+          <label><span>{en?'Date in 2027':'Datum v letu 2027'}</span><input type="date" min="2027-01-01" max="2027-12-31" data-comparison-date /></label>
+          <label><span>{en?'Compare':'Primerjajte'}</span><select data-comparison-mode><option value="day">{en?'Day':'Dan'}</option><option value="weekend">{en?'Weekend':'Vikend'}</option></select></label>
         </div>
-
-        <div class="year-overview" data-year-overview>{months.map((month,index)=>{const key=String(index+1).padStart(2,'0');return <section class="year-month" data-month={key}>{hasPlanningMonthSection(monthSections,key)?<a href={`#month-${key}`}><strong>{month}</strong></a>:<strong>{month}</strong>}<div>{planningWeekendsForMonth(key).map(w=>{const occupancyEvents=weekendEvents.get(w.start)??[];const n=occupancyEvents.length; const content=<><span>{new Date(`${w.start}T00:00:00Z`).getUTCDate()}.</span><strong>{formatPlanningWeekendOccupancy(n)}</strong></>; const label=`${formatPlanningRange(w.start,w.end,lang,false)}: ${formatPlanningEventCount(n,lang)}`; return n>0&&planningWeekTargetMatchesEvents(monthSections,w.start,occupancyEvents)?<a href={`#week-${w.start}`} class={`weekend-count count-${Math.min(n,3)}`} aria-label={label}>{content}</a>:<span class={`weekend-count count-${Math.min(n,3)}`} role="img" aria-label={label}>{content}</span>})}</div></section>})}</div>
-        <p class="planning-zero-note" data-planning-zero-note role="note">{en?'0 events means STK currently has no known event for that weekend. It does not mean the date is available.':'0 dogodkov pomeni, da STK za ta vikend trenutno nima znanega dogodka. To ne pomeni, da je termin prost.'}</p>
-        <div class="planning-months" data-planning-weeks>{monthSections.map(({key,weeks})=><section class="planning-month" id={`month-${key}`}><h2>{months[Number(key)-1]}</h2><div>{weeks.map(w=><article class="planning-week" id={`week-${w.weekendStart}`}><h3>{formatPlanningRange(w.start,w.end,lang)}</h3><p class="week-counts"><strong>{formatPlanningWeekEventCount('weekend',w.weekendEvents.length,lang)}</strong><span>{formatPlanningWeekEventCount('weekday',w.weekdayEvents.length,lang)}</span></p><p class="week-statuses">{formatPlanningWeekStatus('potrjeno',w.confirmed,lang)} · {formatPlanningWeekStatus('pričakovano',w.expected,lang)} · {formatPlanningWeekStatus('termin_znan',w.known,lang)}</p><details><summary>{en?'Show':'Prikaži'} {formatPlanningEventCount(w.events.length,lang,'show')}</summary><ul class="planning-events">{w.events.map(e=><li class="planning-event"><div class="planning-event-main"><strong>{e.naziv_prireditve}</strong><span>{details(e)}</span><time>{formatEventPlanningDate(e,lang)}</time><em>{statusLabel(e)}</em></div></li>)}</ul></details></article>)}</div></section>)}</div>
-        <p class="planning-empty" data-empty-results hidden>{en?'No dated events match the selected filters.':'Izbranim filtrom ne ustreza noben datiran dogodek.'}</p>
-        <details class="planning-undated" data-unknown-events hidden={overview.unknown.length===0}><summary>{en?'Date not yet known':'Datum še ni znan'} · {formatPlanningEventCount(overview.unknown.length,lang)}</summary><ul class="planning-events">{overview.unknown.map(e=><li class="planning-event"><div class="planning-event-main"><strong>{e.naziv_prireditve}</strong><span>{details(e)}</span><time>{formatEventPlanningDate(e,lang)}</time><em>{statusLabel(e)}</em></div></li>)}</ul></details>
+        <p class="comparison-note" id="comparison-guide">{en?'Compare a day or its Saturday–Sunday weekend. Filter the comparison by region or surface. The month filter only affects the overview.':'Primerjajte dan ali pripadajoči vikend sobota–nedelja. Regija in podlaga veljata tudi za primerjavo. Mesec omejuje le pregled terminov.'}</p>
+        <form class="planning-filters" aria-describedby="comparison-guide" aria-label={en?'Filter the planner':'Filtriranje načrtovalnika'}>
+          <label><span>{en?'Month':'Mesec'}</span><select name="month" data-planning-filter><option value="">{en?'All months':'Vsi meseci'}</option>{months.map((m,i)=><option value={String(i+1).padStart(2,'0')}>{m}</option>)}</select></label>
+          <label><span>{en?'Region':'Regija'}</span><select name="region" data-planning-filter><option value="">{en?'All regions':'Vse regije'}</option>{regions.map(v=><option value={v}>{formatPlanningRegion(v,lang)}</option>)}</select></label>
+          <label><span>{en?'Surface':'Tip podlage'}</span><select name="surface" data-planning-filter><option value="">{en?'All surfaces':'Vsi tipi podlage'}</option>{surfaces.map(v=><option value={v}>{formatPlanningSurface(v,lang)}</option>)}</select></label>
+          <button type="button" class="planning-clear" data-planning-clear hidden>{en?'Clear filters':'Počisti filtre'}</button>
+        </form>
+        <div aria-live="polite" aria-atomic="true">
+          <p class="comparison-note" data-comparison-status>{en?'Checking the latest race dates …':'Preverjamo najnovejše termine …'}</p>
+          <div data-comparison-results></div>
+        </div>
+        <noscript><p>{en?'Enable JavaScript to compare dates. You can still browse the overview below.':'Za primerjavo terminov omogočite JavaScript. Spodnji pregled lahko uporabljate tudi brez njega.'}</p></noscript>
+      </section>
+      <script is:inline type="application/json" data-planning-links set:html={JSON.stringify(planningLinks).replace(/</g,'\\u003c')} />
+      <h2 class="planning-overview-heading" id="overview-title">{en?'Race date overview':'Pregled terminov'}</h2>
+      <div class="planning-overview-guide">
+        <ul class="planning-status-guide" aria-label={en?'Date status explanation':'Pojasnilo statusov terminov'}>
+          <li><strong>{en?'Confirmed':'Potrjeno'}</strong><span> — {en?'official date':'uradni termin'}</span></li>
+          <li><strong>{en?'Date window known':'Termin znan'}</strong><span> — {en?'officially known period':'uradno znano obdobje'}</span></li>
+          <li><strong>{en?'Expected · STK estimate':'Pričakovano · ocena STK'}</strong><span> — {en?'an estimate, not organiser-confirmed':'ocena, ni potrditev organizatorja'}</span></li>
+        </ul>
+        <p class="planning-updated" data-planning-updated hidden={!formatPlanningUpdated(payload?.generated_at ?? '',lang)}>{en?'Last updated:':'Nazadnje osveženo:'} <time>{formatPlanningUpdated(payload?.generated_at ?? '',lang)}</time></p>
       </div>
+
+      <div class="year-overview" data-year-overview>{months.map((month,index)=>{const key=String(index+1).padStart(2,'0');return <section class="year-month" data-month={key}>{hasPlanningMonthSection(monthSections,key)?<a href={`#month-${key}`}><strong>{month}</strong></a>:<strong>{month}</strong>}<div>{planningWeekendsForMonth(key).map(w=>{const occupancyEvents=weekendEvents.get(w.start)??[];const n=occupancyEvents.length; const content=<><span>{new Date(`${w.start}T00:00:00Z`).getUTCDate()}.</span><strong>{formatPlanningWeekendOccupancy(n)}</strong></>; const label=`${formatPlanningRange(w.start,w.end,lang,false)}: ${formatPlanningEventCount(n,lang)}`; return n>0&&planningWeekTargetMatchesEvents(monthSections,w.start,occupancyEvents)?<a href={`#week-${w.start}`} class={`weekend-count count-${Math.min(n,3)}`} aria-label={label}>{content}</a>:<span class={`weekend-count count-${Math.min(n,3)}`} role="img" aria-label={label}>{content}</span>})}</div></section>})}</div>
+      <p class="planning-zero-note" data-planning-zero-note role="note">{en?'0 events means STK currently has no known event for that weekend. It does not mean the date is available.':'0 dogodkov pomeni, da STK za ta vikend trenutno nima znanega dogodka. To ne pomeni, da je termin prost.'}</p>
+      <div class="planning-months" data-planning-weeks>{monthSections.map(({key,weeks})=><section class="planning-month" id={`month-${key}`}><h2>{months[Number(key)-1]}</h2><div>{weeks.map(w=><article class="planning-week" id={`week-${w.weekendStart}`}><h3>{formatPlanningRange(w.start,w.end,lang)}</h3><p class="week-counts"><strong>{formatPlanningWeekEventCount('weekend',w.weekendEvents.length,lang)}</strong><span>{formatPlanningWeekEventCount('weekday',w.weekdayEvents.length,lang)}</span></p><p class="week-statuses">{formatPlanningWeekStatus('potrjeno',w.confirmed,lang)} · {formatPlanningWeekStatus('pričakovano',w.expected,lang)} · {formatPlanningWeekStatus('termin_znan',w.known,lang)}</p><details><summary>{en?'Show':'Prikaži'} {formatPlanningEventCount(w.events.length,lang,'show')}</summary><ul class="planning-events">{w.events.map(e=><li class="planning-event"><div class="planning-event-main"><strong>{e.naziv_prireditve}</strong><span>{details(e)}</span><time>{formatEventPlanningDate(e,lang)}</time><em>{statusLabel(e)}</em></div></li>)}</ul></details></article>)}</div></section>)}</div>
+      <p class="planning-empty" data-empty-results hidden>{en?'No dated events match the selected filters.':'Izbranim filtrom ne ustreza noben datiran dogodek.'}</p>
+      <details class="planning-undated" data-unknown-events hidden={overview.unknown.length===0}><summary>{en?'Date not yet known':'Datum še ni znan'} · {formatPlanningEventCount(overview.unknown.length,lang)}</summary><ul class="planning-events">{overview.unknown.map(e=><li class="planning-event"><div class="planning-event-main"><strong>{e.naziv_prireditve}</strong><span>{details(e)}</span><time>{formatEventPlanningDate(e,lang)}</time><em>{statusLabel(e)}</em></div></li>)}</ul></details>
     </div>
-    <section class="container organizer-workflow-section planning-workflow"><OrganizerWorkflow {lang} active={1} /></section>
-    <section class="section container organizer-final-cta" aria-labelledby="next-action">
-      <h2 id="next-action">{en?'Have you set your race date?':'Ste določili termin svojega teka?'}</h2>
-      <div class="cta-row">
-        <a class="button button-primary" href={formHref} data-organizer-action="confirm_race" data-organizer-placement="planner_final">{en?'Add or update a race':'Dodajte ali posodobite tek'}</a>
-        <a class="runner-link" href={finderHref} data-organizer-action="find_race" data-organizer-placement="planner_final">
-          {en ? 'Browse confirmed races in 2027' : 'Oglejte si potrjene teke 2027'} <span aria-hidden="true">→</span>
-        </a>
-      </div>
-    </section>
-  </main>
-  <script is:inline type="application/json" id={`planning-2027-data-${lang}`} set:html={JSON.stringify(payload).replace(/</g,'\\u003c')} />
-  <script>import { initializePlanning2027 } from '../planning-2027-client'; document.querySelectorAll<HTMLElement>('[data-planning-root]').forEach(root=>{const lang=root.dataset.lang==='en'?'en':'sl';initializePlanning2027(root,JSON.parse(document.getElementById(`planning-2027-data-${lang}`)?.textContent??'null'),lang);});</script>
+  </div>
+  <section class="container organizer-workflow-section planning-workflow"><OrganizerWorkflow {lang} active={1} /></section>
+  <section class="section container organizer-final-cta" aria-labelledby="next-action">
+    <h2 id="next-action">{en?'Have you set your race date?':'Ste določili termin svojega teka?'}</h2>
+    <div class="cta-row">
+      <a class="button button-primary" href={formHref} data-organizer-action="confirm_race" data-organizer-placement="planner_final">{en?'Add or update a race':'Dodajte ali posodobite tek'}</a>
+      <a class="runner-link" href={finderHref} data-organizer-action="find_race" data-organizer-placement="planner_final">
+        {en ? 'Browse confirmed races in 2027' : 'Oglejte si potrjene teke 2027'} <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  </section>
+</main>
+<script is:inline type="application/json" id={`planning-2027-data-${lang}`} set:html={JSON.stringify(payload).replace(/</g,'\\u003c')} />
+<script>import { initializePlanning2027 } from '../planning-2027-client'; document.querySelectorAll<HTMLElement>('[data-planning-root]').forEach(root=>{const lang=root.dataset.lang==='en'?'en':'sl';initializePlanning2027(root,JSON.parse(document.getElementById(`planning-2027-data-${lang}`)?.textContent??'null'),lang);});</script>
 
-  <style>
-    .planning-overview-heading { margin: 0; }
-    .planning-overview-guide { display: grid; gap: 8px; margin: 8px 0 16px; }
-    .planning-comparison .comparison-controls { margin: 10px 0 12px; }
-    .planning-comparison .planning-filters { border-top: 1px solid rgba(16,64,80,.12); padding-top: 12px; }
-    @media (max-width: 520px) {
-      .race-dates-page .page-hero { gap: 8px; padding-top: 24px; }
-      .race-dates-page .page-hero h1 { font-size: clamp(1.75rem, 7vw, 2.2rem); }
-    }
-    .runner-link {
-      justify-self: start;
-      color: var(--deep-teal);
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      gap: .35rem;
-      min-height: 44px;
-      text-decoration: underline;
-      text-decoration-color: #467e68;
-      text-underline-offset: .25em;
-    }
-    .runner-link:hover { text-decoration-thickness: 2px; }
-    .runner-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-  </style>
+<style>
+  .planning-overview-heading { margin: 0; }
+  .planning-overview-guide { display: grid; gap: 8px; margin: 8px 0 16px; }
+  .planning-comparison .comparison-controls { margin: 10px 0 12px; }
+  .planning-comparison .planning-filters { border-top: 1px solid rgba(16,64,80,.12); padding-top: 12px; }
+  @media (max-width: 520px) {
+    .race-dates-page .page-hero { gap: 8px; padding-top: 24px; }
+    .race-dates-page .page-hero h1 { font-size: clamp(1.75rem, 7vw, 2.2rem); }
+  }
+  .runner-link {
+    justify-self: start;
+    color: var(--deep-teal);
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    min-height: 44px;
+    text-decoration: underline;
+    text-decoration-color: #467e68;
+    text-underline-offset: .25em;
+  }
+  .runner-link:hover { text-decoration-thickness: 2px; }
+  .runner-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+</style>

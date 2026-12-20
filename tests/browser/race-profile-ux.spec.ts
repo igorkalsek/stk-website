@@ -89,7 +89,7 @@ for (const language of ['sl', 'en']) {
           await expect(archive).toBeHidden();
           await expect(primary).toHaveAttribute('data-analytics-link-type', profile.registration ? 'prijava' : 'razpis');
           expect(await primary.evaluate(e => getComputedStyle(e).backgroundColor))
-            .toBe(profile.registration ? registrationAccent : officialInfoAccent);
+            .toBe(profile.registration ? registrationAccent : profile.past ? 'rgb(255, 255, 255)' : officialInfoAccent);
           if (profile.registration && !profile.combined) {
             await expect(official.last()).toHaveCSS('background-color', officialInfoAccent);
           }
