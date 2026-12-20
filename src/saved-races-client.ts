@@ -91,6 +91,7 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
       const result = toggleSavedRaceInStorage(getStorage(), clickedRace);
       if (before === result.saved) return;
       syncRaceControls(clickedRace, result.saved, result.saved ? 'following' : null);
+      if (!result.persistent || isRaceSaved(readSavedRaces(getStorage()).state, clickedRace) !== result.saved) return;
       trackStkEvent({
         event_type: result.saved ? 'race_saved' : 'race_unsaved',
         event_id: clickedRace.eventId,
@@ -100,10 +101,8 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
         language: getLanguage(button),
         placement: getPlacement(button)
       });
-      if (result.persistent && isRaceSaved(readSavedRaces(getStorage()).state, clickedRace) === result.saved) {
-        dispatchSavedRacesChanged();
-        if (result.saved) dispatchFeatureDiscoveryHint('saved');
-      }
+      dispatchSavedRacesChanged();
+      if (result.saved) dispatchFeatureDiscoveryHint('saved');
     });
   });
   root.querySelectorAll<HTMLSelectElement>('[data-race-status-control]').forEach((control) => {

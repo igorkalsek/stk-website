@@ -309,3 +309,37 @@ for (const width of [320, 390, 1440]) {
     });
   }
 }
+
+for (const language of ['sl', 'en'] as const) {
+  test(`race profile persists and measures save and removal exactly once (${language})`, async ({ page }) => {
+    const events: Record<string, unknown>[] = [];
+    await page.route('**/*', route => {
+      const request = route.request();
+      const host = new URL(request.url()).hostname;
+      if (host === '127.0.0.1') return route.continue();
+      if (host === 'script.google.com' && request.method() === 'POST') {
+        events.push(request.postDataJSON());
+        return route.fulfill({ json: { ok: true } });
+      }
+      return route.abort();
+    });
+    const path = `${language === 'sl' ? '/tek' : '/en/races'}/2027/r000087-tek-z-burjo-2027/`;
+    await page.goto(path);
+    const button = page.locator('.event-detail-my-race-actions [data-saved-race-button]');
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    const saves = () => events.filter(e => e.event_type === 'race_saved');
+    const removals = () => events.filter(e => e.event_type === 'race_unsaved');
+    await expect.poll(saves).toHaveLength(1);
+    expect(saves()[0]).toMatchObject({ event_id: 'r000087', event_year: '2027', event_date: '2027-01-09', page_path: path, placement: 'race_detail', language });
+    await page.reload();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    expect(saves()).toHaveLength(1);
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(removals).toHaveLength(1);
+    expect(saves()).toHaveLength(1);
+    expect(removals()[0]).toMatchObject({ event_id: 'r000087', event_year: '2027', placement: 'race_detail', language });
+  });
+}
