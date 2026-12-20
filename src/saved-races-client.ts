@@ -1,3 +1,4 @@
+import { trackCompletionStamp } from './stamp-analytics.js';
 import { trackStkEvent } from './lib/stkAnalytics.js';
 import { getSavedRaceStatus, isRaceSaved, isSavedRaceStatus, readSavedRaces, removeSavedRaceFromStorage, SAVED_RACE_STATUS_COPY, SAVED_RACE_STATUS_LABELS, setSavedRaceStatusInStorage, toggleSavedRaceInStorage, type MinimalStorage, type SavedRaceInput } from './utils-saved-races.js';
 import { dispatchSavedRacesChanged } from './saved-races-events.js';
@@ -129,7 +130,8 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
     control.addEventListener('change', () => {
       const changedRace = getRace(control);
       if (!changedRace) return;
-      const beforeStatus = getSavedRaceStatus(readSavedRaces(getStorage()).state, changedRace);
+      const beforeState = readSavedRaces(getStorage()).state;
+      const beforeStatus = getSavedRaceStatus(beforeState, changedRace);
       const nextStatus = control.value;
       if (nextStatus && isSavedRaceStatus(nextStatus)) {
         if (nextStatus === 'completed' && !isCompletionAllowed(changedRace.date)) { setControlState(control, beforeStatus); return; }
@@ -143,6 +145,7 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
         const verified = readSavedRaces(getStorage()).state.races.find(saved => saved.year === changedRace.year && saved.eventId === changedRace.eventId);
         if (beforeStatus !== nextStatus && verified?.status === nextStatus) {
           dispatchSavedRacesChanged();
+          if (nextStatus === 'completed') trackCompletionStamp(getStorage(),beforeState.races.some(item=>item.status==='completed'),'race_detail',getLanguage(control));
           if (nextStatus === 'completed' && feedback && message) {
             const previousHint = document.querySelector<HTMLElement>('[data-feature-action-hint]');
             if (previousHint) previousHint.hidden = true;
