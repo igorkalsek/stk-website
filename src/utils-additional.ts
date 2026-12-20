@@ -1,3 +1,4 @@
+import { renderActionIcon, type RaceActionIcon } from './utils-action-icons.js';
 import { getRegistrationFeeBounds } from './utils-registration-fees.js';
 import { DEFAULT_PUBLIC_YEAR, type PublicYear } from './utils-public-year.js';
 
@@ -418,6 +419,7 @@ type AdditionalDataRenderOptions = {
   eventName?: string;
   includeRoute?: boolean;
   includeRegistrationTiming?: boolean;
+  finderFacts?: boolean;
 };
 
 export const renderAdditionalDataChips = (
@@ -429,8 +431,8 @@ export const renderAdditionalDataChips = (
   const eventDate = options.eventDate ?? '';
   const todayIsoDate = todayIsoDateInLjubljana();
   const chips: string[] = [];
-  const chip = (label: string, variant: 'price' | 'route' | 'family' | 'neutral' = 'neutral') =>
-    `<span class="event-chip event-chip-additional event-chip-additional-${variant}">${escapeHtml(label)}</span>`;
+  const chip = (label: string, variant: 'price' | 'route' | 'family' | 'neutral' = 'neutral', icon?: RaceActionIcon) =>
+    `<span class="${options.finderFacts ? '' : 'event-chip '}event-chip-additional event-chip-additional-${variant}">${options.finderFacts && icon ? `${renderActionIcon(icon)}<span>${escapeHtml(label)}</span>` : escapeHtml(label)}</span>`;
 
   const deadlineLabel = (value: string, todayLabel: string, futurePrefix: string) => {
     if (options.includeRegistrationTiming === false || !isTodayOrFutureIsoDate(value)) return '';
@@ -443,8 +445,12 @@ export const renderAdditionalDataChips = (
   if (additionalData) {
     const registrationFee = formatRegistrationFeeValue(additionalData, language);
     if (registrationFee) {
-      chips.push(chip(language === 'en' ? `Entry fee ${registrationFee}` : `Startnina ${registrationFee}`, 'price'));
+      chips.push(chip(language === 'en' ? `Entry fee ${registrationFee}` : `Startnina ${registrationFee}`, 'price', 'ticket'));
     }
+
+    const elevationGain = additionalData.elevationGain.trim();
+    const elevation = elevationGain ? chip(`+${elevationGain} m`, 'route', 'elevation') : '';
+    if (elevation && options.finderFacts) chips.push(elevation);
 
     const hasRaceDayRegistration = hasDayOfRegistration(additionalData.dayOfRegistration);
     const registrationDeadline = deadlineLabel(
@@ -485,10 +491,7 @@ export const renderAdditionalDataChips = (
       chips.push(chip(language === 'en' ? 'Also on race day' : 'Tudi na dan tekme', 'price'));
     }
 
-    const elevationGain = additionalData.elevationGain.trim();
-    if (elevationGain) {
-      chips.push(chip(`+${elevationGain} m`, 'route'));
-    }
+    if (elevation && !options.finderFacts) chips.push(elevation);
 
     if (additionalData.routeUrl && options.includeRoute !== false) {
       const routeTrackingAttributes = [

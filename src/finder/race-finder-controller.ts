@@ -9,6 +9,7 @@ import { getRegistrationFeeBounds } from '../utils-registration-fees.js';
   import { formatRaceDistances } from '../utils-distance-format';
   import { getRaceFinderResultDescription, getRacePreferencePanelState, getRacePreferenceReasonLabels, isRacePreferenceActivation, rankRacesForPreferences, readRacePreferences, resetRacePreferences, summarizeRacePreferences, validateRacePreferences, writeRacePreferences, type RacePreferenceMatch, type RacePreferencePanelState, type RacePreferencesV1 } from '../utils-race-preferences';
   import { buildPrimaryActions } from '../utils-race-detail-view';
+  import { renderCardBookmark } from '../utils-card-bookmark';
   import { renderActionIcon } from '../utils-action-icons';
   import { initSavedRaceButtons } from '../saved-races-client';
   import { buildMasterApiPath, getPublicYearFromSearchParams, isAdditionalDataEnabledForYear, isSupportedPublicYear, type PublicYear } from '../utils-public-year';
@@ -1079,7 +1080,9 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       getFinderUrlStateForUrl(),
       window.location.origin
     );
-    const additionalDataChips = renderAdditionalDataChips(event.additionalData, escapeHtml, { eventDate: event.date, eventId: event.id, eventName: event.title, language: locale.language, kidsRaces: event.kidsRaces, includeRoute: false, includeRegistrationTiming: !event.isPast });
+    const familyLabel = event.kidsRaces ? (locale.language === 'en' ? 'Kids’ races' : 'Otroški teki')
+      : event.familyFriendly ? locale.familyFriendlyLabel : '';
+    const additionalDataChips = renderAdditionalDataChips(event.additionalData, escapeHtml, { eventDate: event.date, eventId: event.id, eventName: event.title, language: locale.language, finderFacts: true, includeRoute: false, includeRegistrationTiming: !event.isPast });
     const routeAction = event.additionalData?.routeUrl
       ? { url: event.additionalData.routeUrl, priority: 3, html: `<a href="${escapeHtml(event.additionalData.routeUrl)}" target="_blank" rel="noopener noreferrer" data-stk-track="external-link" data-stk-action="trasa" data-stk-event-id="${escapeHtml(event.id)}" data-stk-event-name="${escapeHtml(event.title)}" data-stk-event-date="${escapeHtml(event.date)}" data-analytics-link-type="trasa">${locale.routeLabel}</a>` }
       : null;
@@ -1094,8 +1097,8 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       registrationDeadline: event.additionalData?.registrationDeadline
     }).some((deadline) => deadline.state === 'past');
     const primaryLinks = [
-      ...registrationActions.map((action) => renderPrimaryActionLink(action, !registrationDeadlinePassed)),
       `<a class="button button-small button-secondary-light search-detail-cta" href="${escapeHtml(detailPath)}">${locale.detailLabel}</a>`,
+      ...registrationActions.map((action) => renderPrimaryActionLink(action, !registrationDeadlinePassed)),
     ].filter(Boolean).join('');
     const primaryDestinationKeys = new Set(registrationActions.map((action) => normalizeSecondaryDestination(action.url)).filter(Boolean));
     const secondaryActionCandidates: SecondaryMenuAction[] = [
@@ -1114,22 +1117,22 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       })
       .map((action) => action.html)
       .join('');
-    const savedRaceButton = `<button class="button button-small button-secondary-light saved-race-button saved-race-button-compact" type="button" data-saved-race-button data-event-id="${escapeHtml(getStableEventId(event))}" data-event-year="${escapeHtml(activeYear)}" data-event-date="${escapeHtml(event.date)}" data-event-title="${escapeHtml(event.title)}" data-language="${locale.language}" aria-pressed="false" aria-label="${locale.saveRaceLabel}"><span class="saved-race-star" aria-hidden="true">☆</span><span data-saved-race-label>${locale.saveRaceLabel}</span></button>`;
-    const secondaryLinks = savedRaceButton + (moreOptions
+    const bookmark = renderCardBookmark({ eventId: getStableEventId(event), year: activeYear, date: event.date, title: event.title, language: locale.language });
+    const secondaryLinks = moreOptions
       ? `<details class="search-event-more-menu"><summary class="button button-small button-secondary-light">${locale.moreMenuLabel}</summary><div class="search-event-more-menu-options">${moreOptions}</div></details>`
-      : '');
+      : '';
 
     return `
       <article class="event-card search-event-card search-event-row" data-analytics-placement="${analyticsPlacement}" data-event-row="${escapeHtml(event.row)}" data-analytics-event-id="${escapeHtml(event.id)}" data-analytics-event-name="${escapeHtml(event.title)}" data-analytics-event-date="${escapeHtml(event.date)}" data-analytics-event-year="${escapeHtml(activeYear)}">
         <div class="search-event-date search-event-row-date">
           <time class="event-card-date" datetime="${escapeHtml(event.date)}" aria-label="${escapeHtml(formatDate(event.date))}">${escapeHtml(formatDateBadge(event.date))}</time>
           ${event.isPast ? `<span class="pill" data-past-race>${locale.pastLabel}</span>` : ''}
-          ${event.familyFriendly ? `<span class="pill pill-family">${locale.familyFriendlyLabel}</span>` : ''}
+          ${familyLabel ? `<span class="pill pill-family search-event-family-badge">${renderActionIcon('family')}<span>${escapeHtml(familyLabel)}</span></span>` : ''}
         </div>
         <div class="search-event-row-main">
         <div class="race-place-heading">
         <div>
-        <h3 class="search-event-title"><a class="search-event-title-link" href="${escapeHtml(detailPath)}">${escapeHtml(event.title)}</a></h3>
+        <div class="race-card-title-row"><h3 class="search-event-title"><a class="search-event-title-link" href="${escapeHtml(detailPath)}">${escapeHtml(event.title)}</a></h3>${bookmark}</div>
         ${[event.place, event.region].filter(Boolean).length ? `<p class="search-event-location">${[event.place, event.region].filter(Boolean).map(escapeHtml).join(' · ')}</p>` : ''}
         </div>
         ${thumbnail}

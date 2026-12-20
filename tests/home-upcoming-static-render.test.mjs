@@ -54,11 +54,15 @@ test('DEV-061 selected 4:3 crop is the only homepage thumbnail aspect ratio', ()
   }
 });
 
-test('static calendar links explicitly use the card language for SL and EN descriptions', () => {
-  assert.match(component, /buildHomepageCalendarEventInput\(event, lang\)/);
-  assert.match(component, /buildGoogleCalendarEventUrl\(calendarEvent\)/);
-  assert.match(component, /buildIcsDataUrl\(calendarEvent\)/);
-  assert.match(component, /buildOutlookCalendarEventUrl\(calendarEvent\)/);
+test('cached and refreshed upcoming cards put the bookmark by the title and details before registration', () => {
+  for (const source of [component, ...Object.values(pages)]) {
+    const card = source === component ? source : source.slice(source.indexOf('async function loadNearestEvents()'), source.indexOf('async function loadStats()'));
+    assert.match(card, /race-card-title-row.*renderCardBookmark/);
+    const linksAt = card.indexOf('const links = [');
+    const actions = card.slice(linksAt, card.indexOf("].filter(Boolean).join('');", linksAt));
+    assert.ok(actions.indexOf('race-card-details') < actions.indexOf("action.kind === 'registration'"));
+    assert.doesNotMatch(card, /renderCalendarOptions|action.kind !== 'registration'/);
+  }
 });
 
 test('failed refreshes retain static cards and successful refreshes replace rather than append', () => {

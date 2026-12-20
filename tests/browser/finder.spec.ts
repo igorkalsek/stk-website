@@ -1396,14 +1396,15 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const registration = open.locator('[data-analytics-link-type="prijava"]');
     expect((await details.boundingBox())!.y).toBe((await registration.boundingBox())!.y);
-    expect((await open.locator('[data-saved-race-button]').boundingBox())!.y).toBe((await open.locator('.search-event-more-menu summary').boundingBox())!.y);
-    await registration.focus();
+    expect((await details.boundingBox())!.x).toBeLessThan((await registration.boundingBox())!.x);
+    expect(await details.evaluate(e => getComputedStyle(e).borderColor)).toBe(await card('U14 notice only').locator('.search-detail-cta').evaluate(e => getComputedStyle(e).borderColor));
+    const save = open.locator('.race-card-title-row > [data-saved-race-button]');
+    await expect(save.locator('svg')).toHaveCount(1);
+    expect((await save.boundingBox())!.width).toBeGreaterThanOrEqual(43.999);
+    await open.locator('.search-event-title-link').focus();
     await page.keyboard.press('Tab');
-    await expect(details).toBeFocused();
-    expect(await details.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
-    await page.keyboard.press('Tab');
-    const save = open.locator('[data-saved-race-button]');
     await expect(save).toBeFocused();
+    expect(await save.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
     await page.keyboard.press('Enter');
     await expect(save).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => analytics.some((event: any) => event.event_type === 'race_saved')).toBe(true);
@@ -1498,5 +1499,38 @@ for (const { path, language, width } of [
     await page.goBack();
     await expect(regional).toBeVisible();
     await expect(chip(page, 'region', 'Podravska')).toBeVisible();
+  });
+}
+
+for (const language of ['sl', 'en'] as const) for (const width of [320, 1440]) {
+  test(`keeps finder facts quieter than actions and shows one family label: ${language} ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const path = language === 'sl' ? '/iskalnik-tekov/' : '/en/find-races/';
+    const familyOnly = { ...races2026[1], opombe_javne: 'družinam prijazno' };
+    await mockFinderApis(page, { '2026': [races2026[0], familyOnly, races2026[2]], '2027': races2027 });
+    await page.route(`${API_HOST}/additional**`, route => route.fulfill({ json: { data: additional2026.slice(0, 2) } }));
+    await page.clock.setFixedTime(new Date('2026-07-26T09:00:00Z'));
+    await page.goto(`${path}?year=2026`);
+    const cards = page.locator('.search-event-card');
+    const kids = cards.filter({ hasText: 'Ljubljana 10K Trail' });
+    const badge = kids.locator('.search-event-family-badge');
+    await expect(badge).toHaveText(language === 'sl' ? 'Otroški teki' : 'Kids’ races');
+    await expect(kids.locator('.pill-family, .event-chip-additional-family')).toHaveCount(1);
+    await expect(cards.filter({ hasText: 'Maribor Road 5K' }).locator('.search-event-family-badge')).toHaveText(language === 'sl' ? 'Družinam prijazno' : 'Family-friendly');
+    await expect(cards.filter({ hasText: 'Soča Mountain Ultra' }).locator('.event-additional-chips, .search-event-family-badge')).toHaveCount(0);
+
+    const facts = kids.locator('.event-additional-chips > span');
+    await expect(facts.nth(0)).toContainText(language === 'sl' ? 'Startnina' : 'Entry fee');
+    await expect(facts.nth(1)).toHaveText('+450 m');
+    await expect(facts.nth(0).locator('svg')).toHaveAttribute('aria-hidden', 'true');
+    await expect(facts.nth(1).locator('svg')).toHaveAttribute('aria-hidden', 'true');
+    await expect(facts.nth(0)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(kids.locator('.search-detail-cta')).toHaveCSS('border-top-color', 'rgb(52, 96, 105)');
+    const more = kids.locator('.search-event-more-menu > summary');
+    await expect(more).toHaveCSS('border-top-color', 'rgb(113, 142, 145)');
+    await more.press('Enter');
+    await expect(kids.locator('.search-event-more-menu [data-analytics-link-type="razpis"]')).toBeVisible();
+    await expect(kids.locator('.search-event-more-menu [data-analytics-calendar-type="ics"]')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }

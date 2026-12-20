@@ -192,8 +192,8 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   import { getTodayIsoInLjubljana } from '../../utils-date';
   import { millisecondsToNextLjubljanaDay } from '../../utils-home-spotlight';
   import { formatEnglishDateBadge } from '../../utils-english';
-  import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, getRaceCalendarStartTime } from '../../utils-calendar';
   import { buildPrimaryActions } from '../../utils-race-detail-view';
+  import { renderCardBookmark } from '../../utils-card-bookmark';
   import { renderActionIcon, renderRecentUpdateIcon } from '../../utils-action-icons';
   import { getDisplayEventTitle } from '../../utils-events';
   import { getStableEventId } from '../../utils-event-detail';
@@ -691,37 +691,6 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   const renderPrimaryActionLink = (action: ReturnType<typeof buildPrimaryActions>[number], redactTargetUrl = false) =>
     `<a class="button button-small ${action.kind === 'registration' ? 'button-primary' : 'button-secondary-light race-action-notice'}" href="${escapeHtml(action.url)}" target="_blank" rel="noopener noreferrer" data-analytics-link-type="${escapeHtml(action.analyticsType)}"${redactTargetUrl ? ' data-analytics-redact-target-url="true"' : ''}><span class="action-icon" aria-hidden="true">${renderActionIcon(action.kind === 'registration' ? 'registration' : 'notice')}</span><span>${escapeHtml(action.label)}</span></a>`;
 
-  const renderCalendarOptions = ({ title, date, startTime, location = '', noticeUrl = '', registrationUrl = '' }: {
-    title: string;
-    date: string;
-    startTime?: string;
-    location?: string;
-    noticeUrl?: string;
-    registrationUrl?: string;
-  }, redactTargetUrl = false) => {
-    const event = { title, date, startTime, location, noticeUrl, registrationUrl, language: 'en' as const };
-    const googleUrl = buildGoogleCalendarEventUrl(event);
-    const icsUrl = buildIcsDataUrl(event);
-    const icsFilename = buildIcsFilename(event);
-    const outlookUrl = buildOutlookCalendarEventUrl(event);
-    if (!googleUrl && !icsUrl && !outlookUrl) return '';
-
-    const options = [
-      googleUrl && `<a href="${escapeHtml(googleUrl)}" target="_blank" rel="noopener noreferrer"${redactTargetUrl ? ' data-analytics-redact-target-url="true"' : ''}>Google</a>`,
-      icsUrl && `<a href="${escapeHtml(icsUrl)}" download="${escapeHtml(icsFilename)}"${redactTargetUrl ? ' data-analytics-redact-target-url="true"' : ''}>Apple / iCal</a>`,
-      outlookUrl
-        ? `<a href="${escapeHtml(outlookUrl)}" target="_blank" rel="noopener noreferrer"${redactTargetUrl ? ' data-analytics-redact-target-url="true"' : ''}>Outlook</a>`
-        : icsUrl && `<a href="${escapeHtml(icsUrl)}" download="${escapeHtml(icsFilename)}"${redactTargetUrl ? ' data-analytics-redact-target-url="true"' : ''}>Outlook / .ics</a>`
-    ].filter(Boolean).join('');
-
-    return `
-      <details class="calendar-menu">
-        <summary class="button button-small button-secondary-light"><span class="action-icon">${renderActionIcon('calendar')}</span><span>Add to calendar</span></summary>
-        <div class="calendar-menu-options">${options}</div>
-      </details>
-    `;
-  };
-
 
 
   const nestedEventPaths = (field: string) => [
@@ -1149,12 +1118,6 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         const analyticsEventId = getEventStableId(event, title, dateValue, location);
         const noticeUrl = safeUrl(getEventField(event, 'povezava_razpis', ['notice_url', 'razpis_url']));
         const registrationUrl = safeUrl(getEventField(event, 'povezava_prijava', ['registration_url', 'prijava_url']));
-        const startTime = getRaceCalendarStartTime({
-          startTime: getEventField(event, 'cas_zacetka'),
-          distances: getEventField(event, 'razdalje_km'),
-          publicNotes: getEventField(event, 'opombe_javne')
-        });
-        const calendarOptions = renderCalendarOptions({ title, date: dateValue, startTime, location, noticeUrl, registrationUrl });
         const summary = joinParts([location, region]);
         const thumbnail = selectHomePlaceAiThumbnail({
           year: getEventYear(event), row: getEventField(event, 'row', ['master_row']),
@@ -1164,11 +1127,8 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         const imageHtml = renderHomePlaceAiThumbnail(thumbnail, 'en');
         const actions = buildPrimaryActions({ registrationUrl, noticeUrl }, 'en');
         const links = [
-          ...actions.filter((action) => action.kind === 'registration').map((action) => renderPrimaryActionLink(action)),
           `<a class="button button-small button-secondary-light race-card-details" href="${escapeHtml(eventDetailPath(event))}">Details</a>`,
-          ...actions.filter((action) => action.kind !== 'registration').map((action) => renderPrimaryActionLink(action)),
-          calendarOptions,
-          renderSavedRaceButton(event, title, dateValue, location)
+          ...actions.filter((action) => action.kind === 'registration').map((action) => renderPrimaryActionLink(action))
         ].filter(Boolean).join('');
 
         return `
@@ -1176,7 +1136,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
             <div class="event-card-heading">
               ${imageHtml}
               <time class="event-card-date" datetime="${escapeHtml(dateValue)}" aria-label="${escapeHtml(date)}">${escapeHtml(formatDateBadge(dateValue))}</time>
-              <h3><a href="${escapeHtml(eventDetailPath(event))}">${escapeHtml(title)}</a></h3>
+              <div class="race-card-title-row"><h3><a href="${escapeHtml(eventDetailPath(event))}">${escapeHtml(title)}</a></h3>${renderCardBookmark({ eventId: analyticsEventId, year: getEventYear(event), date: dateValue, title, language: 'en' })}</div>
             </div>
             ${summary ? `<div class="home-race-card-info"><p>${escapeHtml(summary)}</p></div>` : ''}
             ${links ? `<div class="event-actions">${links}</div>` : ''}

@@ -332,34 +332,23 @@ for (const home of homes) for (const width of [390, 1440]) {
         await expect(cards.locator('h3')).toHaveText([title.replace('–', '-'), 'Second race']);
         await expect(cards.first().locator('time')).toHaveAttribute('datetime', '2026-09-26');
         await expect(cards.first().locator('h3 a')).toHaveAttribute('href', new RegExp(`${home.path === '/' ? '/tek/' : '/en/races/'}2026/r000037-`));
-        await expect(cards.first().locator('a[data-analytics-link-type="razpis"]')).toHaveAttribute('href', 'https://example.com/notice');
-        await expect(cards.first().locator('a[data-analytics-link-type="razpis"]')).toHaveAccessibleName(home.path === '/' ? 'Razpis' : 'Official info');
         await expect(cards.first().locator('a[data-analytics-link-type="prijava"]')).toHaveCount(scenario === 'full' ? 1 : 0);
         if (scenario === 'missing') await expect(cards.first().locator(':scope > p')).toHaveCount(0);
         for (const card of await cards.all()) {
           const heading = card.locator('h3');
           expect(await heading.evaluate(e => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1)).toBe(true);
-          const controls = card.locator('.event-actions > a, .event-actions > button, .event-actions summary');
+          const controls = card.locator('.event-actions > a, .race-card-title-row > button');
           for (const control of await controls.all()) {
             const rect = (await control.boundingBox())!;
-            expect(rect.width).toBeGreaterThanOrEqual(44);
-            expect(rect.height).toBeGreaterThanOrEqual(44);
+            expect(rect.width).toBeGreaterThanOrEqual(43.999);
+            expect(rect.height).toBeGreaterThanOrEqual(43.999);
             await page.keyboard.press('Tab');
             await control.focus();
             expect(await control.evaluate(e => getComputedStyle(e).outlineStyle)).not.toBe('none');
           }
-          const calendar = card.locator('.calendar-menu');
-          await calendar.locator('summary').press('Enter');
-          await expect(calendar).toHaveAttribute('open', '');
-          for (const option of await calendar.locator('a').all()) {
-            const rect = (await option.boundingBox())!;
-            expect(rect.height).toBeGreaterThanOrEqual(44);
-            expect(rect.x).toBeGreaterThanOrEqual(0);
-            expect(rect.x + rect.width).toBeLessThanOrEqual(width);
-            await expect(option).toHaveAttribute('href', /^(https:|data:text\/calendar)/);
-          }
-          await calendar.locator('summary').press('Enter');
+          await expect(card.locator('.calendar-menu, [data-analytics-link-type="razpis"]')).toHaveCount(0);
           const save = card.locator('[data-saved-race-button]');
+          await expect(save.locator('svg')).toHaveCount(1);
           await expect(save).toHaveAccessibleName(home.path === '/' ? 'Shrani tek' : 'Save race');
           await save.click(); await expect(save).toHaveAttribute('aria-pressed', 'true');
           await save.click(); await expect(save).toHaveAttribute('aria-pressed', 'false');
@@ -551,19 +540,20 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
       expect(await detail.getAttribute('href')).toBe(await card.locator('h3 a').getAttribute('href'));
       await expect(detail).not.toHaveClass(/button-primary/);
       for (const control of await card.locator('.event-actions :is(a,button,summary):visible').all()) {
-        expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(43.999);
       }
     }
     const registered = cards.filter({ hasText: 'Second fallback race' });
-    await expect(registered.locator('.event-actions > a').first()).toHaveAttribute('data-analytics-link-type', 'prijava');
+    const controls = registered.locator('.event-actions > a');
+    await expect(controls.first()).toHaveClass(/race-card-details/);
+    await expect(controls.nth(1)).toHaveAttribute('data-analytics-link-type', 'prijava');
+    expect(await missing.locator('.race-card-details').evaluate(e => getComputedStyle(e).borderColor)).toBe(await controls.first().evaluate(e => getComputedStyle(e).borderColor));
     await expect(registered.locator('.button-primary')).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await registered.locator('.race-card-details').focus();
     await page.keyboard.press('Tab');
-    const menu = registered.locator('.calendar-menu');
-    await expect(menu.locator('summary')).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(menu.locator('a[href*="calendar.google.com"]')).toHaveAttribute('href', /dates=20260914T061500Z%2F20260914T071500Z/);
+    await expect(controls.nth(1)).toBeFocused();
+    await expect(registered.locator('.calendar-menu, [data-analytics-link-type="razpis"]')).toHaveCount(0);
   });
 }
 

@@ -460,14 +460,6 @@
   border-top: 1px solid #e8eee8;
   padding-top: 5px;
 }
-.obzorje-finder .search-event-primary-actions:has(.search-detail-cta:only-child) .search-detail-cta {
-  color: #fff;
-  background: #123f48;
-  border-color: #123f48;
-}
-.obzorje-finder .search-event-primary-actions:has(.search-detail-cta:only-child) .search-detail-cta:hover {
-  background: #195451;
-}
 @media (min-width: 960px) {
   .obzorje-finder .finder-results-column .search-event-card {
     grid-template-columns: minmax(74px, max-content) minmax(0, 1fr);

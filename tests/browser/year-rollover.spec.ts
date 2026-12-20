@@ -151,8 +151,7 @@ for (const [lang, home, finder, profile] of [
       await saved.click();
       await expect(saved).toHaveAttribute('aria-pressed', 'true');
       await expect(cards.first().locator('[data-saved-race-button]')).toHaveAttribute('aria-pressed', 'false');
-      const ics = await upcoming.locator('a[download$=".ics"]').first().getAttribute('href');
-      expect(decodeURIComponent(ics!)).toContain('DTSTART;VALUE=DATE:20270105');
+      await expect(upcoming.locator('.calendar-menu')).toHaveCount(0);
 
       if (width === 390) {
         await page.clock.runFor(11_000);
@@ -177,6 +176,13 @@ for (const [lang, home, finder, profile] of [
 
       await page.goto(finder);
       await expect(page.locator('[data-year-link="2027"]')).toHaveClass(/is-active/);
+      const january = page.locator('.search-event-card').filter({ hasText: firstRace.naziv_prireditve });
+      await expect(january.locator('.race-card-bookmark')).toHaveAttribute('aria-pressed', 'true');
+      await january.locator('.search-event-more-menu summary').click();
+      const calendar = january.locator('[data-analytics-calendar-type="ics"]');
+      await expect(calendar).toBeVisible();
+      const ics = await calendar.getAttribute('href');
+      expect(decodeURIComponent(ics!)).toContain('DTSTART;VALUE=DATE:20270105');
       await page.goto(`${finder}?year=2026`);
       await expect(page.locator('[data-year-link="2026"]')).toHaveClass(/is-active/);
       await expect(page).toHaveURL(/year=2026/);

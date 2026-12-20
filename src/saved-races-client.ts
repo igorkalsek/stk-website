@@ -32,6 +32,7 @@ const setButtonState = (button: HTMLButtonElement, saved: boolean) => {
   button.setAttribute('aria-pressed', saved ? 'true' : 'false');
   const iconOnly = button.dataset.savedRaceIconOnly === 'true';
   button.setAttribute('aria-label', saved ? button.dataset.savedRaceRemoveLabel || labels.removeAria : labels.saveAria);
+  if (iconOnly && button.title) button.title = saved ? labels.removeAria : labels.saveAria;
   button.classList.toggle('saved-race-button-saved', saved);
   const icon = button.querySelector<HTMLElement>('.action-icon');
   if (icon) icon.textContent = saved ? '★' : '☆';
