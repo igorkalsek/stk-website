@@ -1,4 +1,5 @@
 ---
+import ObzorjeHeader from "../../components/ObzorjeHeader.astro";
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
 const tekobotUrl = 'https://chatgpt.com/g/g-6a04db599d108191b139cab3429ef3fa-stk-tekobot';
@@ -36,9 +37,11 @@ const capabilities = [
 >
   <main>
     <section class="container page-hero tekobot-hero" aria-labelledby="tekobot-title">
-      <span class="eyebrow">STK Tekobot</span>
-      <h1 id="tekobot-title">Ask the race calendar in plain English</h1>
-      <p>STK Tekobot can help visitors find races in Slovenia using natural-language questions. Ask about dates, towns, regions, race types, family-friendly information or other public data from the calendar.</p>
+      <ObzorjeHeader>
+        <span class="eyebrow">STK</span>
+        <h1 id="tekobot-title">STK Tekobot</h1>
+        <p>STK Tekobot can help visitors find races in Slovenia using natural-language questions. Ask about dates, towns, regions, race types, family-friendly information or other public data from the calendar.</p>
+      </ObzorjeHeader>
       <div class="cta-row">
         <a class="button button-primary" href={tekobotUrl} target="_blank" rel="noopener noreferrer">Open STK Tekobot</a>
         <a class="button button-secondary tekobot-secondary" href="/en/find-races/">Find races</a>

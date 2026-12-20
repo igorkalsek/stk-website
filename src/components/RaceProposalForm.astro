@@ -1,4 +1,5 @@
 ---
+import ObzorjeHeader from "./ObzorjeHeader.astro";
 import { googleProposalFormContract } from '../proposal-form/proposal-form-contract';
 import { readProposalPrefill, basicChangeCategoryValues } from '../proposal-form/proposal-form-controller';
 import { buildMasterApiPath, SUPPORTED_PUBLIC_YEARS } from '../utils-public-year';
@@ -22,9 +23,11 @@ const raceApiPaths = SUPPORTED_PUBLIC_YEARS.map((year) => ({ year, path: buildMa
 const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eventTitle && emptyPrefill.date && emptyPrefill.place));
 ---
 <section class="page-hero container proposal-hero" aria-labelledby="page-title">
-  <span class="eyebrow">{copy.eyebrow}</span>
-  <h1 id="page-title">{copy.title}</h1>
-  <p>{copy.intro}</p>
+  <ObzorjeHeader>
+    <span class="eyebrow">{copy.eyebrow}</span>
+    <h1 id="page-title">{copy.title}</h1>
+    <p>{copy.intro}</p>
+  </ObzorjeHeader>
 </section>
 
 <section class="section container correction-context" aria-labelledby="selected-race-title" data-correction-context hidden>

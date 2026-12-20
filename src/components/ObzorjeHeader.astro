@@ -1,0 +1,52 @@
+---
+interface Props { light?: boolean }
+const { light = false } = Astro.props;
+---
+<div class:list={['obzorje-heading', { 'obzorje-heading-light': light }]}>
+  <slot />
+</div>
+
+<style>
+  :global(main .page-hero:has(> .obzorje-heading)) {
+    padding-block-start: clamp(14px, 2.2vw, 28px);
+  }
+  .obzorje-heading {
+    width: 100%;
+    padding: clamp(16px, 3.2vw, 36px);
+    border-radius: var(--radius-lg, 20px);
+    background: radial-gradient(ellipse at 92% 18%, #246071 0, transparent 56%), linear-gradient(120deg, #123b49, #102e38);
+    color: #fff;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+  }
+  .obzorje-heading :global(.eyebrow) {
+    display: inline-flex;
+    width: fit-content;
+    margin: 0 0 8px;
+    background: rgba(253, 213, 147, .14) !important;
+    color: #ffda9d !important;
+  }
+  .obzorje-heading :global(h1) {
+    color: inherit;
+    margin: 0;
+    font-size: clamp(1.7rem, 3.7vw, 3.4rem) !important;
+    line-height: 1.08;
+    letter-spacing: -.035em;
+    text-wrap: balance;
+  }
+  .obzorje-heading :global(p) {
+    color: #e3edef;
+    margin: 8px 0 0;
+    max-width: 66ch;
+  }
+  .obzorje-heading-light {
+    color: #123b49;
+    background: linear-gradient(120deg, #f3f6f1, #faf7ee);
+    box-shadow: inset 0 0 0 1px #dce5df;
+  }
+  .obzorje-heading-light :global(.eyebrow) {
+    background: #e5eeea !important;
+    color: #164656 !important;
+  }
+  .obzorje-heading-light :global(p) { color: #36545b; }
+</style>

@@ -443,13 +443,13 @@
   overflow-wrap: anywhere;
 }
 
-.my-races-page .my-race-actions-primary .my-race-action-registration {
+.my-races-page .my-race-actions-primary .my-race-action-registration:not(.is-archive-action) {
   border-color: #9b652b;
   background: #ffd28b;
   color: #092f38;
 }
 
-.my-races-page .my-race-actions-primary .my-race-action-registration:is(:hover, :focus-visible) {
+.my-races-page .my-race-actions-primary .my-race-action-registration:not(.is-archive-action):is(:hover, :focus-visible) {
   background: #ffe4b9;
 }
 

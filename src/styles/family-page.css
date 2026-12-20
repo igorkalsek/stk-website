@@ -250,18 +250,6 @@
   border-radius: 9px;
 }
 
-.family-page .event-actions > a[data-analytics-link-type="prijava"],
-.family-page .event-actions:not(:has(> a[data-analytics-link-type="prijava"])) > a[data-analytics-link-type="razpis"] {
-  border-color: #092f38;
-  color: #fff;
-  background: #092f38;
-}
-
-.family-page .event-actions > a[data-analytics-link-type="prijava"]:hover,
-.family-page .event-actions:not(:has(> a[data-analytics-link-type="prijava"])) > a[data-analytics-link-type="razpis"]:hover {
-  background: #145c55;
-}
-
 @media (max-width: 719px) {
   .family-page .search-event-card .event-actions {
     padding-top: 6px;
