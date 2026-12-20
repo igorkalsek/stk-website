@@ -1,4 +1,5 @@
 ---
+import ObzorjeHeader from "./ObzorjeHeader.astro";
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 interface Props {
@@ -32,8 +33,10 @@ const description = isEnglish
 >
   <main>
     <section class="container page-hero terms-hero" aria-labelledby="terms-title">
-      <span class="eyebrow">STK</span>
-      <h1 id="terms-title">{title}</h1>
+      <ObzorjeHeader light>
+        <span class="eyebrow">STK</span>
+        <h1 id="terms-title">{title}</h1>
+      </ObzorjeHeader>
     </section>
 
     <article class="container terms-content" aria-labelledby="terms-title">

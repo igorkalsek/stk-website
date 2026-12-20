@@ -1099,7 +1099,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     ].filter(Boolean).join('');
     const primaryDestinationKeys = new Set(registrationActions.map((action) => normalizeSecondaryDestination(action.url)).filter(Boolean));
     const secondaryActionCandidates: SecondaryMenuAction[] = [
-      ...noticeActions.map((action) => ({ url: action.url, priority: 2, html: `<a href="${escapeHtml(action.url)}" target="_blank" rel="noopener noreferrer" data-analytics-link-type="${escapeHtml(action.analyticsType)}"><span class="action-icon">${renderActionIcon('notice')}</span><span>${escapeHtml(action.label)}</span></a>` })),
+      ...noticeActions.map((action) => ({ url: action.url, priority: 2, html: `<a${event.isPast ? '' : ' class="race-action-notice"'} href="${escapeHtml(action.url)}" target="_blank" rel="noopener noreferrer" data-analytics-link-type="${escapeHtml(action.analyticsType)}"><span class="action-icon">${renderActionIcon('notice')}</span><span>${escapeHtml(action.label)}</span></a>` })),
       routeAction,
       ...calendarOptions
     ].filter(Boolean) as SecondaryMenuAction[];

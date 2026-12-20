@@ -97,6 +97,14 @@ for (const lang of ['sl', 'en']) {
         await expect(card.locator('h3 a')).toHaveAttribute('href', new RegExp(`^${lang === 'sl' ? '/tek' : '/en/races'}/2026/`));
         await expect(card.locator('a[data-analytics-link-type="prijava"]')).toHaveAttribute('href', velenje.povezava_prijava);
         await expect(card.locator('a[data-analytics-link-type="razpis"]')).toHaveAttribute('href', velenje.povezava_razpis);
+        const register = card.locator('a[data-analytics-link-type="prijava"]');
+        const notice = card.locator('a[data-analytics-link-type="razpis"]');
+        if (past) {
+          await expect(register).not.toHaveClass(/button-primary/);
+        } else {
+          await expect(register).toHaveCSS('background-color', 'rgb(240, 160, 48)');
+          await expect(notice).toHaveCSS('background-color', 'rgb(247, 251, 249)');
+        }
         await expect(card.locator('.calendar-menu')).toBeVisible();
         await expect(card.locator('[data-saved-race-button]')).toHaveAttribute('data-event-year', '2026');
         await page.locator('[data-filter="search"]').fill('Velenje');

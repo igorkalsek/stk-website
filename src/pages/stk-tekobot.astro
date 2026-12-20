@@ -1,4 +1,5 @@
 ---
+import ObzorjeHeader from "../components/ObzorjeHeader.astro";
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const tekobotUrl = 'https://chatgpt.com/g/g-6a04db599d108191b139cab3429ef3fa-stk-tekobot';
@@ -24,12 +25,14 @@ const capabilities = [
 <BaseLayout title="STK Tekobot" description="Vprašajte koledar po domače: STK Tekobot pomaga tekačem iskati teke v Slovenskem Tekaškem Koledarju z naravnimi vprašanji.">
   <main>
     <section class="container page-hero tekobot-hero" aria-labelledby="tekobot-title">
-      <span class="eyebrow">STK Tekobot</span>
-      <h1 id="tekobot-title">Vprašajte koledar po domače</h1>
-      <p>
-        STK Tekobot pomaga tekačem postavljati naravna vprašanja o Slovenskem Tekaškem Koledarju
-        in hitreje najti teke po datumu, kraju, tipu prireditve ali drugih podatkih iz koledarja.
-      </p>
+      <ObzorjeHeader>
+        <span class="eyebrow">STK</span>
+        <h1 id="tekobot-title">STK Tekobot</h1>
+        <p>
+          STK Tekobot pomaga tekačem postavljati naravna vprašanja o Slovenskem Tekaškem Koledarju
+          in hitreje najti teke po datumu, kraju, tipu prireditve ali drugih podatkih iz koledarja.
+        </p>
+      </ObzorjeHeader>
       <div class="cta-row">
         <a class="button button-primary" href={tekobotUrl} target="_blank" rel="noopener noreferrer">Odprite STK Tekobot</a>
         <a class="button button-secondary tekobot-secondary" href="/iskalnik-tekov/">Odprite iskalnik tekov</a>

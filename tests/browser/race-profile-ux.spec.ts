@@ -64,31 +64,36 @@ for (const language of ['sl', 'en']) {
             await expect(link).toHaveAttribute('data-analytics-placement', 'race_detail');
           }
           const rect = await link.boundingBox();
-          expect(rect!.height).toBeGreaterThanOrEqual(44);
+          // Chromium can report 43.999969px for a 44px CSS box.
+          expect(rect!.height).toBeGreaterThanOrEqual(44 - 0.001);
         }
         if (profile.slug.includes('hrastnik')) {
           await expect(official.first()).toHaveAttribute('href', 'https://prijavim.se/calendar/checkings/6498/hrastnik-trail-2027');
           await expect(official.last()).toHaveAttribute('href', 'https://hrastnik-trail.si/wp-content/uploads/2026/12/RAZPIS_HRASTNIK-TRAIL-2027.pdf');
           await expect(official.last()).toHaveAttribute('data-analytics-link-type', 'razpis');
         }
-        const primary = official.first();
+        const activeOfficial = page.locator('.event-detail-official-actions a:visible');
+        const primary = activeOfficial.first();
         const archive = page.locator('.event-detail-official-actions [data-race-archive-only]');
         const registrationCta = page.locator('.event-detail-official-actions [data-race-upcoming-only]');
         const registrationAccent = 'rgb(255, 210, 139)'; // Obzorje C premium registration action.
-        const officialInfoAccent = 'rgb(240, 160, 48)'; // Existing fallback when no registration is offered.
+        const officialInfoAccent = 'rgb(18, 63, 72)'; // An official notice is not an invitation to register.
         if (profile.past && profile.registration) {
           await expect(registrationCta).toBeHidden();
           await expect(archive).toBeVisible();
           await expect(archive).toHaveText(language === 'sl' ? /prijava \(arhiv\)$/i : /registration \(archive\)$/i);
           await expect(archive).toHaveAttribute('href', (await registrationCta.getAttribute('href'))!);
-          const archiveColor = await primary.evaluate(e => getComputedStyle(e).backgroundColor);
+          const archiveColor = await archive.evaluate(e => getComputedStyle(e).backgroundColor);
           expect(archiveColor).not.toBe(registrationAccent);
-          expect(archiveColor).not.toBe(officialInfoAccent);
+          expect(archiveColor).not.toBe('rgb(240, 160, 48)');
         } else {
           await expect(archive).toBeHidden();
           await expect(primary).toHaveAttribute('data-analytics-link-type', profile.registration ? 'prijava' : 'razpis');
           expect(await primary.evaluate(e => getComputedStyle(e).backgroundColor))
-            .toBe(profile.registration ? registrationAccent : officialInfoAccent);
+            .toBe(profile.registration ? registrationAccent : profile.past ? 'rgb(255, 255, 255)' : officialInfoAccent);
+          if (profile.registration && !profile.combined) {
+            await expect(official.last()).toHaveCSS('background-color', officialInfoAccent);
+          }
         }
         await primary.focus();
         expect(await primary.evaluate(e => getComputedStyle(e).outlineStyle)).not.toBe('none');
@@ -266,4 +271,41 @@ for (const [prefix, width, link, message] of [
     await expect(button).toBeHidden();
     await expect(page.locator('[data-race-passport-feedback]')).toBeHidden();
   });
+}
+
+
+const pages = [
+  ['/dodaj-ali-popravi-tek/', 'Dodajte ali popravite tek'],
+  ['/en/add-or-correct-race/', 'Add or correct a race'],
+  ['/za-organizatorje/termini-2027/', 'Termini tekov 2027'],
+  ['/en/for-organizers/2027-race-dates/', 'Plan 2027 race dates'],
+  ['/stk-tekobot/', 'STK Tekobot'],
+  ['/en/stk-tekobot/', 'STK Tekobot'],
+  ['/o-projektu-in-zasebnost/', 'O projektu in zasebnosti'],
+  ['/pogoji-uporabe/', 'Pogoji uporabe podatkov'],
+  ['/en/terms-of-use/', 'Terms of data use']
+] as const;
+
+for (const width of [320, 390, 1440]) {
+  for (const [path, title] of pages) {
+    test(`Obzorje heading: ${path} at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.route('**/*', route => {
+        const request = route.request();
+        return new URL(request.url()).hostname === '127.0.0.1' && ['GET', 'HEAD'].includes(request.method())
+          ? route.continue() : route.abort();
+      });
+      const response = await page.goto(path);
+      expect(response?.ok()).toBe(true);
+      const h1 = page.getByRole('heading', { level: 1 });
+      await expect(h1).toHaveCount(1);
+      await expect(h1).toHaveText(title);
+      const layout = await h1.evaluate(element => {
+        const style = getComputedStyle(element);
+        return { font: parseFloat(style.fontSize), overflow: document.documentElement.scrollWidth > innerWidth };
+      });
+      expect(layout.font).toBeLessThanOrEqual(width <= 390 ? 38 : 56);
+      expect(layout.overflow).toBe(false);
+    });
+  }
 }

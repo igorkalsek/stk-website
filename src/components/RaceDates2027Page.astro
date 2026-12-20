@@ -1,4 +1,5 @@
 ---
+import ObzorjeHeader from "./ObzorjeHeader.astro";
 import { buildFinderUrlForLanguage } from '../utils-finder-url-state';
 import OrganizerWorkflow from './OrganizerWorkflow.astro';
 import { getDetailStaticPaths } from '../utils-build-data';
@@ -29,16 +30,21 @@ const finderHref = buildFinderUrlForLanguage({ year: '2027' }, lang);
 const formHref=en?'/en/add-or-correct-race/':'/dodaj-ali-popravi-tek/';
 ---
 <main class="race-dates-page" data-planning-root data-lang={lang}>
-  <section class="page-hero container"><span class="eyebrow">{en?'FOR ORGANISERS':'ZA ORGANIZATORJE'}</span><h1>{en?'Plan 2027 race dates':'Načrtovanje tekaških terminov 2027'}</h1><p>{en?'Find out which races STK knows about on your date.':'Preverite, katere teke STK že beleži na izbrani datum.'}</p>
+  <section class="page-hero container">
+    <ObzorjeHeader>
+      <span class="eyebrow">{en?'FOR ORGANISERS':'ZA ORGANIZATORJE'}</span>
+      <h1>{en?'Plan 2027 race dates':'Termini tekov 2027'}</h1>
+      <p>{en?'Find out which races STK knows about on your date.':'Preverite, katere teke STK že beleži na izbrani datum.'}</p>
+    </ObzorjeHeader>
   </section>
   <div class="section container planning-browser">
     <div class="planning-fallback" data-planning-fallback data-planning-status data-state={payload?'ready':'loading'} hidden={Boolean(payload)} role="status" aria-live="polite">{en?'Loading race dates …':'Nalagamo termine …'}</div>
     <div data-planning-content hidden={!payload}>
       <section class="planning-comparison" aria-labelledby="comparison-title">
-        <h2 id="comparison-title">{en?'Compare dates':'Primerjaj termin'}</h2>
+        <h2 id="comparison-title">{en?'Compare dates':'Primerjajte termin'}</h2>
         <div class="comparison-controls">
           <label><span>{en?'Date in 2027':'Datum v letu 2027'}</span><input type="date" min="2027-01-01" max="2027-12-31" data-comparison-date /></label>
-          <label><span>{en?'Compare':'Primerjaj'}</span><select data-comparison-mode><option value="day">{en?'Day':'Dan'}</option><option value="weekend">{en?'Weekend':'Vikend'}</option></select></label>
+          <label><span>{en?'Compare':'Primerjajte'}</span><select data-comparison-mode><option value="day">{en?'Day':'Dan'}</option><option value="weekend">{en?'Weekend':'Vikend'}</option></select></label>
         </div>
         <p class="comparison-note" id="comparison-guide">{en?'Compare a day or its Saturday–Sunday weekend. Filter the comparison by region or surface. The month filter only affects the overview.':'Primerjajte dan ali pripadajoči vikend sobota–nedelja. Regija in podlaga veljata tudi za primerjavo. Mesec omejuje le pregled terminov.'}</p>
         <form class="planning-filters" aria-describedby="comparison-guide" aria-label={en?'Filter the planner':'Filtriranje načrtovalnika'}>

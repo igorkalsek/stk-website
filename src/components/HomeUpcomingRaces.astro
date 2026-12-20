@@ -33,7 +33,7 @@ const renderSavedRaceButton = (event: PublicRaceEvent) => {
 };
 
 const renderPrimaryActionLink = (action: ReturnType<typeof buildPrimaryActions>[number]) =>
-  `<a class="button button-small ${action.kind === 'registration' ? 'button-primary' : 'button-secondary-light'}" href="${escapeHtml(action.url)}" target="_blank" rel="noopener noreferrer" data-analytics-link-type="${escapeHtml(action.analyticsType)}"><span class="action-icon" aria-hidden="true">${renderActionIcon(action.kind === 'registration' ? 'registration' : 'notice')}</span><span>${escapeHtml(action.label)}</span></a>`;
+  `<a class="button button-small ${action.kind === 'registration' ? 'button-primary' : 'button-secondary-light race-action-notice'}" href="${escapeHtml(action.url)}" target="_blank" rel="noopener noreferrer" data-analytics-link-type="${escapeHtml(action.analyticsType)}"><span class="action-icon" aria-hidden="true">${renderActionIcon(action.kind === 'registration' ? 'registration' : 'notice')}</span><span>${escapeHtml(action.label)}</span></a>`;
 
 const renderCalendarOptions = (event: PublicRaceEvent) => {
   const calendarEvent = buildHomepageCalendarEventInput(event, lang);

@@ -1,4 +1,5 @@
 ---
+import ObzorjeHeader from "./ObzorjeHeader.astro";
 import SocialLinks from './SocialLinks.astro';
 
 // Public attribution for the original photographs used in the DEV-061 reconstructions.
@@ -178,8 +179,10 @@ const sections = [
 
 <main>
   <section class="container page-hero about-privacy-hero" aria-labelledby="about-privacy-title">
-    <span class="eyebrow">STK</span>
-    <h1 id="about-privacy-title">O projektu in zasebnosti</h1>
+    <ObzorjeHeader light>
+      <span class="eyebrow">STK</span>
+      <h1 id="about-privacy-title">O projektu in zasebnosti</h1>
+    </ObzorjeHeader>
   </section>
 
   <section class="container about-privacy-content" aria-label="O projektu in zasebnosti">

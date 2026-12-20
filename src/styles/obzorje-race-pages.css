@@ -205,11 +205,6 @@
 
 .obzorje-profile .event-detail-official-actions { gap: 7px; }
 .obzorje-profile .event-detail-top-action { min-height: 44px; border-radius: 11px; overflow-wrap: anywhere; }
-.obzorje-profile .event-detail-top-action.button-secondary-light:not(:first-child) {
-  background: #123f48;
-  border: 1px solid #9abbb5;
-  color: #fff;
-}
 .obzorje-profile .event-detail-official-actions .button-primary {
   background: var(--premium-accent);
   color: var(--premium-ink);

@@ -6362,13 +6362,6 @@ main {
   display: none;
 }
 
-/* Keep official information prominent at every width when registration is absent. */
-.event-detail-official-actions .button-secondary-light:first-child {
-  background: var(--orange);
-  color: #1e2b1e;
-  box-shadow: 0 14px 30px rgba(240, 160, 48, 0.24);
-}
-
 .event-detail-my-race-panel {
   background: rgba(255, 255, 255, 0.62);
   border: 1px solid rgba(16, 64, 80, 0.12);
@@ -7223,4 +7216,38 @@ main {
 
 @media (max-width: 520px) {
   .home-page .hero:has(> .home-place-ai-note) { padding-block-end: 0; }
+}
+
+/* Official information is useful without implying that registration is open. */
+a.race-action-notice {
+  background: #f7fbf9;
+  color: #164650;
+  box-shadow: inset 0 0 0 1px #46717a;
+}
+a.race-action-notice:is(:hover, :focus-visible) {
+  background: #e6f1ee;
+  color: #103c47;
+}
+[data-race-profile]:not([data-past-profile]) .event-detail-official-actions a.race-action-notice {
+  background: #123f48;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px #9abbb5;
+}
+[data-race-profile]:not([data-past-profile]) .event-detail-official-actions a.race-action-notice:is(:hover, :focus-visible) {
+  background: #215563;
+}
+[data-past-profile] .event-detail-official-actions a.race-action-notice {
+  background: var(--white);
+  color: var(--deep-teal);
+  box-shadow: inset 0 0 0 1px rgba(16, 64, 80, 0.16);
+}
+
+/* Keep the organiser's genuine alternative visually subordinate in the affiliate pilot. */
+[data-race-profile]:not([data-past-profile]) .event-detail-official-actions a.race-action-registration-alternative {
+  background: #123f48;
+  color: #ffd28b;
+  box-shadow: inset 0 0 0 1px #ffd28b;
+}
+[data-race-profile]:not([data-past-profile]) .event-detail-official-actions a.race-action-registration-alternative:is(:hover, :focus-visible) {
+  background: #215563;
 }
