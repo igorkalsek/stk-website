@@ -1,4 +1,5 @@
 import { findAmbiguousRaceRows, observeRacePlaceThumbnails, renderRacePlaceThumbnail } from './race-place-thumbnails.js';
+import { trackCompletionStamp } from './stamp-analytics.js';
 import { trackStkEvent, trackStkPageLoadEventOnce } from './lib/stkAnalytics.js';
 import { buildGoogleCalendarEventUrl, buildIcsCalendar, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput, getRaceCalendarStartTime, type MultiIcsCalendarEventInput } from './utils-calendar.js';
 import { countSavedRaceStatuses, filterSavedRaceResolutionsByStatus, getInitialMyRacesView, getSavedRaceDetailPath, getUpcomingSavedRaceDeadlines, groupPlannedRacesOnSameDay, resolveSavedRaces, sortResolvedSavedRaces, type MyRacesStatusFilter } from './utils-my-races.js';
@@ -895,6 +896,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     const verified = readSavedRaces(storage);
     if (!result.persistent || !verified.persistent || getSavedRaceStatus(verified.state, race) !== status) return false;
     if (status === 'completed') {
+      trackCompletionStamp(storage,previousState.races.some(item=>item.status==='completed'),'my_races',language);
       const previous = new Set(getSeasonAchievements(resolved, year, todayIso).filter(item => item.achieved).map(item => item.key));
       // Compare on the same public and snapshot data so loading a race cannot
       // masquerade as an achievement earned by this action.

@@ -19,6 +19,10 @@ type StkAnalyticsEventType =
   | 'achievement_viewed'
   | 'region_discovery_clicked'
   | 'my_races_bulk_ics_exported'
+  | 'season_plan_generated'
+  | 'season_plan_saved'
+  | 'first_stamp_added'
+  | 'repeat_stamp_added'
   | 'preference_mode_activated'
   | 'personalized_results_used'
   | 'featured_race_impression'
@@ -152,6 +156,10 @@ const ALLOWED_EVENT_TYPES = new Set<StkAnalyticsEventType>([
   'achievement_viewed',
   'region_discovery_clicked',
   'my_races_bulk_ics_exported',
+  'season_plan_generated',
+  'season_plan_saved',
+  'first_stamp_added',
+  'repeat_stamp_added',
   'preference_mode_activated',
   'personalized_results_used',
   'featured_race_impression',
@@ -343,6 +351,19 @@ const buildBody = (payload: StkAnalyticsPayload): StkAnalyticsBody => {
     notes: trimText(payload.notes),
     placement: normalizePlacement(payload.placement)
   };
+
+  if (['season_plan_generated','season_plan_saved','first_stamp_added','repeat_stamp_added'].includes(body.event_type)) {
+    const isPlan = body.event_type === 'season_plan_saved' || body.event_type === 'season_plan_generated';
+    return withReleaseContext({
+      event_type: body.event_type,
+      page_path: getSiteLevelPagePath(payload.page_path),
+      language: body.language,
+      user_agent_group: body.user_agent_group,
+      placement: isPlan || body.placement !== 'race_detail' ? 'my_races' : 'race_detail',
+      ...(isPlan && typeof body.results_count === 'number' && body.results_count > 0 && body.results_count <= 12
+        ? { results_count: body.results_count } : {})
+    });
+  }
 
   if (body.event_type === 'preference_mode_activated') {
     return withReleaseContext({

@@ -10,6 +10,7 @@ import { buildPlannerPlan, monthlyPlannerPool, monthlyPlannerPreferences, planne
 import { readSavedRaces, type MinimalStorage } from './utils-saved-races.js';
 import { dispatchSavedRacesChanged } from './saved-races-events.js';
 import { hasExplicitFamilyOffer } from './utils-home-stats.js';
+import { trackStkEvent } from './lib/stkAnalytics.js';
 
 const API='https://stk-master-api.igor-kalsek.workers.dev';
 const STORAGE='stkSeasonPlannerV1';
@@ -305,7 +306,9 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
    if(act==='refresh'){
     const pinned=plan.find(p=>p.key===anchorKey), pool=getPool();
     if(anchorKey&&(!pinned||!pool.some(x=>x.key===anchorKey)||pinned.km!==null&&!plannerDistances(pinned.event,pref).includes(pinned.km))) { notice=l.anchorBlocked;render('[data-sp-heading]');return; }
-    notice='';build(pool,pinned);render('[data-sp-heading]');return;
+    notice='';build(pool,pinned);
+    if(plan.length)trackStkEvent({event_type:'season_plan_generated',placement:'my_races',results_count:plan.length});
+    render('[data-sp-heading]');return;
    }
    if(act==='save'&&!stale){
     // Re-check the saved list in case another tab added a conflicting commitment.
@@ -314,6 +317,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     if(selected.some(p=>!allowed.some(x=>x.key===p.key&&canRetainDistance(x.event,p.km)))){stale=true;render('[data-sp-heading]');return;}
     const r=savePlannerRaces(store,selected,anchorKey);success=r.ok;notice=r.ok?l.saved:l.errorSave;
     if(r.ok){
+     if(r.added>0)trackStkEvent({event_type:'season_plan_saved',placement:'my_races',results_count:r.added});
      const keptGoal=pref.mode==='calendar' ? plan.find(p=>p.key===anchorKey&&savedRaces().some(r=>r.year+':'+r.eventId===p.key&&r.seasonGoal)) : undefined;
      const stored=sortPlannerPlan(keptGoal&&!selected.some(p=>p.key===keptGoal.key)?[...selected,keptGoal]:selected);
      record={v:1,pref,anchor:stored.some(p=>p.key===anchorKey)?anchorKey:'',picks:stored.map(stamp)};
