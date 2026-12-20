@@ -1066,3 +1066,71 @@ for (const lang of ['sl', 'en'] as const) {
     });
   }
 }
+
+for (const language of ['sl', 'en'] as const) {
+  test(`organizer can review and correct the submitted email without duplicating a request: ${language}`, async ({ page }) => {
+    const english = language === 'en';
+    const path = english ? '/en/add-or-correct-race/' : '/dodaj-ali-popravi-tek/';
+    const submit = page.getByRole('button', { name: english ? 'Confirm information' : 'Potrdite podatke', exact: true });
+    const recovery = page.locator('[data-confirmation-email-recovery]');
+    const email = page.locator('#confirmation-email');
+    const edit = page.getByRole('button', { name: english ? 'Correct email address' : 'Popravite e-naslov' });
+    const sender = 'office@example.com';
+    const corrected = 'office@example21.com';
+    const claims: Array<Record<string, unknown>> = [];
+    await page.setViewportSize({ width: english ? 1440 : 320, height: 900 });
+    const intercepted = await interceptForm(page);
+    await mockRacePickerApi(page);
+    await page.route('**/api/organizer-claim', async route => {
+      claims.push(route.request().postDataJSON());
+      await route.fulfill({ json: { ok: true, status: 'ACCEPTED' } });
+    });
+    const context = english ? completeContextQuery.replace('lang=sl', 'lang=en').replace('/tek/2027/', '/en/races/2027/') : completeContextQuery;
+    await page.goto(`${path}?mode=confirm&${context}`);
+    const url = page.url();
+    await waitForProposalRuntime(page);
+    await expect(email).toBeEnabled();
+    await expect(email).toHaveAccessibleDescription(english ? /confirmation link to this address/ : /Potrditveno povezavo bomo poslali na ta naslov/);
+    await page.locator('#confirmation-organization').fill('Test Club');
+    await page.locator('#confirmation-contact').fill('Ana Test');
+    await page.locator('#confirmation-statement').check();
+    await email.fill(sender);
+    await submit.click();
+    await expect(recovery).toContainText(sender);
+    await expect(page.getByRole('alert')).toContainText(english ? 'has not been verified yet' : 'E-naslov še ni potrjen');
+    await expect(email).toBeDisabled();
+    await expect(submit).toHaveCount(0);
+    await page.keyboard.press('Tab');
+    await expect(edit).toBeFocused();
+    expect((await edit.boundingBox())!.height).toBeGreaterThanOrEqual(43.999);
+    await page.keyboard.press('Enter');
+    await expect(email).toBeFocused();
+    await expect(email).toHaveValue(sender);
+    await expect(recovery).toBeHidden();
+    await expect(page.locator('#confirmation-contact')).toHaveValue('Ana Test');
+    await email.fill(sender.toUpperCase());
+    await submit.click();
+    await expect(page.getByRole('alert')).toContainText(english ? 'already been submitted' : 'že oddali');
+    expect(claims).toHaveLength(1);
+    await email.fill(corrected);
+    await submit.click();
+    await expect(recovery).toContainText(corrected);
+    expect(claims.map(x => x.organizer_email)).toEqual([sender, corrected]);
+    expect(claims[0]).toEqual({ ...claims[1], organizer_email: sender });
+    expect(intercepted.getSubmissions()).toBe(0);
+    await expect(page).toHaveURL(url);
+    expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
+    const geometry = await page.evaluate(() => {
+      const range = document.createRange();
+      const overflowing = Array.from(document.querySelectorAll<HTMLElement>('body *')).filter(el => {
+        if (!el.getClientRects().length) return false;
+        range.selectNodeContents(el);
+        return (el.getBoundingClientRect().right > innerWidth + 0.1) ||
+          (el.childElementCount === 0 && range.getBoundingClientRect().right > innerWidth + 0.1) ||
+          (el.childElementCount === 0 && el.scrollWidth > el.clientWidth + 1 && el.getBoundingClientRect().left + el.scrollWidth > innerWidth + 0.1);
+      }).slice(0, 12).map(el => String(el.id || el.className || el.tagName));
+      return { width: document.documentElement.scrollWidth, overflowing };
+    });
+    expect(geometry.width, geometry.overflowing.join(', ')).toBeLessThanOrEqual(english ? 1440 : 320);
+  });
+}
