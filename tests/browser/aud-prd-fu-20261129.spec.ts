@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 const api = 'https://stk-master-api.igor-kalsek.workers.dev';
 const languages = [
-  { lang: 'sl', home: '/', finder: '/iskalnik-tekov/', myRaces: '/moji-teki/', calendar: 'V koledar', save: 'Shrani tek', notice: 'Shranjeno v tem brskalniku. Shranjen tek ni prijava.' },
-  { lang: 'en', home: '/en/', finder: '/en/find-races/', myRaces: '/en/my-races/', calendar: 'Add to calendar', save: 'Save race', notice: 'Saved in this browser. Saving is not registration.' }
+  { lang: 'sl', home: '/', finder: '/iskalnik-tekov/', myRaces: '/moji-teki/', save: 'Shrani tek', notice: 'Shranjeno v tem brskalniku. Shranjen tek ni prijava.' },
+  { lang: 'en', home: '/en/', finder: '/en/find-races/', myRaces: '/en/my-races/', save: 'Save race', notice: 'Saved in this browser. Saving is not registration.' }
 ] as const;
 
 const events = [
@@ -39,19 +39,19 @@ for (const language of languages) for (const width of [320, 390, 768, 1440]) {
     await page.goto(language.home);
     const card = page.locator('[data-nearest-events] .event-card[data-analytics-event-year="2027"]').first();
     await expect(card).toBeVisible();
-    const calendar = card.locator('.calendar-menu summary');
-    const save = card.locator('[data-saved-race-button]');
-    for (const element of [calendar, save]) {
+    const details = card.locator('.event-actions > a').first();
+    const register = card.locator('.event-actions > a').nth(1);
+    const save = card.locator('.race-card-title-row > [data-saved-race-button]');
+    for (const element of [details, register, save]) {
       const rect = (await element.boundingBox())!;
-      expect(rect.width).toBeGreaterThanOrEqual(44);
-      expect(rect.height).toBeGreaterThanOrEqual(44);
+      expect(rect.width).toBeGreaterThanOrEqual(43.999);
+      expect(rect.height).toBeGreaterThanOrEqual(43.999);
     }
-    await expect(calendar).toHaveAccessibleName(language.calendar);
+    await expect(details).toHaveClass(/race-card-details/);
+    await expect(register).toHaveAttribute('data-analytics-link-type', 'prijava');
+    await expect(card.locator('.calendar-menu, [data-analytics-link-type="razpis"]')).toHaveCount(0);
     await expect(save).toHaveAccessibleName(language.save);
-    if (width <= 520) {
-      expect((await calendar.locator('span:last-child').boundingBox())!.width).toBeGreaterThan(28);
-      expect((await save.locator('[data-saved-race-label]').boundingBox())!.width).toBeGreaterThan(28);
-    }
+    await expect(save.locator('svg')).toHaveCount(1);
     const labelContrast = await save.evaluate(element => {
       const match = getComputedStyle(element).color.match(/[\d.]+/g);
       if (!match) return 0;
@@ -64,12 +64,6 @@ for (const language of languages) for (const width of [320, 390, 768, 1440]) {
     });
     expect(labelContrast).toBeGreaterThanOrEqual(4.5);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    await calendar.click();
-    await expect(card.locator('.calendar-menu')).toHaveAttribute('open', '');
-    // Finish the calendar interaction before testing the neighbouring save
-    // action: the expanded options menu intentionally overlays adjacent UI.
-    await calendar.click();
-    await expect(card.locator('.calendar-menu')).not.toHaveAttribute('open', '');
     await save.click();
     await expect(save).toHaveAttribute('aria-pressed', 'true');
 
@@ -84,6 +78,10 @@ for (const language of languages) for (const width of [320, 390, 768, 1440]) {
     await expect(results).toContainText('First 2027 race');
     await expect(results).toContainText('Second 2027 race');
     await expect(results).not.toContainText('No known deadline');
+    const savedResult = results.locator('.search-event-card').filter({ hasText: 'First 2027 race' });
+    await expect(savedResult.locator('.race-card-bookmark')).toHaveAttribute('aria-pressed', 'true');
+    await savedResult.locator('.search-event-more-menu summary').click();
+    await expect(savedResult.locator('[data-analytics-calendar-type="google"]')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 

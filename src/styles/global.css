@@ -991,25 +991,25 @@ main {
   white-space: nowrap;
 }
 
-.event-chip-additional-price {
+.event-chip.event-chip-additional-price {
   border-color: rgba(180, 96, 10, 0.24) !important;
   background: rgba(240, 160, 48, 0.16) !important;
   color: #704406 !important;
 }
 
-.event-chip-additional-route {
+.event-chip.event-chip-additional-route {
   border-color: rgba(18, 111, 135, 0.22) !important;
   background: rgba(76, 182, 196, 0.14) !important;
   color: #0b5565 !important;
 }
 
-.event-chip-additional-family {
+.event-chip.event-chip-additional-family {
   border-color: rgba(37, 126, 76, 0.22) !important;
   background: rgba(200, 230, 201, 0.36) !important;
   color: #195f39 !important;
 }
 
-.event-chip-additional-neutral {
+.event-chip.event-chip-additional-neutral {
   border-color: rgba(16, 64, 80, 0.12) !important;
   background: rgba(16, 64, 80, 0.055) !important;
   color: var(--deep-teal) !important;
@@ -7250,4 +7250,104 @@ a.race-action-notice:is(:hover, :focus-visible) {
 }
 [data-race-profile]:not([data-past-profile]) .event-detail-official-actions a.race-action-registration-alternative:is(:hover, :focus-visible) {
   background: #215563;
+}
+
+/* Same quiet secondary action and bookmark on Home and Finder. */
+.home-primary-section .event-card .race-card-details,
+.search-event-row .search-event-primary-actions .search-detail-cta {
+  color: #123f48;
+  border-color: #346069;
+  background: #f0f7f6;
+  box-shadow: none;
+}
+.home-primary-section .event-card .race-card-details:hover,
+.search-event-row .search-event-primary-actions .search-detail-cta:hover {
+  border-color: #123f48;
+  background: #e4f0ed;
+}
+.search-event-row .search-event-more-menu > summary {
+  gap: 7px;
+  color: #355960;
+  border-color: #718e91;
+  background: transparent;
+  box-shadow: none;
+}
+.search-event-row .search-event-more-menu > summary:hover,
+.search-event-row .search-event-more-menu[open] > summary {
+  background: #edf5f3;
+}
+.search-event-row .search-event-more-menu > summary::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.search-event-row .search-event-more-menu[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.search-event-row .event-additional-chips { gap: 4px 12px; }
+.search-event-row .event-additional-chips .event-chip-additional {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #435c60;
+  font-weight: 650;
+}
+.search-event-row .event-additional-chips .event-chip-additional::after { content: none; }
+.search-event-row .search-event-family-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  color: #245649;
+  background: #e6f1eb;
+  border: 0;
+  font-weight: 700;
+}
+.search-event-row :is(.event-additional-chips, .search-event-family-badge) .action-icon-svg {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+}
+.race-card-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 4px;
+}
+.race-card-title-row h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.home-primary-section .race-card-title-row { grid-column: 2; }
+.home-primary-section .has-place-thumb .race-card-title-row { grid-row: 2; }
+.race-card-title-row .race-card-bookmark {
+  flex: 0 0 44px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+  margin-block: -6px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #123f48;
+  cursor: pointer;
+}
+.race-card-bookmark svg { width: 20px; height: 20px; pointer-events: none; }
+.race-card-bookmark[aria-pressed="true"] svg { fill: currentColor; }
+.race-card-title-row .race-card-bookmark:hover { background: #eef5f4; }
+.race-card-title-row .race-card-bookmark:focus-visible { outline: 2px solid #123f48; outline-offset: -2px; }
+@media (max-width: 959px) {
+  .search-event-row .search-event-row-actions { position: relative; }
+  .search-event-row .search-event-more-menu { position: static; }
+  .search-event-row .search-event-more-menu-options { inset-inline-end: 0; }
 }
