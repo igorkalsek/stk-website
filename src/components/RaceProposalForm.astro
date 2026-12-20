@@ -51,6 +51,10 @@ const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eve
       <p data-form-helper hidden></p>
     </div>
     <div class="form-status" data-error-summary hidden tabindex="-1" role="alert"></div>
+    <div class="confirmation-email-recovery" hidden data-confirmation-email-recovery>
+      <p>{lang === 'en' ? 'Address in your request:' : 'Naslov v vašem zahtevku:'} <strong data-confirmation-email-received></strong></p>
+      <button type="button" class="button button-secondary-light" data-confirmation-edit-email>{lang === 'en' ? 'Correct email address' : 'Popravite e-naslov'}</button>
+    </div>
     <form class="proposal-form" method="post" action="/api/proposals" data-proposal-form novalidate>
       <fieldset class="proposal-type-fieldset">
         <legend>{copy.labels.proposalType}<span aria-hidden="true"> *</span></legend>
@@ -74,7 +78,11 @@ const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eve
             <div><label for="confirmation-organization">{lang === 'en' ? 'Organization or club name' : 'Ime organizacije ali društva'} <span aria-hidden="true">*</span></label><input id="confirmation-organization" required autocomplete="organization" /></div>
             <p class="confirmation-value">{lang === 'en' ? 'Eligible confirmed organisers can receive a free basic overview of interest in their race on STK over the last 30 days, provided enough suitable data is available. Eligibility and delivery are checked before the report is prepared and sent; delivery is not automatic.' : 'Za upravičene potrjene organizatorje je na voljo brezplačen osnovni pregled zanimanja za tek na STK v zadnjih 30 dneh, kadar je na voljo dovolj ustreznih podatkov. Priprava in dostava poročila potekata po preveritvi upravičenosti in pogojev dostave; pošiljanje ni samodejno.'}</p>
             <div><label for="confirmation-contact">{lang === 'en' ? 'Contact person name' : 'Ime kontaktne osebe'}</label><input id="confirmation-contact" autocomplete="name" /></div>
-            <div><label for="confirmation-email">{lang === 'en' ? 'Organizer email' : 'Organizatorski e-naslov'} <span aria-hidden="true">*</span></label><input id="confirmation-email" type="email" pattern={emailPattern} required autocomplete="email" /></div>
+            <div>
+              <label for="confirmation-email">{lang === 'en' ? 'Organizer email' : 'Organizatorski e-naslov'} <span aria-hidden="true">*</span></label>
+              <input id="confirmation-email" type="email" pattern={emailPattern} required autocomplete="email" aria-describedby="confirmation-email-note" />
+              <p id="confirmation-email-note" class="field-helper confirmation-email-note">{lang === 'en' ? 'We’ll send the confirmation link to this address. Check it before submitting.' : 'Potrditveno povezavo bomo poslali na ta naslov. Pred oddajo ga preverite.'}</p>
+            </div>
             <label class="confirmation-statement"><input id="confirmation-statement" type="checkbox" required /> <span>{lang === 'en' ? 'I confirm that I am acting on behalf of the organizer and that the public race information shown above is correct.' : 'Potrjujem, da nastopam v imenu organizatorja in da so zgoraj prikazani javni podatki o teku pravilni.'}</span></label>
           </div>
           <p><a class="confirmation-correction-link" href="#">{lang === 'en' ? 'The information is not correct – open the correction form' : 'Podatki niso pravilni – odprite obrazec za popravek'}</a></p>
@@ -246,6 +254,10 @@ const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eve
   const confirmationContact = document.querySelector('#confirmation-contact');
   const confirmationEmail = document.querySelector('#confirmation-email');
   const confirmationStatement = document.querySelector('#confirmation-statement');
+  const confirmationRecovery = document.querySelector('[data-confirmation-email-recovery]');
+  const confirmationReceivedEmail = document.querySelector('[data-confirmation-email-received]');
+  const confirmationEditEmail = document.querySelector('[data-confirmation-edit-email]');
+  const submittedConfirmationEmails = new Set<string>();
 
 
   const allowedAdditionalValues = contract.values.additionalData;
@@ -672,6 +684,19 @@ const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eve
     script.onerror = () => { window.clearTimeout(loadDeadline); challengeLoading = false; script.remove(); challengeError(); };
     document.head.append(script);
   };
+  confirmationEditEmail?.addEventListener('click', () => {
+    if (!isConfirmationMode || submissionState !== 'submitted-unverified' || !confirmationSnapshot) return;
+    submissionState = 'idle';
+    confirmationRecovery.hidden = true;
+    confirmationReceivedEmail.textContent = '';
+    setConfirmationControlsDisabled(false);
+    button.hidden = false;
+    button.disabled = false;
+    button.textContent = confirmationSubmitLabel();
+    setStatus('');
+    confirmationEmail.focus();
+    confirmationEmail.select();
+  });
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (submissionState === 'submitting' || submissionState === 'submitted-unverified' || submissionState === 'accepted') return;
@@ -681,21 +706,39 @@ const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eve
       const confirmationFields = [confirmationOrganization, confirmationEmail, confirmationStatement];
       const invalid = confirmationFields.filter((field) => !field.checkValidity());
       if (invalid.length) { submissionState = 'failed'; showErrors(invalid); invalid[0].focus(); return; }
+      const enteredEmail = confirmationEmail.value.trim();
+      const emailKey = enteredEmail.toLowerCase();
+      if (submittedConfirmationEmails.has(emailKey)) {
+        submissionState = 'failed';
+        setStatus(isEnglish ? 'This address has already been submitted on this page. Enter the corrected address.' : 'Ta naslov ste na tej strani že oddali. Vnesite popravljen naslov.');
+        confirmationEmail.focus();
+        return;
+      }
       if (errors) { errors.hidden = true; errors.textContent = ''; errors.classList.remove('success'); }
       if (button) { button.disabled = true; button.textContent = isEnglish ? 'Sending …' : 'Pošiljanje …'; }
       submissionState = 'submitting';
-      const payload = { year: String(confirmationSnapshot.input.year), event_id: String(confirmationSnapshot.input.event_id), organizer_name: confirmationOrganization.value.trim(), contact_name: confirmationContact.value.trim(), organizer_email: confirmationEmail.value.trim(), declaration: true, displayed_snapshot_hash: confirmationSnapshot.hash };
+      const payload = { year: String(confirmationSnapshot.input.year), event_id: String(confirmationSnapshot.input.event_id), organizer_name: confirmationOrganization.value.trim(), contact_name: confirmationContact.value.trim(), organizer_email: enteredEmail, declaration: true, displayed_snapshot_hash: confirmationSnapshot.hash };
+      setConfirmationControlsDisabled(true);
       const claimController = new AbortController(); const claimTimeout = window.setTimeout(() => claimController.abort(), 10_000);
       try {
         const response = await fetch('/api/organizer-claim', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(payload), signal: claimController.signal });
         const result = await response.json().catch(() => null); const status = result?.status;
-        if (response.ok && result?.ok === true && status === 'ACCEPTED') { submissionState = 'submitted-unverified'; confirmationOrganization.value = ''; confirmationContact.value = ''; confirmationEmail.value = ''; confirmationStatement.checked = false; button.hidden = true; setStatus(isEnglish ? 'Request received. Check your email for the next step. Verifying your email address alone does not confirm the race information. Any report is prepared and sent only after eligibility and delivery checks.' : 'Zahteva je prejeta. Preverite e-pošto za naslednji korak. Sama potrditev e-naslova ne zadostuje za potrditev podatkov. Morebitno poročilo se pripravi in pošlje po preveritvi upravičenosti in pogojev dostave.', 'success'); return; }
+        if (response.ok && result?.ok === true && status === 'ACCEPTED') {
+          submissionState = 'submitted-unverified';
+          submittedConfirmationEmails.add(emailKey);
+          confirmationReceivedEmail.textContent = enteredEmail;
+          confirmationRecovery.hidden = false;
+          setConfirmationControlsDisabled(true);
+          button.hidden = true;
+          setStatus(isEnglish ? 'Request received. Check your inbox and spam folder. Your email address has not been verified yet. Verifying the address does not itself confirm the race information.' : 'Zahteva je prejeta. Preverite prejeto in neželeno pošto. E-naslov še ni potrjen. Sama potrditev e-naslova ne potrdi podatkov o teku.', 'success');
+          return;
+        }
         if (status === 'SNAPSHOT_CHANGED') { confirmationSnapshot = null; confirmationStatement.checked = false; const changedNotice = isEnglish ? 'The race information has changed. Current information was reloaded; check it again before confirming.' : 'Podatki teka so se medtem spremenili. Aktualni podatki so ponovno naloženi; še enkrat jih preverite pred potrditvijo.'; submissionState = 'failed'; await loadConfirmationRuntime(changedNotice); return; }
         if (['INVALID_REQUEST', 'EVENT_NOT_FOUND'].includes(status)) setStatus(isEnglish ? 'The race context is no longer valid.' : 'Podatki o izbranem teku niso več veljavni.');
         else setStatus(isEnglish ? 'Confirmation is temporarily unavailable. Please try again later.' : 'Potrditev je začasno nedosegljiva. Poskusite znova pozneje.');
       } catch { setStatus(isEnglish ? 'Confirmation is temporarily unavailable. Please try again later.' : 'Potrditev je začasno nedosegljiva. Poskusite znova pozneje.'); }
       finally { window.clearTimeout(claimTimeout); }
-      submissionState = 'failed'; if (button) { button.hidden = false; button.disabled = false; button.textContent = confirmationSubmitLabel(); }
+      submissionState = 'failed'; setConfirmationControlsDisabled(false); if (button) { button.hidden = false; button.disabled = false; button.textContent = confirmationSubmitLabel(); }
       return;
     }
     validateSource(); form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
@@ -779,4 +822,18 @@ const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eve
   .current-value{color:var(--muted);overflow-wrap:anywhere}.current-value a{font-weight:800;color:var(--green-dark);overflow-wrap:anywhere}.proposed-label{font-size:.9rem;color:var(--green-dark)}.context-mini-links{display:flex;flex-wrap:wrap;gap:12px}.change-options-details{border:1px solid rgba(16,64,80,.1);border-radius:12px;padding:10px;background:rgba(16,64,80,.025)}.change-options-details summary{cursor:pointer;font-weight:800;color:var(--green-dark)}.change-options-details[open]{display:grid;gap:12px}.structured-basic{display:grid;gap:12px;margin-top:14px;padding:14px;border:1px solid rgba(16,64,80,.14);border-radius:14px;background:rgba(255,255,255,.72)}.structured-basic h3,.structured-basic p{margin:0}.structured-additional{display:grid;gap:12px;margin-top:14px;padding:14px;border:1px solid rgba(16,64,80,.14);border-radius:14px;background:rgba(255,255,255,.72)}.structured-additional h3{margin:0}.structured-grid{display:grid;gap:12px}.structured-field{display:grid;gap:7px;padding:12px;border:1px solid rgba(16,64,80,.1);border-radius:12px;background:var(--white)}.structured-field[data-changed]{border-color:rgba(50,121,61,.55);background:rgba(200,230,201,.2)}.field-change-label{font-weight:800;color:var(--green-dark)}.field-undo{justify-self:start;border:0;padding:0;background:none;color:var(--green-dark);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}.structured-additional summary{cursor:pointer;font-weight:800;color:var(--ink)}.structured-additional summary small{display:block;margin-top:3px;color:var(--muted);font-weight:400}.sender-grid{display:grid;gap:16px}.structured-field.full-span{grid-column:1/-1}.suffix-input{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}.suffix-input span{font-weight:800;color:var(--green-dark)}.change-summary{display:grid;gap:8px}.change-chips{display:flex;flex-wrap:wrap;gap:8px;max-width:100%}.change-chip{display:inline-flex;border-radius:999px;padding:5px 9px;background:rgba(50,121,61,.12);color:var(--green-dark);font-weight:800}.about-proposal{padding:12px;border-radius:14px;background:rgba(16,64,80,.04)}.about-proposal h3,.about-proposal p{margin:0}.about-proposal{display:grid;gap:4px}
   .confirmation-mode,.confirmation-valid-context,.confirmation-fields{display:grid;gap:16px}.confirmation-mode h3{margin:0}.confirmation-summary{display:grid;grid-template-columns:minmax(7rem,auto) minmax(0,1fr);gap:8px 14px;margin:0;padding:16px;border-radius:14px;background:rgba(16,64,80,.04)}.confirmation-summary dt{font-weight:800}.confirmation-summary dd{margin:0;overflow-wrap:anywhere}.confirmation-fields>div{display:grid;gap:7px}.confirmation-fields label{font-weight:800}.confirmation-fields input:not([type="checkbox"]),.confirmation-fields textarea{width:100%;border:1px solid rgba(16,64,80,.22);border-radius:12px;padding:12px;font:inherit}.confirmation-statement{display:flex;align-items:flex-start;gap:10px;padding:14px;border:1px solid rgba(16,64,80,.12);border-radius:14px}.confirmation-statement input{margin-top:.25rem;flex:0 0 auto}@media(max-width:480px){.confirmation-summary{grid-template-columns:1fr}.confirmation-summary dd{margin-bottom:6px}}
   @media(min-width:760px){.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.proposal-type-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.checkbox-grid,.structured-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .confirmation-mode,.confirmation-valid-context,.confirmation-fields,.confirmation-fields>div{grid-template-columns:minmax(0,1fr);min-inline-size:0}
+  .confirmation-fields input:not([type="checkbox"]){min-inline-size:0;max-inline-size:100%}
+  @media(max-width:480px){
+    .confirmation-summary{grid-template-columns:minmax(0,1fr)}
+    .proposal-panel:has(.confirmation-mode:not([hidden])){
+      padding-inline:clamp(12px,4vw,18px);
+      overflow-wrap:anywhere;
+    }
+    .confirmation-email-recovery button{white-space:normal;max-inline-size:100%}
+  }
+  .confirmation-email-note{margin:0}
+  .confirmation-email-recovery{margin-bottom:16px;padding:14px;border:1px solid #bfd4ce;border-radius:12px;background:#f2f8f6}
+  .confirmation-email-recovery p{margin:0 0 8px;overflow-wrap:anywhere}
+  .confirmation-email-recovery button{min-height:44px}
 </style>
