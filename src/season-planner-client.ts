@@ -224,7 +224,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     (x.key===key?l.sameEvent:x.event.date.slice(0,7)===old?.event.date.slice(0,7)?l.sameMonth:l.differentMonth)+'</em></label>').join('')+'<button class="button button-primary" type="submit">'+l.confirm+'</button></form>':'<p role="status">'+l.noAlternatives+'</p>');
    dialog.showModal();
  };
- async function loadYear(year:PublicYear, revisit=false) {
+ async function loadYear(year:PublicYear, revisit=false, requestedProposal=false) {
    const seq=++loadSeq;loading=true;failed=false;if(!revisit)render();
    try{
     const add=fetchAdditionalEventData(year).then(rows=>({rows,available:true}),()=>({rows:[],available:false}));
@@ -243,6 +243,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
       if(goal&&(!anchored||goal.date!==anchored.event.date||!canRetainDistance(anchored.event,goal.km)))matchSaved();
       else build(pool,anchored&&goal?{...anchored,km:goal.km}:undefined);
     }else if(snapshots.length)matchSaved();else build();
+    if(requestedProposal && plan.length && !stale)trackStkEvent({event_type:'season_plan_generated',placement:'my_races',results_count:plan.length});
     // A slow deadline source must not hold back the plan or rerender the
     // controls while the runner is choosing an alternative.
     void add.then(result=>{
@@ -394,8 +395,9 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     edit=true;notice=l.anchorBlocked;form.querySelector('[data-sp-error]')?.remove();form.insertAdjacentHTML('beforeend','<p data-sp-error role="alert">'+text(notice)+'</p>');return;
    }
    const changedYear=next.year!==pref.year;pref=next;notice='';edit=false;success=false;
-   if(changedYear){catalog=null;plan=[];snapshots=[];anchorKey='';void loadYear(pref.year);return;}
+   if(changedYear){catalog=null;plan=[];snapshots=[];anchorKey='';void loadYear(pref.year,false,true);return;}
    anchorKey=pinned?.key??'';build(candidates,pinned);
+   if(plan.length)trackStkEvent({event_type:'season_plan_generated',placement:'my_races',results_count:plan.length});
    render('[data-sp-heading]');
  });
  void loadYear(pref.year);
