@@ -12,6 +12,8 @@ const kocevskoEvidence = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p2/
 const isKocevsko2027 = group => group.edition.year === '2027' && group.edition.row === '17';
 const ptrfEvidence = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p2/ptrf-2027.json', import.meta.url)));
 const isKnap2027 = group => group.edition.year === '2027' && group.edition.row === '2';
+const decemberEvidence = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p2/december-2027-links.json', import.meta.url)));
+const decemberTargets = new Set(decemberEvidence.links.map(link => link.url));
 
 test('Knap Trail 2027 only links the organiser’s undated 16 km GPX without edition confirmation', () => {
   const proof = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p2/knap-trail-2027.json', import.meta.url)));
@@ -31,14 +33,16 @@ test('Knap Trail 2027 only links the organiser’s undated 16 km GPX without edi
 });
 
 test('public GPX selection retains the original P1 links and edition evidence', () => {
-  assert.equal(GPX_LINKS.length, 17);
-  assert.equal(GPX_LINKS.flatMap(e => e.links).length, 44);
-  const p1Groups = GPX_LINKS.filter(group => !isKnap2027(group) && !isKras2027(group) && !isKocevsko2027(group) && !group.organizerConfirmedForEdition);
+  assert.equal(GPX_LINKS.length, 18);
+  assert.equal(GPX_LINKS.flatMap(e => e.links).length, 48);
+  const p1Groups = GPX_LINKS.filter(group => !isKnap2027(group) && !isKras2027(group) && !isKocevsko2027(group) && !group.organizerConfirmedForEdition)
+    .map(group => ({ ...group, links: group.links.filter(link => !decemberTargets.has(link.url)) }))
+    .filter(group => group.links.length);
   assert.equal(p1Groups.length, 13);
   assert.equal(p1Groups.flatMap(e => e.links).length, 31);
   for (const group of p1Groups) {
     assert.ok(evidence.bindings.some(b => JSON.stringify(b.edition) === JSON.stringify(group.edition)));
-    assert.deepEqual(getGpxLinks(eventFor(group)), group.links.map(link => ({ ...link, url: new URL(link.url).href, sourceUrl: new URL(link.sourceUrl).href })));
+    assert.deepEqual(getGpxLinks(eventFor(group)).filter(link => !decemberTargets.has(link.url)), group.links.map(link => ({ ...link, url: new URL(link.url).href, sourceUrl: new URL(link.sourceUrl).href })));
     for (const link of group.links) {
       const proof = evidence.entries.find(e => e.target_url === link.url && e.publication_decision === 'SELECTED_EXTERNAL_ARCHIVE_LINK');
       assert.ok(proof, link.url);
@@ -195,4 +199,24 @@ test('invalid target and provenance URLs fail closed', () => {
       assert.deepEqual(getGpxLinks(eventFor(group), [{ ...group, links: [{ ...group.links[0], [field]: bad }] }]), []);
     }
   }
+});
+
+test('December 2027 links use reviewed edition, organizer source and correct GPX type', () => {
+  const review = decemberEvidence;
+  assert.equal(review.links.length, 4);
+  for (const proof of review.links) {
+    const group = GPX_LINKS.find(group => group.edition.row === proof.edition.row && group.edition.year === '2027');
+    assert.deepEqual(group.edition, proof.edition);
+    const event = eventFor(group);
+    const links = getGpxLinks(event);
+    assert.deepEqual(links.find(link => link.url === proof.url), {
+      route: proof.route, year: proof.year, kind: proof.kind, url: proof.url, sourceUrl: proof.sourceUrl
+    });
+    assert.equal(proof.http_status, 200);
+    assert.ok(proof.trackpoints > 1);
+    assert.match(proof.gpx_sha256, /^[a-f0-9]{64}$/);
+    assert.deepEqual(getGpxLinks({...event, date: '2027-01-01'}), []);
+    assert.equal(hasOrganizerConfirmedGpxEdition(event), false);
+  }
+  assert.ok(!GPX_LINKS.flatMap(group => group.links).some(link => link.url === "https://drive.google.com/uc?export=download&id=1lef0GZRVGf3DKZgm4c-sRBPIc62XodZI"));
 });

@@ -135,7 +135,7 @@ export const GPX_LINKS: readonly GpxEvent[] = [
         "route": "Kras Trail 52 km",
         "year": 2027,
         "kind": "GPX",
-        "url": "https://drive.google.com/uc?export=download&id=1lef0GZRVGf3DKZgm4c-sRBPIc62XodZI",
+        "url": "https://drive.google.com/uc?export=download&id=10eXZnouTvpFT1Kr-AjYeORiJhrC5IIZ0",
         "sourceUrl": "https://krastrail.si/razdalje/dolga-razdalja-trail-52-km/"
       }
     ]
@@ -233,6 +233,20 @@ export const GPX_LINKS: readonly GpxEvent[] = [
         "kind": "ZIP",
         "url": "https://ultratrail.si/wp-content/uploads/2026/08/utvv-i-feel-slovenia-12th-edition-2027-centurion-100-km.zip",
         "sourceUrl": "https://ultratrail.si/sl/centurion/"
+      },
+      {
+        "route": "Legionar",
+        "year": 2027,
+        "kind": "ZIP",
+        "url": "https://ultratrail.si/wp-content/uploads/2026/12/utvv-i-feel-slovenia-12th-edition-2027-legionar-30-km.zip",
+        "sourceUrl": "https://ultratrail.si/sl/legionar/"
+      },
+      {
+        "route": "Asterix",
+        "year": 2027,
+        "kind": "ZIP",
+        "url": "https://ultratrail.si/wp-content/uploads/2026/12/utvv-i-feel-slovenia-12th-edition-2027-asterix-15-km.zip",
+        "sourceUrl": "https://ultratrail.si/sl/asterix/"
       }
     ]
   },
@@ -497,6 +511,31 @@ export const GPX_LINKS: readonly GpxEvent[] = [
         "kind": "GPX",
         "url": "https://www.sktd-lom.si/wp-content/uploads/2021/07/VNŠ trail tek 12km.gpx",
         "sourceUrl": "https://www.sktd-lom.si/vzponsiroko/"
+      }
+    ]
+  },
+  {
+    "edition": {
+      "year": "2027",
+      "row": "69",
+      "date": "2027-09-17",
+      "name": "Julian Alps Trail Run by UTMB 2027",
+      "place": "Kranjska Gora"
+    },
+    "links": [
+      {
+        "route": "I feel Slovenia 120K",
+        "year": 2027,
+        "kind": "GPX",
+        "url": "https://pdf.utmb.world/raw/upload/v1796215067/julianalps/2027%20gpx%20files/JAT_2027_120_KM_7789ebf715.gpx",
+        "sourceUrl": "https://julianalps.utmb.world/races/120K"
+      },
+      {
+        "route": "Brez meja 65K",
+        "year": 2027,
+        "kind": "GPX",
+        "url": "https://pdf.utmb.world/raw/upload/v1796814063/julianalps/2027%20gpx%20files/JAT_65_KM_2027_A_1_a867f8b08c.gpx",
+        "sourceUrl": "https://julianalps.utmb.world/races/65K"
       }
     ]
   }
