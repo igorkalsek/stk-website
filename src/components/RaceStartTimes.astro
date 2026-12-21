@@ -26,11 +26,11 @@ const elevationLabel = (value: string) =>
     {starts.map(({ name, englishName, place, tentative, elevation, kind, date, time }, index) => (
       <li>
         <div class="start-entry">
-          {(distances[index] || elevation || kind) && <span class="start-details">
-            {distances[index]}{elevation && ` · ${elevationLabel(elevation)}`}{kind && (date || kind === 'hike') &&
-              (isEnglish || name.toLocaleLowerCase('sl-SI') !== kindLabels[kind]) && ` · ${kindLabels[kind]}`}
+          {(distances[index] || elevation) && <span class="start-details">
+            {distances[index] && <span class="start-distance">{distances[index]}</span>}{elevation && <span class="start-elevation">{distances[index] && ' · '}{elevationLabel(elevation)}</span>}
           </span>}
-          <strong lang={isEnglish && !englishName ? 'sl' : undefined}>{isEnglish && englishName ? englishName : name}</strong>
+          <span class="start-caption"><strong lang={isEnglish && !englishName ? 'sl' : undefined}>{isEnglish && englishName ? englishName : name}</strong>{kind && (date || kind === 'hike') &&
+              (isEnglish || name.toLocaleLowerCase('sl-SI') !== kindLabels[kind]) && <span class="start-kind"> · {kindLabels[kind]}</span>}</span>
           {place && <span class="start-place">{place}</span>}
         </div>
         <time datetime={date ? `${date}T${time}` : time} data-start-label={tentative ? undefined : isEnglish ? 'Start' : 'Štart'}>
@@ -83,24 +83,38 @@ const elevationLabel = (value: string) =>
     min-width: 0;
   }
 
-  strong,
+  .start-caption,
   .start-details {
     display: block;
     line-height: 1.2;
   }
 
-  strong {
+  .start-caption {
     color: rgba(255, 255, 255, 0.83);
     font-size: 0.85rem;
     font-weight: 600;
     overflow-wrap: anywhere;
   }
 
+  .start-caption strong { font-weight: inherit; }
+
+  .start-kind { font-weight: 500; }
+
   .start-details {
     color: #fff;
     font-size: 1.35rem;
     font-weight: 800;
     overflow-wrap: anywhere;
+  }
+
+  .start-distance, .start-elevation {
+    white-space: nowrap;
+  }
+
+  .start-elevation {
+    color: #d4e5e8;
+    font-size: 0.79em;
+    font-weight: 500;
   }
 
   .start-place, .start-qualifier {

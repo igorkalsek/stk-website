@@ -106,8 +106,8 @@ const pilotStarts = [
   {
     slug,
     names: ['Mastodont', 'Poskok', 'Družinski trail', 'Pozoj'],
-    sl: ['36 km', '18 km · pohod', '10 km', '18 km'],
-    en: ['36 km', '18 km · hike', '10 km', '18 km'],
+    sl: ['36 km', '18 km', '10 km', '18 km'],
+    en: ['36 km', '18 km', '10 km', '18 km'],
     times: ['07:30', '08:00', '09:00', '09:30']
   }
 ];
@@ -126,6 +126,15 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
       await expect(region.getByRole('heading', { level: 2 })).toHaveText(heading);
       await expect(rows.locator('strong')).toHaveText(race.names);
       await expect(rows.locator('.start-details')).toHaveText(race[language]);
+      const elevation = rows.locator('.start-elevation');
+      if (race.slug === 'r000251-caven-vertikal-trail') {
+        await expect(elevation).toHaveCount(3);
+        await expect(elevation.first()).toHaveCSS('font-weight', '500');
+        await expect(rows.locator('.start-distance').first()).toHaveCSS('font-weight', '800');
+      } else {
+        await expect(elevation).toHaveCount(0);
+        await expect(rows.locator('.start-caption .start-kind')).toHaveText(language === 'sl' ? '· pohod' : '· hike');
+      }
       await expect(rows.locator('time')).toHaveText(race.times);
       if (language === 'en') await expect(rows.locator('strong[lang="sl"]')).toHaveCount(race.names.length);
       await expect(page.locator('.event-detail-hero-facts dt')).toHaveCount(1);
@@ -287,3 +296,4 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     expect(errors).toEqual([]);
   });
 }
+
