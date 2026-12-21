@@ -370,13 +370,14 @@ describe('saved races UI interactions', () => {
     ]);
   });
 
-  it('does not suggest a feature when saving fails to persist', async () => {
+  it('does not track a save or suggest a feature when saving fails to persist', async () => {
     const storage = createMemoryStorage();
     storage.setItem = () => { throw new Error('storage unavailable'); };
     const button = new FakeButton();
-    const { browserEvents } = await setupSavedRaceUi({ buttons: [button], storage });
+    const { browserEvents, payloads } = await setupSavedRaceUi({ buttons: [button], storage });
 
     button.click();
+    assert.equal(analyticsEvents(payloads, 'race_saved').length, 0);
 
     assert.equal(browserEvents.includes('stk:feature-discovery-hint'), false);
   });
