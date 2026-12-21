@@ -1,4 +1,25 @@
 import { expect, test, type Page } from '@playwright/test';
+import sharp from 'sharp';
+
+async function expectSameDisclosurePixels(actual: Buffer, reference: Buffer) {
+  const decode = (image: Buffer) => sharp(image).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const [a, b] = await Promise.all([decode(actual), decode(reference)]);
+  expect([a.info.width, a.info.height, a.info.channels]).toEqual([b.info.width, b.info.height, b.info.channels]);
+  let differentPixels = 0;
+  let maximumChannelDelta = 0;
+  for (let offset = 0; offset < a.data.length; offset += a.info.channels) {
+    let delta = 0;
+    for (let channel = 0; channel < a.info.channels; channel++) {
+      delta = Math.max(delta, Math.abs(a.data[offset + channel] - b.data[offset + channel]));
+    }
+    if (delta) differentPixels++;
+    maximumChannelDelta = Math.max(maximumChannelDelta, delta);
+  }
+  // Chromium can round a few pixels in the card gradient by one channel level.
+  // Keep the size exact and reject visible color, text or geometry differences.
+  expect(maximumChannelDelta).toBeLessThanOrEqual(1);
+  expect(differentPixels).toBeLessThanOrEqual(Math.ceil(a.info.width * a.info.height / 2000));
+}
 
 const API = 'https://stk-master-api.igor-kalsek.workers.dev';
 test.use({ timezoneId: 'America/Los_Angeles' });
@@ -218,7 +239,7 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
       const image = await card.screenshot({ path: info.outputPath(filename), animations: 'disabled' });
       await info.attach(filename, { body: image, contentType: 'image/png' });
       if (mode === 'collaboration') collaborationImage = image;
-      if (mode === 'sponsored') expect(image.equals(collaborationImage!)).toBe(true);
+      if (mode === 'sponsored') await expectSameDisclosurePixels(image, collaborationImage!);
     }
 
     state.selection = { ...manual, selection_type: 'sponsored', advertiser_name: 'A'.repeat(100) };

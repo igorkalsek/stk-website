@@ -72,6 +72,8 @@ for (const language of ['sl', 'en']) {
           await expect(official.last()).toHaveAttribute('href', 'https://hrastnik-trail.si/wp-content/uploads/2026/12/RAZPIS_HRASTNIK-TRAIL-2027.pdf');
           await expect(official.last()).toHaveAttribute('data-analytics-link-type', 'razpis');
         }
+        // Keep the pointer off the action when checking its normal color across profiles.
+        await page.mouse.move(0, 0);
         const activeOfficial = page.locator('.event-detail-official-actions a:visible');
         const primary = activeOfficial.first();
         const archive = page.locator('.event-detail-official-actions [data-race-archive-only]');
@@ -89,8 +91,7 @@ for (const language of ['sl', 'en']) {
         } else {
           await expect(archive).toBeHidden();
           await expect(primary).toHaveAttribute('data-analytics-link-type', profile.registration ? 'prijava' : 'razpis');
-          expect(await primary.evaluate(e => getComputedStyle(e).backgroundColor))
-            .toBe(profile.registration ? registrationAccent : profile.past ? 'rgb(255, 255, 255)' : officialInfoAccent);
+          await expect(primary).toHaveCSS('background-color', profile.registration ? registrationAccent : profile.past ? 'rgb(255, 255, 255)' : officialInfoAccent);
           if (profile.registration && !profile.combined) {
             await expect(official.last()).toHaveCSS('background-color', officialInfoAccent);
           }
@@ -176,7 +177,7 @@ for (const language of ['sl', 'en']) {
         ? route.continue() : route.abort());
       const base = language === 'sl' ? '/tek' : '/en/races';
       for (const [path, start, googleDates, outlookStart, icsStart] of [
-        ['2026/r000274-silvestrski-tek', '14:00', '20261231T130000Z/20261231T140000Z', '2026-12-31T13:00:00Z', 'DTSTART:20261231T130000Z'],
+        ['2026/r000274-silvestrski-tek', /14:00.*14:30.*15:00|14:30.*15:00.*14:00/, '20261231/20270101', '2026-12-31', 'DTSTART;VALUE=DATE:20261231'],
         ['2027/r000009-wings-for-life-world-run-slovenia-2027', '13:00', '20270509T110000Z/20270509T120000Z', '2027-05-09T11:00:00Z', 'DTSTART:20270509T110000Z'],
         ['2027/r000002-knap-trail-2027-slovenski-zimski-trail', /07:00.*09:00.*10:30/, '20270109/20270110', '2027-01-09', 'DTSTART;VALUE=DATE:20270109']
       ] as const) {
