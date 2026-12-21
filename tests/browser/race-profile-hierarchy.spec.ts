@@ -181,8 +181,8 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     await summary.focus();
     await page.keyboard.press('Enter');
     await expect(fee.locator('p')).toBeVisible();
-    await expect(fee.locator('p')).toContainText('pet tarifnih obdobij');
-    await expect(fee.locator('p')).toContainText('Skupne zanesljive številčne meje H/I ni');
+    await expect(fee.locator('p')).toContainText('Objavljene začetne cene (EUR)');
+    await expect(fee.locator('p')).toContainText('To niso zamejene cene za vse udeležence');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.keyboard.press('Space');
     await expect(fee.locator('p')).toBeHidden();
@@ -252,7 +252,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     await expect(map).toHaveURL(href);
     await map.close();
     await expect(page.locator('[data-gpx-section]')).toHaveCount(0);
-    await expect(page.getByText('24–49 €', { exact: true })).toBeVisible();
+    await expect(page.getByText('26–52 €', { exact: true })).toBeVisible();
     await expect(startRows).toHaveCount(0);
     await expect(notes.getByText(/^Štarti:/)).toContainText('Modra trasa | 15 km');
     await expect(notes).toContainText('Prijave na prizorišču:');
