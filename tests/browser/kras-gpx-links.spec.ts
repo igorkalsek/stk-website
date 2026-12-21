@@ -8,7 +8,7 @@ const tracks = [
   },
   {
     route: 'Kras Trail 52 km',
-    target: 'https://drive.google.com/uc?export=download&id=1lef0GZRVGf3DKZgm4c-sRBPIc62XodZI',
+    target: 'https://drive.google.com/uc?export=download&id=10eXZnouTvpFT1Kr-AjYeORiJhrC5IIZ0',
     source: 'https://krastrail.si/razdalje/dolga-razdalja-trail-52-km/'
   }
 ];

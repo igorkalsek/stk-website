@@ -1,0 +1,78 @@
+{
+  "reviewed_at": "2026-12-21",
+  "scope": "Four organizer-linked external downloads only. A 2027 label is not certification of the final race-day route. No rehosting.",
+  "links": [
+    {
+      "edition": {
+        "year": "2027",
+        "row": "8",
+        "date": "2027-04-23",
+        "name": "UTVV I Feel Slovenia 2027",
+        "place": "Vipavska dolina"
+      },
+      "route": "Legionar",
+      "year": 2027,
+      "kind": "ZIP",
+      "url": "https://ultratrail.si/wp-content/uploads/2026/12/utvv-i-feel-slovenia-12th-edition-2027-legionar-30-km.zip",
+      "sourceUrl": "https://ultratrail.si/sl/legionar/",
+      "approx_length_2d_km": 30.771,
+      "trackpoints": 7038,
+      "gpx_sha256": "5ade5984ea70fa9c777f5327fa7860a233c120f31380001832e432597dbefca2",
+      "http_status": 200
+    },
+    {
+      "edition": {
+        "year": "2027",
+        "row": "8",
+        "date": "2027-04-23",
+        "name": "UTVV I Feel Slovenia 2027",
+        "place": "Vipavska dolina"
+      },
+      "route": "Asterix",
+      "year": 2027,
+      "kind": "ZIP",
+      "url": "https://ultratrail.si/wp-content/uploads/2026/12/utvv-i-feel-slovenia-12th-edition-2027-asterix-15-km.zip",
+      "sourceUrl": "https://ultratrail.si/sl/asterix/",
+      "approx_length_2d_km": 14.592,
+      "trackpoints": 1285,
+      "gpx_sha256": "50667796e4decaf6221cfe3d9a0c47d6436e0ab99e2047bfcb74718ba7d40772",
+      "http_status": 200
+    },
+    {
+      "edition": {
+        "year": "2027",
+        "row": "69",
+        "date": "2027-09-17",
+        "name": "Julian Alps Trail Run by UTMB 2027",
+        "place": "Kranjska Gora"
+      },
+      "route": "I feel Slovenia 120K",
+      "year": 2027,
+      "kind": "GPX",
+      "url": "https://pdf.utmb.world/raw/upload/v1796215067/julianalps/2027%20gpx%20files/JAT_2027_120_KM_7789ebf715.gpx",
+      "sourceUrl": "https://julianalps.utmb.world/races/120K",
+      "approx_length_2d_km": 117.889,
+      "trackpoints": 6402,
+      "gpx_sha256": "6d832c48b71b6147158b195cb31b1dc9fe045de1513b505e65cd95ae7eed0053",
+      "http_status": 200
+    },
+    {
+      "edition": {
+        "year": "2027",
+        "row": "69",
+        "date": "2027-09-17",
+        "name": "Julian Alps Trail Run by UTMB 2027",
+        "place": "Kranjska Gora"
+      },
+      "route": "Brez meja 65K",
+      "year": 2027,
+      "kind": "GPX",
+      "url": "https://pdf.utmb.world/raw/upload/v1796814063/julianalps/2027%20gpx%20files/JAT_65_KM_2027_A_1_a867f8b08c.gpx",
+      "sourceUrl": "https://julianalps.utmb.world/races/65K",
+      "approx_length_2d_km": 68.91,
+      "trackpoints": 3082,
+      "gpx_sha256": "4d3549771738f782cdea9f718072d0964c9f99927ac1b6512092431264ad4541",
+      "http_status": 200
+    }
+  ]
+}
