@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 const API_HOST = 'https://stk-master-api.igor-kalsek.workers.dev';
 
 const versions = [
-  { lang: 'sl', home: '/', finder: '/iskalnik-tekov/', preferences: 'Moje tekaške želje', news: 'Novosti STK', archive: 'Več novosti STK', latest: 'Hitreje do pravega teka', organizerHref: '/za-organizatorje/', familyHref: '/druzinam-prijazni-teki/', myRaces: '/moji-teki/', backupLink: 'Odpri Moje teke' },
-  { lang: 'en', home: '/en/', finder: '/en/find-races/', preferences: 'Your race preferences', news: 'What’s new in STK', archive: 'More STK updates', latest: 'Find the right race faster', organizerHref: '/en/for-organizers/', familyHref: '/en/family-friendly-races/', myRaces: '/en/my-races/', backupLink: 'Open My races' }
+  { lang: 'sl', home: '/', finder: '/iskalnik-tekov/', preferences: 'Po mojih željah', news: 'Novosti STK', archive: 'Več novosti STK', latest: 'Hitreje do pravega teka', organizerHref: '/za-organizatorje/', familyHref: '/druzinam-prijazni-teki/', myRaces: '/moji-teki/', backupLink: 'Odpri Moje teke' },
+  { lang: 'en', home: '/en/', finder: '/en/find-races/', preferences: 'By preferences', news: 'What’s new in STK', archive: 'More STK updates', latest: 'Find the right race faster', organizerHref: '/en/for-organizers/', familyHref: '/en/family-friendly-races/', myRaces: '/en/my-races/', backupLink: 'Open My races' }
 ];
 
 const mockApi = async (page: Page, deferMain?: Promise<void>) => {

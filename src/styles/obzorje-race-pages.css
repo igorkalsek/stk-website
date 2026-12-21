@@ -124,13 +124,14 @@
 
 .obzorje-finder .search-event-row .search-event-location { margin: 3px 0 0; }
 
-.obzorje-finder .search-event-card .race-place-heading:has(.race-place-thumbnail) {
+.obzorje-finder :is(.search-event-card, .search-event-snapshot) .race-place-heading:has(.race-place-thumbnail, .finder-race-mark) {
+  display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
 }
 
-.obzorje-finder .search-event-card .race-place-heading > div { grid-area: 1 / 2; }
-.obzorje-finder .search-event-card .race-place-thumbnail { grid-area: 1 / 1; }
+.obzorje-finder :is(.search-event-card, .search-event-snapshot) .race-place-heading > div { grid-area: 1 / 2; }
+.obzorje-finder :is(.search-event-card, .search-event-snapshot) :is(.race-place-thumbnail, .finder-race-mark) { grid-area: 1 / 1; }
 
 @media (min-width: 960px) {
   .obzorje-finder .finder-workspace { grid-template-columns: minmax(16rem, 17.5rem) minmax(0, 1fr); }
@@ -462,13 +463,34 @@
 }
 @media (min-width: 960px) {
   .obzorje-finder .finder-results-column .search-event-card {
-    grid-template-columns: minmax(74px, max-content) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     column-gap: 13px;
   }
   .obzorje-finder .search-event-card .search-event-row-actions {
-    grid-column: 2;
+    grid-column: 1;
     justify-content: flex-start;
   }
 }
 
 .finder-season-link { color:#1e574e; font-weight:700; font-size:.84rem; text-decoration:underline; text-underline-offset:.18em; }
+
+.obzorje-finder :is(.search-event-card, .search-event-snapshot) .race-place-heading {
+  align-items: start;
+  gap: 8px 12px;
+}
+.obzorje-finder :is(.search-event-card, .search-event-snapshot) .race-place-heading :is(.race-place-thumbnail, .finder-race-mark) {
+  width: clamp(56px, 16vw, 84px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  align-self: start;
+}
+.obzorje-finder .search-event-row .search-event-row-date {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.obzorje-finder .search-event-snapshot { grid-template-columns: minmax(0, 1fr); }

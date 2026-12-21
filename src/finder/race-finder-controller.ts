@@ -21,6 +21,7 @@ import { editionKey, prepareNearbyFinderView, suggestNextNearbyRadius, type Near
 import { buildPreferenceRegionInputId, buildRaceFinderCalendarEventInput } from './race-finder-locales';
 import type { RaceFinderLocale } from './race-finder-types';
 import { buildRegistrationDeadlineViews } from '../utils-registration-deadlines';
+import { renderCardRaceMark } from '../utils-card-race-mark';
 import { findAmbiguousRaceRows, observeRacePlaceThumbnails, renderRacePlaceThumbnail } from '../race-place-thumbnails';
 
   type ApiRecord = Record<string, unknown>;
@@ -1124,18 +1125,18 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
 
     return `
       <article class="event-card search-event-card search-event-row" data-analytics-placement="${analyticsPlacement}" data-event-row="${escapeHtml(event.row)}" data-analytics-event-id="${escapeHtml(event.id)}" data-analytics-event-name="${escapeHtml(event.title)}" data-analytics-event-date="${escapeHtml(event.date)}" data-analytics-event-year="${escapeHtml(activeYear)}">
+        <div class="search-event-row-main">
+        <div class="race-place-heading">
+        <div>
         <div class="search-event-date search-event-row-date">
           <time class="event-card-date" datetime="${escapeHtml(event.date)}" aria-label="${escapeHtml(formatDate(event.date))}">${escapeHtml(formatDateBadge(event.date))}</time>
           ${event.isPast ? `<span class="pill" data-past-race>${locale.pastLabel}</span>` : ''}
           ${familyLabel ? `<span class="pill pill-family search-event-family-badge">${renderActionIcon('family')}<span>${escapeHtml(familyLabel)}</span></span>` : ''}
         </div>
-        <div class="search-event-row-main">
-        <div class="race-place-heading">
-        <div>
         <div class="race-card-title-row"><h3 class="search-event-title"><a class="search-event-title-link" href="${escapeHtml(detailPath)}">${escapeHtml(event.title)}</a></h3>${bookmark}</div>
         ${[event.place, event.region].filter(Boolean).length ? `<p class="search-event-location">${[event.place, event.region].filter(Boolean).map(escapeHtml).join(' · ')}</p>` : ''}
         </div>
-        ${thumbnail}
+        ${thumbnail || renderCardRaceMark('finder-race-mark')}
         </div>
         ${metaItems ? `<div class="search-event-facts">${metaItems}</div>` : ''}
         ${additionalDataChips}

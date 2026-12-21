@@ -37,7 +37,7 @@ describe('Dormant English home interest section', () => {
   });
 
   it('links deadline and race collection titles through English detail paths', () => {
-    assert.ok(source.includes('<strong><a href="${escapeHtml(eventDetailPath(item.event))}">${escapeHtml(item.title)}</a></strong>'));
+    assert.ok(source.includes('href: eventDetailPath(item.event)'));
     assert.ok(source.includes('<h3><a href="${escapeHtml(eventDetailPath(event))}">${escapeHtml(title)}</a></h3>'));
     assert.doesNotMatch(source, /buildEventDetailPath/);
   });

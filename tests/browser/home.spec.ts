@@ -363,11 +363,7 @@ for (const home of homes) for (const width of [390, 1440]) {
         const [nextRect, deadlineRect] = await current.evaluate(section =>
           ['.home-primary-section', '[data-registration-deadlines-section]'].map(selector =>
             section.querySelector(selector)!.getBoundingClientRect().toJSON()));
-        if (width === 390) expect(nextRect.y + nextRect.height).toBeLessThanOrEqual(deadlineRect.y);
-        else {
-          expect(deadlineRect.x + deadlineRect.width).toBeLessThanOrEqual(nextRect.x);
-          expect(Math.abs(deadlineRect.y - nextRect.y)).toBeLessThan(1);
-        }
+        expect(nextRect.y + nextRect.height).toBeLessThanOrEqual(deadlineRect.y);
       } else {
         await expect(deadlines).toBeHidden();
         const nextRect = (await next.boundingBox())!, layoutRect = (await current.locator('.home-current-layout').boundingBox())!;
@@ -514,6 +510,7 @@ for (const home of homes) for (const width of [390, 768, 1440]) {
     const dateBox = (await first.locator('time').boundingBox())!;
     const actionsBox = (await first.locator('.event-actions').boundingBox())!;
     expect(imageBox.width).toBeLessThanOrEqual(width <= 520 ? 80 : width <= 1099 ? 88 : 96);
+    expect(Math.abs(imageBox.width - imageBox.height)).toBeLessThan(1);
     expect(imageBox.x + imageBox.width).toBeLessThanOrEqual(titleBox.x + 1);
     expect(dateBox.y + dateBox.height).toBeLessThanOrEqual(titleBox.y + 1);
     expect(dateBox.x).toBeGreaterThanOrEqual(titleBox.x - 1);
@@ -586,5 +583,57 @@ for (const home of homes) for (const width of [320, 390, 768, 1363]) {
       range.selectNodeContents(element);
       return range.getClientRects().length;
     })).toBe(1);
+  });
+}
+
+for (const home of homes) for (const width of [320, 390, 1440]) {
+  test(`${home.path} registration cards distinguish fee, online and final deadlines at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mockHomepageApis(page);
+    await page.clock.setFixedTime(new Date('2026-12-20T12:00:00Z'));
+    const races = ['Dolsko', 'Mengeš–Dobeno', 'Trail'].map((naziv_prireditve, i) => ({
+      row: String(701 + i), datum: '2026-12-27', naziv_prireditve, kraj: 'Skorba',
+      status_dogodka: 'potrjeno', vidno_v_javnem_koledarju: 'DA'
+    }));
+    const rows = [
+      { master_row: '701', rok_prijave: '2026-12-26', rok_cenejse_prijave: '2026-12-21', prijavnina_min_eur: '18', prijavnina_max_eur: '20' },
+      { master_row: '702', rok_prijave: '2026-12-23', rok_cenejse_prijave: '2026-12-23', prijave_na_dan_dogodka: 'DA', prijavnina_min_eur: '20', prijavnina_max_eur: '25' },
+      { master_row: '703', rok_prijave: '2026-12-24', prijave_na_dan_dogodka: 'ne' }
+    ].map(row => ({ ...row, zanesljivost: 'visoka' }));
+    await page.route(`${API_HOST}/**`, route => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/') return route.fulfill({ json: { data: url.searchParams.get('year') === '2027' ? [] : races } });
+      if (url.pathname === '/additional') return route.fulfill({ json: { data: url.searchParams.get('year') === '2027' ? [] : rows } });
+      return route.fallback();
+    });
+    await page.goto(home.path);
+    const list = page.locator('[data-registration-deadlines]');
+    const cards = list.locator('li');
+    await expect(cards).toHaveCount(3);
+    const early = list.locator('[data-deadline-kind="early"]');
+    const online = list.locator('[data-deadline-kind="online"]');
+    const final = list.locator('[data-deadline-kind="registration"]');
+    await expect(early.locator('time')).toHaveAttribute('datetime', '2026-12-21');
+    await expect(online.locator('time')).toHaveAttribute('datetime', '2026-12-23');
+    await expect(final.locator('time')).toHaveAttribute('datetime', '2026-12-24');
+    await expect(early).toContainText(home.path === '/' ? 'Ceneje do' : 'Lower fee until');
+    await expect(online).toContainText(home.path === '/' ? 'Spletne prijave do' : 'Online entries until');
+    await expect(online).toContainText(home.path === '/' ? 'Prijava na dan teka' : 'Race-day registration');
+    await expect(final).toContainText(home.path === '/' ? 'Prijave do' : 'Register by');
+    await expect(final.locator('.registration-deadlines-price, .registration-deadlines-race-day')).toHaveCount(0);
+    await expect(early).toContainText(home.path === '/' ? '18–20 €' : '€18–20');
+    await expect(online).toContainText(home.path === '/' ? '20–25 €' : '€20–25');
+    await expect(cards.locator('time')).toHaveCount(3);
+    await expect(cards.locator('svg[aria-hidden="true"]')).toHaveCount(3);
+    expect(await list.evaluate(e => getComputedStyle(e).gridTemplateColumns.split(' ').length))
+      .toBe(width === 1440 ? 3 : 1);
+    const race = page.locator('[data-nearest-events] .event-card').first();
+    const mark = race.locator('.race-card-mark');
+    await expect(mark).toBeVisible();
+    await expect(mark.locator('img')).toHaveAttribute('alt', '');
+    await expect(race.locator('time')).toHaveAttribute('datetime', '2026-12-27');
+    const geometry = (await mark.boundingBox())!;
+    expect(Math.abs(geometry.width - geometry.height)).toBeLessThan(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
