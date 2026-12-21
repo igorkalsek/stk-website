@@ -131,7 +131,7 @@ for (const [lang, home, finder, profile] of [
       await expect(deadlines.first().locator('a')).toHaveAttribute('href', `${profile}/2026/r000002-silvestrski-tek/`);
       await expect(deadlines.first().locator('time')).toHaveAttribute('datetime', '2026-12-31');
       await expect(deadlineLinks).toHaveText(lang === 'sl'
-        ? ['Roki za teke 2026', 'Roki za teke 2027'] : ['Deadlines for 2026 races', 'Deadlines for 2027 races']);
+        ? ['Vsi prijavni roki · 2026', 'Vsi prijavni roki · 2027'] : ['All registration deadlines · 2026', 'All registration deadlines · 2027']);
       for (const [index, year] of [2026, 2027].entries()) {
         await expect(deadlineLinks.nth(index)).toHaveAttribute('href', deadlineHref(year));
         expect((await deadlineLinks.nth(index).boundingBox())!.height).toBeGreaterThanOrEqual(44);

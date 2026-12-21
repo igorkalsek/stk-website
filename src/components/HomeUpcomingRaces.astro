@@ -1,4 +1,5 @@
 ---
+import { renderCardRaceMark } from '../utils-card-race-mark';
 import { renderCardBookmark } from '../utils-card-bookmark';
 import { renderActionIcon } from '../utils-action-icons';
 import { buildEnglishEventDetailPath, buildEventDetailPath, getStableEventId, type PublicRaceEvent } from '../utils-event-detail';
@@ -41,13 +42,13 @@ const cardsHtml = events.map((event) => {
     year: event.year, row: event.row, date: event.date, rawTitle: event.naziv_prireditve,
     place: event.place, region: event.region
   }, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS, placeAiPilot.entries, lang, placeAiEditionBindings.entries);
-  const imageHtml = renderHomePlaceAiThumbnail(thumbnail, lang);
+  const imageHtml = renderHomePlaceAiThumbnail(thumbnail, lang) || renderCardRaceMark('home-race-place-image');
   const infoHtml = summary ? `<div class="home-race-card-info"><p>${escapeHtml(summary)}</p></div>` : '';
   const dateHtml = `<time class="event-card-date" datetime="${escapeHtml(event.date)}" aria-label="${escapeHtml(formattedDate)}">${escapeHtml(formatDateBadge(event.date, event.year !== getTodayIsoInLjubljana().slice(0, 4)))}</time>`;
   const headingHtml = `<div class="event-card-heading">${imageHtml + dateHtml}<div class="race-card-title-row"><h3><a href="${escapeHtml(detailPath(event))}">${escapeHtml(event.displayTitle)}</a></h3>${renderCardBookmark({ eventId: getStableEventId(event), year: event.year, date: event.date, title: event.displayTitle, language: lang })}</div></div>`;
 
   return [
-    `<article class="event-card${thumbnail ? ' has-place-thumb' : ''}" data-analytics-placement="home_this_week" data-analytics-event-id="${escapeHtml(getStableEventId(event))}" data-analytics-event-name="${escapeHtml(event.displayTitle)}" data-analytics-event-date="${escapeHtml(event.date)}" data-analytics-event-year="${escapeHtml(event.year)}">`,
+    `<article class="event-card has-race-visual" data-analytics-placement="home_this_week" data-analytics-event-id="${escapeHtml(getStableEventId(event))}" data-analytics-event-name="${escapeHtml(event.displayTitle)}" data-analytics-event-date="${escapeHtml(event.date)}" data-analytics-event-year="${escapeHtml(event.year)}">`,
     headingHtml,
     infoHtml,
     links ? `<div class="event-actions">${links}</div>` : '',

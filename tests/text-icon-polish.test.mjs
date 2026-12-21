@@ -14,7 +14,7 @@ test('homepage feature links have one consistent decorative icon and readable te
     assert.match(link, /<strong>[\s\S]*?<\/strong><small>[\s\S]*?<\/small>/);
   }
   assert.doesNotMatch(component, /aria-hidden="true">[⌖◈✓]/);
-  for (const label of ['Races near you', 'Your race preferences', 'Your running season', 'Group runs', 'Teki v bližini', 'Moje tekaške želje', 'Moja tekaška sezona', 'Skupinski teki']) {
+  for (const label of ['Races near you', 'By preferences', 'Your running season', 'Group runs', 'Teki v bližini', 'Po mojih željah', 'Moja tekaška sezona', 'Skupinski teki']) {
     assert.ok(component.includes(label), `Missing visible text: ${label}`);
   }
   assert.match(featureLinks[3], /href=\{groupPath\}/);

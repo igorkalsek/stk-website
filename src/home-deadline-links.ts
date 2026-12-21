@@ -7,7 +7,9 @@ export function renderHomeDeadlineLinks(container: HTMLElement, eventYears: stri
     link.className = 'registration-deadlines-cta';
     const finder = language === 'sl' ? '/iskalnik-tekov/' : '/en/find-races/';
     link.href = `${finder}?year=${year}&deadline=upcoming&sort=registration-deadline`;
-    link.textContent = language === 'sl' ? `Roki za teke ${year}` : `Deadlines for ${year} races`;
+    link.textContent = language === 'sl'
+      ? `Vsi prijavni roki · ${year}`
+      : `All registration deadlines · ${year}`;
     return link;
   });
   container.replaceChildren(...links);

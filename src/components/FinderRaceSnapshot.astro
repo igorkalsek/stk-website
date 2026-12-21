@@ -1,4 +1,5 @@
 ---
+import { renderCardRaceMark } from '../utils-card-race-mark';
 import { getPublicYearData } from '../utils-build-data';
 import { formatRaceDateBadge } from '../utils-date';
 import { buildEnglishEventDetailPath, buildEventDetailPath } from '../utils-event-detail';
@@ -32,13 +33,16 @@ const snapshots = await Promise.all(SUPPORTED_PUBLIC_YEARS.map(async (year) => {
     {events.length ? (
       <ul class="search-results" role="list">
         {events.map((event) => (
-          <li class="event-card search-event-row">
-            <div class="search-event-date search-event-row-date">
-              <time class="event-card-date" datetime={event.date}>{formatRaceDateBadge(event.date, lang)}</time>
-            </div>
-            <div class="search-event-row-main">
-              <a class="search-event-title search-event-title-link" href={detailPath(event)}>{event.displayTitle}</a>
-              <p class="search-event-location">{event.place}</p>
+          <li class="event-card search-event-row search-event-snapshot">
+            <div class="race-place-heading">
+              <div>
+                <div class="search-event-date search-event-row-date">
+                  <time class="event-card-date" datetime={event.date}>{formatRaceDateBadge(event.date, lang)}</time>
+                </div>
+                <a class="search-event-title search-event-title-link" href={detailPath(event)}>{event.displayTitle}</a>
+                <p class="search-event-location">{event.place}</p>
+              </div>
+              <Fragment set:html={renderCardRaceMark('finder-race-mark')} />
             </div>
           </li>
         ))}
@@ -68,9 +72,4 @@ const snapshots = await Promise.all(SUPPORTED_PUBLIC_YEARS.map(async (year) => {
     text-underline-offset: 0.14em;
   }
 
-  @media (min-width: 960px) {
-    .search-event-row {
-      grid-template-columns: 82px minmax(0, 1fr);
-    }
-  }
 </style>

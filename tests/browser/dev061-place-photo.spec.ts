@@ -179,6 +179,13 @@ async function expectThumbnailSize(image: ReturnType<Page['locator']>, viewportW
   expect(box!.width).toBeCloseTo(thumbnailWidths[viewportWidth], 1);
   expect(box!.height).toBeCloseTo(box!.width * 9 / 16, 1);
 }
+
+async function expectFinderSquareThumbnail(image: ReturnType<Page['locator']>, viewportWidth: number) {
+  const box = (await image.boundingBox())!;
+  expect(box.width).toBeCloseTo(Math.min(84, Math.max(56, viewportWidth * .16)), 1);
+  expect(box.height).toBeCloseTo(box.width, 1);
+  return box;
+}
 const kranjTitle = 'Zimska tekaška runda – Kanjon Kokre';
 const kranjAsset = '/images/places/ai/kranj-aerial-thumb.webp';
 
@@ -246,7 +253,11 @@ for (const lang of ['sl', 'en'] as const) {
         await page.evaluate(() => window.scrollTo(0, 0));
         await image.scrollIntoViewIfNeeded();
         await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(320);
-        await expectThumbnailSize(image, width);
+        // Finder photos and decorative STK marks share the approved square.
+        const photoBox = await expectFinderSquareThumbnail(image, width);
+        const markBox = (await cards.first().locator('.race-card-mark').boundingBox())!;
+        expect(markBox.width).toBeCloseTo(photoBox.width, 1);
+        expect(markBox.height).toBeCloseTo(photoBox.height, 1);
         await expect(image).toHaveAttribute('loading', 'lazy');
         await expect(image).toHaveAttribute('decoding', 'async');
         await expect(image).toHaveAttribute('height', '180');
@@ -336,7 +347,7 @@ test('DEV-061 Finder requests only nearby thumbnails in a full mobile page of el
   const images = page.locator(`[data-search-results] ${thumbnail}`);
   await expect(images).toHaveCount(30);
   await expect(images.last()).not.toHaveAttribute('src');
-  await expectThumbnailSize(images.last(), 390);
+  await expectFinderSquareThumbnail(images.last(), 390);
   expect(requested.size).toBeLessThanOrEqual(6);
   const bytes = [...requested].reduce((total, path) => total + statSync(new URL(`../../public${path}`, import.meta.url)).size, 0);
   expect(bytes).toBeLessThanOrEqual(135_000);

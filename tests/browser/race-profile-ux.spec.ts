@@ -184,6 +184,14 @@ for (const language of ['sl', 'en']) {
         await page.goto(`${base}/${path}/`);
         if (typeof start === 'string') {
           await expect(page.locator('.event-detail-hero-fact dd').getByText(start, { exact: true })).toBeVisible();
+        } else if (path.includes('knap-trail')) {
+          // Knap now publishes the same programme in structured start cards, not the notes.
+          const programme = page.locator('.event-detail-start-times');
+          await expect(programme).toBeVisible();
+          await expect(programme.locator('time')).toHaveText([
+            '07:00', '09:00', '10:30', '10:30'
+          ]);
+          await expect(programme).toContainText(start);
         } else {
           await expect(page.locator('.event-detail-notes-link')).toHaveAttribute('href', '#race-notes');
           await expect(page.locator('#race-notes')).toContainText(start);

@@ -284,6 +284,7 @@ for (const { path, width, title, count, unavailable } of snapshotCases) {
     await expect(page.locator('[data-search-status]')).toHaveText(unavailable);
     await expect(page.locator('[data-result-count]')).toHaveText(/zadnji gradnji|Last build snapshot/);
     await expect(snapshotFor(page, year).getByRole('link').first()).toBeVisible();
+    await expect(snapshotFor(page, year).locator('.race-card-mark').first()).toBeVisible();
     await expect(snapshotFor(page, otherYear)).toBeHidden();
     await expect(page.locator('[data-search-results] .search-event-card')).toHaveCount(0);
     await expect(page.locator('[data-filter="sort"]')).toBeDisabled();
@@ -1002,7 +1003,7 @@ test('shows only the saved inactive race-preferences state', async ({ page }) =>
 test('shows only the active race-preferences state', async ({ page }) => {
   await seedStoredPreferences(page, true);
   await openFinder(page, '/en/find-races/', 'en');
-  await expect(page.locator('[data-preferences-compact]')).toContainText('Races for me is active');
+  await expect(page.locator('[data-preferences-compact]')).toContainText('Filter by preferences is active');
   await expect(page.locator('[data-preferences-summary]')).toContainText('5–10 km');
   await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Show all races' })).toBeVisible();
@@ -1050,7 +1051,7 @@ test('keeps first-time race preferences compact until setup is requested', async
   await page.locator('[data-preference-surface="trail"]').check();
   await page.locator('[data-save-preferences]').click();
   await expect(page.locator('[data-preferences-form]')).toBeHidden();
-  await expect(page.locator('[data-preferences-compact]')).toContainText('Races for me is active');
+  await expect(page.locator('[data-preferences-compact]')).toContainText('Filter by preferences is active');
   await expect(page.locator('[data-preferences-summary]')).toContainText('5–10 km');
   await expect(page.locator('[data-preferences-summary]')).toContainText('Trail');
   await expect(page.locator('[data-filter="sort"]')).toHaveValue('my-races');
@@ -1531,6 +1532,26 @@ for (const language of ['sl', 'en'] as const) for (const width of [320, 1440]) {
     await more.press('Enter');
     await expect(kids.locator('.search-event-more-menu [data-analytics-link-type="razpis"]')).toBeVisible();
     await expect(kids.locator('.search-event-more-menu [data-analytics-calendar-type="ics"]')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+for (const path of ['/iskalnik-tekov/', '/en/find-races/']) for (const width of [320, 390, 1440]) {
+  test(`${path} aligns a decorative STK mark and date at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const event = race('998', '2026-09-20', 'Primer brez slike', 'Skorba', 'Podravska', 'cesta', '5', '');
+    await mockFinderApis(page, { '2026': [event], '2027': [] });
+    await page.goto(`${path}?year=2026&q=Skorba`);
+    const card = page.locator('[data-search-results] .search-event-card').first();
+    await expect(card.locator('h3')).toHaveText('Primer brez slike');
+    const mark = card.locator('.finder-race-mark');
+    await expect(mark).toHaveAttribute('aria-hidden', 'true');
+    await expect(card.locator('time')).toHaveAttribute('datetime', '2026-09-20');
+    await expect(card.locator('h3 a')).toHaveAttribute('href', /r000998-/);
+    const box = (await mark.boundingBox())!;
+    const date = (await card.locator('time').boundingBox())!;
+    expect(Math.abs(box.width - box.height)).toBeLessThan(1);
+    expect(box.x + box.width).toBeLessThanOrEqual(date.x + 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }

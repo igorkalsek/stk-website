@@ -45,9 +45,9 @@ test('only upcoming cards add fail-closed AI thumbnails, with the same renderer 
   }
 });
 
-test('DEV-061 selected 4:3 crop is the only homepage thumbnail aspect ratio', () => {
+test('Upcoming home thumbnails and placeholder use the same square aspect ratio', () => {
   const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
-  assert.match(css, /home-race-place-image\s*\{[\s\S]*?aspect-ratio:\s*4\s*\/\s*3/);
+  assert.match(css, /home-race-place-image\s*\{[\s\S]*?aspect-ratio:\s*1\b/);
   assert.doesNotMatch(css, /dev061-thumb-ratio/);
   for (const [lang, source] of Object.entries(pages)) {
     assert.doesNotMatch(source, /dev061_ratio|dev061ThumbRatio|dev061Ratio/, `${lang} should no longer toggle crop ratios`);

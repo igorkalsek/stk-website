@@ -81,8 +81,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         <article class="registration-deadlines-card">
           <div class="registration-deadlines-heading">
             <div>
-              <h2 id="registration-deadlines-title">Prijave se iztekajo</h2>
-              <p>Roki prijav in cenejših prijavnin za prihajajoče teke.</p>
+              <h2 id="registration-deadlines-title">Prijavni roki</h2>
             </div>
           </div>
           <ol class="registration-deadlines-list" data-registration-deadlines></ol>
@@ -180,6 +179,8 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
 </BaseLayout>
 
 <script>
+  import { renderHomeDeadlineCard, type HomeDeadlineKind } from '../home-deadline-card';
+  import { renderCardRaceMark } from '../utils-card-race-mark';
   import { renderHomeDeadlineLinks } from '../home-deadline-links';
   import { getRegistrationFeeBounds } from '../utils-registration-fees';
   import { loadPublicYearStats, replaceWithEmptyHomeRaceList, setMissingHomeStat } from '../utils-home-stats';
@@ -868,19 +869,6 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
     return Number.isFinite(dateValue) ? deadlineDateFormatter.format(new Date(dateValue)) : '';
   };
 
-  const isTodayValue = (value: number) => value === todayStartValue();
-
-  const formatDeadlineLabel = (item: DeadlineCandidate, deadlineDate: string) => {
-    if (isTodayValue(item.deadlineValue)) {
-      return item.deadlineType === 'early' ? 'Cenejša prijava se izteče danes' : 'Rok prijave je danes';
-    }
-
-    return item.deadlineType === 'early' ? `Cenejša prijava do ${deadlineDate}` : `Rok prijave ${deadlineDate}`;
-  };
-
-  const formatDeadlineBadge = (item: DeadlineCandidate, deadlineDate: string) =>
-    isTodayValue(item.deadlineValue) ? 'Danes' : deadlineDate;
-
   const isConfirmedPublicUpcomingEvent = (event: ApiRecord, todayValue: number) => {
     const date = getEventField(event, 'datum', ['date', 'event_date', 'Datum']);
     const dateValue = parseIsoDateValue(date);
@@ -901,12 +889,14 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   const upcomingDeadlineFor = (additional: ApiRecord, todayValue: number) => {
     const earlyDeadline = getAdditionalField(additional, 'rok_cenejse_prijave');
     const earlyDeadlineValue = parseIsoDateValue(earlyDeadline);
-    if (Number.isFinite(earlyDeadlineValue) && earlyDeadlineValue >= todayValue) {
-      return { date: earlyDeadline, value: earlyDeadlineValue, type: 'early' as const };
-    }
-
     const registrationDeadline = getAdditionalField(additional, 'rok_prijave');
     const registrationDeadlineValue = parseIsoDateValue(registrationDeadline);
+
+    // One entry per race. A cheaper fee is actionable only before the other cutoff.
+    if (Number.isFinite(earlyDeadlineValue) && earlyDeadlineValue >= todayValue &&
+        (!Number.isFinite(registrationDeadlineValue) || earlyDeadlineValue < registrationDeadlineValue)) {
+      return { date: earlyDeadline, value: earlyDeadlineValue, type: 'early' as const };
+    }
     if (Number.isFinite(registrationDeadlineValue) && registrationDeadlineValue >= todayValue) {
       return { date: registrationDeadline, value: registrationDeadlineValue, type: 'registration' as const };
     }
@@ -979,22 +969,17 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   };
 
   const renderRegistrationDeadlineItems = (items: DeadlineCandidate[]) => items.map((item) => {
-    const deadlineDate = formatDeadlineDate(item.deadlineDate);
-    const deadlineBadge = formatDeadlineBadge(item, deadlineDate);
-    const label = formatDeadlineLabel(item, deadlineDate);
-    const price = formatDeadlinePrice(item.additional);
-
-    return `
-      <li class="registration-deadlines-item">
-        <div class="registration-deadlines-line">
-          <time datetime="${escapeHtml(item.deadlineDate)}">${escapeHtml(deadlineBadge)}</time>
-          <span aria-hidden="true">·</span>
-          <strong><a href="${escapeHtml(eventDetailPath(item.event))}">${escapeHtml(item.title)}</a></strong>
-          ${price ? `<span class="registration-price-chip">${escapeHtml(price)}</span>` : ''}
-        </div>
-        <p>${escapeHtml(label)}</p>
-      </li>
-    `;
+    const raceDay = /^(da|yes|true|1)$/i.test(getAdditionalField(item.additional, 'prijave_na_dan_dogodka').trim());
+    const kind: HomeDeadlineKind = item.deadlineType === 'registration' && raceDay &&
+      item.deadlineValue < item.eventDateValue ? 'online' : item.deadlineType;
+    return renderHomeDeadlineCard('sl', {
+      title: item.title,
+      href: eventDetailPath(item.event),
+      date: item.deadlineDate,
+      displayDate: formatDeadlineDate(item.deadlineDate),
+      kind,
+      price: formatDeadlinePrice(item.additional)
+    }, escapeHtml);
   }).join('');
 
   async function loadRegistrationDeadlines() {
@@ -1115,7 +1100,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
           date: dateValue, rawTitle: getEventField(event, 'naziv_prireditve'),
           place: location, region
         }, NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS, placeAiPilot.entries, 'sl', placeAiEditionBindings.entries);
-        const imageHtml = renderHomePlaceAiThumbnail(thumbnail, 'sl');
+        const imageHtml = renderHomePlaceAiThumbnail(thumbnail, 'sl') || renderCardRaceMark('home-race-place-image');
         const actions = buildPrimaryActions({ registrationUrl, noticeUrl }, 'sl');
         const links = [
           `<a class="button button-small button-secondary-light race-card-details" href="${escapeHtml(eventDetailPath(event))}">Podrobnosti</a>`,
@@ -1123,7 +1108,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
         ].filter(Boolean).join('');
 
         return `
-          <article class="event-card${thumbnail ? ' has-place-thumb' : ''}" data-analytics-placement="home_this_week" data-analytics-event-id="${escapeHtml(analyticsEventId)}" data-analytics-event-name="${escapeHtml(title)}" data-analytics-event-date="${escapeHtml(dateValue)}" data-analytics-event-year="${escapeHtml(getEventYear(event))}">
+          <article class="event-card has-race-visual" data-analytics-placement="home_this_week" data-analytics-event-id="${escapeHtml(analyticsEventId)}" data-analytics-event-name="${escapeHtml(title)}" data-analytics-event-date="${escapeHtml(dateValue)}" data-analytics-event-year="${escapeHtml(getEventYear(event))}">
             <div class="event-card-heading">
               ${imageHtml}
               <time class="event-card-date" datetime="${escapeHtml(dateValue)}" aria-label="${escapeHtml(date)}">${escapeHtml(formatDateBadge(dateValue))}</time>
