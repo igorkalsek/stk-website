@@ -14,6 +14,8 @@ const ptrfEvidence = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p2/ptrf
 const isKnap2027 = group => group.edition.year === '2027' && group.edition.row === '2';
 const decemberEvidence = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p2/december-2027-links.json', import.meta.url)));
 const decemberTargets = new Set(decemberEvidence.links.map(link => link.url));
+const utvvFollowup = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p2/utvv-december-2027-followup.json', import.meta.url)));
+const reviewedDecemberTargets = new Set([...decemberTargets, ...utvvFollowup.links.map(link => link.url)]);
 
 test('Knap Trail 2027 only links the organiser’s undated 16 km GPX without edition confirmation', () => {
   const proof = JSON.parse(readFileSync(new URL('../docs/dev048-gpx/p2/knap-trail-2027.json', import.meta.url)));
@@ -34,15 +36,15 @@ test('Knap Trail 2027 only links the organiser’s undated 16 km GPX without edi
 
 test('public GPX selection retains the original P1 links and edition evidence', () => {
   assert.equal(GPX_LINKS.length, 18);
-  assert.equal(GPX_LINKS.flatMap(e => e.links).length, 48);
+  assert.equal(GPX_LINKS.flatMap(e => e.links).length, 49);
   const p1Groups = GPX_LINKS.filter(group => !isKnap2027(group) && !isKras2027(group) && !isKocevsko2027(group) && !group.organizerConfirmedForEdition)
-    .map(group => ({ ...group, links: group.links.filter(link => !decemberTargets.has(link.url)) }))
+    .map(group => ({ ...group, links: group.links.filter(link => !reviewedDecemberTargets.has(link.url)) }))
     .filter(group => group.links.length);
   assert.equal(p1Groups.length, 13);
-  assert.equal(p1Groups.flatMap(e => e.links).length, 31);
+  assert.equal(p1Groups.flatMap(e => e.links).length, 29);
   for (const group of p1Groups) {
     assert.ok(evidence.bindings.some(b => JSON.stringify(b.edition) === JSON.stringify(group.edition)));
-    assert.deepEqual(getGpxLinks(eventFor(group)).filter(link => !decemberTargets.has(link.url)), group.links.map(link => ({ ...link, url: new URL(link.url).href, sourceUrl: new URL(link.sourceUrl).href })));
+    assert.deepEqual(getGpxLinks(eventFor(group)).filter(link => !reviewedDecemberTargets.has(link.url)), group.links.map(link => ({ ...link, url: new URL(link.url).href, sourceUrl: new URL(link.sourceUrl).href })));
     for (const link of group.links) {
       const proof = evidence.entries.find(e => e.target_url === link.url && e.publication_decision === 'SELECTED_EXTERNAL_ARCHIVE_LINK');
       assert.ok(proof, link.url);
@@ -219,4 +221,38 @@ test('December 2027 links use reviewed edition, organizer source and correct GPX
     assert.equal(hasOrganizerConfirmedGpxEdition(event), false);
   }
   assert.ok(!GPX_LINKS.flatMap(group => group.links).some(link => link.url === "https://drive.google.com/uc?export=download&id=1lef0GZRVGf3DKZgm4c-sRBPIc62XodZI"));
+});
+
+
+test('UTVV 2027 follow-up replaces only two stale ZIPs and adds verified Castra', () => {
+  const review = utvvFollowup;
+  assert.equal(review.reviewed_at, '2026-12-22');
+  assert.equal(review.links.length, 3);
+  const groups = GPX_LINKS.filter(group => group.edition.row === '8' && group.edition.year === '2027');
+  assert.equal(groups.length, 1);
+  const group = groups[0];
+  assert.deepEqual(group.links.map(link => link.route), ['Emperor', 'Gladiator', 'Centurion', 'Legionar', 'Asterix', 'Castra']);
+  assert.ok(group.links.every(link => link.year === 2027));
+  const event = eventFor(group);
+  assert.deepEqual(getGpxLinks(event), group.links);
+  for (const proof of review.links) {
+    assert.deepEqual(group.edition, proof.edition);
+    assert.deepEqual(getGpxLinks(event).find(link => link.route === proof.route), {
+      route: proof.route, year: proof.year, kind: proof.kind, url: proof.url, sourceUrl: proof.sourceUrl
+    });
+    assert.equal(proof.source_http_status, 200);
+    assert.equal(proof.http_status, 200);
+    assert.match(proof.archive_sha256, /^[a-f0-9]{64}$/);
+    assert.match(proof.gpx_sha256, /^[a-f0-9]{64}$/);
+    assert.equal(proof.gpx_version, '1.1');
+    assert.match(proof.gpx_member, /2027.*\.gpx$/);
+    assert.ok(proof.archive_bytes > 0);
+    assert.ok(proof.trackpoints > 1);
+    assert.ok(Math.abs(proof.approx_length_2d_km - proof.official_detailed_length_km) / proof.official_detailed_length_km < 0.02);
+    if (proof.supersedes) assert.ok(!group.links.some(link => link.url === proof.supersedes));
+  }
+  assert.deepEqual(getGpxLinks({...event, row: '9'}), []);
+  assert.deepEqual(getGpxLinks({...event, date: '2027-04-24'}), []);
+  assert.deepEqual(getGpxLinks({...event, place: 'Ajdovščina'}), []);
+  assert.equal(hasOrganizerConfirmedGpxEdition(event), false);
 });
