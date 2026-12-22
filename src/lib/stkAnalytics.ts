@@ -402,17 +402,22 @@ const buildBody = (payload: StkAnalyticsPayload): StkAnalyticsBody => {
 };
 
 const sendBody = (body: ReturnType<typeof buildBody>) => {
+  // Default off; use exactly one path. Do not retry an ambiguous relay submission.
+  const endpoint = (import.meta as ImportMeta & {env?:{PUBLIC_STK_GEO_ANALYTICS_ENABLED?:string}}).env?.PUBLIC_STK_GEO_ANALYTICS_ENABLED === 'true'
+      && STK_CANONICAL_HOSTS.has(window.location.hostname)
+    ? '/api/site-event'
+    : STK_SITE_EVENTS_ENDPOINT;
   const serializedBody = JSON.stringify(body);
   const blob = new Blob([serializedBody], { type: 'text/plain;charset=utf-8' });
 
   try {
-    if (navigator.sendBeacon?.(STK_SITE_EVENTS_ENDPOINT, blob)) return;
+    if (navigator.sendBeacon?.(endpoint, blob)) return;
   } catch {
     // Analytics must never affect user actions.
   }
 
   window.setTimeout(() => {
-    fetch(STK_SITE_EVENTS_ENDPOINT, {
+    fetch(endpoint, {
       method: 'POST',
       mode: 'no-cors',
       keepalive: true,

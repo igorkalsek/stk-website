@@ -171,6 +171,7 @@ const sections = [
       'V obrazce ne pošiljajte občutljivih osebnih podatkov.',
       'Spletna stran lahko uporablja osnovno analitiko obiska za razumevanje uporabe strani, izboljševanje vsebine in spremljanje klikov na pomembne povezave.',
       'Za izboljševanje STK se lahko beležijo anonimni interakcijski dogodki, na primer iskalni pojmi in izbrani filtri, kliki na prijavne ali informativne povezave, dodajanje dogodkov v koledar in kliki na Tekobota. Ti podatki se uporabljajo samo za izboljševanje STK; pri tem se ne beležijo IP naslovi, imena ali e-poštni naslovi uporabnikov.',
+      'Za razumevanje uporabe STK lahko Cloudflare iz povezave približno določi državo in pri Sloveniji statistično regijo. STK hrani samo dnevne zbirne števce po vrsti dejanja in območju, v krožnem oknu 90 dnevnih rež (starejša reža se prepiše ob naslednji uporabi); ne shranjuje IP-naslovov, občin, koordinat GPS ali identifikatorjev obiskovalcev. Gre za približno območje omrežja, ne za kraj bivanja. Neznana območja ostanejo neznana; majhne skupine niso prikazane.',
       'Zapisi o glasovih iz nekdanje funkcije glasovanja ostanejo shranjeni.',
     ],
   },
@@ -192,6 +193,12 @@ const sections = [
         {section.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
       </article>
     ))}
+    <article class="about-privacy-section" aria-label="Geographic analytics">
+      <h2>Geografska analitika / Geographic analytics</h2>
+      <p>Merjenje lahko izklopite v tem brskalniku na <a href="/?stk_analytics=off">tej povezavi</a>; ponovno ga vklopite <a href="/?stk_analytics=on">tukaj</a>.</p>
+      <p lang="en">To understand how STK is used, Cloudflare may estimate the country of the network connection and, for Slovenia, a statistical region. STK stores only daily aggregate counts by action and area in a ring of 90 daily slots (old slots are overwritten when reused), not IP addresses, municipalities, GPS coordinates or visitor identifiers. This is an approximate network area, not a person's residence. Unknown areas stay unknown; small groups are not shown.</p>
+      <p lang="en">You can turn interaction analytics off in this browser <a href="/en/?stk_analytics=off">here</a>, or turn it back on <a href="/en/?stk_analytics=on">here</a>.</p>
+    </article>
 
     <article class="about-privacy-section">
       <h2>Teki zame</h2>
