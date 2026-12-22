@@ -1834,3 +1834,26 @@ for (const [language, path, width] of [['sl', '/moji-teki/', 390], ['en', '/en/m
     await expect(page.locator('[data-my-races-stats] dd')).toHaveText(['0', '2', /11 km/]);
   });
 }
+
+for (const [language,path] of [['sl','/moji-teki/'],['en','/en/my-races/']] as const) {
+  test(`${language}: My season emits one view and no duplicate achievements view`,async({page})=>{
+    const {analytics}=await mockMyRacesApis(page);
+    await seedV2SavedRaces(page,[{version:2,eventId:'104',year:'2026',date:'2026-01-10',title:'Past Test Run',status:'completed'}]);
+    const events=(type:string)=>analytics.filter((event:any)=>event.event_type===type);
+    await page.setViewportSize({width:language==='sl'?390:1440,height:900});
+    await openMyRaces(page,path);
+    await expect(page.locator('[data-my-races-panel="plan"]')).toBeVisible();
+    expect(events('season_viewed')).toHaveLength(0);
+    await page.locator('[data-my-races-tab="season"]').click();
+    await expect(page.locator('[data-my-races-panel="season"]')).toBeVisible();
+    await expect(page.getByText(language==='sl'?'Moji dosežki':'My achievements',{exact:true})).toBeVisible();
+    await expect.poll(()=>events('season_viewed').length).toBe(1);
+    await page.locator('[data-my-races-tab="plan"]').click();
+    await page.locator('[data-my-races-tab="season"]').click();
+    await expect(page.locator('[data-my-races-panel="season"]')).toBeVisible();
+    expect(events('season_viewed')).toHaveLength(1);
+    await openMyRaces(page,path+'?view=season');
+    await expect.poll(()=>events('season_viewed').length).toBe(2);
+    expect(events('achievement_viewed')).toHaveLength(0);
+  });
+}
