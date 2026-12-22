@@ -691,7 +691,7 @@ export const initMyRacesTabs = (root = document) => {
       }
       const language = root.querySelector<HTMLElement>('[data-my-races-app]')?.dataset.language;
       trackStkPageLoadEventOnce(`season_viewed:${location.pathname}`, { event_type: 'season_viewed', language, placement: 'my_races' });
-      trackStkPageLoadEventOnce(`achievement_viewed:${location.pathname}`, { event_type: 'achievement_viewed', language, placement: 'my_races' });
+      // Achievements are part of this same tab, not a separate user action.
     }
   };
   tabs.forEach((button, index) => {
