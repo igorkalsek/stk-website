@@ -242,7 +242,9 @@ for (const language of ['sl', 'en']) for (const width of [320, 390, 1440]) {
     await expect(page.locator('.event-detail-notes-link')).toHaveCount(0);
     const googleCalendar = new URL((await page.locator('a[data-analytics-calendar-type="google"]').getAttribute('href'))!);
     expect(googleCalendar.searchParams.get('dates')).toBe('20270411/20270412');
-    await expect(page.locator('.event-detail-family-callout')).toContainText('10. 4.');
+    const familyCallout = page.locator('.event-detail-family-callout');
+    const translatedFamily = language === 'en' && await familyCallout.locator('p[lang=sl]').count() === 0;
+    await expect(familyCallout).toContainText(translatedFamily ? 'Saturday, 10 April' : '10. 4.');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow).toBe(false);
   });

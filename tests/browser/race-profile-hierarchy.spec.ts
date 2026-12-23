@@ -210,8 +210,13 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     await visit('r000005-9-parenzana-marathon');
     await expect(page.getByText('21–95 €', { exact: true })).toBeVisible();
     await fee.locator('summary').click();
-    await expect(fee.locator('p')).toContainText('ta posamezni znesek je REVIEW');
-    await expect(notes).toContainText('predvidoma 11:20/11:40/11:55');
+    // The pilot translates the current exact source, retaining its review caveat.
+    // If the source is revised without a reviewed translation, the original is shown.
+    const translatedFee = !sl && await fee.locator('p').getAttribute('lang') !== 'sl';
+    const translatedNotes = !sl && await notes.locator('p').first().getAttribute('lang') !== 'sl';
+    await expect(fee.locator('p')).toContainText(translatedFee ? 'The €31 amount listed for 16 km' : 'ta posamezni znesek je REVIEW');
+    await expect(fee.locator('p')).toContainText(translatedFee ? 'remains under review' : 'REVIEW');
+    await expect(notes).toContainText(translatedNotes ? 'provisionally scheduled for 11:20, 11:40 and 11:55' : 'predvidoma 11:20/11:40/11:55');
     await expect(startRows).toHaveCount(4);
     await expect(startRows.locator('time[data-start-label]')).toHaveCount(1);
     await expect(startRows.locator('.start-unconfirmed')).toHaveCount(3);

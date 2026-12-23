@@ -5,6 +5,11 @@ on:
       - 'src/utils-interest-preview.ts'
       - 'src/pages/index.astro'
       - 'src/pages/en/index.astro'
+      - 'src/pages/en/run-slovenia/**'
+      - 'src/components/RunSloveniaHome.astro'
+      - 'src/utils-run-slovenia*.ts'
+      - 'src/data/run-slovenia-2027.ts'
+      - 'src/styles/run-slovenia.css'
       - 'functions/api/interest-preview.ts'
       - 'scripts/build-verified.mjs'
       - 'astro.config.mjs'
@@ -28,4 +33,4 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test tests/browser/home.spec.ts tests/browser/home-stats.spec.ts tests/browser/home-spotlight.spec.ts tests/browser/organizer-promotion.spec.ts tests/browser/public-get-dedup.spec.ts tests/browser/race-profile-ux.spec.ts tests/browser/year-rollover.spec.ts --project=chromium
+      - run: npx playwright test tests/browser/home.spec.ts tests/browser/home-stats.spec.ts tests/browser/home-spotlight.spec.ts tests/browser/organizer-promotion.spec.ts tests/browser/public-get-dedup.spec.ts tests/browser/race-profile-ux.spec.ts tests/browser/year-rollover.spec.ts tests/browser/run-slovenia.spec.ts --project=chromium

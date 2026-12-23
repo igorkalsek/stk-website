@@ -1,0 +1,25 @@
+---
+import '../styles/run-slovenia.css';
+import { RUN_SLOVENIA_GROUPS, resolveRunSloveniaEvents, runSloveniaPath } from '../utils-run-slovenia';
+import type { PublicRaceEvent } from '../utils-event-detail';
+import { runSloveniaImage } from '../utils-run-slovenia-image';
+import PlaceAiNotice from './PlaceAiNotice.astro';
+const { events } = Astro.props as { events: PublicRaceEvent[] };
+const groups = RUN_SLOVENIA_GROUPS.map(group => {
+  const races = resolveRunSloveniaEvents(group, events);
+  const cover = races.find(r => r.row === group.heroRow) ?? races[0];
+  return { group, races, image: cover ? runSloveniaImage(cover) : null };
+}).filter(item => item.races.length > 0);
+---
+{groups.length > 0 && <section class="container run-guide rg-home" aria-labelledby="run-guide-title">
+  <span class="rg-kicker">Run Slovenia · 2027</span>
+  <h2 id="run-guide-title">Make your next race a getaway</h2>
+  <p class="rg-intro">Discover confirmed races in Slovenia, from alpine trails to the Adriatic coast and historic cities.</p>
+  <div class="rg-grid">
+    {groups.map(({group, races, image}) => <a class="rg-region" href={runSloveniaPath(group)}>
+      {image ? <img src={image.src} alt={image.alt} width="320" height="180" loading="lazy" decoding="async" /> : <div class="rg-region-placeholder" aria-hidden="true"><img src="/stk-logo.jpeg" alt="" width="80" height="80" loading="lazy" /></div>}
+      <div class="rg-region-body"><h3>{group.title}</h3><p>{races.map(r=>r.displayTitle).slice(0,2).join(' · ')}{races.length>2 ? ' and more' : ''}</p><div class="rg-go"><span>{group.action}</span><span aria-hidden="true">→</span></div></div>
+    </a>)}
+  </div>
+  <div class="rg-foot">{groups.some(({image})=>image) && <PlaceAiNotice lang="en" home />}<a href="/en/find-races/?year=2027">All confirmed 2027 races →</a></div>
+</section>}
