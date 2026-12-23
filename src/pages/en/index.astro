@@ -1,4 +1,5 @@
 ---
+import RunSloveniaHome from '../../components/RunSloveniaHome.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import HomeScreenInvite from '../../components/HomeScreenInvite.astro';
 import SocialLinks from '../../components/SocialLinks.astro';
@@ -67,6 +68,8 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
       </div>
       <PlaceAiNotice lang="en" home class="home-place-ai-note" />
     </section>
+
+    <RunSloveniaHome events={data2027?.upcomingEvents ?? []} />
 
     <div class="section container home-current-sections">
       <div class="home-current-layout">

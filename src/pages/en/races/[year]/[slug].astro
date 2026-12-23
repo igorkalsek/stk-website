@@ -1,7 +1,8 @@
 ---
 import '../../../../styles/obzorje-race-pages.css';
 import { createHash } from "node:crypto";
-import { getSlovenianSourceLanguage } from '../../../../utils-english';
+import { runSloveniaGroupForEvent, runSloveniaPath, runSloveniaTranslation } from '../../../../utils-run-slovenia';
+import { formatEnglishRegion, getSlovenianSourceLanguage } from '../../../../utils-english';
 import RegistrationFeeValue from '../../../../components/RegistrationFeeValue.astro';
 import { buildEditionMultiStartMapLinks, buildNearbyMapLink } from '../../../../utils-nearby-index';
 import { NEARBY_EDITION_LOCATIONS } from '../../../../finder/nearby-production-index';
@@ -129,11 +130,17 @@ const heroDateParts = event ? formatDateParts(event.date) : null;
 const detectedNotesLanguage = getSlovenianSourceLanguage(event?.publicNotes ?? '');
 const { familyInfo, publicNotes, starts, hideStartTime, hideDistances } = buildProfileNotes(event, detectedNotesLanguage ?? 'en');
 const registrationClosure = event ? extractCheckedRegistrationClosure(event.year, publicNotes, 'en') : null;
-const sourceNotesLanguage = detectedNotesLanguage ?? (hideStartTime && event?.publicNotes ? 'sl' : undefined);
+const pilotTranslation = runSloveniaTranslation(event);
+const guideGroup = runSloveniaGroupForEvent(event);
+const hasProgram = /^(?:Program disciplin|Štarti)\s*:/imu.test(event?.publicNotes ?? '');
+const translatedNotes = !registrationClosure && (!hasProgram || starts.length > 0) ? pilotTranslation?.notes : undefined;
+const shownFamilyInfo = translatedNotes?.familyInfo ?? familyInfo;
+const shownPublicNotes = translatedNotes?.publicNotes ?? (registrationClosure?.remainingNotes ?? publicNotes);
+const sourceNotesLanguage = translatedNotes ? undefined : detectedNotesLanguage ?? ((guideGroup || hideStartTime) && event?.publicNotes ? 'sl' : undefined);
 const heroElevation = event ? buildHeroElevation(event, starts, 'en') : null;
 const heroFacts: HeroFact[] = event ? [
   ...(event.startTime && !hideStartTime ? [{ label: 'Time', value: event.startTime }] : []),
-  ...(event.place || event.region ? [{ label: event.place ? 'Location / region' : 'Region', value: [event.place, event.region !== event.place ? event.region : ''].filter(Boolean).join(' · ') }] : []),
+  ...(event.place || event.region ? [{ label: event.place ? 'Location / region' : 'Region', value: [event.place, event.region !== event.place ? (guideGroup ? formatEnglishRegion(event.region) : event.region) : ''].filter(Boolean).join(' · ') }] : []),
   ...(event.distances && !hideDistances ? [{ label: 'Distances', value: formatRaceDistances(event.distances, 'en') }] : []),
   ...(heroElevation ? [heroElevation] : [])
 ] : [];
@@ -142,7 +149,12 @@ const heroBadges = event ? [
 ].filter((item): item is { label: string; value: string; featured?: boolean } => Boolean(item)) : [];
 const detailItems = event ? buildKeyFacts(event, 'en') : [];
 const raceHighlights = event ? buildProfileHighlights(event, 'en') : [];
-const registrationItems = event ? buildRegistrationRows(event, 'en', formatDate) : [];
+const registrationItems = event ? buildRegistrationRows(event, 'en', formatDate).map(item => {
+  const translatedFee = pilotTranslation?.feeEnglish;
+  return item.label === 'Entry fee' && item.sourceLanguage === 'sl' && translatedFee
+    ? { ...item, sourceLanguage: undefined, ...(item.description ? { description: translatedFee } : { value: translatedFee }) }
+    : item;
+}) : [];
 // Build only the edition-bound deadline list. The current countdown state is
 // browser-derived (Europe/Ljubljana), so static HTML never asserts an expired date.
 const registrationDeadlineViews = event ? buildRegistrationDeadlineViews({ todayIso: event.date, eventDate: event.date, registrationDeadline: event.additionalData?.registrationDeadline, earlyRegistrationDeadline: event.additionalData?.earlyRegistrationDeadline }) : [];
@@ -162,6 +174,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
   title, description, surface: event.surface, date: event.date, familyFriendly: event.familyFriendly, kidsRaces: event.kidsRaces,
   heroFacts, heroBadges, detailItems, registrationItems, registrationDeadlineViews,
   registrationClosure, routeItems, gpxLinks, organizer, publicNotes, familyInfo, starts,
+  ...(translatedNotes ? { translatedNotes } : {}),
   locationUrl, multiStartMap, primaryActions, raceHighlights,
 })).digest('hex') : undefined;
 
@@ -300,7 +313,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                 </div>
               )}
 
-              <RaceProfileNotes familyInfo={familyInfo} publicNotes={registrationClosure?.remainingNotes ?? publicNotes} language="en" sourceLanguage={sourceNotesLanguage} />
+              <RaceProfileNotes familyInfo={shownFamilyInfo} publicNotes={shownPublicNotes} language="en" sourceLanguage={sourceNotesLanguage} />
 
               <section class="event-detail-my-race-panel" aria-labelledby="race-my-tools-title">
                 <div class="event-detail-my-race-heading">
@@ -425,6 +438,11 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
             </aside>
           </div>
           <RelatedRaceCards races={relatedRaces} language="en" />
+          {guideGroup && !isPastRace && <article class="info-card event-detail-panel" data-run-slovenia-profile-guide style="margin-top: 1rem">
+            <h2>Make it a running getaway</h2>
+            <p>Discover other confirmed 2027 races in {guideGroup.title}.</p>
+            <a class="button button-secondary-light" href={runSloveniaPath(guideGroup)}>Explore {guideGroup.title} →</a>
+          </article>}
           <p class="event-detail-back"><a class="button button-secondary-light" href={searchPath} data-finder-return-link data-finder-return-context-label="Back to results">Back to race finder</a></p>
         </section>
       </>
