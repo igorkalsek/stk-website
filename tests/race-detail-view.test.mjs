@@ -285,6 +285,19 @@ describe('race detail view model', () => {
     assert.equal(ld.location.address, 'Ljubljana, Osrednjeslovenska, Slovenia');
   });
 
+  it('retains a confirmed organizer URL in Event JSON-LD even when the profile suppresses a duplicate action', () => {
+    const url = 'https://example.com/race/';
+    const event = { ...baseEvent, noticeUrl: url, additionalData: { ...richAdditional, organizerName: 'Športno društvo', organizerUrl: url } };
+    const organizer = buildOrganizerView(event);
+    assert.deepEqual(organizer, { name: 'Športno društvo', url: '' });
+    const input = { event, organizer, shareUrl: 'https://tekaski-koledar.si/profile', description: 'Tek', country: 'Slovenija' };
+    assert.deepEqual(buildEventJsonLd(input).organizer, { '@type': 'Organization', name: 'Športno društvo', url });
+    const invalid = { ...event, additionalData: { ...event.additionalData, organizerUrl: 'javascript:alert(1)' } };
+    assert.deepEqual(buildEventJsonLd({ ...input, event: invalid }).organizer, { '@type': 'Organization', name: 'Športno društvo' });
+    const missingName = { ...event, additionalData: { ...event.additionalData, organizerName: '' } };
+    assert.equal('organizer' in buildEventJsonLd({ ...input, event: missingName, organizer: buildOrganizerView(missingName) }), false);
+  });
+
   it('publishes fixed-price offers only with an explicit registration link, never guessed availability', () => {
     const additionalData = { ...richAdditional, registrationMinEur: '60', registrationMaxEur: '60', registrationDescription: '' };
     const input = { event: { ...baseEvent, additionalData, noticeUrl: 'https://example.com/notice' }, organizer: null, shareUrl: 'https://tekaski-koledar.si/profile', description: 'Tek', country: 'Slovenija' };

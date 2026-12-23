@@ -1,5 +1,5 @@
 import type { AdditionalEventData } from './utils-additional.js';
-import type { PublicRaceEvent } from './utils-event-detail.js';
+import { safeHttpUrl, type PublicRaceEvent } from './utils-event-detail.js';
 import type { OrganizerView } from './utils-race-detail-view.js';
 import { getRegistrationFeeBounds } from './utils-registration-fees.js';
 
@@ -15,6 +15,10 @@ export const buildEventJsonLd = ({ event, shareUrl, description, country, organi
   const { registrationMinEur, registrationMaxEur, registrationDescription } = event.additionalData ?? {};
   const feeBounds = getRegistrationFeeBounds(registrationMinEur, registrationMaxEur, registrationDescription);
   const offerPrice = feeBounds.min !== null && feeBounds.min === feeBounds.max ? feeBounds.min : null;
+
+  // The profile view suppresses repeated links for UI clarity. A confirmed
+  // organizer's URL still belongs in Google's machine-readable event data.
+  const organizerUrl = safeHttpUrl(event.additionalData?.organizerUrl ?? '') || safeHttpUrl(organizer?.url ?? '');
 
   return {
     '@context': 'https://schema.org',
@@ -37,7 +41,7 @@ export const buildEventJsonLd = ({ event, shareUrl, description, country, organi
       organizer: {
         '@type': 'Organization',
         name: organizer.name,
-        ...(organizer.url ? { url: organizer.url } : {})
+        ...(organizerUrl ? { url: organizerUrl } : {})
       }
     } : {}),
     // A known price is not proof that registration is open. Never invent an offer
