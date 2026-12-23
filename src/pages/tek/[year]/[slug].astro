@@ -35,7 +35,7 @@ import { buildRaceConfirmationContextUrl, buildRaceCorrectionContextUrl } from '
 import { getProfileDeadlineEdition } from '../../../profile-deadline-v2';
 import { buildRegistrationDeadlineViews, extractCheckedRegistrationClosure } from '../../../utils-registration-deadlines';
 import { renderActionIcon } from '../../../utils-action-icons';
-import { buildCourseRows, buildKeyFacts, buildOrganizerView, buildProfileActions, buildProfileHighlights, buildProfileNotes, buildRegistrationRows, formatDetailSurface, hasStartNote } from '../../../utils-race-detail-view';
+import { buildCourseRows, buildKeyFacts, buildOrganizerView, buildProfileActions, buildProfileHighlights, buildProfileNotes, buildHeroElevation, buildRegistrationRows, formatDetailSurface, hasStartNote } from '../../../utils-race-detail-view';
 
 type DetailEvent = PublicRaceEvent & { additionalData?: AdditionalEventData | null };
 type HeroFact = { label: string; value: string; datetime?: string; isDate?: boolean };
@@ -124,10 +124,12 @@ const savedRaceEventId = event ? getStableEventId(event) : '';
 const heroDateParts = event ? formatDateParts(event.date) : null;
 const { familyInfo, publicNotes, starts, hideStartTime, hideDistances } = buildProfileNotes(event, 'sl');
 const registrationClosure = event ? extractCheckedRegistrationClosure(event.year, publicNotes, 'sl') : null;
+const heroElevation = event ? buildHeroElevation(event, starts, 'sl') : null;
 const heroFacts: HeroFact[] = event ? [
   ...(event.startTime && !hideStartTime ? [{ label: 'Ura', value: event.startTime }] : []),
   ...(event.place || event.region ? [{ label: event.place ? 'Kraj / regija' : 'Regija', value: [event.place, event.region !== event.place ? event.region : ''].filter(Boolean).join(' · ') }] : []),
-  ...(event.distances && !hideDistances ? [{ label: 'Razdalje', value: formatRaceDistances(event.distances, 'sl') }] : [])
+  ...(event.distances && !hideDistances ? [{ label: 'Razdalje', value: formatRaceDistances(event.distances, 'sl') }] : []),
+  ...(heroElevation ? [heroElevation] : [])
 ] : [];
 const heroBadges = event ? [
   event.cup ? { label: 'Pokal ali serija', value: event.cup } : null

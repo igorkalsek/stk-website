@@ -36,7 +36,7 @@ import { buildRaceConfirmationContextUrl, buildRaceCorrectionContextUrl } from '
 import { getProfileDeadlineEdition } from '../../../../profile-deadline-v2';
 import { buildRegistrationDeadlineViews, extractCheckedRegistrationClosure } from '../../../../utils-registration-deadlines';
 import { renderActionIcon } from '../../../../utils-action-icons';
-import { buildCourseRows, buildKeyFacts, buildOrganizerView, buildProfileActions, buildProfileHighlights, buildProfileNotes, buildRegistrationRows, formatDetailSurface, hasStartNote } from '../../../../utils-race-detail-view';
+import { buildCourseRows, buildKeyFacts, buildOrganizerView, buildProfileActions, buildProfileHighlights, buildProfileNotes, buildHeroElevation, buildRegistrationRows, formatDetailSurface, hasStartNote } from '../../../../utils-race-detail-view';
 
 type DetailEvent = PublicRaceEvent & { additionalData?: AdditionalEventData | null };
 type HeroFact = { label: string; value: string; datetime?: string; isDate?: boolean };
@@ -129,10 +129,12 @@ const detectedNotesLanguage = getSlovenianSourceLanguage(event?.publicNotes ?? '
 const { familyInfo, publicNotes, starts, hideStartTime, hideDistances } = buildProfileNotes(event, detectedNotesLanguage ?? 'en');
 const registrationClosure = event ? extractCheckedRegistrationClosure(event.year, publicNotes, 'en') : null;
 const sourceNotesLanguage = detectedNotesLanguage ?? (hideStartTime && event?.publicNotes ? 'sl' : undefined);
+const heroElevation = event ? buildHeroElevation(event, starts, 'en') : null;
 const heroFacts: HeroFact[] = event ? [
   ...(event.startTime && !hideStartTime ? [{ label: 'Time', value: event.startTime }] : []),
   ...(event.place || event.region ? [{ label: event.place ? 'Location / region' : 'Region', value: [event.place, event.region !== event.place ? event.region : ''].filter(Boolean).join(' · ') }] : []),
-  ...(event.distances && !hideDistances ? [{ label: 'Distances', value: formatRaceDistances(event.distances, 'en') }] : [])
+  ...(event.distances && !hideDistances ? [{ label: 'Distances', value: formatRaceDistances(event.distances, 'en') }] : []),
+  ...(heroElevation ? [heroElevation] : [])
 ] : [];
 const heroBadges = event ? [
   event.cup ? { label: 'Cup or series', value: event.cup } : null

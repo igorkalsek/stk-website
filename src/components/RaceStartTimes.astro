@@ -11,6 +11,7 @@ const { starts, language } = Astro.props;
 const isEnglish = language === 'en';
 const distances = formatRaceDistanceLabels(starts.map(({ distance }) => distance), language);
 const showDate = new Set(starts.map(({ date }) => date)).size > 1;
+const partial = starts.some(start => !start.time || start.from);
 const dateFormatter = new Intl.DateTimeFormat(isEnglish ? 'en-GB' : 'sl-SI', {
   day: 'numeric', month: 'short', timeZone: 'UTC'
 });
@@ -21,23 +22,26 @@ const elevationLabel = (value: string) =>
   value.replace(/\B(?=(\d{3})+(?!\d))/g, isEnglish ? ',' : '.') + ' m+';
 ---
 <section class="event-detail-start-times" aria-labelledby="race-start-times-title" style={`--start-columns: ${starts.length > 4 ? 3 : starts.length}`}>
-  <h2 id="race-start-times-title">{isEnglish ? 'Start times' : 'Štarti po disciplinah'}</h2>
+  <h2 id="race-start-times-title">{partial ? (isEnglish ? 'Race programme' : 'Program disciplin') : (isEnglish ? 'Start times' : 'Štarti po disciplinah')}</h2>
   <ol role="list" aria-labelledby="race-start-times-title">
-    {starts.map(({ name, englishName, place, tentative, elevation, kind, date, time }, index) => (
+    {starts.map(({ name, englishName, place, tentative, from, elevation, approximateElevation, kind, date, time }, index) => (
       <li>
         <div class="start-entry">
           {(distances[index] || elevation) && <span class="start-details">
-            {distances[index] && <span class="start-distance">{distances[index]}</span>}{elevation && <span class="start-elevation">{distances[index] && ' · '}{elevationLabel(elevation)}</span>}
+            {distances[index] && <span class="start-distance">{distances[index]}</span>}{elevation && <span class="start-elevation">{distances[index] && ' · '}{approximateElevation && '≈ '}{elevationLabel(elevation)}</span>}
           </span>}
           <span class="start-caption"><strong lang={isEnglish && !englishName ? 'sl' : undefined}>{isEnglish && englishName ? englishName : name}</strong>{kind && (date || kind === 'hike') &&
               (isEnglish || name.toLocaleLowerCase('sl-SI') !== kindLabels[kind]) && <span class="start-kind"> · {kindLabels[kind]}</span>}</span>
           {place && <span class="start-place">{place}</span>}
         </div>
-        <time datetime={date ? `${date}T${time}` : time} data-start-label={tentative ? undefined : isEnglish ? 'Start' : 'Štart'}>
+        {time && !from ? <time datetime={date ? `${date}T${time}` : time} data-start-label={tentative ? undefined : isEnglish ? 'Start' : 'Štart'}>
           {showDate && date && <span class="start-date">{dateFormatter.format(new Date(`${date}T00:00:00Z`))}</span>}
           {tentative && <span class="start-qualifier">{isEnglish ? 'Provisional' : 'Predvidoma'}</span>}
           <span class="start-clock">{time}</span>
-        </time>
+        </time> : <span class="start-unconfirmed">
+          {showDate && date && <span class="start-date">{dateFormatter.format(new Date(`${date}T00:00:00Z`))}</span>}
+          {from ? <span>{isEnglish ? 'From' : 'Od'} {time}</span> : <span>{isEnglish ? 'Time not confirmed' : 'Ura ni potrjena'}</span>}
+        </span>}
       </li>
     ))}
   </ol>
@@ -132,6 +136,15 @@ const elevationLabel = (value: string) =>
     font-weight: 700;
   }
 
+  .start-unconfirmed {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    color: #ffe4a3;
+    font-size: .82rem;
+    line-height: 1.3;
+  }
+
   time {
     align-items: baseline;
     color: rgba(255, 255, 255, 0.95);
@@ -177,9 +190,10 @@ const elevationLabel = (value: string) =>
       font-size: 1.13rem;
     }
 
-    time {
+    time, .start-unconfirmed {
       justify-content: flex-end;
-      white-space: nowrap;
+      text-align: right;
+      max-width: 9rem;
     }
   }
 

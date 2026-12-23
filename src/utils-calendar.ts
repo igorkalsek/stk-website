@@ -1,5 +1,5 @@
 import { hasKidsRaceNote } from './utils-event-detail.js';
-import { areEquivalentPublicActionUrls, isStructuredStartLine, normalizeDetailUrl } from './utils-race-detail-view.js';
+import { areEquivalentPublicActionUrls, isStructuredStartLine, isDisciplineProgrammeLine, normalizeDetailUrl } from './utils-race-detail-view.js';
 export const GOOGLE_CALENDAR_SUBSCRIPTION_URL = 'https://calendar.google.com/calendar/u/0/r?cid=ebc83d7c094e5c61db2b0682a4da13734af4f2f381bafec7ccb37df56bdb1c92@group.calendar.google.com';
 export const ICAL_SUBSCRIPTION_URL = 'https://calendar.google.com/calendar/ical/ebc83d7c094e5c61db2b0682a4da13734af4f2f381bafec7ccb37df56bdb1c92%40group.calendar.google.com/public/basic.ics';
 export const WEBCAL_SUBSCRIPTION_URL = 'webcal://calendar.google.com/calendar/ical/ebc83d7c094e5c61db2b0682a4da13734af4f2f381bafec7ccb37df56bdb1c92%40group.calendar.google.com/public/basic.ics';
@@ -67,6 +67,7 @@ export const getRaceCalendarStartTime = ({
   // Even a rejected programme makes the event-level time ambiguous.
   if (distances.split(';').filter((distance) => distance.trim()).length > 1 ||
       publicNotes.split(/\r?\n/).some(isStructuredStartLine) ||
+      publicNotes.split(/\r?\n/).some(line => isDisciplineProgrammeLine(line) && (line.includes(';') || /(?:predvidoma|od) \d{2}:\d{2}/u.test(line))) ||
       hasKidsRaceNote(publicNotes) || /\bveč\s+(?:štart|start)/iu.test(publicNotes)) return undefined;
   return normalizedTime;
 };
