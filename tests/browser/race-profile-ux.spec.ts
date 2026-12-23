@@ -374,7 +374,7 @@ for (const language of ['sl', 'en']) for (const width of [320, 390, 1440]) {
     await expect(programme.locator('time[datetime="2027-04-24T00:00"]')).toBeVisible();
     const centurion = programme.locator('li').filter({ hasText: 'Centurion' });
     await expect(centurion.locator('.start-distance')).toHaveText('100 km');
-    await expect(centurion.locator('.start-elevation')).toHaveText(sl ? '4.195 m+' : '4,195 m+');
+    await expect(centurion.locator('.start-elevation')).toHaveText(sl ? '· 4.195 m+' : '· 4,195 m+');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
