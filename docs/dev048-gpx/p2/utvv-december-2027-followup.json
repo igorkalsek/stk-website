@@ -1,0 +1,86 @@
+{
+  "reviewed_at": "2026-12-22",
+  "scope": "Three external organizer-linked ZIPs, anonymously downloaded and validated from the exact 2027 route pages. File labels are not confirmation of the final race-day route. No rehosting. Current detailed route data differs from older brochure/overview distances and is recorded as evidence, not used to modify Master.",
+  "links": [
+    {
+      "edition": {
+        "year": "2027",
+        "row": "8",
+        "date": "2027-04-23",
+        "name": "UTVV I Feel Slovenia 2027",
+        "place": "Vipavska dolina"
+      },
+      "route": "Emperor",
+      "year": 2027,
+      "kind": "ZIP",
+      "url": "https://ultratrail.si/wp-content/uploads/2026/12/utvv-i-feel-slovenia-12th-edition-2027-emperor-160-km.zip",
+      "sourceUrl": "https://ultratrail.si/sl/emperor/",
+      "source_http_status": 200,
+      "http_status": 200,
+      "archive_content_type": "application/zip",
+      "archive_bytes": 201394,
+      "archive_sha256": "86a33c9b1dcb826d14a2940e93574574c82a06b0e8224d1b99ecf8df119062f5",
+      "gpx_member": "utvv-i-feel-slovenia-12th-edition-2027-emperor-160-km.gpx",
+      "gpx_version": "1.1",
+      "gpx_sha256": "414a95847dbd90c80c88989d5cf3791de43b719ace70bae96fc35b219dd51635",
+      "trackpoints": 22728,
+      "approx_length_2d_km": 163.1769,
+      "official_detailed_length_km": 164.2,
+      "official_detailed_elevation_m": 6513,
+      "supersedes": "https://ultratrail.si/wp-content/uploads/2026/04/ultra-trail-vipava-valley-i-feel-slovenia-2026-emperor-160-km_100420206.zip"
+    },
+    {
+      "edition": {
+        "year": "2027",
+        "row": "8",
+        "date": "2027-04-23",
+        "name": "UTVV I Feel Slovenia 2027",
+        "place": "Vipavska dolina"
+      },
+      "route": "Gladiator",
+      "year": 2027,
+      "kind": "ZIP",
+      "url": "https://ultratrail.si/wp-content/uploads/2026/12/utvv-i-feel-slovenia-12th-edition-2027-gladiator-60-km.zip",
+      "sourceUrl": "https://ultratrail.si/sl/gladiator/",
+      "source_http_status": 200,
+      "http_status": 200,
+      "archive_content_type": "application/zip",
+      "archive_bytes": 88844,
+      "archive_sha256": "80ebb628137c98c98b740d0908673e4a636fbe800be9257bd48b0bd81359151b",
+      "gpx_member": "utvv-i-feel-slovenia-12th-edition-2027-gladiator-60-km.gpx",
+      "gpx_version": "1.1",
+      "gpx_sha256": "992abc996c9aba16126cc364f17d3370eb4633ba0556df02320aae04b628ed31",
+      "trackpoints": 9816,
+      "approx_length_2d_km": 63.0855,
+      "official_detailed_length_km": 63.4,
+      "official_detailed_elevation_m": 2592,
+      "supersedes": "https://ultratrail.si/wp-content/uploads/2026/04/ultra-trail-vipava-valley-i-feel-slovenia-2026-gladiator-60-km_10042026.zip"
+    },
+    {
+      "edition": {
+        "year": "2027",
+        "row": "8",
+        "date": "2027-04-23",
+        "name": "UTVV I Feel Slovenia 2027",
+        "place": "Vipavska dolina"
+      },
+      "route": "Castra",
+      "year": 2027,
+      "kind": "ZIP",
+      "url": "https://ultratrail.si/wp-content/uploads/2026/12/utvv-i-feel-slovenia-12th-edition-2027-castra-10-km.zip",
+      "sourceUrl": "https://ultratrail.si/sl/castra-run/",
+      "source_http_status": 200,
+      "http_status": 200,
+      "archive_content_type": "application/zip",
+      "archive_bytes": 7531,
+      "archive_sha256": "77e7c960c27ba118d3a8eafc007a8828ba2949d0bffffc47871a01a5181686f7",
+      "gpx_member": "utvv-i-feel-slovenia-12th-edition-2027-castra-10-km.gpx",
+      "gpx_version": "1.1",
+      "gpx_sha256": "b605cd113f7ce9090dcec6f8dc2c431ce8e4e2ea0f48fd519f59f503fe2bad6e",
+      "trackpoints": 771,
+      "approx_length_2d_km": 11.5195,
+      "official_detailed_length_km": 11.5,
+      "official_detailed_elevation_m": 119
+    }
+  ]
+}

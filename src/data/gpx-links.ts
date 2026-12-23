@@ -215,16 +215,16 @@ export const GPX_LINKS: readonly GpxEvent[] = [
     "links": [
       {
         "route": "Emperor",
-        "year": 2026,
+        "year": 2027,
         "kind": "ZIP",
-        "url": "https://ultratrail.si/wp-content/uploads/2026/04/ultra-trail-vipava-valley-i-feel-slovenia-2026-emperor-160-km_100420206.zip",
+        "url": "https://ultratrail.si/wp-content/uploads/2026/12/utvv-i-feel-slovenia-12th-edition-2027-emperor-160-km.zip",
         "sourceUrl": "https://ultratrail.si/sl/emperor/"
       },
       {
         "route": "Gladiator",
-        "year": 2026,
+        "year": 2027,
         "kind": "ZIP",
-        "url": "https://ultratrail.si/wp-content/uploads/2026/04/ultra-trail-vipava-valley-i-feel-slovenia-2026-gladiator-60-km_10042026.zip",
+        "url": "https://ultratrail.si/wp-content/uploads/2026/12/utvv-i-feel-slovenia-12th-edition-2027-gladiator-60-km.zip",
         "sourceUrl": "https://ultratrail.si/sl/gladiator/"
       },
       {
@@ -247,6 +247,13 @@ export const GPX_LINKS: readonly GpxEvent[] = [
         "kind": "ZIP",
         "url": "https://ultratrail.si/wp-content/uploads/2026/12/utvv-i-feel-slovenia-12th-edition-2027-asterix-15-km.zip",
         "sourceUrl": "https://ultratrail.si/sl/asterix/"
+      },
+      {
+        "route": "Castra",
+        "year": 2027,
+        "kind": "ZIP",
+        "url": "https://ultratrail.si/wp-content/uploads/2026/12/utvv-i-feel-slovenia-12th-edition-2027-castra-10-km.zip",
+        "sourceUrl": "https://ultratrail.si/sl/castra-run/"
       }
     ]
   },

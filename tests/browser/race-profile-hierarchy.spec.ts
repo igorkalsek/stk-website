@@ -197,7 +197,9 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     await expect(fee.locator('p')).toBeHidden();
     await expect(page.locator('.event-detail-highlights')).toHaveCount(0);
     await expect(startRows).toHaveCount(0);
-    await expect(notes).toContainText('Sobotni ultra disciplini štartata ob 19:00');
+    // The verified 17 Dec 2026 race bulletin names the two Saturday ultras.
+    await expect(notes).toContainText(/Sobotni štart ob 19:00.*Bora Ultra.*Trieste Ultra/);
+    await expect(notes).toContainText('Piazza della Borsa');
 
     await visit('r000005-9-parenzana-marathon');
     await expect(page.getByText('21–95 €', { exact: true })).toBeVisible();
