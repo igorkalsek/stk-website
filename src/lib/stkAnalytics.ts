@@ -18,6 +18,7 @@ type StkAnalyticsEventType =
   | 'season_viewed'
   | 'achievement_viewed'
   | 'region_discovery_clicked'
+  | 'run_slovenia_region_clicked'
   | 'my_races_bulk_ics_exported'
   | 'season_plan_generated'
   | 'season_plan_saved'
@@ -41,6 +42,9 @@ export type StkAnalyticsPlacement =
   | 'related_races'
   | 'my_races'
   | 'home_my_stk'
+  | 'run_slovenia_alps_soca'
+  | 'run_slovenia_coast_karst_vipava'
+  | 'run_slovenia_city_road'
   | 'personalized_results'
   | 'personal_calendar'
   | 'organizer_home'
@@ -155,6 +159,7 @@ const ALLOWED_EVENT_TYPES = new Set<StkAnalyticsEventType>([
   'season_viewed',
   'achievement_viewed',
   'region_discovery_clicked',
+  'run_slovenia_region_clicked',
   'my_races_bulk_ics_exported',
   'season_plan_generated',
   'season_plan_saved',
@@ -179,6 +184,9 @@ const ALLOWED_PLACEMENTS = new Set<StkAnalyticsPlacement>([
   'related_races',
   'my_races',
   'home_my_stk',
+  'run_slovenia_alps_soca',
+  'run_slovenia_coast_karst_vipava',
+  'run_slovenia_city_road',
   'personalized_results',
   'personal_calendar',
   'organizer_home',
@@ -329,6 +337,43 @@ const RACE_CARD_IMPRESSION_PLACEMENTS = new Set<StkAnalyticsPlacement>([
 const withReleaseContext = <T extends Record<string, unknown>>(body: T): T & { release_id?: string } =>
   STK_RELEASE_ID ? { ...body, release_id: STK_RELEASE_ID } : body;
 
+// Fixed context values only: never store a new referrer, session ID or joined journey.
+const RUN_SLOVENIA_PLACEMENTS = {
+  '/en/run-slovenia/alps-soca/': 'run_slovenia_alps_soca',
+  '/en/run-slovenia/coast-karst-vipava/': 'run_slovenia_coast_karst_vipava',
+  '/en/run-slovenia/city-road/': 'run_slovenia_city_road'
+} as const;
+
+export const runSloveniaPlacementForPath = (path: string): StkAnalyticsPlacement | '' =>
+  Object.hasOwn(RUN_SLOVENIA_PLACEMENTS, path)
+    ? RUN_SLOVENIA_PLACEMENTS[path as keyof typeof RUN_SLOVENIA_PLACEMENTS] : '';
+
+export const runSloveniaProfilePlacement = (currentHref: string, previousHref: string, guideHref: string): StkAnalyticsPlacement | '' => {
+  try {
+    const current = new URL(currentHref);
+    const previous = new URL(previousHref);
+    const guide = new URL(guideHref, current);
+    if (!STK_CANONICAL_HOSTS.has(current.hostname) || previous.origin !== current.origin ||
+        guide.origin !== current.origin || previous.pathname !== guide.pathname ||
+        !/^\/en\/races\/2027\/[^/]+\/$/.test(current.pathname)) return '';
+    return runSloveniaPlacementForPath(previous.pathname);
+  } catch { return ''; }
+};
+
+const runSloveniaContextForEvent = (payload: StkAnalyticsPayload): StkAnalyticsPlacement | '' => {
+  if (typeof window === 'undefined' || typeof document === 'undefined' || payload.event_year !== '2027') return '';
+  try { if (!STK_CANONICAL_HOSTS.has(new URL(window.location.href).hostname)) return ''; } catch { return ''; }
+  if (payload.event_type === 'event_card_clicked') {
+    return runSloveniaPlacementForPath(window.location.pathname);
+  }
+  if (payload.event_type !== 'event_detail_viewed' &&
+      !(payload.event_type === 'external_link_clicked' && ['prijava', 'registration_click'].includes(payload.action_type || '') &&
+        payload.target_url && !isInternalStkNavigationTarget(payload.target_url))) return '';
+  const guideLink = document.querySelector?.<HTMLAnchorElement>('[data-run-slovenia-profile-guide] a[href]');
+  if (!guideLink || !document.referrer) return '';
+  return runSloveniaProfilePlacement(window.location.href, document.referrer, guideLink.href);
+};
+
 const buildBody = (payload: StkAnalyticsPayload): StkAnalyticsBody => {
   const body = {
     event_type: ALLOWED_EVENT_TYPES.has(payload.event_type) ? payload.event_type : 'external_link_clicked',
@@ -351,6 +396,31 @@ const buildBody = (payload: StkAnalyticsPayload): StkAnalyticsBody => {
     notes: trimText(payload.notes),
     placement: normalizePlacement(payload.placement)
   };
+
+  const runSloveniaPlacement = runSloveniaContextForEvent(payload);
+  if (body.event_type === 'run_slovenia_region_clicked') {
+    // Landing card clicks are site-level; allow only the three known contexts.
+    return withReleaseContext({
+      event_type: body.event_type,
+      page_path: '/en/',
+      language: 'en',
+      user_agent_group: body.user_agent_group,
+      placement: body.placement
+    });
+  }
+  if (runSloveniaPlacement) {
+    // Preserve the ordinary action and edition identity once, while withholding target/referrer URLs.
+    return withReleaseContext({
+      ...body,
+      page_path: getSiteLevelPagePath(payload.page_path),
+      placement: runSloveniaPlacement,
+      referrer: '',
+      target_url: '',
+      search_query: '',
+      filters_json: '',
+      notes: ''
+    });
+  }
 
   if (['season_plan_generated','season_plan_saved','first_stamp_added','repeat_stamp_added'].includes(body.event_type)) {
     const isPlan = body.event_type === 'season_plan_saved' || body.event_type === 'season_plan_generated';
@@ -437,6 +507,8 @@ export const trackStkEvent = (payload: StkAnalyticsPayload) => {
   if (!ALLOWED_EVENT_TYPES.has(payload.event_type)) return;
 
   const body = buildBody(payload);
+  if (body.event_type === 'run_slovenia_region_clicked' &&
+      (window.location.pathname !== '/en/' || !STK_CANONICAL_HOSTS.has(new URL(window.location.href).hostname) || !Object.values(RUN_SLOVENIA_PLACEMENTS).includes(body.placement as typeof RUN_SLOVENIA_PLACEMENTS[keyof typeof RUN_SLOVENIA_PLACEMENTS]))) return;
   if (
     body.event_type === 'featured_race_impression' &&
     (!/^R\d{6}$/.test(String(body.event_id || '')) || !/^202[67]$/.test(String(body.event_year || '')) || body.placement !== 'home_featured')
@@ -569,7 +641,7 @@ export const initializeStkAnalyticsClickTracking = () => {
 
   document.addEventListener('click', (event) => {
     const clickedElement = event.target instanceof Element ? event.target.closest<HTMLElement>('a[href], button[data-analytics-event-type], button[data-analytics-action-type]') : null;
-    if (!clickedElement) return;
+    if (!clickedElement || clickedElement.hasAttribute?.('data-context-back-link')) return;
 
     const explicitEventType = clickedElement.dataset.analyticsEventType as StkAnalyticsEventType | undefined;
     const explicitActionType = clickedElement.dataset.analyticsActionType;
@@ -598,6 +670,14 @@ export const initializeStkAnalyticsClickTracking = () => {
 
     const link = clickedElement instanceof HTMLAnchorElement ? clickedElement : null;
     if (!link) return;
+
+    if (link.hasAttribute('data-run-slovenia-home-card') && window.location.pathname === '/en/') {
+      const target = new URL(link.href, window.location.href);
+      const current = new URL(window.location.href);
+      const placement = target.origin === current.origin ? runSloveniaPlacementForPath(target.pathname) : '';
+      if (placement) trackStkEvent({ event_type: 'run_slovenia_region_clicked', placement });
+      return;
+    }
 
     const placement = getPlacement(link);
     const rawHref = link.getAttribute('href') || '';

@@ -16,7 +16,7 @@ const groups = RUN_SLOVENIA_GROUPS.map(group => {
   <h2 id="run-guide-title">Make your next race a getaway</h2>
   <p class="rg-intro">Discover confirmed races in Slovenia, from alpine trails to the Adriatic coast and historic cities.</p>
   <div class="rg-grid">
-    {groups.map(({group, races, image}) => <a class="rg-region" href={runSloveniaPath(group)}>
+    {groups.map(({group, races, image}) => <a class="rg-region" data-run-slovenia-home-card href={runSloveniaPath(group)}>
       {image ? <img src={image.src} alt={image.alt} width="320" height="180" loading="lazy" decoding="async" /> : <div class="rg-region-placeholder" aria-hidden="true"><img src="/stk-logo.jpeg" alt="" width="80" height="80" loading="lazy" /></div>}
       <div class="rg-region-body"><h3>{group.title}</h3><p>{races.map(r=>r.displayTitle).slice(0,2).join(' · ')}{races.length>2 ? ' and more' : ''}</p><div class="rg-go"><span>{group.action}</span><span aria-hidden="true">→</span></div></div>
     </a>)}

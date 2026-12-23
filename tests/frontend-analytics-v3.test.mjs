@@ -568,3 +568,41 @@ describe('frontend analytics v3 contract', () => {
   });
 
 });
+
+describe('Run Slovenia analytics context', () => {
+  it('counts allowlisted home card and strips path, identity, referrer and arbitrary fields', async () => {
+    const payloads = installAnalyticsBrowser();
+    window.location = {pathname:'/en/', search:'?q=private', href:'https://tekaski-koledar.si/en/?q=private'};
+    document.referrer = 'https://other.example/private?q=private';
+    trackStkEvent({event_type:'run_slovenia_region_clicked',placement:'run_slovenia_alps_soca',event_id:'private',search_query:'private'});
+    trackStkEvent({event_type:'run_slovenia_region_clicked',placement:'unknown'});
+    assert.deepEqual(await Promise.all(payloads),[{event_type:'run_slovenia_region_clicked',page_path:'/en/',language:'en',user_agent_group:'desktop',placement:'run_slovenia_alps_soca'}]);
+  });
+  it('attributes only actual matching same-origin guide referrer and keeps standard action once', async () => {
+    const payloads = installAnalyticsBrowser();
+    window.location = {pathname:'/en/races/2027/r000301-pilot/',search:'?from=private',href:'https://tekaski-koledar.si/en/races/2027/r000301-pilot/?from=private'};
+    document.querySelector = () => ({href:'https://tekaski-koledar.si/en/run-slovenia/city-road/'});
+    const event = {event_id:'R000301',event_year:'2027',event_name:'Pilot',event_date:'2027-01-01',placement:'race_detail'};
+    document.referrer = 'https://tekaski-koledar.si/en/run-slovenia/city-road/?q=private';
+    trackStkEvent({event_type:'event_detail_viewed',...event});
+    trackStkEvent({event_type:'external_link_clicked',action_type:'prijava',target_url:'https://example.test/entries?secret=private',target_domain:'example.test',...event});
+    trackStkEvent({event_type:'external_link_clicked',action_type:'prijava',target_url:'/en/find-races/',...event});
+    document.referrer = 'https://not-our-site.example/en/run-slovenia/city-road/';
+    trackStkEvent({event_type:'event_detail_viewed',...event});
+    document.referrer = 'https://tekaski-koledar.si/en/run-slovenia/alps-soca/';
+    trackStkEvent({event_type:'event_detail_viewed',...event});
+    const rows = await Promise.all(payloads);
+    assert.deepEqual(rows.map(r=>r.placement),['run_slovenia_city_road','run_slovenia_city_road','race_detail','race_detail']);
+    assert.equal(rows[1].action_type,'prijava');
+    assert.equal(rows[1].target_domain,'example.test');
+    assert.equal(rows[1].target_url,'');
+    assert.equal(rows[1].referrer,'');
+    assert.equal(rows[1].page_path,'/en/races/2027/r000301-pilot/');
+  });
+  it('preserves guide race card click as ordinary event with fixed placement', async () => {
+    const payloads = installAnalyticsBrowser();
+    window.location = {pathname:'/en/run-slovenia/coast-karst-vipava/',search:'',href:'https://tekaski-koledar.si/en/run-slovenia/coast-karst-vipava/'};
+    trackStkEvent({event_type:'event_card_clicked',event_id:'R000301',event_year:'2027'});
+    assert.equal((await Promise.all(payloads))[0].placement,'run_slovenia_coast_karst_vipava');
+  });
+});
