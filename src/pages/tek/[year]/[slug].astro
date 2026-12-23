@@ -1,5 +1,6 @@
 ---
 import '../../../styles/obzorje-race-pages.css';
+import { createHash } from 'node:crypto';
 import RegistrationFeeValue from '../../../components/RegistrationFeeValue.astro';
 import { buildEditionMultiStartMapLinks, buildNearbyMapLink } from '../../../utils-nearby-index';
 import { NEARBY_EDITION_LOCATIONS } from '../../../finder/nearby-production-index';
@@ -151,12 +152,19 @@ const routeItems = event ? buildCourseRows(event, 'sl') : [];
 const gpxLinks = event ? getGpxLinks(event) : [];
 const organizer = event ? buildOrganizerView(event) : null;
 const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country: 'Slovenija', organizer }) : null;
+// Fingerprint only edition-specific public content, not the shared layout, related races, release ID or analytics.
+const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
+  title, description, surface: event.surface, date: event.date, familyFriendly: event.familyFriendly, kidsRaces: event.kidsRaces,
+  heroFacts, heroBadges, detailItems, registrationItems, registrationDeadlineViews,
+  registrationClosure, routeItems, gpxLinks, organizer, publicNotes, familyInfo, starts,
+  locationUrl, multiStartMap, primaryActions, raceHighlights,
+})).digest('hex') : undefined;
 
 ---
 
 <BaseLayout socialPreview={socialPreview && event ? { path: socialPreview, alt: `Predogled teka: ${event.title} · ${formatDate(event.date)} · ${event.place}` } : undefined} title={title} description={description} canonicalPath={canonicalPath} canonicalUrl={event ? shareUrl : undefined} alternateLinks={event ? [{ lang: 'sl', href: buildEventDetailPath(event) }, { lang: 'en', href: englishPath }] : []} languageSwitchHref={englishPath}>
   {jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
-  <main class="obzorje-profile" data-race-profile data-past-profile={isPastRace ? true : undefined} data-finder-return-root data-finder-return-language="sl" data-finder-return-year={year} data-finder-language-detail-path={englishPath}>
+  <main class="obzorje-profile" data-race-profile data-stk-indexnow-fingerprint={indexNowFingerprint} data-past-profile={isPastRace ? true : undefined} data-finder-return-root data-finder-return-language="sl" data-finder-return-year={year} data-finder-language-detail-path={englishPath}>
     {event ? (
       <>
         <section class="section container event-detail-top-section" aria-labelledby="event-detail-title">

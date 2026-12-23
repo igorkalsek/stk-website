@@ -2,16 +2,25 @@ import { existsSync, readFileSync, writeFileSync, rmSync, readdirSync } from 'no
 import { resolve, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { validateReceipt } from './indexnow.mjs';
 
 const receipt = '.stk-build-complete.json';
-const profile = /^(?:tek|en\/races)\/(2026|2027)\/r\d{6}-[a-z0-9-]+\/$/;
+const profile = /^(?:tek|en\/races)\/(20[0-9]{2})\/r\d{6}-[a-z0-9-]+\/$/;
 const normalized = value => String(value).replace(/^\//, '').replace(/\/?$/, '/');
 
 export function verifiedOutput() {
   return { name: 'stk-verified-static-output', hooks: {
     'astro:build:done': ({ dir, pages }) => {
-      writeFileSync(new URL(receipt, dir), JSON.stringify({ complete: true,
-        profiles: pages.map(p => normalized(p.pathname)).filter(p => profile.test(p)).sort() }) + '\n');
+      const profiles = pages.map(p => normalized(p.pathname)).filter(p => profile.test(p)).sort();
+      const fingerprints = Object.fromEntries(profiles.map(path => {
+        const html = readFileSync(new URL(`${path}index.html`, dir), 'utf8');
+        const matches = [...html.matchAll(/data-stk-indexnow-fingerprint="([a-f0-9]{64})"/g)];
+        if (matches.length !== 1) throw new Error(`Missing or ambiguous public edition fingerprint: ${path}`);
+        return [path, matches[0][1]];
+      }));
+      writeFileSync(new URL(receipt, dir), JSON.stringify({ complete: true, profiles,
+        indexNow: { version: 1, buildId: randomUUID(), fingerprints } }) + '\n');
     }
   } };
 }
@@ -24,7 +33,7 @@ export function verifyBuild(dir) {
       result.profiles.some(p => typeof p !== 'string' || !profile.test(p))) throw new Error('Invalid build receipt.');
   const paths = new Set(result.profiles);
   if (paths.size !== result.profiles.length) throw new Error('Duplicate profile paths.');
-  for (const year of ['2026', '2027']) {
+  for (const year of new Set(['2026', '2027', ...[...paths].map(p => /\/(20[0-9]{2})\//.exec(p)[1])])) {
     const sl = [...paths].filter(p => p.startsWith(`tek/${year}/`));
     const en = [...paths].filter(p => p.startsWith(`en/races/${year}/`));
     if (!sl.length || sl.length !== en.length || sl.some(p => !paths.has(p.replace(/^tek\//, 'en/races/'))))
@@ -44,7 +53,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const result = spawnSync(process.execPath, [fileURLToPath(new URL('../node_modules/astro/astro.js', import.meta.url)), 'build'], { stdio: 'inherit' });
   if (result.status !== 0) process.exitCode = result.status || 1;
   else {
-    try { console.log(`[STK] Verified ${verifyBuild(dir)} SL/EN race profiles; build complete.`); }
+    try {
+      const count = verifyBuild(dir);
+      validateReceipt(JSON.parse(readFileSync(join(dir, receipt), 'utf8')));
+      console.log(`[STK] Verified ${count} SL/EN race profiles; build complete.`);
+    }
     catch (error) { console.error(`[STK] ${error.message}`); process.exitCode = 1; }
   }
 }
