@@ -448,7 +448,7 @@ export const splitProfileNoteParagraphs = (notes: string): string[] => notes.tri
   .map((line) => line.trim())
   .filter(Boolean)
   .flatMap((line) => {
-    if (line.length <= 200 || isStructuredStartLine(line)) return [line];
+    if (line.length <= 200 || isProgrammeLine(line)) return [line];
     return splitNoteSentences(line);
   });
 
@@ -456,15 +456,19 @@ export type ProfileStart = {
   name: string;
   distance: string;
   elevation?: string;
+  approximateElevation?: boolean;
   kind?: 'hike' | 'family' | 'kids' | 'pairs';
   date?: string;
   time: string;
   englishName?: string;
   place?: string;
   tentative?: boolean;
+  from?: boolean;
 };
 
 export const isStructuredStartLine = (line: string) => /^Štarti\s*:/iu.test(line.trim());
+export const isDisciplineProgrammeLine = (line: string) => /^Program disciplin\s*:/iu.test(line.trim());
+const isProgrammeLine = (line: string) => isStructuredStartLine(line) || isDisciplineProgrammeLine(line);
 
 const structuredStartKinds = new Map<string, ProfileStart['kind']>([
   ['pohod', 'hike'], ['družinski tek', 'family'], ['otroški tek', 'kids'], ['dvojice', 'pairs']
@@ -517,6 +521,49 @@ const parseStructuredStarts = (line: string, event: DetailEvent): ProfileStart[]
   const lastDate = starts[starts.length - 1].date;
   const elapsedDays = (Date.parse(lastDate) - Date.parse(event.date)) / millisecondsPerDay;
   return elapsedDays <= maxStructuredStartDayOffset ? starts : [];
+};
+
+// A separate presentation contract for individually verified facts with an
+// incomplete timetable. It never interprets narrative notes or guesses distances.
+const parseDisciplineProgramme = (line: string, event: DetailEvent): ProfileStart[] => {
+  if (!line.startsWith('Program disciplin: ')) return [];
+  const official = new Set(uniqueDistances(event.distances));
+  const names = new Set<string>();
+  const entries = line.slice('Program disciplin: '.length).split(';');
+  const starts: ProfileStart[] = [];
+  for (const entry of entries) {
+    const [name, distanceLabel, when, ...details] = entry.split('|').map(part => part.trim());
+    if (!name || !/\p{L}/u.test(name) || /\p{C}/u.test(name) || when === undefined) return [];
+    const key = normalizeNote(name.normalize('NFC'));
+    if (names.has(key)) return [];
+    names.add(key);
+    const distance = distanceLabel === '' ? '' : /^(\d+(?:[,.]\d+)?) km$/.exec(distanceLabel)?.[1];
+    if (distance === undefined || (distance && (!Number.isFinite(Number(distance.replace(',', '.'))) || Number(distance.replace(',', '.')) <= 0))) return [];
+    const dateTime = when ? /^(\d{4}-\d{2}-\d{2})(?: (predvidoma |od )?((?:[01]\d|2[0-3]):[0-5]\d))?$/.exec(when) : null;
+    if (when && !dateTime) return [];
+    const [, date, qualifier, time = ''] = dateTime ?? [];
+    if (date) {
+      const midnight = new Date(`${date}T00:00:00Z`);
+      const days = (midnight.getTime() - Date.parse(event.date)) / millisecondsPerDay;
+      if (!Number.isFinite(days) || midnight.toISOString().slice(0, 10) !== date || days < 0 || days > maxStructuredStartDayOffset) return [];
+    }
+    const start: ProfileStart = { name, distance, time, ...(date && { date }), ...(qualifier === 'predvidoma ' && { tentative: true }), ...(qualifier === 'od ' && { from: true }) };
+    for (const detail of details) {
+      const elevation = /^(okoli )?(0|[1-9]\d*) m\+$/.exec(detail);
+      if (elevation && start.elevation === undefined && Number.isSafeInteger(Number(elevation[2]))) {
+        start.elevation = elevation[2];
+        if (elevation[1]) start.approximateElevation = true;
+      }
+      else if (structuredStartKinds.has(detail) && !start.kind) start.kind = structuredStartKinds.get(detail);
+      else if (detail.startsWith('kraj: ') && detail.length > 6 && !start.place && !/\p{C}/u.test(detail)) start.place = detail.slice(6);
+      else if (detail.startsWith('en: ') && detail.length > 4 && !start.englishName && !/\p{C}/u.test(detail)) start.englishName = detail.slice(4);
+      else return [];
+    }
+    if (distance && !official.has(Number(distance.replace(',', '.'))) && !['kids','family','hike'].includes(start.kind ?? '')) return [];
+    if (!distance && !time && !date && start.elevation === undefined) return [];
+    starts.push(start);
+  }
+  return starts.sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999') || (a.time || '99:99').localeCompare(b.time || '99:99'));
 };
 
 const parsePilotStart = (part: string, isCaven: boolean): ProfileStart | null => {
@@ -582,7 +629,7 @@ const buildRejectedProgrammeNotes = (event: DetailEvent, language: DetailLanguag
   const familyInfo = new Map<string, string>();
   const remaining = event.publicNotes.split(/\r?\n/).flatMap((line) => {
     // Keep the rejected source line intact and extract family details only from ordinary prose.
-    if (isStructuredStartLine(line) || !hasFamilyNoteContext(line)) return [line];
+    if (isProgrammeLine(line) || !hasFamilyNoteContext(line)) return [line];
     const sentences = splitNoteSentences(line).filter((sentence) => {
       if (!hasFamilyNoteContext(sentence)) return true;
       familyInfo.set(normalizeNote(sentence), sentence);
@@ -596,6 +643,16 @@ const buildRejectedProgrammeNotes = (event: DetailEvent, language: DetailLanguag
     : { familyInfo: buildFamilyInfo({ ...event, publicNotes: '' }, language), publicNotes: event.publicNotes };
 };
 
+export const buildHeroElevation = (event: DetailEvent, starts: ProfileStart[], language: DetailLanguage) => {
+  if (Number(event.year) < 2027 || starts.some(start => start.elevation !== undefined)) return null;
+  const gain = parseElevationGain(event.additionalData?.elevationGain);
+  const distances = uniqueDistances(event.distances);
+  if (starts.length > 1 && distances.length === 1) return null;
+  if (gain === null || !distances.length || /višinc[^.\n]{0,80}(?:razlik|nesklad|niso enotni)|višinske[^.\n]{0,80}(?:razlikujejo|nesklad)/iu.test(event.publicNotes)) return null;
+  const multiple = distances.length > 1 || starts.length > 1;
+  return { label: multiple ? (language === 'en' ? 'Maximum elevation gain' : 'Največji vzpon') : (language === 'en' ? 'Elevation gain' : 'Višinci'), value: `${gain.toLocaleString(language === 'en' ? 'en-GB' : 'sl-SI')} m+` };
+};
+
 export const buildProfileNotes = (event: DetailEvent | null | undefined, language: DetailLanguage) => {
   const original = { familyInfo: [] as string[], publicNotes: '', starts: [] as ProfileStart[], hideStartTime: false, hideDistances: false };
   if (!event) return original;
@@ -605,10 +662,11 @@ export const buildProfileNotes = (event: DetailEvent | null | undefined, languag
   const isVelenje = year === '2026' && row === '267' && date === '2026-12-05' && naziv_prireditve === 'Velenje Trail 2026' && place === 'Velenje';
 
   const lines = event.publicNotes.trim().split(/\r?\n/);
-  const programLines = lines.filter(isStructuredStartLine);
+  const programLines = lines.filter(isProgrammeLine);
   if (programLines.length) {
-    const starts = programLines.length === 1 && isStructuredStartLine(lines[lines.length - 1])
-      ? parseStructuredStarts(programLines[0].trim(), event)
+    const partial = programLines.length === 1 && isDisciplineProgrammeLine(programLines[0]);
+    const starts = programLines.length === 1 && isProgrammeLine(lines[lines.length - 1])
+      ? (partial ? parseDisciplineProgramme(programLines[0].trim(), event) : parseStructuredStarts(programLines[0].trim(), event))
       : [];
     if (!starts.length) {
       return {
@@ -622,7 +680,9 @@ export const buildProfileNotes = (event: DetailEvent | null | undefined, languag
     const familyInfo = buildFamilyInfo(remaining, language);
     return {
       familyInfo, publicNotes: buildPublicNotes(remaining, language),
-      starts, hideStartTime: true, hideDistances: true
+      starts, hideStartTime: !partial || starts.length > 1 || starts.some(start => Boolean(start.time)),
+      hideDistances: !partial || (uniqueDistances(event.distances).length > 0 &&
+        uniqueDistances(event.distances).every(km => starts.some(start => start.distance !== '' && Number(start.distance.replace(',', '.')) === km)))
     };
   }
 

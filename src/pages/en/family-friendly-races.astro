@@ -398,6 +398,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
   };
 
   const formatFamilyNoteDisplay = (value: string) => {
+    value = value.split(/\r?\n/).filter(line => !/^Program disciplin\s*:/iu.test(line.trim())).join('\n');
     const sourceNote = getFamilySourceNote(value);
     if (!sourceNote) return null;
 

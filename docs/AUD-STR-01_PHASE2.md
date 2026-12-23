@@ -40,3 +40,15 @@ Primer za lokalni pregled, sestavljen po [razpisu ŠRD Kras](https://www.srd-kra
 Razčlenjevalnik zavrne celoten seznam ob neveljavni vrstici ali neskladju z datumom oziroma razdaljami Masterja. Profil ohrani izvorni zapis in razdalje. Običajna pojasnila o otroškem ali družinskem programu se lahko izpišejo v družinskem razdelku, kjer so prikazana samo enkrat. Če je v opombah vrstica `Štarti:`, se splošna ura skrije tudi ob zavrnjenem zapisu. Google Calendar, Outlook in iCal izvozijo celodnevni vnos za datum izvedbe.
 
 Pravilno oblikovanega, a vsebinsko zastarelega podatka o uri ali manjkajoče discipline z enako razdaljo brez zunanjega vira razčlenjevalnik ne more prepoznati. Če se razpis spremeni in je urnik začasno nejasen, urednik povrne običajno javno opombo. V primeru regresije se prikaz povrne z revertom združene spremembe druge faze; pred revertom preveri pozneje vnesene zapise, saj se bodo v starejši različici prikazali kot navadno besedilo. Povrnitev podatkov se opravi ločeno, samo za konkretne preverjene vrstice.
+
+## Razširitev: enoten premium program tudi ob delnih podatkih
+
+Za nove in osvežene izvedbe od 2027 naprej je zgornji program na profilu prednostni prikaz preverjenih disciplin, razdalj, datumov, štartov in višincev. Stari popolni zapis `Štarti:` ostane nespremenjen. Ko posamezni **trenutno uradno potrjeni** podatki še ne pokrivajo vseh disciplin oziroma je ura okvirna, uporabi ločen, predstavitveni zapis v zadnji vrstici istega polja O:
+
+```text
+Program disciplin: Ime | 10 km | 2027-03-07 10:00 | 390 m+; Ime druge discipline | 20 km | 2027-03-07; Otroški tek | | 2027-03-07 predvidoma 11:00 | otroški tek
+```
+
+Obvezna so prva tri polja (naziv, razdalja, datum/ura); neznano drugo ali tretje polje pusti prazno. Datum je največ dva dni po datumu dogodka; ura HH:MM je lahko natančna, `predvidoma HH:MM` ali `od HH:MM`. Pri slednjih prikaz izrecno označi negotovost oziroma začetek časovnega okna; ne uporabljaj ju kot potrjen individualni čas. Po želji dodaj `N m+`, `okoli N m+`, vrsto, `kraj: opis` ali `en: English name`. Pri sporni razdalji ali višincu polje izpusti in razlago pusti v prozi; ne pripisuj splošnega maksimuma posamezni trasi. Razdalje morajo ustrezati Masterju, razen izrecno označenih otroških, družinskih ali pohodnih disciplin. Nazivi morajo biti enolični, tudi za valove. Pri krožnih in časovnih tekih ne prikazuj dolžine kroga kot skupno razdaljo. Podatek o krogu/vzponu ohrani kot posebno pojasnilo.
+
+Enostavni teki z eno razdaljo uporabljajo obstoječi Master čas, razdaljo in preverjeni višinski podatek. Pri več disciplinah ne ugibaj manjkajočih ur; preostale Master razdalje ostanejo vidne. Iz opomb odstrani le tiste ponovitve, ki so zanesljivo in brez izgube pomena prenesene zgoraj, ohrani pogoje, družinske ugodnosti, spore, časovne razpone in vire. Ne ustvarjaj programa iz starih/opisnih opomb avtomatsko. Ne spreminjaj F/G samo zaradi prikaza ter ohrani varen celodnevni izvoz za več različnih štartov. Pred objavo preveri SL/EN, telefon/namizje, razdalje in koledarske povezave. Če uradni podatki še niso objavljeni, ne blokiraj objave dogodka; dopolni ob naslednji redni osvežitvi.

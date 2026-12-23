@@ -201,6 +201,44 @@ describe('structured public start times', () => {
   });
 });
 
+describe('partial verified discipline programme', () => {
+  const event = { ...baseEvent, year: '2027', date: '2027-03-07', distances: '10;20;30', startTime: '10:00' };
+  const programme = 'Program disciplin: Trasa 20 | 20 km | 2027-03-07 predvidoma 10:30 | okoli 175 m+ | kraj: Gozd; Trasa 10 | 10 km | 2027-03-07 10:00 | 390 m+; Otroški tek | | 2027-03-08 od 09:00 | otroški tek; Trasa 30 | 30 km |';
+  it('displays confirmed distances without inventing exact times, separates provisional and from, preserves prose', () => {
+    const result = buildProfileNotes({ ...event, publicNotes: 'Prijava je odprta.\n' + programme }, 'sl');
+    assert.equal(result.hideDistances, true);
+    assert.equal(result.hideStartTime, true);
+    assert.equal(result.publicNotes, 'Prijava je odprta.');
+    assert.deepEqual(result.starts.map(x => [x.name, x.distance, x.time, x.tentative, x.from, x.approximateElevation]), [
+      ['Trasa 10','10','10:00',undefined,undefined,undefined],
+      ['Trasa 20','20','10:30',true,undefined,true],
+      ['Otroški tek','','09:00',undefined,true,undefined],
+      ['Trasa 30','30','',undefined,undefined,undefined]
+    ]);
+  });
+  it('retains the Master distance list if programme is incomplete', () => {
+    const result = buildProfileNotes({ ...event, publicNotes: 'Program disciplin: Trasa 10 | 10 km | 2027-03-07 10:00' }, 'en');
+    assert.equal(result.hideDistances, false);
+    assert.equal(result.starts.length, 1);
+  });
+  it('rejects mixed, duplicate, contradictory or invalid programme data without losing source notes', () => {
+    for (const publicNotes of [
+      programme.replace('20 km','21 km'),
+      programme.replace('Trasa 20','Trasa 10'),
+      programme.replace('2027-03-08','2027-03-10'),
+      programme.replace('10:30','25:30'),
+      programme.replace('175 m+','175 m'),
+      programme + '\nŠtarti: Trasa 10 | 10 km | 2027-03-07 10:00',
+      programme + '\nPrijave odprte.'
+    ]) {
+      const result = buildProfileNotes({...event, publicNotes}, 'sl');
+      assert.deepEqual(result.starts, []);
+      assert.equal(result.publicNotes, publicNotes);
+      assert.equal(result.hideDistances, false);
+    }
+  });
+});
+
 describe('race detail view model', () => {
   it('shows the organizer name and safe website link', () => {
     const organizer = buildOrganizerView({ ...baseEvent, additionalData: { ...richAdditional, organizerName: 'Športno društvo', organizerUrl: 'https://example.com/club' } });

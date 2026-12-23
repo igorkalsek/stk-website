@@ -414,6 +414,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   };
 
   const formatFamilyNote = (value: string) => {
+    value = value.split(/\r?\n/).filter(line => !/^Program disciplin\s*:/iu.test(line.trim())).join('\n');
     const markerPattern = /družinam\s+prijazno\s*[:\-–—]?\s*/iu;
     let note = value.replace(/\s+/g, ' ').trim();
     if (!note) return '';
