@@ -326,7 +326,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
       store?.setItem(STORAGE,JSON.stringify(record));
       if(imported && store?.getItem(STORAGE)===JSON.stringify(record)){
        const url=new URL(location.href);url.searchParams.delete('plannerFrom');
-       history.replaceState(null,'',url.pathname+url.search+url.hash);
+       history.replaceState(history.state,'',url.pathname+url.search+url.hash);
       }
      } catch{/* races remain saved even if the draft preferences do not persist */}
      dispatchSavedRacesChanged(); onSaved();

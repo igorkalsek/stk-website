@@ -121,7 +121,7 @@ describe('finder pages share URL state wiring', () => {
   it('input and change use replaceState', () => { for (const page of [sl,en]) assert.match(page, /history\.replaceState/); });
   it('clear removes params', () => { for (const page of [sl,en]) assert.match(page, /clearFinderUrlState\(activeYear\)/); });
   it('quick picks are restored', () => { for (const page of [sl,en]) assert.match(page, /normalizedState\.quick\.forEach\(\(quickPick\) => selectedQuickPicks\.add\(quickPick\)\)/); });
-  it('popstate reapplies state', () => { for (const page of [sl,en]) assert.match(page, /addEventListener\('popstate', restoreFromCurrentUrl\)/); });
+  it('popstate reapplies state', () => { for (const page of [sl,en]) assert.match(page, /addEventListener\('popstate', \(\) => restoreFromCurrentUrl\(\)\)/); });
   it('Slovenian and English use the same controller and URL utility', () => {
     assert.match(slPage, /initializeRaceFinder\(sloveneRaceFinderLocale\)/);
     assert.match(enPage, /initializeRaceFinder\(englishRaceFinderLocale\)/);
@@ -175,13 +175,13 @@ describe('finder pages share URL state wiring', () => {
 
   it('restoreFromCurrentUrl suppresses analytics state before rendering and clears pending search debounce', () => {
     for (const page of [sl,en]) {
-      assert.match(page, /const restoreFromCurrentUrl = \(\) => \{[\s\S]*state\.userInteracted = false;[\s\S]*state\.lastLoggedSearchSignature = '';[\s\S]*if \(searchUrlTimer\) window\.clearTimeout\(searchUrlTimer\);[\s\S]*renderResults\(\);[\s\S]*syncUrlFromControls\(\);[\s\S]*\};/);
+      assert.match(page, /const restoreFromCurrentUrl = \(preserveCount = false\) => \{[\s\S]*state\.userInteracted = false;[\s\S]*state\.lastLoggedSearchSignature = '';[\s\S]*if \(searchUrlTimer\) window\.clearTimeout\(searchUrlTimer\);[\s\S]*renderResults\(\);[\s\S]*syncUrlFromControls\(\);[\s\S]*\};/);
     }
   });
   it('popstate and pageshow reuse analytics-suppressed URL restoration', () => {
     for (const page of [sl,en]) {
-      assert.match(page, /window\.addEventListener\('popstate', restoreFromCurrentUrl\)/);
-      assert.match(page, /window\.addEventListener\('pageshow', \(event\) => \{ if \(event\.persisted\) restoreFromCurrentUrl\(\); \}\)/);
+      assert.match(page, /window\.addEventListener\('popstate', \(\) => restoreFromCurrentUrl\(\)\)/);
+      assert.match(page, /window\.addEventListener\('pageshow', \(event\) => \{ if \(event\.persisted\) \{ restoreFromCurrentUrl\(true\); restoreContextBackPosition\(\); \} \}\)/);
     }
   });
   it('generic change listener also ignores searchInput', () => {

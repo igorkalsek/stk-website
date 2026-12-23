@@ -1555,3 +1555,27 @@ for (const path of ['/iskalnik-tekov/', '/en/find-races/']) for (const width of 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+for (const lang of ['sl', 'en'] as const) test(`preserves Show more and exact clicked race position on ${lang} finder Back`, async ({ page }) => {
+  const finder = lang === 'sl' ? '/iskalnik-tekov/' : '/en/find-races/';
+  await page.setViewportSize({ width: lang === 'sl' ? 390 : 1440, height: 844 });
+  const before = Array.from({ length: 34 }, (_, index) => race(String(300 + index), '2027-01-02', `Trail warmup ${String(index).padStart(2, '0')}`, 'Bovec', 'Goriška', 'trail', '10', ''));
+  const real = race('20', '2027-07-31', 'K24 Ultra Trail', 'Črna na Koroškem', 'Koroška', 'trail', '100', '');
+  await mockFinderApis(page, { '2026': races2026, '2027': [...before, real] });
+  await page.goto(`${finder}?year=2027&surface=trail`);
+  await expect(page.locator('.search-event-card')).toHaveCount(30);
+  await page.locator('[data-show-more]').click();
+  await expect(page.locator('.search-event-card')).toHaveCount(35);
+  const clicked = page.locator('.search-event-title-link').filter({ hasText: 'K24 Ultra Trail' });
+  await clicked.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const top = await clicked.evaluate(el => el.getBoundingClientRect().top);
+  await clicked.click();
+  const back = page.locator('.context-back-nav .context-back-link');
+  await expect(back).toHaveText(lang === 'sl' ? /Nazaj na rezultate/ : /Back to results/);
+  await expect(back).toHaveAttribute('data-context-back-active', 'true');
+  await back.click();
+  await expect(page).toHaveURL(new RegExp(`${finder}\\?year=2027&surface=trail$`));
+  await expect(page.locator('.search-event-card')).toHaveCount(35);
+  await expect(page.locator('[data-filter="surface"]')).toHaveValue('trail');
+  await expect.poll(async () => Math.abs(await clicked.evaluate(el => el.getBoundingClientRect().top) - top)).toBeLessThan(35);
+});

@@ -1,6 +1,7 @@
 ---
 import homeScreenInviteScript from '../home-screen-invite-client.js?raw';
 import Header from '../components/Header.astro';
+import ContextBack from '../components/ContextBack.astro';
 import Footer from '../components/Footer.astro';
 import FeatureHint from '../components/FeatureHint.astro';
 import '../styles/global.css';
@@ -46,6 +47,20 @@ const {
 const pageTitle = title === 'Slovenski Tekaški Koledar' || title.includes('|') ? title : `${title} | Slovenski Tekaški Koledar`;
 const canonicalUrl = canonicalUrlOverride ?? new URL(canonicalPath ?? Astro.url.pathname, Astro.site).href;
 const resolvedNavItems = navItems ?? getNavItems(lang);
+const path = Astro.url.pathname;
+const english = lang === 'en';
+const home = english ? '/en/' : '/';
+const finder = english ? '/en/find-races/' : '/iskalnik-tekov/';
+const organisers = english ? '/en/for-organizers/' : '/za-organizatorje/';
+const planner = path === '/moji-teki/' || path === '/en/my-races/';
+const secondaryHomePaths = new Set(['/osebni-koledar/', '/en/personal-calendar/', '/o-projektu/', '/o-projektu-in-zasebnost/', '/zasebnost/', '/pogoji-uporabe/', '/en/terms-of-use/', '/druzinam-prijazni-teki/', '/en/family-friendly-races/', '/skupinski-teki/', '/en/group-runs/']);
+const secondaryFinderPaths = new Set(['/izbor-tekov/', '/en/race-selection/', '/dodaj-ali-popravi-tek/', '/en/add-or-correct-race/']);
+const secondaryOrganiserPaths = new Set(['/za-organizatorje/termini-2027/', '/en/for-organizers/2027-race-dates/']);
+const back = planner ? { href: path, label: english ? 'Back to My races' : 'Nazaj na moje teke' }
+  : secondaryHomePaths.has(path) ? { href: home, label: english ? 'Back to home' : 'Nazaj na naslovnico' }
+  : secondaryFinderPaths.has(path) ? { href: finder, label: english ? 'Race finder' : 'Iskalnik tekov' }
+  : secondaryOrganiserPaths.has(path) ? { href: organisers, label: english ? 'Back to organisers' : 'Nazaj za organizatorje' }
+  : null;
 const openGraphLocale = lang === 'en' ? 'en_US' : 'sl_SI';
 const openGraphImageUrl = socialPreview ? new URL(socialPreview.path, Astro.site).href : 'https://tekaski-koledar.si/stk-logo.jpeg';
 const openGraphImageAlt = socialPreview?.alt ?? (lang === 'en' ? 'Slovenski Tekaški Koledar logo' : 'Logotip Slovenskega Tekaškega Koledarja');
@@ -90,6 +105,7 @@ const openGraphImageAlt = socialPreview?.alt ?? (lang === 'en' ? 'Slovenski Teka
   </head>
   <body>
     <Header navItems={resolvedNavItems} brandHref={brandHref} brandLabel={brandLabel} navLabel={navLabel} menuLabel={menuLabel} languageSwitchHref={languageSwitchHref} />
+    {back && <ContextBack href={back.href} label={back.label} lang={lang} wrapper planner={planner} />}
     <slot />
     <FeatureHint lang={lang === 'en' ? 'en' : 'sl'} />
     <Footer lang={lang} languageSwitchHref={languageSwitchHref} />
@@ -98,7 +114,9 @@ const openGraphImageAlt = socialPreview?.alt ?? (lang === 'en' ? 'Slovenski Teka
 
 <script>
   import { initializeStkAnalyticsClickTracking, initializeStkAnalyticsImpressionTracking } from '../lib/stkAnalytics';
+  import { initializeContextBack } from '../utils-context-back';
 
   initializeStkAnalyticsClickTracking();
   initializeStkAnalyticsImpressionTracking();
+  initializeContextBack();
 </script>

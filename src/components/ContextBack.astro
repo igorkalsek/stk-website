@@ -1,0 +1,7 @@
+---
+interface Props { href: string; label: string; lang?: string; wrapper?: boolean; planner?: boolean; }
+const { href, label, lang = 'sl', wrapper = false, planner = false } = Astro.props;
+---
+<nav class:list={['context-back-nav', { 'container context-back-page': wrapper }]} aria-label={lang === 'en' ? 'Navigation' : 'Navigacija'} data-context-back-planner={planner ? '' : undefined} hidden={planner ? true : undefined}>
+  <a class="context-back-link" href={href} data-context-back-link><span aria-hidden="true">←</span><span data-context-back-label>{label}</span></a>
+</nav>
