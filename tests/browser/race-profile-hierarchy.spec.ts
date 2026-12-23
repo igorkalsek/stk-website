@@ -201,7 +201,9 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     await expect(startRows.locator('strong')).toHaveText(['Bora Ultra', 'Trieste Ultra', 'TransKarst', 'Borderless', 'Karst', 'Half', 'Half – rekreativno', 'Family', 'Borin']);
     await expect(startRows.locator('time[data-start-label]')).toHaveCount(8);
     await expect(startRows.locator('.start-elevation')).toHaveCount(9);
-    await expect(startRows.first().locator('.start-place')).toHaveText('Piazza della Borsa, Trst');
+    await expect(page.locator('.event-detail-start-times .start-group-place')).toHaveText(sl ? ['Štart: Piazza della Borsa, Trst', 'Štart: Bora Village, PortoPiccolo'] : ['Start: Piazza della Borsa, Trst', 'Start: Bora Village, PortoPiccolo']);
+    await expect(startRows.locator('.start-place')).toHaveCount(0);
+    await expect(page.locator('.event-detail-start-times .start-day-heading')).toHaveCount(2);
     await expect(startRows.first().locator('time')).toHaveAttribute('datetime', '2027-01-09T19:00');
     await expect(startRows.last().locator('.start-qualifier')).toHaveText(sl ? 'Predvidoma' : 'Provisional');
     await expect(notes).not.toContainText('Piazza della Borsa');
