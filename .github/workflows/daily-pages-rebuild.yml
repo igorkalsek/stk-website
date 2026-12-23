@@ -6,12 +6,26 @@ on:
       timezone: "Europe/Ljubljana"
   workflow_dispatch:
 
+permissions:
+  contents: read
+concurrency:
+  group: stk-daily-pages-rebuild
+  cancel-in-progress: false
+
 jobs:
   trigger-pages-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 22
 
     steps:
+      # Capture the previous production publication. A failed read must never prevent the regular rebuild.
+      - name: Record previous public build
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: |
+          curl --fail --silent --show-error --max-time 20 \
+            'https://tekaski-koledar.si/.stk-build-complete.json' \
+            -H 'Cache-Control: no-cache' -o "$RUNNER_TEMP/stk-before.json"
       - name: Trigger Cloudflare Pages deployment
         env:
           DEPLOY_HOOK_URL: ${{ secrets.CLOUDFLARE_PAGES_DEPLOY_HOOK_URL }}
@@ -24,3 +38,40 @@ jobs:
             --request POST \
             --data "" \
             "$DEPLOY_HOOK_URL"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        if: github.ref == 'refs/heads/main'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        if: github.ref == 'refs/heads/main'
+        with:
+          node-version: '24'
+      - name: Restore last confirmed IndexNow baseline
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/stk-indexnow-state.json
+          key: stk-indexnow-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: stk-indexnow-v1-
+      - name: Establish safe baseline when there is no previous cache
+        id: baseline
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          STATE="$RUNNER_TEMP/stk-indexnow-state.json"
+          if [ ! -s "$STATE" ]; then
+            # Seed from the live public snapshot before rebuilding; never submit the old catalog.
+            jq -e '.complete == true and .indexNow.version == 1' "$RUNNER_TEMP/stk-before.json" >/dev/null
+            cp "$RUNNER_TEMP/stk-before.json" "$STATE"
+          fi
+      - name: Notify IndexNow only after new production publication
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          STK_PREVIOUS_BUILD_ID=$(jq -er '.indexNow.buildId' "$RUNNER_TEMP/stk-before.json")
+          export STK_PREVIOUS_BUILD_ID
+          node scripts/indexnow.mjs "$RUNNER_TEMP/stk-indexnow-state.json"
+      - name: Preserve confirmed baseline (including on delivery failure)
+        if: always() && github.ref == 'refs/heads/main' && steps.baseline.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/stk-indexnow-state.json
+          key: stk-indexnow-v1-${{ github.run_id }}-${{ github.run_attempt }}
