@@ -204,6 +204,7 @@ export const initializeFinderReturnLinks = () => {
   const resolved = resolveFinderReturnUrl(new URLSearchParams(window.location.search), language, detailYear, window.location.origin);
 
   document.querySelectorAll<HTMLAnchorElement>('[data-finder-return-link]').forEach((link) => {
+    if (link.dataset.contextBackActive === 'true') return;
     link.href = resolved.href;
     if (resolved.hasContext && link.dataset.finderReturnContextLabel) {
       const label = link.querySelector('[data-finder-return-label]') ?? link;

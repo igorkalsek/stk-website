@@ -186,10 +186,10 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
     {event ? (
       <>
         <section class="section container event-detail-top-section" aria-labelledby="event-detail-title">
+          <nav class="context-back-nav event-detail-breadcrumb" aria-label="Navigation">
+            <a class="context-back-link" href={searchPath} data-context-back-link data-finder-return-link data-finder-return-context-label="Back to results"><span aria-hidden="true">←</span><span class="event-detail-breadcrumb-label" data-finder-return-label data-context-back-label>Race finder</span></a>
+          </nav>
           <div class="event-detail-profile-hero premium-panel">
-            <nav class="event-detail-breadcrumb" aria-label="Navigation">
-              <a href={searchPath} data-finder-return-link data-finder-return-context-label="Back to results"><span aria-hidden="true">←</span><span class="event-detail-breadcrumb-label" data-finder-return-label>Race finder</span></a>
-            </nav>
             <div class="event-detail-language-switch">{!heroDateParts && <span class="eyebrow">Race profile · {year}</span>}<a href={slovenePath} hreflang="sl">Slovenščina</a></div>
             <div class="event-detail-hero-layout">
               <div class="event-detail-hero-overline">
@@ -443,7 +443,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
             <p>Discover other confirmed 2027 races in {guideGroup.title}.</p>
             <a class="button button-secondary-light" href={runSloveniaPath(guideGroup)}>Explore {guideGroup.title} →</a>
           </article>}
-          <p class="event-detail-back"><a class="button button-secondary-light" href={searchPath} data-finder-return-link data-finder-return-context-label="Back to results">Back to race finder</a></p>
+          <p class="event-detail-back"><a class="button button-secondary-light" href={searchPath} data-context-back-link data-finder-return-link data-finder-return-context-label="Back to results">Back to race finder</a></p>
         </section>
       </>
     ) : (

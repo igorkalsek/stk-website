@@ -684,6 +684,7 @@ export const initMyRacesTabs = (root = document) => {
     }
     root.querySelectorAll<HTMLElement>('[data-my-races-panel]').forEach((panel) => { panel.hidden = panel.dataset.myRacesPanel !== selected; });
     tabs.forEach((tab) => { const active = tab === button; tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1; });
+    document.dispatchEvent(new Event('stk:my-races-tab-changed'));
     if (selected === 'season') {
       const seasonMount = root.querySelector<HTMLElement>('[data-my-season-app]');
       if (seasonMount?.dataset.seasonLoading !== undefined) {
@@ -837,7 +838,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     const url = new URL(window.location.href);
     url.searchParams.set('view', 'season');
     url.searchParams.set('year', year);
-    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    window.history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`);
   };
 
   const showCompletionFeedback = (race: Pick<SavedRace, 'title' | 'year' | 'eventId'>, achievements: AchievementKey[]) => {

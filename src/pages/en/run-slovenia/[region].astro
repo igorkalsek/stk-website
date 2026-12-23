@@ -1,6 +1,7 @@
 ---
 import '../../../styles/run-slovenia.css';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import ContextBack from '../../../components/ContextBack.astro';
 import PlaceAiNotice from '../../../components/PlaceAiNotice.astro';
 import { getPublicYearData } from '../../../utils-build-data';
 import { RUN_SLOVENIA_GROUPS, resolveRunSloveniaEvents, runSloveniaPath, runSloveniaDateLabel, runSloveniaDistanceLabel, type RunSloveniaGroup } from '../../../utils-run-slovenia';
@@ -22,24 +23,24 @@ const hasImages = Boolean(heroImage||featuredImage||more.some(r=>runSloveniaImag
 ---
 <BaseLayout title={`${group.title} Running Races 2027 | Run Slovenia`} description={group.intro + ' Confirmed dates, distances, official links and race profiles.'} lang="en" canonicalPath={runSloveniaPath(group)} languageSwitchHref="/iskalnik-tekov/?year=2027" brandHref="/en/" brandLabel="Slovenski Tekaški Koledar - English home" navLabel="Main navigation" menuLabel="Menu">
   <main class="container rg-detail" data-run-slovenia-region={group.slug}>
-    <p class="rg-breadcrumb"><a href="/en/#run-guide-title">← Run Slovenia / 2027</a></p>
+    <ContextBack lang="en" href="/en/#run-guide-title" label="Back to Run Slovenia" />
     <header class="rg-d-hero" style={heroImage ? `--hero:url('${heroImage.src}')` : undefined}>
       <div><span class="rg-kicker">Run Slovenia · 2027</span><h1>{group.title}</h1><p>{group.intro}</p><a class="button button-secondary-light" href="/en/find-races/?year=2027">Find all 2027 races</a></div>
     </header>
     {hasImages && <PlaceAiNotice lang="en" home class="rg-note" />}
     {highlight && <section aria-labelledby="rg-featured"><h2 id="rg-featured" class="rg-section-title">Start with an international highlight</h2>
-      <article class="rg-top" data-analytics-event-id={getStableEventId(highlight)} data-analytics-event-name={highlight.title} data-analytics-event-date={highlight.date} data-analytics-event-year={highlight.year}>
+      <article class="rg-top" id={`run-race-${getStableEventId(highlight).toLowerCase()}`} data-analytics-event-id={getStableEventId(highlight)} data-analytics-event-name={highlight.title} data-analytics-event-date={highlight.date} data-analytics-event-year={highlight.year}>
         {featuredImage ? <img src={featuredImage.src} alt={featuredImage.alt} width="960" height="540" loading="lazy" decoding="async"/> : <div class="rg-region-placeholder" aria-hidden="true"><img src="/stk-logo.jpeg" alt="" width="80" height="80" /></div>}
         <div class="rg-top-copy"><time class="rg-date" datetime={highlight.date}>{runSloveniaDateLabel(highlight)}</time><h3><a href={buildEnglishEventDetailPath(highlight)}>{highlight.displayTitle}</a></h3><p>{highlight.place} · {formatEnglishRegion(highlight.region)}</p><p>{runSloveniaDistanceLabel(highlight)}</p><a class="button button-secondary-light" href={buildEnglishEventDetailPath(highlight)}>Race details</a></div>
       </article>
     </section>}
     <section aria-labelledby="rg-more"><h2 id="rg-more" class="rg-section-title" >{highlight?'Discover more races in the region':'Discover races in the region'}</h2><p class="rg-sub">More ways to run in Slovenia — compare dates and explore every race profile.</p>
-      {more.length ? <div class="rg-races">{more.map(r=>{const image=runSloveniaImage(r); return <article class="rg-race" data-analytics-event-id={getStableEventId(r)} data-analytics-event-name={r.title} data-analytics-event-date={r.date} data-analytics-event-year={r.year}>
+      {more.length ? <div class="rg-races">{more.map(r=>{const image=runSloveniaImage(r); return <article class="rg-race" id={`run-race-${getStableEventId(r).toLowerCase()}`} data-analytics-event-id={getStableEventId(r)} data-analytics-event-name={r.title} data-analytics-event-date={r.date} data-analytics-event-year={r.year}>
         {image ? <img src={image.responsive?.thumbnail??image.src} alt={image.alt} width="94" height="94" loading="lazy" decoding="async"/> : <div class="rg-region-placeholder" aria-hidden="true"><img src="/stk-logo.jpeg" alt="" width="80" height="80" /></div>}
         <div><time class="rg-date" datetime={r.date}>{runSloveniaDateLabel(r)}</time><h3><a href={buildEnglishEventDetailPath(r)}>{r.displayTitle}</a></h3><p>{r.place} · {runSloveniaDistanceLabel(r)}</p><a class="rg-race-link" href={buildEnglishEventDetailPath(r)}>Race details →</a></div>
       </article>})}</div> : <p>No other confirmed upcoming pilot races in this selection. Use the calendar to see the latest events.</p>}
     </section>
-    <div class="rg-links"><a class="button button-secondary-light" href="/en/find-races/?year=2027">Explore all races</a><a class="button button-secondary-light" href="/en/#run-guide-title">Back to Run Slovenia</a></div>
+    <div class="rg-links"><a class="button button-secondary-light" href="/en/find-races/?year=2027">Explore all races</a><a class="button button-secondary-light" href="/en/#run-guide-title" data-context-back-link>Back to Run Slovenia</a></div>
     <p class="rg-sub rg-disclaimer">Dates and race details come from the independent STK calendar. Always check the organizer’s current information before booking travel or registering.</p>
   </main>
 </BaseLayout>

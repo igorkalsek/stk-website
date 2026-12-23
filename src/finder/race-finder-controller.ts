@@ -13,6 +13,7 @@ import { getRegistrationFeeBounds } from '../utils-registration-fees.js';
   import { renderActionIcon } from '../utils-action-icons';
   import { initSavedRaceButtons } from '../saved-races-client';
   import { buildMasterApiPath, getPublicYearFromSearchParams, isAdditionalDataEnabledForYear, isSupportedPublicYear, type PublicYear } from '../utils-public-year';
+  import { restoreContextBackPosition, restoreFinderContextCount, saveFinderContextCount } from '../utils-context-back';
   import { buildDetailUrlWithFinderReturn, buildFinderUrl, buildFinderUrlForLanguage, buildFinderUrlForYear, clearFinderUrlState, parseFinderUrlState, stateForYear, type FinderUrlState } from '../utils-finder-url-state';
   import { formatActiveFinderFilterCount, formatFinderRecoveryAction, formatFinderRecoveryReplacement, getActiveFinderFilters, getFinderRecoverySuggestions, isActiveFilterKind, removeActiveFinderFilter, type ActiveFilterLabelLookup } from '../utils-finder-active-filters';
 import { mountNearbyFinderUi, parseNearbyRadius, type NearbyUiSelection, type NearbyOriginPlace } from './race-finder-nearby-ui';
@@ -50,7 +51,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     filtered: [],
     apiAvailable: false,
     additionalStatus: additionalDataEnabled ? 'loading' : 'disabled',
-    visibleCount: PAGE_SIZE,
+    visibleCount: restoreFinderContextCount(PAGE_SIZE),
     userInteracted: false,
     lastLoggedSearchSignature: ''
   };
@@ -534,7 +535,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     const nextPath = canonicalPathForState(finderState);
     if (`${window.location.pathname}${window.location.search}` !== nextPath) {
       if (push) history.pushState(null, '', `${nextPath}${window.location.hash}`);
-      else history.replaceState(null, '', `${nextPath}${window.location.hash}`);
+      else history.replaceState(history.state, '', `${nextPath}${window.location.hash}`);
     }
     updateDerivedFinderLinks(finderState);
     renderActiveFilters(finderState);
@@ -697,13 +698,13 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
 
   const applyFinderUrlStateToControls = rebuildControlsFromFinderState;
 
-  const restoreFromCurrentUrl = () => {
+  const restoreFromCurrentUrl = (preserveCount = false) => {
     if (!state.apiAvailable) return;
     state.userInteracted = false;
     state.lastLoggedSearchSignature = '';
     if (searchUrlTimer) window.clearTimeout(searchUrlTimer);
     applyFinderUrlStateToControls(stateForYear(parseFinderUrlState(new URLSearchParams(window.location.search)), activeYear));
-    state.visibleCount = PAGE_SIZE;
+    state.visibleCount = preserveCount ? state.visibleCount : restoreFinderContextCount(PAGE_SIZE);
     renderResults();
     syncUrlFromControls();
   };
@@ -1289,6 +1290,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     }
     if (moreElement) moreElement.hidden = visibleCount >= count;
     updateQuickPickStates();
+    restoreContextBackPosition();
   };
 
   let loadGeneration = 0;
@@ -1530,8 +1532,11 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     }
   });
 
-  window.addEventListener('popstate', restoreFromCurrentUrl);
-  window.addEventListener('pageshow', (event) => { if (event.persisted) restoreFromCurrentUrl(); });
+  window.addEventListener('popstate', () => restoreFromCurrentUrl());
+  window.addEventListener('pageshow', (event) => { if (event.persisted) { restoreFromCurrentUrl(true); restoreContextBackPosition(); } });
+  document.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('[data-search-results] a[href], [data-finder-season-planner]')) saveFinderContextCount(state.visibleCount);
+  }, { capture: true });
   window.addEventListener('hashchange', () => {
     syncMobileFilterPanel();
     revealDiscoveryTarget();

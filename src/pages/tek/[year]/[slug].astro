@@ -168,10 +168,10 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
     {event ? (
       <>
         <section class="section container event-detail-top-section" aria-labelledby="event-detail-title">
+          <nav class="context-back-nav event-detail-breadcrumb" aria-label="Navigacija">
+            <a class="context-back-link" href={searchPath} data-context-back-link data-finder-return-link data-finder-return-context-label="Nazaj na rezultate"><span aria-hidden="true">←</span><span class="event-detail-breadcrumb-label" data-finder-return-label data-context-back-label>Iskalnik tekov</span></a>
+          </nav>
           <div class="event-detail-profile-hero premium-panel">
-            <nav class="event-detail-breadcrumb" aria-label="Navigacija">
-              <a href={searchPath} data-finder-return-link data-finder-return-context-label="Nazaj na rezultate"><span aria-hidden="true">←</span><span class="event-detail-breadcrumb-label" data-finder-return-label>Iskalnik tekov</span></a>
-            </nav>
             <div class="event-detail-language-switch">{!heroDateParts && <span class="eyebrow">Profil teka · {year}</span>}<a href={englishPath} hreflang="en">English</a></div>
             <div class="event-detail-hero-layout">
               <div class="event-detail-hero-overline">
@@ -420,7 +420,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
             </aside>
           </div>
           <RelatedRaceCards races={relatedRaces} language="sl" />
-          <p class="event-detail-back"><a class="button button-secondary-light" href={searchPath} data-finder-return-link data-finder-return-context-label="Nazaj na rezultate">Nazaj na iskalnik tekov</a></p>
+          <p class="event-detail-back"><a class="button button-secondary-light" href={searchPath} data-context-back-link data-finder-return-link data-finder-return-context-label="Nazaj na rezultate">Nazaj na iskalnik tekov</a></p>
         </section>
       </>
     ) : (
