@@ -231,8 +231,9 @@ for (const language of ['sl', 'en']) for (const width of [320, 390, 1440]) {
     await expect(starts.nth(0)).toContainText('Ankaran');
     await expect(starts.nth(0).locator('time')).toHaveAttribute('datetime', '2027-04-11T08:00');
     await expect(starts.nth(0).locator('.start-qualifier')).toHaveCount(0);
+    await expect(page.locator('.event-detail-start-times .start-group-place')).toHaveText(sl ? 'Štart: Izola' : 'Start: Izola');
+    await expect(starts.locator('.start-place')).toHaveText(['Ankaran']);
     for (const [row, time] of [[1, '10:30'], [2, '10:00'], [3, '10:00']] as const) {
-      await expect(starts.nth(row)).toContainText('Izola');
       await expect(starts.nth(row).locator('time')).toHaveAttribute('datetime', `2027-04-11T${time}`);
       await expect(starts.nth(row).locator('.start-qualifier')).toHaveText(sl ? 'Predvidoma' : 'Provisional');
     }
@@ -352,5 +353,28 @@ for (const language of ['sl', 'en'] as const) {
     await expect.poll(removals).toHaveLength(1);
     expect(saves()).toHaveLength(1);
     expect(removals()[0]).toMatchObject({ event_id: 'r000087', event_year: '2027', placement: 'race_detail', language });
+  });
+}
+
+
+for (const language of ['sl', 'en']) for (const width of [320, 390, 1440]) {
+  test(`UTVV 2027: one common start and one header per day (${language}, ${width}px)`, async ({ page }) => {
+    const sl = language === 'sl';
+    await page.setViewportSize({ width, height: 900 });
+    await page.clock.setFixedTime(new Date('2026-12-23T10:00:00Z'));
+    await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' && route.request().method() === 'GET' ? route.continue() : route.abort());
+    await page.goto(`${sl ? '/tek' : '/en/races'}/2027/r000008-utvv-i-feel-slovenia-2027/`);
+    const programme = page.locator('.event-detail-start-times');
+    await expect(programme.locator('.start-shared-place')).toHaveText(sl ? 'Skupni štart: Lavričev trg, Ajdovščina' : 'Shared start: Lavričev trg, Ajdovščina');
+    await expect(programme.locator('.start-place')).toHaveCount(0);
+    await expect(programme.locator('.start-day-heading')).toHaveCount(3);
+    await expect(programme.locator('li')).toHaveCount(9);
+    await expect(programme.locator('time')).toHaveCount(9);
+    await expect(programme.locator('time[datetime="2027-04-24T00:00"]')).toBeVisible();
+    const centurion = programme.locator('li').filter({ hasText: 'Centurion' });
+    await expect(centurion.locator('.start-distance')).toHaveText('100 km');
+    await expect(centurion.locator('.start-elevation')).toHaveText(sl ? '4.195 m+' : '4,195 m+');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }

@@ -11,6 +11,40 @@ const { starts, language } = Astro.props;
 const isEnglish = language === 'en';
 const distances = formatRaceDistanceLabels(starts.map(({ distance }) => distance), language);
 const showDate = new Set(starts.map(({ date }) => date)).size > 1;
+// Only promote a shared location when every discipline explicitly names it.
+// Never infer a missing location or merge distinct start points.
+const normalizePlace = (place?: string) => (place ?? '').trim().replace(/\s+/gu, ' ').normalize('NFC');
+const firstPlace = normalizePlace(starts[0]?.place);
+const sharedPlace = starts.length > 1 && firstPlace && starts.every(({ place }) => normalizePlace(place) === firstPlace) ? firstPlace : '';
+const groupedDates = showDate && starts.every(({ date }) => Boolean(date));
+type StartEntry = { start: ProfileStart; index: number };
+const groupPlaces = (entries: StartEntry[]) => {
+  const subgroups: Array<{ place: string; entries: StartEntry[] }> = [];
+  for (const entry of entries) {
+    // When dates are incomplete, keep location rows attached to each discipline.
+    const place = !sharedPlace && (!showDate || groupedDates) ? normalizePlace(entry.start.place) : '';
+    const prev = subgroups.at(-1);
+    if (!prev || prev.place !== place) subgroups.push({ place, entries: [entry] });
+    else prev.entries.push(entry);
+  }
+  // A single named place is already visible in its row. Merge adjacent
+  // singleton groups into a single list, keeping original order and layout.
+  const result: typeof subgroups = [];
+  for (const group of subgroups) {
+    const repeated = Boolean(group.place && group.entries.length > 1);
+    const prev = result.at(-1);
+    if (!repeated && prev && !prev.place) prev.entries.push(...group.entries);
+    else result.push(repeated ? group : { place: '', entries: [...group.entries] });
+  }
+  return result;
+};
+const groups: Array<{ date?: string; entries: Array<{ start: ProfileStart; index: number }> }> = [];
+starts.forEach((start, index) => {
+  const date = groupedDates ? start.date : undefined;
+  const last = groups[groups.length - 1];
+  if (!last || last.date !== date) groups.push({ date, entries: [{ start, index }] });
+  else last.entries.push({ start, index });
+});
 const partial = starts.some(start => !start.time || start.from);
 const dateFormatter = new Intl.DateTimeFormat(isEnglish ? 'en-GB' : 'sl-SI', {
   day: 'numeric', month: 'short', timeZone: 'UTC'
@@ -23,28 +57,42 @@ const elevationLabel = (value: string) =>
 ---
 <section class="event-detail-start-times" aria-labelledby="race-start-times-title" style={`--start-columns: ${starts.length > 4 ? 3 : starts.length}`}>
   <h2 id="race-start-times-title">{partial ? (isEnglish ? 'Race programme' : 'Program disciplin') : (isEnglish ? 'Start times' : 'Štarti po disciplinah')}</h2>
-  <ol role="list" aria-labelledby="race-start-times-title">
-    {starts.map(({ name, englishName, place, tentative, from, elevation, approximateElevation, kind, date, time }, index) => (
-      <li>
-        <div class="start-entry">
-          {(distances[index] || elevation) && <span class="start-details">
-            {distances[index] && <span class="start-distance">{distances[index]}</span>}{elevation && <span class="start-elevation">{distances[index] && ' · '}{approximateElevation && '≈ '}{elevationLabel(elevation)}</span>}
-          </span>}
-          <span class="start-caption"><strong lang={isEnglish && !englishName ? 'sl' : undefined}>{isEnglish && englishName ? englishName : name}</strong>{kind && (date || kind === 'hike') &&
-              (isEnglish || name.toLocaleLowerCase('sl-SI') !== kindLabels[kind]) && <span class="start-kind"> · {kindLabels[kind]}</span>}</span>
-          {place && <span class="start-place">{place}</span>}
-        </div>
-        {time && !from ? <time datetime={date ? `${date}T${time}` : time} data-start-label={tentative ? undefined : isEnglish ? 'Start' : 'Štart'}>
-          {showDate && date && <span class="start-date">{dateFormatter.format(new Date(`${date}T00:00:00Z`))}</span>}
-          {tentative && <span class="start-qualifier">{isEnglish ? 'Provisional' : 'Predvidoma'}</span>}
-          <span class="start-clock">{time}</span>
-        </time> : <span class="start-unconfirmed">
-          {showDate && date && <span class="start-date">{dateFormatter.format(new Date(`${date}T00:00:00Z`))}</span>}
-          {from ? <span>{isEnglish ? 'From' : 'Od'} {time}</span> : <span>{isEnglish ? 'Time not confirmed' : 'Ura ni potrjena'}</span>}
-        </span>}
-      </li>
-    ))}
-  </ol>
+  {sharedPlace && <p class="start-shared-place" id="race-start-shared-place"><span>{isEnglish ? 'Shared start' : 'Skupni štart'}:</span> <strong>{sharedPlace}</strong></p>}
+  {groups.map(({ date: groupDate, entries }, groupIndex) => (
+    <div class="start-day-group">
+      {groupDate && <p class="start-day-heading" id={`race-start-day-${groupIndex}`}>{dateFormatter.format(new Date(`${groupDate}T00:00:00Z`))}</p>}
+      {groupPlaces(entries).map(({ place: groupPlace, entries: placeEntries }, placeIndex) => {
+        const commonPlace = Boolean(groupPlace && placeEntries.length > 1);
+        const headingId = `race-start-place-${groupIndex}-${placeIndex}`;
+        const labels = ['race-start-times-title', ...(sharedPlace ? ['race-start-shared-place'] : []), ...(groupDate ? [`race-start-day-${groupIndex}`] : []), ...(commonPlace ? [headingId] : [])];
+        return <div class="start-place-group">
+          {commonPlace && <p class="start-group-place" id={headingId}><span>{isEnglish ? 'Start' : 'Štart'}:</span> <strong>{groupPlace}</strong></p>}
+          <ol role="list" aria-labelledby={labels.join(' ')} style={`--start-columns: ${placeEntries.length > 4 ? 3 : placeEntries.length}`}>
+            {placeEntries.map(({ start: { name, englishName, place, tentative, from, elevation, approximateElevation, kind, date, time }, index }) => (
+              <li>
+                <div class="start-entry">
+                  {(distances[index] || elevation) && <span class="start-details">
+                    {distances[index] && <span class="start-distance">{distances[index]}</span>}{elevation && <span class="start-elevation">{distances[index] && ' · '}{approximateElevation && '≈ '}{elevationLabel(elevation)}</span>}
+                  </span>}
+                  <span class="start-caption"><strong lang={isEnglish && !englishName ? 'sl' : undefined}>{isEnglish && englishName ? englishName : name}</strong>{kind && (date || kind === 'hike') &&
+                      (isEnglish || name.toLocaleLowerCase('sl-SI') !== kindLabels[kind]) && <span class="start-kind"> · {kindLabels[kind]}</span>}</span>
+                  {place && !sharedPlace && !commonPlace && <span class="start-place">{place}</span>}
+                </div>
+                {time && !from ? <time datetime={date ? `${date}T${time}` : time} data-start-label={tentative ? undefined : isEnglish ? 'Start' : 'Štart'}>
+                  {showDate && !groupedDates && date && <span class="start-date">{dateFormatter.format(new Date(`${date}T00:00:00Z`))}</span>}
+                  {tentative && <span class="start-qualifier">{isEnglish ? 'Provisional' : 'Predvidoma'}</span>}
+                  <span class="start-clock">{time}</span>
+                </time> : <span class="start-unconfirmed">
+                  {showDate && !groupedDates && date && <span class="start-date">{dateFormatter.format(new Date(`${date}T00:00:00Z`))}</span>}
+                  {from ? <span>{isEnglish ? 'From' : 'Od'} {time}</span> : <span>{isEnglish ? 'Time not confirmed' : 'Ura ni potrjena'}</span>}
+                </span>}
+              </li>
+            ))}
+          </ol>
+        </div>;
+      })}
+    </div>
+  ))}
 </section>
 
 <style>
@@ -62,6 +110,26 @@ const elevationLabel = (value: string) =>
     position: absolute;
     white-space: nowrap;
     width: 1px;
+  }
+
+  .start-shared-place, .start-group-place {
+    color: rgba(255, 255, 255, .9);
+    font-size: .85rem;
+    margin: 0 0 .65rem;
+    overflow-wrap: anywhere;
+  }
+
+  .start-shared-place span, .start-group-place span { color: #d4e5e8; }
+  .start-shared-place strong, .start-group-place strong { font-weight: 650; }
+  .start-place-group + .start-place-group { margin-top: .55rem; }
+  .start-day-group + .start-day-group { margin-top: .75rem; }
+  .start-day-heading {
+    color: #d4e5e8;
+    font-size: .85rem;
+    font-weight: 700;
+    margin: 0 0 .45rem;
+    padding-bottom: .3rem;
+    border-bottom: 1px solid rgba(255,255,255,.18);
   }
 
   ol {
