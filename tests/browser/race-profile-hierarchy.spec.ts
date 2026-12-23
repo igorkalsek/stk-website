@@ -196,25 +196,34 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     await page.keyboard.press('Space');
     await expect(fee.locator('p')).toBeHidden();
     await expect(page.locator('.event-detail-highlights')).toHaveCount(0);
-    await expect(startRows).toHaveCount(0);
-    // The verified 17 Dec 2026 race bulletin names the two Saturday ultras.
-    await expect(notes).toContainText(/Sobotni štart ob 19:00.*Bora Ultra.*Trieste Ultra/);
-    await expect(notes).toContainText('Piazza della Borsa');
+    await expect(startRows).toHaveCount(9);
+    // The verified 17 Dec 2026 bulletin is now rendered in the hero, not buried in prose.
+    await expect(startRows.locator('strong')).toHaveText(['Bora Ultra', 'Trieste Ultra', 'TransKarst', 'Borderless', 'Karst', 'Half', 'Half – rekreativno', 'Family', 'Borin']);
+    await expect(startRows.locator('time[data-start-label]')).toHaveCount(8);
+    await expect(startRows.locator('.start-elevation')).toHaveCount(9);
+    await expect(startRows.first().locator('.start-place')).toHaveText('Piazza della Borsa, Trst');
+    await expect(startRows.first().locator('time')).toHaveAttribute('datetime', '2027-01-09T19:00');
+    await expect(startRows.last().locator('.start-qualifier')).toHaveText(sl ? 'Predvidoma' : 'Provisional');
+    await expect(notes).not.toContainText('Piazza della Borsa');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
     await visit('r000005-9-parenzana-marathon');
     await expect(page.getByText('21–95 €', { exact: true })).toBeVisible();
     await fee.locator('summary').click();
     await expect(fee.locator('p')).toContainText('ta posamezni znesek je REVIEW');
     await expect(notes).toContainText('predvidoma 11:20/11:40/11:55');
-    const notesLink = page.getByRole('link', { name: sl ? 'Opombe o štartih' : 'Start notes' });
-    await notesLink.focus();
-    await page.keyboard.press('Enter');
-    await expect(notes).toBeFocused();
-    await expect(startRows).toHaveCount(0);
+    await expect(startRows).toHaveCount(4);
+    await expect(startRows.locator('time[data-start-label]')).toHaveCount(1);
+    await expect(startRows.locator('.start-unconfirmed')).toHaveCount(3);
+    await expect(startRows.locator('.start-unconfirmed').first()).toContainText(sl ? 'Ura ni potrjena' : 'Time not confirmed');
+    await expect(startRows.locator('time')).toHaveAttribute('datetime', '2027-03-14T11:00');
+    await expect(page.getByRole('link', { name: sl ? 'Opombe o štartih' : 'Start notes' })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
     await visit('r000044-najnaj21-2027');
     const distance = sl ? '21,1 km' : '21.1 km';
-    await expect(page.locator('.event-detail-hero-facts')).toContainText(distance);
+    await expect(startRows.locator('.start-distance')).toHaveText(distance);
+    await expect(startRows.locator('.start-elevation')).toContainText(sl ? '1.300 m+' : '1,300 m+');
     await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', new RegExp(distance.replace('.', '\\.')));
     const registration = page.locator('.event-detail-info-card-grid article').first();
     await expect(registration.locator('.registration-fee-value')).toHaveText('25–45 €');
@@ -236,8 +245,9 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     await expect(fee.locator('p')).toContainText('25 € ob plačilu do vključno 31. 12. 2026');
     await expect(fee.locator('p')).toContainText('35 € od 1. 1. do vključno 20. 3. 2027');
     await expect(fee.locator('p')).toContainText('45 € od 21. 3. 2027');
-    await expect(family.locator('p')).toContainText('otroški tek (3–10 let) ob 11:00');
-    await expect(page.getByText(/otroški tek \(3–10 let\) ob 11:00/)).toHaveCount(1);
+    await expect(family.locator('p')).toContainText('3–10 let');
+    await expect(startRows.locator('time[data-start-label]')).toHaveCount(2);
+    await expect(startRows.last().locator('time')).toHaveAttribute('datetime', '2027-03-27T11:00');
     // Family programme belongs in the family callout; the remaining notes describe the venue.
     await expect(notes).toContainText('Štart in cilj sta pred Gostiščem Rupar, Sv. Andrej nad Zmincem.');
 
@@ -264,14 +274,18 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     await map.close();
     await expect(page.locator('[data-gpx-section]')).toHaveCount(0);
     await expect(page.getByText('26–52 €', { exact: true })).toBeVisible();
-    await expect(startRows).toHaveCount(0);
-    await expect(notes.getByText(/^Štarti:/)).toContainText('Modra trasa | 15 km');
+    await expect(startRows).toHaveCount(6);
+    await expect(startRows.locator('strong')).toHaveText(['Zelena trasa', 'Rjava trasa', 'Oranžna trasa', 'Modra trasa', 'Rumena trasa', 'Bela trasa']);
+    await expect(startRows.locator('.start-distance')).toHaveText(['50 km', '35 km', '21 km', '15 km', '9 km', '4 km']);
+    await expect(startRows.locator('.start-elevation')).toHaveCount(6);
+    await expect(startRows.first().locator('.start-elevation')).toContainText(sl ? '2.766 m+' : '2,766 m+');
+    await expect(notes.getByText(/^Štarti:/)).toHaveCount(0);
     await expect(notes).toContainText('Prijave na prizorišču:');
-    await expect(page.locator('.event-detail-hero-facts')).toContainText('50 km');
 
     await visit('r000020-k24-ultra-trail');
     await expect(startRows.locator('strong')).toHaveText(['Friday shorty', 'K24 Trail', 'Gorski maraton', 'K24 Trail 24 km']);
-    await expect(startRows.locator('.start-details')).toHaveText(['10 km', '100 km', '50 km', '24 km']);
+    await expect(startRows.locator('.start-distance')).toHaveText(['10 km', '100 km', '50 km', '24 km']);
+    await expect(startRows.locator('.start-elevation')).toContainText(sl ? '5.420 m+' : '5,420 m+');
     expect(await startRows.locator('time').evaluateAll(times => times.map(time => time.getAttribute('datetime')))).toEqual([
       '2027-08-06T17:00', '2027-08-06T22:00', '2027-08-07T07:00', '2027-08-07T15:00'
     ]);
@@ -281,6 +295,13 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     await expect(course).toContainText(sl ? 'Višinski vzpon (razdalja ni navedena)' : 'Elevation gain (distance unspecified)');
     await expect(course.locator('.gpx-meta')).toContainText(sl ? ['letnica ni potrjena', 'letnica ni potrjena'] : ['year unconfirmed', 'year unconfirmed']);
     await expect(page.locator('.event-detail-highlights')).toHaveCount(0);
+
+    await visit('r000004-punce-v-jami-2027');
+    const notesLink = page.getByRole('link', { name: sl ? 'Opombe o štartih' : 'Start notes' });
+    await notesLink.focus();
+    await page.keyboard.press('Enter');
+    await expect(notes).toBeFocused();
+    await expect(startRows).toHaveCount(0);
 
     await visit('r000039-10-nocni-tek-medvode');
     await expect(page.locator('.event-detail-info-card-grid')).toHaveCount(0);
