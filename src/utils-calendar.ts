@@ -1,5 +1,5 @@
-import { hasKidsRaceNote } from './utils-event-detail.js';
-import { areEquivalentPublicActionUrls, isStructuredStartLine, isDisciplineProgrammeLine, normalizeDetailUrl } from './utils-race-detail-view.js';
+import { getStableEventId, hasKidsRaceNote } from './utils-event-detail.js';
+import { areEquivalentPublicActionUrls, buildProfileNotes, isStructuredStartLine, isDisciplineProgrammeLine, normalizeDetailUrl, type DetailEvent } from './utils-race-detail-view.js';
 export const GOOGLE_CALENDAR_SUBSCRIPTION_URL = 'https://calendar.google.com/calendar/u/0/r?cid=ebc83d7c094e5c61db2b0682a4da13734af4f2f381bafec7ccb37df56bdb1c92@group.calendar.google.com';
 export const ICAL_SUBSCRIPTION_URL = 'https://calendar.google.com/calendar/ical/ebc83d7c094e5c61db2b0682a4da13734af4f2f381bafec7ccb37df56bdb1c92%40group.calendar.google.com/public/basic.ics';
 export const WEBCAL_SUBSCRIPTION_URL = 'webcal://calendar.google.com/calendar/ical/ebc83d7c094e5c61db2b0682a4da13734af4f2f381bafec7ccb37df56bdb1c92%40group.calendar.google.com/public/basic.ics';
@@ -99,6 +99,37 @@ const getCalendarSchedule = ({ date, startTime = '' }: CalendarEventLinkInput) =
 
   const utcIso = (instant: number) => new Date(instant).toISOString().replace('.000Z', 'Z');
   return { allDay: false, start: utcIso(start), end: utcIso(start + CALENDAR_BLOCK_MS) };
+};
+
+// Calendar choices are restricted to the same validated, edition-bound
+// structured programme the profile displays. Narrative/pilot-only starts
+// remain presentation-only, even if a parser happens to recognize them.
+export const buildDisciplineCalendarChoices = (event: DetailEvent, language: 'sl' | 'en') => {
+  const lines = event.publicNotes.trim().split(/\r?\n/);
+  const programme = lines.filter(line => isStructuredStartLine(line) || isDisciplineProgrammeLine(line));
+  if (programme.length !== 1 || programme[0] !== lines.at(-1)) return [];
+  const { starts } = buildProfileNotes(event, language);
+  const formatter = new Intl.DateTimeFormat(language === 'sl' ? 'sl-SI' : 'en-GB', {
+    day: 'numeric', month: 'short', timeZone: 'UTC'
+  });
+  return starts.flatMap(start => {
+    if (!start.date || !getNextDate(start.date)) return [];
+    const startTime = !start.tentative && !start.from && start.time &&
+      getTimedStart(start.date, start.time) !== null ? start.time : undefined;
+    const name = language === 'en' && start.englishName ? start.englishName : start.name;
+    const day = formatter.format(new Date(`${start.date}T00:00:00Z`));
+    const timeLabel = startTime || (language === 'sl' ? 'cel dan – ura ni potrjena' : 'all day – time not confirmed');
+    // Keep distinct named starts even at equal distances/times; identity is
+    // stable across language switches and does not change the legacy event UID.
+    const disciplineKey = encodeURIComponent(start.name.normalize('NFC').trim().toLocaleLowerCase('sl-SI'));
+    const input: CalendarEventLinkInput = {
+      title: `${event.title} – ${name}`, date: start.date, startTime,
+      location: start.place || event.place, noticeUrl: event.noticeUrl,
+      registrationUrl: event.registrationUrl, language,
+      uid: `${event.year}-${getStableEventId(event)}-${event.date}-${disciplineKey}@slovenski-tekaski-koledar`
+    };
+    return [{ name, day, timeLabel, input }];
+  });
 };
 
 const EVENT_DETAILS = {

@@ -1,0 +1,90 @@
+---
+import {
+  type CalendarEventLinkInput, buildDisciplineCalendarChoices, buildGoogleCalendarEventUrl,
+  buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, getRaceCalendarStartTime
+} from '../utils-calendar';
+import { buildProfileNotes, type DetailEvent } from '../utils-race-detail-view';
+import { renderActionIcon } from '../utils-action-icons';
+
+interface Props { event: DetailEvent; language: 'sl' | 'en' }
+const { event, language } = Astro.props;
+const en = language === 'en';
+const defaultInput: CalendarEventLinkInput = {
+  title: event.title, date: event.date, startTime: getRaceCalendarStartTime(event),
+  location: event.place, noticeUrl: event.noticeUrl, registrationUrl: event.registrationUrl, language
+};
+const availableChoices = buildDisciplineCalendarChoices(event, language);
+// Do not introduce a redundant selector when the sole known discipline
+// already has exactly the same verified date, time and location as the default.
+const onlyChoice = availableChoices.length === 1 ? availableChoices[0].input : null;
+const choices = onlyChoice && defaultInput.startTime && onlyChoice.date === defaultInput.date &&
+  onlyChoice.startTime === defaultInput.startTime && onlyChoice.location === defaultInput.location
+  ? [] : availableChoices;
+const incompleteDates = choices.length > 0 && buildProfileNotes(event, language).starts.some(start => !start.date);
+const linksFor = (input: CalendarEventLinkInput) => ({
+  google: buildGoogleCalendarEventUrl(input), ics: buildIcsDataUrl(input),
+  filename: buildIcsFilename(input), outlook: buildOutlookCalendarEventUrl(input)
+});
+const links = linksFor(defaultInput);
+const defaultDay = new Intl.DateTimeFormat(en ? 'en-GB' : 'sl-SI', {
+  day: 'numeric', month: 'short', timeZone: 'UTC'
+}).format(new Date(`${event.date}T00:00:00Z`));
+const defaultLabel = en ? `${defaultDay} · event start day` : `${defaultDay} · prvi dan prireditve`;
+const defaultSummary = `${defaultDay} · ${defaultInput.startTime || (en ? 'all day' : 'cel dan')}`;
+const calendarChoices = choices.map(({ name, day, timeLabel, input }) => ({
+  label: `${name} · ${day} · ${timeLabel}`, summary: `${day} · ${timeLabel}`, ...linksFor(input)
+}));
+---
+{(links.google || links.ics || links.outlook) && (
+  <div class="event-detail-calendar-panel" data-race-calendar-panel>
+    <h3><span class="action-icon" set:html={renderActionIcon('calendar')}></span> {en ? 'Calendar' : 'Koledar'}</h3>
+    {calendarChoices.length > 0 && (
+      <>
+        <label data-discipline-calendar-control hidden>
+          <span>{incompleteDates ? (en ? 'Disciplines with known dates' : 'Discipline z znanim datumom') : (en ? 'Choose discipline' : 'Izberite disciplino')}</span>
+          <select data-discipline-calendar-select>
+            <option value="" data-google={links.google} data-ics={links.ics} data-filename={links.filename} data-outlook={links.outlook} data-summary={defaultSummary}>{defaultLabel}</option>
+            {calendarChoices.map((choice, index) => (
+              <option value={String(index)} data-google={choice.google} data-ics={choice.ics} data-filename={choice.filename} data-outlook={choice.outlook} data-summary={choice.summary}>{choice.label}</option>
+            ))}
+          </select>
+        </label>
+        <p data-calendar-choice-summary role="status">{defaultLabel} · {defaultInput.startTime || (en ? 'all day' : 'cel dan')}</p>
+      </>
+    )}
+    <div class="event-detail-calendar-actions">
+      {links.google && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={links.google} target="_blank" rel="noopener noreferrer" data-analytics-calendar-type="google" aria-label={en ? 'Add to Google Calendar' : 'Dodaj v Google Koledar'}><span>{en ? 'Google Calendar' : 'Google koledar'}</span></a>}
+      {links.ics && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={links.ics} download={links.filename} data-analytics-calendar-type="ics" aria-label={en ? 'Download iCal file' : 'Prenesi iCal datoteko'}><span>iCal</span></a>}
+      {links.outlook ? <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={links.outlook} target="_blank" rel="noopener noreferrer" data-analytics-calendar-type="outlook" aria-label={en ? 'Add to Outlook' : 'Dodaj v Outlook'}><span>Outlook</span></a> : links.ics && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={links.ics} download={links.filename} data-analytics-calendar-type="ics" aria-label={en ? 'Download Outlook iCal file' : 'Prenesi Outlook iCal datoteko'}><span>Outlook</span></a>}
+    </div>
+  </div>
+)}
+<script>
+  document.querySelectorAll<HTMLElement>('[data-race-calendar-panel]').forEach(panel => {
+    const control = panel.querySelector<HTMLElement>('[data-discipline-calendar-control]');
+    const select = panel.querySelector<HTMLSelectElement>('[data-discipline-calendar-select]');
+    const summary = panel.querySelector<HTMLElement>('[data-calendar-choice-summary]');
+    if (!control || !select || !summary) return;
+    const update = () => {
+      const option = select.selectedOptions[0];
+      if (!option) return;
+      panel.querySelectorAll<HTMLAnchorElement>('[data-analytics-calendar-type]').forEach(link => {
+        const type = link.dataset.analyticsCalendarType;
+        const href = type && option.dataset[type];
+        if (href) link.href = href;
+        if (type === 'ics' && option.dataset.filename) link.download = option.dataset.filename;
+      });
+      summary.textContent = option.dataset.summary || option.textContent || '';
+    };
+    select.addEventListener('change', update);
+    window.addEventListener('pageshow', update);
+    update();
+    control.hidden = false;
+  });
+</script>
+<style>
+  [data-discipline-calendar-control] { display: grid; gap: .3rem; font-size: .88rem; font-weight: 650; margin-bottom: .35rem; }
+  [data-discipline-calendar-control][hidden] { display: none; }
+  select { width: 100%; min-width: 0; min-height: 44px; padding: .5rem; border: 1px solid #9db9bf; border-radius: 8px; background: white; color: #173c46; font: inherit; }
+  [data-calendar-choice-summary] { font-size: .78rem; color: #47656d; margin: 0 0 .45rem; overflow-wrap: anywhere; }
+</style>

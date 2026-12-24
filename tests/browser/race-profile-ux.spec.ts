@@ -378,3 +378,62 @@ for (const language of ['sl', 'en']) for (const width of [320, 390, 1440]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+for (const language of ['sl', 'en']) for (const width of [320, 390, 1440]) {
+  test(`Discipline calendar choices preserve confirmed dates and safe defaults (${language}, ${width}px)`, async ({ page }) => {
+    const prefix = language === 'sl' ? '/tek' : '/en/races';
+    await page.setViewportSize({ width, height: 900 });
+    await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' && route.request().method() === 'GET' ? route.continue() : route.abort());
+    await page.goto(`${prefix}/2027/r000008-utvv-i-feel-slovenia-2027/`);
+    const panel = page.locator('[data-race-calendar-panel]');
+    const picker = panel.locator('[data-discipline-calendar-select]');
+    const google = panel.locator('[data-analytics-calendar-type="google"]');
+    const ics = panel.locator('[data-analytics-calendar-type="ics"]');
+    const outlook = panel.locator('[data-analytics-calendar-type="outlook"]');
+    const query = async (link: typeof google, key: string) => new URL((await link.getAttribute('href'))!).searchParams.get(key);
+    const icsBody = async () => decodeURIComponent((await ics.getAttribute('href'))!.split(',')[1]).replace(/\r?\n[ \t]/g, '');
+    await expect(picker).toBeVisible();
+    await expect(picker.locator('option')).toHaveCount(10);
+    expect(await query(google, 'dates')).toBe('20270423/20270424');
+    const choose = async (name: string) => picker.selectOption({ label: (await picker.locator('option').filter({ hasText: name }).first().textContent())! });
+    await choose('Legionar – drugi val');
+    expect(await query(google, 'dates')).toBe('20270425T053000Z/20270425T063000Z');
+    expect(await query(google, 'location')).toBe('Lavričev trg, Ajdovščina');
+    expect(await query(outlook, 'startdt')).toBe('2027-04-25T05:30:00Z');
+    expect(await query(outlook, 'allday')).toBe('false');
+    expect(await icsBody()).toContain('DTSTART:20270425T053000Z');
+    expect(await icsBody()).toContain('Legionar – drugi val');
+    const uid = (await icsBody()).match(/UID:([^\r\n]+)/)![1];
+    await choose('Legionar – prvi val');
+    expect(await query(google, 'dates')).toBe('20270425T050000Z/20270425T060000Z');
+    expect((await icsBody()).match(/UID:([^\r\n]+)/)![1]).not.toBe(uid);
+    await choose('Centurion');
+    expect(await query(google, 'dates')).toBe('20270423T220000Z/20270423T230000Z');
+    await picker.selectOption('');
+    expect(await query(google, 'dates')).toBe('20270423/20270424');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.goto(`${prefix}/2027/r000069-julian-alps-trail-run-by-utmb-2027/`);
+    await choose('Karavanke 50K');
+    expect(await query(google, 'dates')).toBe('20270917/20270918');
+    expect(await query(outlook, 'allday')).toBe('true');
+    expect(await icsBody()).toContain('DTSTART;VALUE=DATE:20270917');
+    await choose('Vitranc 10K');
+    expect(await query(google, 'dates')).toBe('20270919T094000Z/20270919T104000Z');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.goto(`${prefix}/2027/r000007-luka-koper-13-istrski-maraton/`);
+    // Legacy prose is not the edition-bound programme contract.
+    await expect(picker).toHaveCount(0);
+    expect(await query(google, 'dates')).toBe('20270411/20270412');
+  });
+}
+
+test('single confirmed race keeps a direct calendar action and no redundant selector', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
+  await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' && route.request().method() === 'GET' ? route.continue() : route.abort());
+  await page.goto('/tek/2027/r000074-zimska-tekaska-runda-trboje/');
+  const panel = page.locator('[data-race-calendar-panel]');
+  await expect(panel.locator('[data-discipline-calendar-select]')).toHaveCount(0);
+  const url = new URL((await panel.locator('[data-analytics-calendar-type="google"]').getAttribute('href'))!);
+  expect(url.searchParams.get('dates')).toBe('20270103T070000Z/20270103T080000Z');
+});

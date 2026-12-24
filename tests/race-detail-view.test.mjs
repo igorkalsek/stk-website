@@ -675,8 +675,8 @@ describe('race detail view model', () => {
 
   it('keeps side-panel DOM order aligned with the visual order', () => {
     const pages = [
-      { source: readFileSync('src/pages/tek/[year]/[slug].astro', 'utf8'), labels: ['Uporabna orodja', 'Koledar', 'Lokacija', 'Deljenje', 'Za organizatorje'] },
-      { source: readFileSync('src/pages/en/races/[year]/[slug].astro', 'utf8'), labels: ['Useful tools', 'Calendar', 'Location', 'Sharing', 'For organizers'] }
+      { source: readFileSync('src/pages/tek/[year]/[slug].astro', 'utf8'), labels: ['Uporabna orodja', '<RaceCalendarActions', 'Lokacija', 'Deljenje', 'Za organizatorje'] },
+      { source: readFileSync('src/pages/en/races/[year]/[slug].astro', 'utf8'), labels: ['Useful tools', '<RaceCalendarActions', 'Location', 'Sharing', 'For organizers'] }
     ];
     for (const { source, labels } of pages) {
       const asideStart = source.indexOf('class="info-card event-detail-action-panel"');
@@ -702,7 +702,7 @@ describe('race detail view model', () => {
       assert.match(page, /'button button-secondary-light race-action-registration-alternative event-detail-top-action'/);
       assert.match(page, /'button button-secondary-light race-action-notice event-detail-top-action'/);
       assert.match(page, /data-analytics-link-type=\{action\.analyticsType\}/);
-      assert.match(page, /data-analytics-calendar-type="google"/);
+      assert.match(page, /<RaceCalendarActions event=\{event\} language="(?:sl|en)" \/>/);
       assert.match(page, /detailItems.length > 0/);
       assert.match(page, /data-analytics-event-type="share_clicked"/);
       assert.match(page, /data-analytics-event-type="correction_clicked"/);
@@ -710,11 +710,13 @@ describe('race detail view model', () => {
     }
     assert.match(slovenePage, /aria-label="Najpomembnejši podatki"/);
     assert.match(slovenePage, /label: 'Razdalje'/);
-    assert.match(slovenePage, /Google koledar/);
+    const calendarComponent = readFileSync('src/components/RaceCalendarActions.astro', 'utf8');
+    assert.match(calendarComponent, /data-analytics-calendar-type="google"/);
+    assert.match(calendarComponent, /Google koledar/);
     assert.match(slovenePage, /Odpri zemljevid/);
     assert.match(englishPage, /aria-label="Key race facts"/);
     assert.match(englishPage, /label: 'Distances'/);
-    assert.match(englishPage, /Google Calendar/);
+    assert.match(calendarComponent, /Google Calendar/);
     assert.match(englishPage, /Open map/);
   });
 
