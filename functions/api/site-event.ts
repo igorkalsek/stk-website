@@ -1,7 +1,8 @@
+import { gateEnabled, gateAuthorized, gateStatus, gateVerify, type GateEnv } from '../../src/lib/analytics-session-server';
 import { SI_STAT_REGION } from '../../src/lib/stk-geo-region-map';
 
 type Cf = { country?: string; regionCode?: string };
-type Env = { STK_GEO_HMAC_KEY?: string; STK_GEO_ANALYTICS_ENABLED?: string };
+type Env = GateEnv & { STK_GEO_ANALYTICS_ENABLED?: string };
 type Context = { request: Request & { cf?: Cf }; env?: Env };
 const UPSTREAM = 'https://script.google.com/macros/s/AKfycbwSm--BvE-xGB9ZMMjyXFZRh9wNeHUEpUeJyM6aJAUEsV-HIoarel4_bN1Tlf8gG-Z3/exec';
 const MAX_BYTES = 20 * 1024;
@@ -38,6 +39,9 @@ async function boundedBody(request: Request) {
   } finally { await reader.cancel().catch(()=>{}); }
   const bytes=new Uint8Array(total);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.byteLength;}return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
 }
+export async function onRequestGet({request,env}:Context) {
+  return gateStatus(request,env);
+}
 export async function onRequestPost(context: Context) {
   const {request,env}=context;
   const origin=new URL(request.url).origin;
@@ -49,8 +53,13 @@ export async function onRequestPost(context: Context) {
   let body:string,p:Record<string,unknown>;
   try {
     body=await boundedBody(request);p=JSON.parse(body);
+    if(p && typeof p==='object' && !Array.isArray(p) && Object.hasOwn(p,'analytics_gate')) {
+      if(Object.keys(p).length!==1 || body.length>2200) return out(false,400);
+      return gateVerify(request,env,p.analytics_gate);
+    }
     if(!p||typeof p!=='object'||Array.isArray(p)||typeof p.event_type!=='string'||Object.hasOwn(p,'v'))return out(false,400);
   }catch{return out(false,400);}
+  if(gateEnabled(env) && !(await gateAuthorized(request,env))) return out(false,403);
   // Old client/disabled/missing key/test referrer: original payload, no location.
   // Never send both signed and legacy payloads. An uncertain outcome is not retried.
   const key=env?.STK_GEO_HMAC_KEY;
