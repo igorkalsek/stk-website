@@ -135,3 +135,16 @@
 .my-races-page .next-race-step > .next-registration-deadline {
  border:0;border-top:1px solid #d5e5dc;border-radius:0;background:transparent;
 }
+
+/* Cohesive planner control surface inside My races. */
+.sp-surface .sp-mode-label {font-size:.86rem;font-weight:750;color:#145e57;margin-bottom:.4rem}
+.sp-surface .sp-modes {padding:.35rem;background:#edf5f2;border:1px solid #c5ddd6;border-radius:12px}
+.sp-surface .sp-mode-hint {font-size:.85rem;margin:.45rem 0 .65rem}
+.sp-surface .sp-quick-goal,.sp-surface .sp-choices {border:1px solid #bad6d3;border-radius:12px;background:#f8fbfa;padding:.1rem .7rem}
+.sp-surface .sp-race {border:1px solid #c4dbd2;border-radius:12px;background:#fff;box-shadow:0 3px 12px #1040500c}
+.sp-surface .sp-anchor {border-color:#368a7d;background:#eef8f3}
+.sp-surface .sp-save {border:1px solid #c4dbd2;border-radius:12px;padding:.75rem;background:#f4f9f6}
+.sp-plan-start {display:grid;gap:.45rem;border:1px solid #c5ddd6;border-radius:14px;padding:.7rem;background:#f7fbf9}
+.sp-plan-start .sp-quick-goal {margin:0}
+.sp-plan-start .sp-mode-hint {margin:0}
+.sp-surface .sp-summary {margin-top:.65rem}

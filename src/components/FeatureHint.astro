@@ -46,7 +46,7 @@ const copy = lang === 'en' ? {
     const scoped = valid && ['saved','registration-return'].includes(kind);
     const group = scoped ? kind + '-' + race.year + '-' + race.eventId.toLowerCase() + '-' + race.date : kind === 'saved' || kind === 'completed' ? 'race' : kind;
     if (kind === 'registration-return' && !valid) return;
-    if (shown.has(group) || !hint.hidden || (!scoped && Date.now() - lastShown < 30000)) return;
+    if (shown.has(group) || (!scoped && (!hint.hidden || Date.now() - lastShown < 30000))) return;
     try {
       if (sessionStorage.getItem(group === 'race' ? storageKey : storageKey + '-' + group) === '1' ||
           (!scoped && Date.now() - Number(sessionStorage.getItem(recentKey) || 0) < 30000)) return;
