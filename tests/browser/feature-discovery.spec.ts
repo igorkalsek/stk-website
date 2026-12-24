@@ -76,9 +76,9 @@ for (const version of versions) for (const width of [320, 390, 768, 1440]) {
       const cards = news.locator('.news-grid').getByRole('article');
       await expect(cards).toHaveCount(3);
       expect(await news.locator('.news-grid > li').evaluateAll((items) => items.map((item) => item.getAttribute('data-news-entry'))))
-        .toEqual(['group-runs-refresh', 'data-partnership', 'my-races-completed-distance']);
-      await expect(cards.nth(0).getByRole('link')).toHaveAttribute('href', version.lang === 'sl' ? '/skupinski-teki/' : '/en/group-runs/');
-      await expect(cards.nth(1).getByRole('link')).toHaveAttribute('href', `${version.organizerHref}#data-partnership`);
+        .toEqual(['data-partnership', 'group-runs-refresh', 'my-races-completed-distance']);
+      await expect(cards.nth(0).getByRole('link')).toHaveAttribute('href', `${version.organizerHref}#data-partnership`);
+      await expect(cards.nth(1).getByRole('link')).toHaveAttribute('href', version.lang === 'sl' ? '/skupinski-teki/' : '/en/group-runs/');
       await expect(cards.nth(2).getByRole('link')).toHaveAttribute('href', `${version.myRaces}?view=season`);
       const organizer = news.locator('.news-organizer-callout');
       await expect(organizer.getByRole('link')).toHaveAttribute('href', version.organizerHref);
@@ -139,7 +139,7 @@ test.describe('news freshness in a different browser time zone', () => {
     await expect(visibleBadges).toHaveCount(1);
     await page.clock.runFor(1_000);
     await expect(visibleBadges).toHaveCount(0);
-    await expect(page.locator('.news-grid > li').first()).toHaveAttribute('data-news-entry', 'group-runs-refresh');
+    await expect(page.locator('.news-grid > li').first()).toHaveAttribute('data-news-entry', 'data-partnership');
   });
 
   test('an archived editorial pick temporarily replaces the third news card', async ({ page }) => {
@@ -157,13 +157,13 @@ test.describe('news freshness in a different browser time zone', () => {
     const cards = page.locator('.news-grid > li');
     const archive = page.locator('.news-archive > li');
     const keys = (items: typeof cards) => items.evaluateAll((elements) => elements.map((item) => item.getAttribute('data-news-entry')));
-    expect(await keys(cards)).toEqual(['organizers', 'group-runs-refresh', 'data-partnership']);
+    expect(await keys(cards)).toEqual(['organizers', 'data-partnership', 'group-runs-refresh']);
     await expect(archive.first()).toHaveAttribute('data-news-entry', 'my-races-completed-distance');
     await expect(cards.first().locator('.news-badge')).toBeHidden();
 
     await cards.first().getByRole('link').focus();
     await page.clock.runFor(1_000);
-    expect(await keys(cards)).toEqual(['group-runs-refresh', 'data-partnership', 'my-races-completed-distance']);
+    expect(await keys(cards)).toEqual(['data-partnership', 'group-runs-refresh', 'my-races-completed-distance']);
     await expect(archive.first()).toHaveAttribute('data-news-entry', 'my-races-monthly-planner');
     await expect(page.locator('.feature-discovery-news summary')).toBeFocused();
   });
