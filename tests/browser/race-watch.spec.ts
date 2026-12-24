@@ -103,7 +103,7 @@ test('2027 v1 requests are skipped when only completed or registered races are s
 });
 
 for (const language of ['sl', 'en'] as const) for (const viewport of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop', width: 1440, height: 1000 }]) {
-  test(`${language} ${viewport.name}: puts current updates above the agenda and dates older updates`, async ({ page }) => {
+  test(`${language} ${viewport.name}: keeps current updates accessible after the featured agenda and dates older updates`, async ({ page }) => {
     await page.setViewportSize(viewport);
     const { errors } = await setup(page, 'older-update');
     await page.goto(language === 'sl' ? '/moji-teki/' : '/en/my-races/');
@@ -112,7 +112,7 @@ for (const language of ['sl', 'en'] as const) for (const viewport of [{ name: 'm
     await expect(recent).toBeVisible();
     const watch = page.locator('[data-race-watch]');
     const firstRace = page.locator('[data-next-race]').first();
-    expect((await watch.boundingBox())!.y).toBeLessThan((await firstRace.boundingBox())!.y);
+    expect((await watch.boundingBox())!.y).toBeGreaterThan((await firstRace.boundingBox())!.y);
     const older = page.locator('[data-my-races-disclosure="older-updates"]');
     await expect(older.locator('[data-watch-update="UPDATED"]')).toBeHidden();
     await older.locator('summary').press('Enter');
@@ -501,7 +501,7 @@ test('a same-day visit refreshes successful cached data once, with no polling', 
 });
 
 for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 1440]) {
-  test(`U10 ${language} ${width}: next race and deadline precede the saved list`, async ({ page }) => {
+  test(`U10 ${language} ${width}: one featured next race, deadline and compact updates`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     const { initial, errors } = await setup(page);
     await page.goto(language === 'sl' ? '/moji-teki/' : '/en/my-races/');
@@ -519,13 +519,13 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
       const y = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().top + scrollY;
       return { next: y('[data-next-race-step]'), deadline: y('[data-next-registration-deadline]'), first: y('[data-next-race]'), title: y('[data-next-race] h3'), watch: y('[data-race-watch]'), export: y('.my-races-toolbar'), overflow: document.documentElement.scrollWidth > innerWidth };
     });
-    expect(layout.next).toBeLessThanOrEqual(layout.deadline);
+    expect(layout.next).toEqual(layout.first);
     expect(layout.deadline).toBeLessThan(layout.first);
     expect(layout.first).toBeLessThan(layout.export);
-    expect(layout.watch).toBeLessThan(layout.first);
+    expect(layout.watch).toBeGreaterThan(layout.first);
     expect(layout.overflow).toBe(false);
     if (width === 390) expect(layout.title).toBeLessThanOrEqual(1000);
-    await next.getByRole('link').click();
+    await first.scrollIntoViewIfNeeded();
     await expect(first).toBeInViewport();
     const tabs = page.getByRole('tab');
     await tabs.first().focus();

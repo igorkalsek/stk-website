@@ -5,7 +5,7 @@ import '../styles/my-races-page.css';
 ---
 
 <header class="my-races-header premium-panel">
-  <h1>{language === 'en' ? 'My races' : 'Moji teki'}</h1>
+  <h1><span class="mr-portal-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12a1 1 0 0 1 1 1v15l-7-5-7 5V5a1 1 0 0 1 1-1Z"/></svg></span>{language === 'en' ? 'My races' : 'Moji teki'}</h1>
   <div data-my-races-stats></div>
 </header>
 <div data-my-races-update-status-mount></div>

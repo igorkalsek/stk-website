@@ -153,3 +153,14 @@ test('failed direct save does not claim success or change profile state', async(
  await expect(page.locator('[data-feature-hint-save]')).toBeVisible();
  await expect(page.locator('.event-detail-my-race-panel [data-race-status-control]')).toHaveValue('');
 });
+
+test('a different explicit saved-race action replaces—not stacks—the current tip',async({page})=>{
+ await setup(page);
+ await page.goto('/iskalnik-tekov/?year=2027');
+ const emit=async(eventId:string,date:string)=>page.evaluate(({eventId,date})=>window.dispatchEvent(new CustomEvent('stk:feature-discovery-hint',{detail:{kind:'saved',race:{year:'2027',eventId,date}}})),{eventId,date});
+ await emit('r000008','2027-04-23');
+ await expect(page.locator('[data-feature-hint-link]')).toHaveAttribute('href',/goal=r000008/);
+ await emit('r000009','2027-05-22');
+ await expect(page.locator('[data-feature-action-hint]:visible')).toHaveCount(1);
+ await expect(page.locator('[data-feature-hint-link]')).toHaveAttribute('href',/goal=r000009/);
+});

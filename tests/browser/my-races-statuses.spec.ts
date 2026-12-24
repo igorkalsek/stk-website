@@ -341,7 +341,8 @@ test('skips a completed race today and keeps the next-race summary aligned with 
   await expect(page.locator('[data-next-race="true"]')).toHaveCount(1);
   const summary = page.locator('[data-next-race-step]');
   await expect(summary).toContainText('Maribor Test Trail');
-  await expect(summary.locator('a[href="#my-race-2026-r000102"]')).toHaveCount(1);
+  await expect(summary).toHaveAttribute('data-next-race','true');
+  await expect(page.locator('[data-next-race-step]')).toHaveCount(1);
   await expectNoUnexpectedErrors(pageErrors);
 });
 
@@ -587,7 +588,7 @@ test('integrates verified deadlines into the saved race card and summarizes the 
   await expect(summary.locator('xpath=..')).toContainText('Ljubljana Test Run');
   await expect(summary).toContainText('Cenejša prijava do 18. julija · čez 3 dni');
   await expect(summary.locator('.deadline-calendar-menu')).toHaveCount(0);
-  await expect(summary.locator('xpath=..').locator('a[href="#my-race-2026-r000101"]')).toHaveCount(1);
+  await expect(summary.locator('a[href="#my-race-2026-r000101"]')).toHaveCount(1);
 
   for (const deadline of [
     { kind: 'early', googleDate: '20260718', outlookDate: '2026-07-18' },
@@ -1238,9 +1239,7 @@ for (const [language, path] of [['sl', '/moji-teki/'], ['en', '/en/my-races/']])
       v2Race('r000101_2027', 'registered')
     ]);
     await openMyRaces(page, path);
-    const actions = card(page, '2026:r000101').locator('.mr-race-more');
-    await actions.locator(':scope > summary').click();
-    const menu = actions.locator('[data-race-calendar-menu]');
+    const menu = card(page, '2026:r000101').locator('[data-race-calendar-menu]');
     await menu.locator('summary').press('Enter');
     await expect(menu).toHaveAttribute('open', '');
     const params = async (host: string) => new URL((await menu.locator(`a[href*="${host}"]`).getAttribute('href'))!).searchParams;
@@ -1857,3 +1856,57 @@ for (const [language,path] of [['sl','/moji-teki/'],['en','/en/my-races/']] as c
     expect(events('achievement_viewed')).toHaveLength(0);
   });
 }
+
+for(const language of ['sl','en'] as const)for(const width of [390,1440]){
+ test(`premium local achievement image download, ${language} ${width}`, async ({page},testInfo)=>{
+  await page.setViewportSize({width,height:900});
+  await freezeLjubljanaDate(page);
+  await mockMyRacesApis(page);
+  await seedV2SavedRaces(page,[{...v2Race('r000104','completed'),completedKm:5}]);
+  await page.goto(language==='sl'?'/moji-teki/?view=season&year=2026':'/en/my-races/?view=season&year=2026');
+  const share=page.locator('[data-season-share-card="summary"]');
+  await expect(share).toBeVisible();
+  const before=await page.evaluate(()=>localStorage.getItem('stkSavedRacesV2'));
+  await share.click();
+  const dialog=page.locator('[data-season-share-dialog]');
+  await expect(dialog).toBeVisible();
+  const canvas=dialog.locator('canvas');
+  expect(await canvas.evaluate((el:HTMLCanvasElement)=>[el.width,el.height])).toEqual([1080,1080]);
+  const button=dialog.locator('[data-season-share-download]');
+  await expect(button).toBeEnabled();
+  await page.screenshot({path:testInfo.outputPath("share-card.png")});
+  const downloading=page.waitForEvent('download');await button.click();
+  expect((await downloading).suggestedFilename()).toBe('STK-2026-sezona.png');
+  await dialog.locator('[data-share-close]').click();
+  await expect(dialog).toHaveCount(0);
+  await page.locator('.mr-other-achievements summary').click();
+  const achievement=page.locator('[data-season-share-card="debut"]');
+  await expect(achievement).toBeVisible();
+  await achievement.click();
+  const achievementDialog=page.locator('[data-season-share-dialog]');
+  await expect(achievementDialog.locator('canvas')).toHaveAttribute('aria-label',/Debi|Debut/);
+  await expect(achievementDialog.locator('[data-season-share-download]')).toBeEnabled();
+  await achievementDialog.locator('[data-share-close]').click();
+  expect(await page.evaluate(()=>localStorage.getItem('stkSavedRacesV2'))).toBe(before);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ });
+}
+
+test('saved multi-day race calendar uses the chosen confirmed discipline',async({page})=>{
+  await freezeLjubljanaDate(page);
+  await mockMyRacesApis(page,{races2027:[{...races2026[0],datum:'2027-08-15',naziv_prireditve:byId.r000101_2027.title,razdalje_km:'10;20',opombe_javne:'Program disciplin: Prva | 10 km | 2027-08-15 09:00 | kraj: Ljubljana; Druga | 20 km | 2027-08-16 07:00 | kraj: Ljubljana'}]});
+  await seedV2SavedRaces(page,[v2Race('r000101_2027','registered')]);
+  await openMyRaces(page);
+  const menu=card(page,'2027:r000101').locator('[data-race-calendar-menu]');
+  await menu.locator('summary').click();
+  const select=menu.locator('[data-mr-calendar-choice]');
+  await expect(select).toBeVisible();
+  await select.selectOption('2');
+  const google=new URL((await menu.locator('[data-mr-calendar-type="google"]').getAttribute('href'))!);
+  expect(google.searchParams.get('dates')).toBe('20270816T050000Z/20270816T060000Z');
+  expect(google.searchParams.get('text')).toContain('Druga');
+  const outlook=new URL((await menu.locator('[data-mr-calendar-type="outlook"]').getAttribute('href'))!);
+  expect(outlook.searchParams.get('startdt')).toBe('2027-08-16T05:00:00Z');
+  const ics=(await menu.locator('[data-mr-calendar-type="ics"]').getAttribute('href'))!;
+  expect(decodeURIComponent(ics)).toContain('DTSTART:20270816T050000Z');
+});

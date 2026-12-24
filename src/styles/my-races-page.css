@@ -526,3 +526,41 @@
     padding-top: 0;
   }
 }
+
+/* Premium personal running space: a single featured next race, concise actions,
+   cohesive tabs and privately generated achievement cards. */
+.my-races-page .my-races-header h1 {display:flex;align-items:center;gap:.65rem}
+.mr-portal-mark {display:grid;place-items:center;flex:none;width:2.5rem;height:2.5rem;border:1px solid #ffffff50;border-radius:12px;background:#ffffff14}
+.mr-portal-mark svg {width:1.55rem;height:1.55rem}
+.my-races-page .my-race-card.is-next {border:1.5px solid #39897d;background:linear-gradient(170deg,#edf7f3,#fff 68%);box-shadow:0 6px 20px #10405014}
+.mr-next-label {display:flex;align-items:center;gap:.4rem;font-size:.82rem;font-weight:750;color:#145e57;margin-bottom:.6rem}
+.my-races-page .my-race-plan-around {margin:.3rem 0 .45rem;font-weight:700}
+.my-races-page .my-race-actions .mr-race-more {flex:none;width:auto;min-width:44px;align-self:start;margin:0}
+.my-races-page .mr-race-more > summary {display:grid;place-items:center;width:44px;min-height:44px;padding:.2rem;border:1px solid #c1d9d4;border-radius:10px;font-size:1.25rem}
+.my-races-page .mr-race-more[open] {width:100%}
+.my-races-page .my-race-actions-primary .race-calendar-menu {min-width:0;margin:0}
+.my-races-page .mr-calendar-choice {display:grid;gap:.3rem;font-weight:650;font-size:.86rem;grid-column:1/-1;width:100%}
+.my-races-page .mr-calendar-choice select {width:100%;min-width:0;min-height:44px;border:1px solid #93b7b0;border-radius:8px;padding:.5rem;font:inherit;background:white}
+.my-races-page .my-season-section h3 {display:flex;align-items:center;gap:.45rem;color:var(--deep-teal)}
+.my-races-page .season-stamp {border-color:#a6cfc0;box-shadow:0 3px 12px #1040500d}
+.my-races-page .achievement-card.is-achieved {background:linear-gradient(150deg,#e7f5ea,#fff);border-color:#96c9ad}
+.my-races-page .achievement-card.is-next {background:linear-gradient(150deg,#fcf7e8,#fff);border-color:#e5c27b}
+.my-races-page .season-share-achievement {display:inline-flex;align-items:center;gap:.4rem;background:transparent;border:0;color:#145e57;font:inherit;font-weight:700;min-height:44px;cursor:pointer;padding:0}
+.my-races-page .season-share-summary {display:inline-flex;align-items:center;gap:.4rem}
+.my-races-page .season-map-panel {grid-template-columns: minmax(0,1fr) minmax(0,1.15fr)}
+.my-races-page .season-map-panel .slovenia-map > svg {max-height:300px;width:100%}
+.my-races-page .season-regions-remaining .season-region.has-links {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.3rem}
+.my-races-page .season-region-planner {display:inline-flex;gap:.35rem;align-items:center;min-height:44px;font-size:.83rem}
+.season-share-dialog {max-width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #abd1c6;border-radius:16px;padding:1rem;color:#173c46;background:#fff}
+.season-share-dialog::backdrop {background:#123d4bb0}
+.season-share-dialog-head {display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.65rem}
+.season-share-dialog-head h2 {margin:0;font-size:1.1rem}
+.season-share-dialog canvas {width:100%;height:auto;max-height:58dvh;object-fit:contain;display:block;border-radius:12px}
+.season-share-actions {display:flex;gap:.5rem;flex-wrap:wrap}
+.season-share-actions [hidden] {display:none!important}
+.season-share-dialog p {font-size:.85rem;margin:.5rem 0}
+@media(max-width:720px){.my-races-page .season-map-panel{grid-template-columns:1fr}.my-races-page .season-map-panel .slovenia-map > svg{max-height:220px}.my-races-page .my-race-actions-primary .race-calendar-menu{grid-column:1/-1}}
+
+.season-share-dialog-head [data-share-close] { width:auto;flex:none;min-width:76px; }
+
+.my-races-page .season-region-planner svg {width:18px;height:18px;flex:none}
