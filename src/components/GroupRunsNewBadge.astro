@@ -1,0 +1,39 @@
+---
+interface Props { en: boolean }
+const { en } = Astro.props;
+---
+<span class="group-runs-new-badge" data-group-runs-new aria-hidden="true" hidden>{en ? 'New' : 'Novo'}</span>
+
+<script>
+  import { getTodayIsoInLjubljana } from '../utils-date';
+  import { GROUP_RUNS_PROMO_START, GROUP_RUNS_PROMO_END } from '../group-runs-promotion';
+
+  const badges = document.querySelectorAll<HTMLElement>('[data-group-runs-new]');
+  let timer: number | undefined;
+  function refreshBadges() {
+    window.clearTimeout(timer);
+    const today = getTodayIsoInLjubljana();
+    for (const badge of badges) badge.hidden = today < GROUP_RUNS_PROMO_START || today >= GROUP_RUNS_PROMO_END;
+    if (today < GROUP_RUNS_PROMO_END) timer = window.setTimeout(refreshBadges, 60_000 - (Date.now() % 60_000));
+  }
+  refreshBadges();
+  window.addEventListener('pageshow', refreshBadges);
+  document.addEventListener('visibilitychange', refreshBadges);
+</script>
+
+<style>
+  .group-runs-new-badge {
+    display: inline-block;
+    vertical-align: middle;
+    margin-inline-start: .25rem;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: #f7dfa9;
+    color: #233437;
+    font-size: .65rem;
+    font-weight: 750;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .group-runs-new-badge[hidden] { display: none; }
+</style>

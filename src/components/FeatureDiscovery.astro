@@ -1,4 +1,5 @@
 ---
+import GroupRunsNewBadge from './GroupRunsNewBadge.astro';
 import HomeUiIcon from './HomeUiIcon.astro';
 
 interface Props {
@@ -15,14 +16,14 @@ const copy = lang === 'en' ? {
   general: ['Explore races', 'Find a race that fits your plans.'],
   preferences: ['By preferences', 'Set distances and terrain.'],
   season: ['Your running season', 'See saved races and season progress.'],
-  groups: ['Run with locals', 'Group runs and social get-togethers.'],
+  groups: ['Run together', 'Group runs and local meetups.'],
 } : {
   title: 'Izkoristite več iz koledarja',
   nearby: ['Teki v bližini', 'Izberite kraj ali svojo lokacijo.'],
   general: ['Raziščite teke', 'Poiščite prireditev po svojih željah.'],
   preferences: ['Po mojih željah', 'Nastavite razdalje in podlago.'],
   season: ['Moja tekaška sezona', 'Preglejte shranjene teke in sezono.'],
-  groups: ['Poiščite tekaško družbo', 'Skupinski teki in druženja.'],
+  groups: ['Tecimo skupaj', 'Skupinski teki in druženja.'],
 };
 ---
 
@@ -46,7 +47,7 @@ const copy = lang === 'en' ? {
     </a>
     <a class="feature-discovery-link" href={groupPath}>
       <span class="feature-discovery-icon" aria-hidden="true"><HomeUiIcon kind="group" /></span>
-      <span><strong>{copy.groups[0]}</strong><small>{copy.groups[1]}</small></span>
+      <span><strong>{copy.groups[0]}<GroupRunsNewBadge en={lang === 'en'} /></strong><small>{copy.groups[1]}</small></span>
       <span class="feature-discovery-arrow" aria-hidden="true">→</span>
     </a>
   </div>
