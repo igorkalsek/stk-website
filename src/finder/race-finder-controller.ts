@@ -1429,6 +1429,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     preferenceSurfaceInputs.forEach(input => { input.checked = getRaceSurfaceCategories(filters.surface).some(category => category === input.dataset.preferenceSurface); });
     document.querySelectorAll<HTMLInputElement>('[data-preference-region]').forEach(input => { input.checked = input.value === filters.region; });
     if (preferenceFamilyInput) preferenceFamilyInput.checked = filters.family;
+    const regionDetails=preferenceRegionList?.closest('details'); if(regionDetails && filters.region) regionDetails.open=true;
     if (mobileFilterPanel) mobileFilterPanel.open = true;
     refreshPreferencePanel('form');
     preferencePanel?.scrollIntoView({block:'start'});

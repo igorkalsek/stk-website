@@ -190,8 +190,21 @@ export function initRegistrationReturnHint() {
     pending = 0; left = false;
     const race = getRace(profile);
     if (withinWindow && race && racePlannerPath(race, getLanguage(profile)) &&
-        !isRaceSaved(readSavedRaces(getStorage()).state, race)) dispatchFeatureDiscoveryHint('registration-return');
+        !isRaceSaved(readSavedRaces(getStorage()).state, race)) dispatchFeatureDiscoveryHint('registration-return', race);
   };
+  window.addEventListener('stk:save-registration-hint', event => {
+    const detail = (event as CustomEvent<{ race: SavedRaceInput; saved: boolean }>).detail;
+    const race = getRace(profile);
+    if (!detail?.race || !race || detail.race.eventId !== race.eventId || detail.race.year !== race.year || detail.race.date !== race.date || !racePlannerPath(race, getLanguage(profile))) return;
+    const existing = getSavedRaceStatus(readSavedRaces(getStorage()).state, race);
+    if (existing) { syncRaceControls(race, true, existing); detail.saved = true; return; }
+    const result = setSavedRaceStatusInStorage(getStorage(), race, 'following', profile.dataset.eventDistances);
+    if (!result.persistent || getSavedRaceStatus(readSavedRaces(getStorage()).state, race) !== 'following') return;
+    syncRaceControls(race, true, 'following');
+    trackStkEvent({ event_type:'race_saved', event_id:race.eventId, event_name:race.title, event_date:race.date, event_year:race.year, language:getLanguage(profile), placement:getPlacement(profile) });
+    dispatchSavedRacesChanged();
+    detail.saved = true;
+  });
   document.addEventListener('click', event => {
     const target = event.target instanceof Element ? event.target.closest('a[data-analytics-link-type]') : null;
     if (!target || !['prijava','registration_click'].includes(target.getAttribute('data-analytics-link-type') || '') ||

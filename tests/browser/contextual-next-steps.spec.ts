@@ -41,7 +41,7 @@ for(const en of [false,true])for(const width of [390,1440]){
   expect(await page.evaluate(()=>localStorage.getItem('stkSeasonPlannerV1'))).toBeNull();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  });
- test(`Registration return remains non-blocking and does not save: ${en} ${width}`,async({page})=>{
+ test(`Registration return saves only on explicit click: ${en} ${width}`,async({page})=>{
   await page.setViewportSize({width,height:900});
   await setup(page);
   await page.goto(`${en?'/en/races':'/tek'}/2027/r000008-utvv-i-feel-slovenia-2027/`);
@@ -54,8 +54,17 @@ for(const en of [false,true])for(const width of [390,1440]){
   await expect(page.locator('[data-feature-action-hint]')).toBeHidden();
   await page.evaluate(()=>{window.dispatchEvent(new Event('blur'));window.dispatchEvent(new Event('focus'));});
   await expect(page.locator('[data-feature-action-hint]')).toBeVisible();
-  await expect(page.locator('[data-feature-hint-link]')).toHaveAttribute('href','#race-my-tools-title');
+  await expect(page.locator('[data-feature-hint-save]')).toBeVisible();
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')||'{"races":[]}').races)).toHaveLength(0);
+  const beforeScroll=await page.evaluate(()=>scrollY);
+  await page.locator('[data-feature-hint-save]').click();
+  await expect(page.locator('[data-feature-hint-link]')).toHaveAttribute('href',/plannerFrom=saved-race/);
+  const items=await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races);
+  expect(items).toHaveLength(1);
+  expect(items[0].status).toBe('following');
+  expect(Math.abs(await page.evaluate(()=>scrollY)-beforeScroll)).toBeLessThan(3);
+  await expect(page.locator('.event-detail-my-race-panel [data-race-status-control]')).toHaveValue('following');
+
  });
 }
 test('Finder preferences appear only after explicit filter and remain unsaved until confirmed',async({page})=>{
@@ -94,4 +103,53 @@ test('a stale saved-race URL does not select an unverified edition',async({page}
  await expect(page.locator('[data-sp-heading]')).toBeVisible();
  await expect(page.locator('.sp-quick-goal summary')).not.toContainText('Glavni tek: UTVV');
  expect(await page.evaluate(()=>localStorage.getItem('stkSeasonPlannerV1'))).toBeNull();
+});
+for(const en of [false,true])for(const width of [390,1100,1440]){
+ test(`Preference editor groups fit the sidebar at ${width}px, EN=${en}`,async({page})=>{
+  await setup(page);
+  await page.setViewportSize({width,height:900});
+  await page.goto((en?'/en/find-races/':'/iskalnik-tekov/')+'?year=2027#finder-preferences');
+  const panel=page.locator('#finder-preferences');
+  await panel.locator('[data-edit-preferences]').click();
+  const grid=panel.locator('.race-preferences-grid');
+  await expect(grid).toBeVisible();
+  const result=await grid.evaluate(node=>{
+   const groups=[...node.querySelectorAll('fieldset')].map(e=>e.getBoundingClientRect());
+   return {stacked:groups.every((g,i)=>i===0||g.top>=groups[i-1].bottom), labels:[...node.querySelectorAll('label:has([data-preference-distance]) span')].map(e=>({width:e.clientWidth,scroll:e.scrollWidth,height:e.getBoundingClientRect().height,lineHeight:parseFloat(getComputedStyle(e).lineHeight)}))};
+  });
+  expect(result.stacked).toBe(true);
+  for(const label of result.labels){expect(label.scroll).toBeLessThanOrEqual(label.width+1);expect(label.height).toBeLessThanOrEqual(label.lineHeight+2);}
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ });
+}
+
+test('race-specific tips repeat for different editions, not for the same edition', async({page})=>{
+ await setup(page);
+ await page.goto('/tek/2027/r000008-utvv-i-feel-slovenia-2027/');
+ const hint=page.locator('[data-feature-action-hint]');
+ for(const kind of ['registration-return','saved']){
+  const emit=async(eventId:string,date:string)=>page.evaluate(({kind,eventId,date})=>window.dispatchEvent(new CustomEvent('stk:feature-discovery-hint',{detail:{kind,race:{year:'2027',eventId,date}}})),{kind,eventId,date});
+  await emit('r000008','2027-04-23');
+  await expect(hint).toBeVisible();
+  await hint.locator('[data-feature-hint-dismiss]').click();
+  await emit('r000008','2027-04-23');
+  await expect(hint).toBeHidden();
+  await emit('r000009','2027-05-22');
+  await expect(hint).toBeVisible();
+  await hint.locator('[data-feature-hint-dismiss]').click();
+ }
+});
+test('failed direct save does not claim success or change profile state', async({page})=>{
+ await setup(page);
+ await page.goto('/tek/2027/r000008-utvv-i-feel-slovenia-2027/');
+ const link=page.locator('a[data-analytics-link-type="prijava"][data-analytics-placement="race_detail"]').first();
+ await link.evaluate(node=>node.addEventListener('click',event=>event.preventDefault()));
+ await link.click();
+ await page.evaluate(()=>{window.dispatchEvent(new Event('blur'));window.dispatchEvent(new Event('focus'));});
+ await expect(page.locator('[data-feature-hint-save]')).toBeVisible();
+ await page.evaluate(()=>{const original=Storage.prototype.setItem; Storage.prototype.setItem=function(key,value){if(key==='stkSavedRacesV2')throw Error('test storage failure');return original.call(this,key,value);};});
+ await page.locator('[data-feature-hint-save]').click();
+ await expect(page.locator('[data-feature-hint-message]')).toContainText('Shranjevanje ni uspelo');
+ await expect(page.locator('[data-feature-hint-save]')).toBeVisible();
+ await expect(page.locator('.event-detail-my-race-panel [data-race-status-control]')).toHaveValue('');
 });
