@@ -212,23 +212,35 @@ const metrics = [
         <h2 id="data-partnership-title">{en ? 'A race calendar on your website' : 'Tekaški koledar na vaši spletni strani'}</h2>
         <p>{en ? 'For destinations, tourism organisations, clubs and portals. Your visual identity, selected races and maintained STK data.' : 'Za destinacije, turistične organizacije, klube in portale. Vaša vizualna podoba, izbrani teki in ažurirani podatki STK.'}</p>
         <ul class="data-benefits">
-          <li><span class="action-icon" set:html={renderActionIcon('calendar')} />{en ? 'Embedded calendar by area' : 'Vdelan koledar po območju'}</li>
-          <li><span class="action-icon" set:html={renderActionIcon('link')} />{en ? 'Data feed (API or XML) tailored by agreement' : 'Podatkovni vir (API ali XML) po dogovoru'}</li>
-          <li><span class="action-icon" set:html={renderActionIcon('confirmed')} />{en ? 'Slovenian and English' : 'Slovenščina in angleščina'}</li>
+          <li><span class="action-icon" set:html={renderActionIcon('calendar')} /><div><strong>{en ? 'Embedded calendar' : 'Vdelan koledar'}</strong><span>{en ? 'Your visual identity; race details open on STK.' : 'Vaša vizualna podoba, podrobnosti teka na STK.'}</span></div></li>
+          <li><span class="action-icon" set:html={renderActionIcon('link')} /><div><strong>{en ? 'Data feed (API or XML)' : 'Podatkovni vir (API ali XML)'}</strong><span>{en ? 'By agreement, display race details directly on your site.' : 'Po dogovoru tudi prikaz podrobnosti na vaši strani.'}</span></div></li>
+          <li><span class="action-icon" set:html={renderActionIcon('confirmed')} /><div><strong>{en ? 'Slovenian and English' : 'Slovenščina in angleščina'}</strong></div></li>
         </ul>
         <a class="data-enquiry" href={dataEmail}>{en ? 'Discuss a pilot' : 'Dogovorimo se za pilot'} <span aria-hidden="true">→</span></a>
         <small>{en ? 'Scope, integration and partnership terms by agreement.' : 'Obseg, integracija in pogoji sodelovanja po dogovoru.'}</small>
       </div>
-      <div class="data-demo" data-stk-partner-demo data-available={String(Boolean(demoData))}>
+      <div class="data-demo-wrap">
+        <div class="data-demo-toolbar">
+          <span>{en ? 'Example of partner branding' : 'Primer partnerjeve podobe'}</span>
+          <label for="partner-demo-theme">{en ? 'Style' : 'Slog'}</label>
+          <select id="partner-demo-theme" data-partner-theme disabled>
+            <option value="nature">{en ? 'Nature' : 'Naravni'}</option>
+            <option value="coast">{en ? 'Mediterranean' : 'Mediteranski'}</option>
+          </select>
+        </div>
+      <div class="data-demo" data-stk-partner-demo data-theme="nature" data-available={String(Boolean(demoData))}>
         <div class="data-demo-header">
           <svg class="data-landscape" viewBox="0 0 640 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <path d="M0 151 107 57 150 100 246 20 326 111 389 54 497 129 555 77 640 153V180H0Z" fill="#ffffff" opacity=".09"/>
-            <path d="m0 160 147-77 86 53 89-58 102 73 107-38 109 40v27H0Z" fill="#c6dfd0" opacity=".13"/>
-            <path d="M176 180c88-45 229-23 464-70M221 180c100-32 216-22 419-58" fill="none" stroke="#abd8c7" stroke-width="2" opacity=".45"/>
-            <circle cx="550" cy="40" r="15" fill="#ffd28b" opacity=".84"/>
+            <path d="M0 151 107 57 150 100 246 20 326 111 389 54 497 129 555 77 640 153V180H0Z" fill="currentColor" opacity=".07"/>
+            <path d="m0 160 147-77 86 53 89-58 102 73 107-38 109 40v27H0Z" fill="currentColor" opacity=".09"/>
+            <path d="M176 180c88-45 229-23 464-70M221 180c100-32 216-22 419-58" fill="none" stroke="currentColor" stroke-width="2" opacity=".22"/>
+            <circle cx="550" cy="40" r="15" fill="var(--demo-sun)" opacity=".84"/>
           </svg>
           <div class="data-demo-heading">
-            <span class="data-demo-label">{en ? 'EXPLORE SLOVENIA' : 'ODKRIJTE SLOVENIJO'}</span>
+            <div class="data-demo-brand">
+              <svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="13" stroke="currentColor"/><path d="m5 17 6-7 4 5 3-4 5 6M7 21c4-3 10-1 14-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>{en ? 'Your destination' : 'Vaša destinacija'}</span>
+            </div>
             <h3>{en ? 'Running experiences' : 'Tekaška doživetja'}</h3>
           </div>
           <span class="data-demo-mark">2027</span>
@@ -249,7 +261,7 @@ const metrics = [
               {demoRaces.map(race => (
                 <li data-partner-race data-soca={String(isSoca(race.place))} hidden={!isSoca(race.place)}>
                   <time datetime={race.date}><strong>{Number(race.date.slice(8,10))}</strong><span>{demoMonth.format(new Date(race.date + 'T12:00:00Z'))}</span></time>
-                  <a class="data-race-link" href={en ? buildEnglishEventDetailPath(race) : buildEventDetailPath(race)}>
+                  <a class="data-race-link" href={en ? buildEnglishEventDetailPath(race) : buildEventDetailPath(race)} aria-label={race.displayTitle + (en ? ' – details on STK' : ' – podrobnosti na STK')}>
                     <div class="data-race-main">
                       <strong>{race.displayTitle}</strong>
                       <div class="data-race-meta">
@@ -265,10 +277,12 @@ const metrics = [
           ) : <p>{en ? 'The current calendar is temporarily unavailable.' : 'Trenutni koledar začasno ni dosegljiv.'}</p>}
           {demoData && <p data-partner-empty hidden={socaCount > 0}>{en ? 'No confirmed races for this selection.' : 'Za ta izbor ni potrjenih tekov.'}</p>}
           <div class="data-demo-footer">
-            <a href={en ? '/en/' : '/'}><img src="/stk-logo.jpeg" alt="" width="24" height="24"/><span>{en ? 'Data by STK' : 'Podatki STK'}</span></a>
-            <span>{en ? 'Demo · refreshed on publication' : 'Predogled · osvežen ob objavi'}</span>
+            <a href={en ? '/en/' : '/'}>{en ? 'Data: STK' : 'Vir: STK'}</a>
+            <span>{en ? 'Race details on STK' : 'Podrobnosti tekov na STK'}</span>
           </div>
         </div>
+      </div>
+      <small class="data-demo-note">{en ? 'Illustrative partner styling · real data refreshed on publication' : 'Primer grafične podobe · dejanski podatki, osveženi ob objavi'}</small>
       </div>
     </div>
   </section>
@@ -277,6 +291,13 @@ const metrics = [
 <script>
   const demo = document.querySelector<HTMLElement>('[data-stk-partner-demo]');
   const scope = demo?.querySelector<HTMLSelectElement>('[data-partner-scope]');
+  const theme = document.querySelector<HTMLSelectElement>('[data-partner-theme]');
+  if (demo && theme) {
+    theme.disabled = false;
+    theme.addEventListener('change', () => {
+      demo.dataset.theme = theme.value === 'coast' ? 'coast' : 'nature';
+    });
+  }
   if (demo && scope && demo.dataset.available === 'true') {
     const rows = [...demo.querySelectorAll<HTMLElement>('[data-partner-race]')];
     const count = demo.querySelector<HTMLElement>('[data-partner-count]');
@@ -304,40 +325,50 @@ const metrics = [
   .data-partnership-copy p { margin:0 0 .9rem; line-height:1.5; }
   .data-benefits { display:grid; gap:.65rem; padding:0; margin:.9rem 0 1.2rem; list-style:none; }
   .data-benefits li { display:flex; align-items:center; gap:.6rem; font-size:.92rem; }
+  .data-benefits li > div { min-width:0; }
+  .data-benefits li > div span { display:block; font-size:.8rem; color:#3e615b; line-height:1.35; }
+  .data-benefits li > div strong { font-weight:780; }
   .data-benefits .action-icon { flex:0 0 26px; display:grid; place-items:center; color:#256556; }
   .data-benefits .action-icon :global(svg) { width:21px; height:21px; }
   .data-enquiry { display:inline-flex; align-items:center; justify-content:center; gap:.7rem; min-height:44px; padding:.7rem 1rem; border-radius:9px; background:#104652; color:#fff; font-weight:780; text-decoration:none; }
   .data-enquiry:hover { background:#0a343e; color:#fff; }
   .data-partnership-copy small { display:block; margin-top:.6rem; font-size:.78rem; color:#415d57; }
-  .data-demo { min-width:0; background:#fff; border:1px solid #bdd2c9; border-radius:14px; box-shadow:0 6px 22px #204a3524; overflow:hidden; }
-  .data-demo-header { overflow:hidden; position:relative; isolation:isolate; display:flex; justify-content:space-between; align-items:flex-start; gap:.75rem; background:linear-gradient(112deg,#123f49,#276858); padding:1.05rem 1.15rem; color:#fff; }
-  .data-landscape { position:absolute; z-index:-1; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
-  .data-demo-label { color:#dbebdf; font-size:.69rem; letter-spacing:.11em; }
-  .data-demo-header h3 { margin:.28rem 0 0; color:white; font-size:clamp(1.35rem,3vw,1.8rem); line-height:1.13; letter-spacing:-.025em; }
-  .data-demo-mark { border:1px solid #ffffff73; border-radius:20px; color:#fff; padding:.25rem .55rem; background:#174c4c; font-weight:750; font-size:.75rem; }
+  .data-demo-wrap { min-width:0; }
+  .data-demo-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .5rem; margin-bottom:.45rem; font-size:.75rem; color:#34544c; }
+  .data-demo-toolbar > span { flex:1 1 8rem; font-weight:750; }
+  .data-demo-toolbar label { font-size:.72rem; }
+  .data-demo-toolbar select { font:inherit; border:1px solid #adc5b8; border-radius:6px; background:#fff; color:#21443c; padding:.25rem .4rem; min-height:34px; }
+  .data-demo { --demo-ink:#343c2c; --demo-muted:#535b46; --demo-accent:#657040; --demo-pale:#f1eee1; --demo-edge:#e2dece; --demo-sun:#c39b53; min-width:0; background:#fffcf4; border:1px solid var(--demo-edge); border-radius:5px; box-shadow:0 6px 21px #24372d18; overflow:hidden; }
+  .data-demo[data-theme="coast"] { --demo-ink:#313e58; --demo-muted:#526075; --demo-accent:#a45736; --demo-pale:#f5e8df; --demo-edge:#e8d9cf; --demo-sun:#cf945e; background:#fffaf6; }
+  .data-demo-header { overflow:hidden; position:relative; isolation:isolate; display:flex; justify-content:space-between; align-items:flex-start; gap:.75rem; background:var(--demo-pale); padding:1.1rem 1.15rem; color:var(--demo-ink); border-bottom:1px solid var(--demo-edge); }
+  .data-landscape { position:absolute; z-index:-1; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; color:var(--demo-accent); }
+  .data-demo-brand { display:flex; align-items:center; gap:.4rem; font-size:.72rem; font-weight:800; letter-spacing:.075em; text-transform:uppercase; }
+  .data-demo-brand svg { width:27px; height:27px; flex:0 0 27px; }
+  .data-demo-header h3 { margin:.52rem 0 0; color:var(--demo-ink); font-family:Georgia,'Times New Roman',serif; font-size:clamp(1.55rem,3vw,2.1rem); line-height:1.1; font-weight:500; letter-spacing:-.03em; }
+  .data-demo-mark { border:1px solid var(--demo-accent); border-radius:2px; color:var(--demo-ink); padding:.25rem .45rem; font-weight:650; font-size:.75rem; }
   .data-demo-content { padding:clamp(.65rem,2vw,1.05rem); }
   .data-scope-row { display:flex; align-items:center; gap:.55rem; }
-  .data-scope-label { font-size:.76rem; font-weight:750; color:#45645b; }
-  .data-demo select { font:inherit; min-width:0; flex:1; min-height:44px; padding:.45rem; border:1px solid #b8cfc5; border-radius:9px; background:#f6faf8; color:#163d43; font-size:.85rem; }
-  .data-demo-count { margin:.55rem 0; font-size:.77rem; color:#45645b; }
-  .data-race-list { padding:0; margin:0; list-style:none; display:grid; gap:.4rem; }
-  .data-race-list li { display:grid; grid-template-columns: 3.2rem minmax(0,1fr); align-items:center; gap:.65rem; padding:.5rem; border:1px solid #e0ebe5; border-radius:10px; background:#fff; }
+  .data-scope-label { font-size:.76rem; font-weight:650; color:var(--demo-muted); }
+  .data-demo select { font:inherit; min-width:0; flex:1; min-height:44px; padding:.45rem; border:1px solid var(--demo-edge); border-radius:2px; background:#fff; color:var(--demo-ink); font-size:.85rem; }
+  .data-demo-count { margin:.55rem 0; font-size:.77rem; color:var(--demo-muted); }
+  .data-race-list { padding:0; margin:0; list-style:none; display:grid; }
+  .data-race-list li { display:grid; grid-template-columns: 3.2rem minmax(0,1fr); align-items:center; gap:.65rem; padding:.65rem 0; border-top:1px solid var(--demo-edge); background:transparent; }
   .data-race-list li[hidden], [data-partner-empty][hidden] { display:none; }
-  .data-race-list time { display:grid; justify-items:center; align-content:center; min-height:3.25rem; border-radius:8px; background:#e9f2ee; color:#22584e; line-height:1.04; }
-  .data-race-list time strong { font-weight:850; font-size:1.35rem; letter-spacing:-.035em; }
+  .data-race-list time { display:grid; justify-items:center; align-content:center; min-height:3.25rem; border-left:3px solid var(--demo-accent); background:var(--demo-pale); color:var(--demo-ink); line-height:1.04; }
+  .data-race-list time strong { font-family:Georgia,'Times New Roman',serif; font-weight:500; font-size:1.55rem; letter-spacing:-.035em; }
   .data-race-list time span { font-size:.75rem; font-weight:650; }
-  .data-race-link { display:flex; min-width:0; align-items:center; justify-content:space-between; gap:.4rem; color:#153c43; text-decoration:none; min-height:44px; }
+  .data-race-link { display:flex; min-width:0; align-items:center; justify-content:space-between; gap:.4rem; color:var(--demo-ink); text-decoration:none; min-height:44px; }
   .data-race-link:hover strong { text-decoration:underline; text-underline-offset:.14em; }
   .data-race-main { min-width:0; }
-  .data-race-main > strong { display:block; font-size:.94rem; line-height:1.24; font-weight:790; overflow-wrap:anywhere; }
-  .data-race-meta { display:flex; flex-wrap:wrap; gap:.2rem .48rem; align-items:center; margin-top:.3rem; color:#486760; font-size:.74rem; }
+  .data-race-main > strong { display:block; font-size:.94rem; line-height:1.25; font-weight:730; overflow-wrap:anywhere; }
+  .data-race-meta { display:flex; flex-wrap:wrap; gap:.2rem .48rem; align-items:center; margin-top:.3rem; color:var(--demo-muted); font-size:.74rem; }
   .data-place { display:inline-flex; align-items:center; gap:.18rem; }
   .data-place svg { width:.85rem; height:.85rem; }
-  .data-type { border-radius:20px; padding:.14rem .4rem; color:#28594b; background:#edf5ef; font-weight:650; }
-  .data-arrow { flex:0 0 1.05rem; width:1.05rem; height:1.05rem; color:#357367; }
-  .data-demo-footer { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.35rem; padding-top:.6rem; margin-top:.65rem; border-top:1px solid #e1ece6; font-size:.7rem; color:#445f58; }
-  .data-demo-footer a { display:inline-flex; align-items:center; gap:.35rem; color:#245d52; font-weight:750; }
-  .data-demo-footer img { border-radius:4px; width:24px; height:24px; object-fit:contain; }
+  .data-type { border:1px solid var(--demo-edge); border-radius:2px; padding:.12rem .35rem; color:var(--demo-muted); font-weight:600; }
+  .data-arrow { flex:0 0 1.05rem; width:1.05rem; height:1.05rem; color:var(--demo-accent); }
+  .data-demo-footer { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.35rem; padding-top:.6rem; border-top:1px solid var(--demo-edge); font-size:.7rem; color:var(--demo-muted); }
+  .data-demo-footer a { color:var(--demo-muted); font-weight:650; }
+  .data-demo-note { display:block; margin-top:.42rem; font-size:.69rem; color:#48635a; }
   .data-partnership-panel :is(a,select):focus-visible { outline:2px solid #164754; outline-offset:3px; }
   @media(max-width:800px) { .data-partnership-panel { grid-template-columns:minmax(0,1fr); } }
   @media(max-width:420px) { .data-scope-row { display:grid; grid-template-columns:minmax(0,1fr); gap:.2rem; } .data-race-list li { grid-template-columns:2.8rem minmax(0,1fr); gap:.45rem; } .data-race-main > strong { font-size:.88rem; } }
