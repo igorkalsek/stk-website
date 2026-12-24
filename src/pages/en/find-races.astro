@@ -43,10 +43,13 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         </label>
 
 
+        <div class="finder-archive-control"><label class="checkbox-field finder-past-toggle"><input type="checkbox" name="past" data-filter="past" disabled /><span>Include past races</span></label></div>
+
         <details class="finder-filter-panel" data-mobile-filter-panel>
           <summary><span>Filters</span><span data-mobile-filter-count hidden></span></summary>
           <div class="finder-filter-panel-content">
 
+        <h3 class="finder-section-title">Find a race</h3>
         <div class="finder-primary-filters">
           <label class="field">
             <span>Month</span>
@@ -71,6 +74,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
 
         <div class="quick-picks finder-primary-quick" aria-label="Quick picks">
+          <h3 class="finder-quick-title">Quick picks</h3>
           <div class="quick-picks-list">
             <button class="quick-pick" type="button" data-quick-pick="trail">Trail challenges</button>
             <button class="quick-pick" type="button" data-quick-pick="kids">With kids</button>
@@ -110,26 +114,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           </details>
         </section>
 
-        <details class="finder-more-filters" data-more-filters>
-          <summary data-advanced-filters-summary>More filters</summary>
-          <dialog class="finder-advanced-dialog" data-advanced-dialog open aria-labelledby="finder-advanced-title">
-            <div class="finder-sheet-heading">
-              <h3 id="finder-advanced-title">More filters</h3>
-              <button type="button" class="finder-sheet-close" aria-label="Close more filters" data-close-advanced-dialog>×</button>
-            </div>
-            <div class="finder-more-filters-content">
-              <fieldset class="finder-advanced-group"><legend>Surface and route</legend><div class="finder-advanced-pair"><label class="field"><span>Surface</span><select name="surface" data-filter="surface" disabled><option value="">All surfaces</option></select></label><label class="field advanced-elevation-field"><span>Elevation gain</span><select name="elevation" data-filter="elevation"><option value="">All elevation gains</option><option value="max-300">Up to 300 m+</option><option value="max-800">Up to 800 m+</option><option value="max-1500">Up to 1500 m+</option><option value="over-1500">Over 1500 m+</option></select></label></div><label class="checkbox-field"><input type="checkbox" name="route" data-filter="route" /><span>Has route / map</span></label></fieldset>
-              <fieldset class="finder-advanced-group"><legend>Registration</legend><div class="finder-advanced-pair"><label class="field"><span>Entry fee</span><select name="registrationFee" data-filter="registration-fee" aria-label="Entry fee" aria-describedby="finder-fee-help-en"><option value="">All entry fees</option><option value="free-option">Has a free option</option><option value="10">Up to €10</option><option value="20">Up to €20</option><option value="30">Up to €30</option><option value="50">Up to €50</option></select></label><label class="field"><span>Registration deadline</span><select name="deadlineFilter" data-filter="deadline"><option value="">All races</option><option value="upcoming">Upcoming deadlines</option><option value="within-7">Deadline within 7 days</option><option value="within-14">Deadline within 14 days</option><option value="within-30">Deadline within 30 days</option><option value="early-ending">Cheaper entry ending soon</option><option value="race-day">Also on race day</option></select></label></div><label class="checkbox-field"><input type="checkbox" name="dayOfRegistration" data-filter="day-of-registration" /><span>Race-day registration</span></label><small class="finder-advanced-help" id="finder-fee-help-en">The entry-fee filter uses the lowest known fee. Deadlines include advance and early-bird registration; “With a route” may link to a course, map or GPX, not necessarily a downloadable GPX file.</small></fieldset>
-              <fieldset class="finder-advanced-group"><legend>Display</legend><label class="checkbox-field finder-past-toggle"><input type="checkbox" name="past" data-filter="past" disabled /><span>Include past races</span></label><label class="checkbox-field"><input type="checkbox" name="family" data-filter="family" /><span>Family-friendly</span></label></fieldset>
-              <fieldset class="finder-advanced-group"><legend>Other quick picks</legend><div class="quick-picks-list"><button class="quick-pick" type="button" data-quick-pick="first-race">First race</button><button class="quick-pick" type="button" data-quick-pick="budget">Entry fee up to €20</button><button class="quick-pick" type="button" data-quick-pick="deadlines-soon">Deadlines soon</button><button class="quick-pick" type="button" data-quick-pick="route">With route</button></div></fieldset>
-            </div>
-            <div class="finder-sheet-actions">
-              <button class="button button-small button-secondary-light" type="button" data-clear-advanced-filters>Clear additional filters</button>
-              <button class="button button-small button-primary" type="button" data-close-advanced-dialog>Show races</button>
-            </div>
-          </dialog>
-        </details>
-
         <section id="finder-preferences" class="race-preferences-panel" data-race-preferences-panel data-preferences-ready="false" aria-labelledby="race-preferences-title-en" tabindex="-1">
           <div class="race-preferences-compact" data-preferences-compact tabindex="-1" hidden>
             <h3 id="race-preferences-title-en">By preferences</h3>
@@ -154,6 +138,28 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           </div>
           <p class="race-preferences-message visually-hidden" data-preferences-message aria-live="polite"></p>
         </section>
+
+        <details class="finder-more-filters" data-more-filters>
+          <summary data-advanced-filters-summary>More filters</summary>
+          <dialog class="finder-advanced-dialog" data-advanced-dialog open aria-labelledby="finder-advanced-title">
+            <div class="finder-sheet-heading">
+              <h3 id="finder-advanced-title">More filters</h3>
+              <button type="button" class="finder-sheet-close" aria-label="Close more filters" data-close-advanced-dialog>×</button>
+            </div>
+            <div class="finder-more-filters-content">
+              <fieldset class="finder-advanced-group"><legend>Surface and route</legend><div class="finder-advanced-pair"><label class="field"><span>Surface</span><select name="surface" data-filter="surface" disabled><option value="">All surfaces</option></select></label><label class="field advanced-elevation-field"><span>Elevation gain</span><select name="elevation" data-filter="elevation"><option value="">All elevation gains</option><option value="max-300">Up to 300 m+</option><option value="max-800">Up to 800 m+</option><option value="max-1500">Up to 1500 m+</option><option value="over-1500">Over 1500 m+</option></select></label></div><label class="checkbox-field"><input type="checkbox" name="route" data-filter="route" /><span>Has route / map</span></label></fieldset>
+              <fieldset class="finder-advanced-group"><legend>Registration</legend><div class="finder-advanced-pair"><label class="field"><span>Entry fee</span><select name="registrationFee" data-filter="registration-fee" aria-label="Entry fee" aria-describedby="finder-fee-help-en"><option value="">All entry fees</option><option value="free-option">Has a free option</option><option value="10">Up to €10</option><option value="20">Up to €20</option><option value="30">Up to €30</option><option value="50">Up to €50</option></select></label><label class="field"><span>Registration deadline</span><select name="deadlineFilter" data-filter="deadline"><option value="">All races</option><option value="upcoming">Upcoming deadlines</option><option value="within-7">Deadline within 7 days</option><option value="within-14">Deadline within 14 days</option><option value="within-30">Deadline within 30 days</option><option value="early-ending">Cheaper entry ending soon</option><option value="race-day">Also on race day</option></select></label></div><label class="checkbox-field"><input type="checkbox" name="dayOfRegistration" data-filter="day-of-registration" /><span>Race-day registration</span></label><small class="finder-advanced-help" id="finder-fee-help-en">The entry-fee filter uses the lowest known fee. Deadlines include advance and early-bird registration; “With a route” may link to a course, map or GPX, not necessarily a downloadable GPX file.</small></fieldset>
+              <fieldset class="finder-advanced-group"><legend>Display</legend><label class="checkbox-field"><input type="checkbox" name="family" data-filter="family" /><span>Family-friendly</span></label></fieldset>
+              <fieldset class="finder-advanced-group"><legend>Other quick picks</legend><div class="quick-picks-list"><button class="quick-pick" type="button" data-quick-pick="first-race">First race</button><button class="quick-pick" type="button" data-quick-pick="budget">Entry fee up to €20</button><button class="quick-pick" type="button" data-quick-pick="deadlines-soon">Deadlines soon</button><button class="quick-pick" type="button" data-quick-pick="route">With route</button></div></fieldset>
+            </div>
+            <div class="finder-sheet-actions">
+              <button class="button button-small button-secondary-light" type="button" data-clear-advanced-filters>Clear additional filters</button>
+              <button class="button button-small button-primary" type="button" data-close-advanced-dialog>Show races</button>
+            </div>
+          </dialog>
+        </details>
+
+
 
         <div class="filter-actions">
           <button class="button button-small button-secondary-light clear-filters-button" type="button" data-clear-filters>Clear filters</button>

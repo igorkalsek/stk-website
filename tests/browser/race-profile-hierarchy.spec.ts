@@ -23,13 +23,13 @@ for (const language of ['sl', 'en']) for (const width of [390, 768, 1440]) {
     expect(imageBox.y + imageBox.height).toBeLessThanOrEqual(heroBox.y + heroBox.height + 1);
     expect(imageBox.y + imageBox.height).toBeLessThanOrEqual(feeBox.y);
     if (width < 900) {
-      const limit = width === 390 ? 1100 : 1250;
+      const limit = width === 390 ? 1250 : 1250; // personal tools now precede detailed prices
       expect(feeBox.y).toBeLessThanOrEqual(limit);
       expect(deadlineBox.y).toBeLessThanOrEqual(limit);
     }
     const registration = page.locator('.event-detail-info-card-grid article').first();
     const save = page.locator('.event-detail-my-race-panel [data-saved-race-button]');
-    expect((await registration.boundingBox())!.y + (await registration.boundingBox())!.height).toBeLessThan((await save.boundingBox())!.y);
+    expect((await save.boundingBox())!.y + (await save.boundingBox())!.height).toBeLessThan((await registration.boundingBox())!.y);
     expect(await registration.locator('.registration-deadline-detail dt').allTextContents()).toEqual(language === 'sl' ? ['Rok prijave', 'Cenejša prijava'] : ['Registration deadline', 'Cheaper registration']);
     expect(await page.locator('.event-detail-highlight-text strong').allTextContents()).not.toContain(language === 'sl' ? 'Razdalje' : 'Distances');
     await expect(page.locator('.event-detail-info-card-grid')).toContainText(language === 'sl' ? 'Višinski vzpon (razdalja ni navedena)' : 'Elevation gain (distance unspecified)');
@@ -37,7 +37,7 @@ for (const language of ['sl', 'en']) for (const width of [390, 768, 1440]) {
     await expect(page.getByRole('heading', { name: language === 'sl' ? 'Družine in otroci' : 'Families and children' })).toBeVisible();
     await expect(page.locator('.event-detail-highlights')).toContainText(language === 'sl' ? 'Brezplačna možnost' : 'Free option');
 
-    // Keyboard order follows the CTAs, then image credits, then fee details.
+    // Keyboard order follows the official CTAs and image credits, then personal tools.
     const lastOfficial = page.locator('.event-detail-official-actions a:visible').last();
     await lastOfficial.focus();
     for (const imageCredit of await page.locator('.event-detail-place-image a:visible').all()) {
@@ -45,18 +45,7 @@ for (const language of ['sl', 'en']) for (const width of [390, 768, 1440]) {
       await expect(imageCredit).toBeFocused();
     }
     await page.keyboard.press('Tab');
-    const summary = page.locator('.registration-fee-details summary');
-    await expect(summary).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(page.locator('.registration-fee-details')).toHaveAttribute('open', '');
-    await page.keyboard.press('Space');
-    await expect(page.locator('.registration-fee-details')).not.toHaveAttribute('open');
-    let reachedSave = false;
-    for (let i = 0; i < 12; i++) {
-      await page.keyboard.press('Tab');
-      if (await save.evaluate(el => el === document.activeElement)) { reachedSave = true; break; }
-    }
-    expect(reachedSave).toBe(true);
+    await expect(save).toBeFocused();
     expect(await save.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
     await page.keyboard.press('Enter');
     await expect(save).toHaveAttribute('aria-pressed', 'true');
@@ -66,6 +55,12 @@ for (const language of ['sl', 'en']) for (const width of [390, 768, 1440]) {
     await page.keyboard.press('p');
     await page.keyboard.press('Enter');
     await expect(status).toHaveValue('planning');
+    const summary = page.locator('.registration-fee-details summary');
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.registration-fee-details')).toHaveAttribute('open', '');
+    await page.keyboard.press('Space');
+    await expect(page.locator('.registration-fee-details')).not.toHaveAttribute('open');
     await page.reload();
     await expect(status).toHaveValue('planning');
     await expect(save).toHaveAttribute('aria-pressed', 'true');

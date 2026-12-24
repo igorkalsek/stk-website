@@ -244,6 +244,39 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
         <section class="section container event-detail-section" aria-label="Race details">
           <div class="event-detail-page-grid" data-event-row={event.row} data-stk-event-id={event.row ? 'R' + event.row.padStart(6, '0') : ''} data-analytics-event-id={event.id} data-analytics-event-name={event.title} data-analytics-event-date={event.date} data-analytics-event-year={event.year} data-analytics-placement="race_detail" data-event-detail-view>
             <div class="event-detail-main-column">
+              <section class="event-detail-my-race-panel" aria-labelledby="race-my-tools-title">
+                <div class="event-detail-my-race-heading">
+                  <h2 id="race-my-tools-title">My race</h2>
+                </div>
+                <div class="event-detail-my-race-actions">
+                  <button class="button button-secondary-light saved-race-button" type="button" data-saved-race-button data-analytics-placement="race_detail" data-event-id={savedRaceEventId} data-event-year={event.year} data-event-date={event.date} data-event-title={event.title} data-event-place={event.place} data-event-region={event.region} data-event-surface={event.surface} data-language="en" aria-pressed="false" aria-label="Save race"><span class="action-icon" aria-hidden="true">☆</span><span data-saved-race-label>Save race</span></button>
+
+                  <div class="race-status-control" data-analytics-placement="race_detail">
+                    <label for="race-detail-status-select">My status</label>
+                    <select id="race-detail-status-select" data-race-status-control data-event-distances={event.distances} data-event-id={savedRaceEventId} data-event-year={event.year} data-event-date={event.date} data-event-title={event.title} data-event-place={event.place} data-event-region={event.region} data-event-surface={event.surface} data-language="en" aria-describedby="race-detail-status-helper">
+                      <option value="">Not in My races</option>
+                      <option value="following">Following</option>
+                      <option value="planning">Planning</option>
+                      <option value="registered">Registered</option>
+                      <option value="completed">Completed</option>
+                    </select>
+                  </div>
+                </div>
+                <a class="button button-small button-secondary-light" data-plan-around-race data-event-id={savedRaceEventId} data-event-year={event.year} data-language="en" hidden href="/en/my-races/?view=planner">Plan around this race</a>
+                <div data-race-passport-prompt hidden>
+                  <p class="muted-note"><strong>Did you run this race?</strong> Add a stamp to your running passport.</p>
+                  <button type="button" class="button button-small button-primary" data-race-passport-complete>Add stamp</button>
+                </div>
+                <div class="race-passport-success" data-race-passport-feedback hidden>
+                  <p role="status" class="race-passport-success-message"><span aria-hidden="true">✓</span> <strong data-race-passport-message></strong></p>
+                  <div class="race-passport-actions">
+                  <a href={`/en/my-races/?view=season&year=${event.year}`} class="button button-small button-secondary-light" data-race-passport-season>View My season</a>
+                  <a class="button button-small button-secondary-light" data-completion-plan-next hidden href="/en/my-races/?view=planner">Plan your next race</a>
+                  </div>
+                </div>
+                <p id="race-detail-status-helper" class="muted-note">Data is stored only in this browser.</p>
+              </section>
+
               {detailItems.length > 0 && (
                 <article class="info-card event-detail-panel">
                   <h2><span class="action-icon" set:html={renderActionIcon('facts')}></span> Quick facts</h2>
@@ -301,38 +334,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
 
               <RaceProfileNotes familyInfo={shownFamilyInfo} publicNotes={shownPublicNotes} language="en" sourceLanguage={sourceNotesLanguage} />
 
-              <section class="event-detail-my-race-panel" aria-labelledby="race-my-tools-title">
-                <div class="event-detail-my-race-heading">
-                  <h2 id="race-my-tools-title">My race</h2>
-                </div>
-                <div class="event-detail-my-race-actions">
-                  <button class="button button-secondary-light saved-race-button" type="button" data-saved-race-button data-analytics-placement="race_detail" data-event-id={savedRaceEventId} data-event-year={event.year} data-event-date={event.date} data-event-title={event.title} data-event-place={event.place} data-event-region={event.region} data-event-surface={event.surface} data-language="en" aria-pressed="false" aria-label="Save race"><span class="action-icon" aria-hidden="true">☆</span><span data-saved-race-label>Save race</span></button>
 
-                  <div class="race-status-control" data-analytics-placement="race_detail">
-                    <label for="race-detail-status-select">My status</label>
-                    <select id="race-detail-status-select" data-race-status-control data-event-distances={event.distances} data-event-id={savedRaceEventId} data-event-year={event.year} data-event-date={event.date} data-event-title={event.title} data-event-place={event.place} data-event-region={event.region} data-event-surface={event.surface} data-language="en" aria-describedby="race-detail-status-helper">
-                      <option value="">Not in My races</option>
-                      <option value="following">Following</option>
-                      <option value="planning">Planning</option>
-                      <option value="registered">Registered</option>
-                      <option value="completed">Completed</option>
-                    </select>
-                  </div>
-                </div>
-                <a class="button button-small button-secondary-light" data-plan-around-race data-event-id={savedRaceEventId} data-event-year={event.year} data-language="en" hidden href="/en/my-races/?view=planner">Plan around this race</a>
-                <div data-race-passport-prompt hidden>
-                  <p class="muted-note"><strong>Did you run this race?</strong> Add a stamp to your running passport.</p>
-                  <button type="button" class="button button-small button-primary" data-race-passport-complete>Add stamp</button>
-                </div>
-                <div class="race-passport-success" data-race-passport-feedback hidden>
-                  <p role="status" class="race-passport-success-message"><span aria-hidden="true">✓</span> <strong data-race-passport-message></strong></p>
-                  <div class="race-passport-actions">
-                  <a href={`/en/my-races/?view=season&year=${event.year}`} class="button button-small button-secondary-light" data-race-passport-season>View My season</a>
-                  <a class="button button-small button-secondary-light" data-completion-plan-next hidden href="/en/my-races/?view=planner">Plan your next race</a>
-                  </div>
-                </div>
-                <p id="race-detail-status-helper" class="muted-note">Data is stored only in this browser.</p>
-              </section>
 
               {raceHighlights.length > 0 && (
                 <article class="info-card event-detail-panel event-detail-highlights" data-race-upcoming-only={raceHighlights.every((highlight) => highlight.key === 'free-fee') ? true : undefined} aria-labelledby="race-highlights-title">
@@ -361,7 +363,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
 
                 {multiStartMap && (
                   <div class="event-detail-location-panel" data-edition-start-maps>
-                    <h3><span class="action-icon" set:html={renderActionIcon('location')}></span> Location</h3>
+                    <h3>Start locations</h3>
                     <div class="event-detail-action-list">
                       {multiStartMap.links.map((start) => (
                         <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={start.url} target="_blank" rel="noopener noreferrer" data-analytics-link-type="map_click" data-start-role={start.role} aria-label={`Open map: ${start.label}`}><span class="action-icon" set:html={renderActionIcon('location')}></span><span>{start.label}</span></a>
@@ -377,7 +379,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
 
                 {locationUrl && (
                   <div class="event-detail-location-panel">
-                    <h3><span class="action-icon" set:html={renderActionIcon('location')}></span> Location</h3>
+
                     <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={locationUrl} target="_blank" rel="noopener noreferrer" data-analytics-link-type="map_click" aria-label="Open location"><span class="action-icon" set:html={renderActionIcon('location')}></span><span>Open map</span></a>
                     <p class="muted-note event-detail-map-note" data-map-precision>{mapLink?.label}{mapLink?.notice && <> · {mapLink.notice}</>}</p>
                   </div>
@@ -415,7 +417,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                   <a class="button button-small button-secondary-light" href={correctionUrl} data-analytics-event-type="correction_clicked" data-analytics-action-type="correction_cta_click">Suggest a correction</a>
                 </div>
                 <div class="event-detail-organizer-next" data-confirmed-organizer-next hidden>
-                  <p class="muted-note">Reach more runners by sharing your race profile.</p>
+
                   <button type="button" class="button button-small button-secondary-light" data-organizer-copy-profile={shareUrl}>Copy your race profile link</button>
                   <a class="event-detail-correction-email" href="/en/for-organizers/#organizer-confirmation-title">Interest report and partnership</a>
                   <p data-organizer-copy-feedback role="status" aria-live="polite"></p>
