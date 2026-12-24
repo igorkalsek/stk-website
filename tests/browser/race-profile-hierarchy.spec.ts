@@ -223,7 +223,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
     await visit('r000044-najnaj21-2027');
-    const distance = sl ? '21,1 km' : '21.1 km';
+    const distance = sl ? '21,098 km' : '21.098 km';
     await expect(startRows.locator('.start-distance')).toHaveText(distance);
     await expect(startRows.locator('.start-elevation')).toContainText(sl ? '1.300 m+' : '1,300 m+');
     await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', new RegExp(distance.replace('.', '\\.')));

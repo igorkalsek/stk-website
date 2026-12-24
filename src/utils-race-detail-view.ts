@@ -148,11 +148,11 @@ export const formatHighlightDistanceWithUnit = (value: number, language: DetailL
   if (value < 1) {
     return `${Math.round(value * 1000).toLocaleString(locale, { maximumFractionDigits: 0 })} m`;
   }
-  return `${value.toLocaleString(locale, { maximumFractionDigits: 1, minimumFractionDigits: 0 })} km`;
+  return `${value.toLocaleString(locale, { maximumFractionDigits: 6, minimumFractionDigits: 0 })} km`;
 };
 
 const formatHighlightDistance = (value: number, language: DetailLanguage) =>
-  value.toLocaleString(language === 'en' ? 'en-GB' : 'sl-SI', { maximumFractionDigits: 1, minimumFractionDigits: 0 });
+  value.toLocaleString(language === 'en' ? 'en-GB' : 'sl-SI', { maximumFractionDigits: 6, minimumFractionDigits: 0 });
 
 export const formatFamilyPublicNote = (value: string, language: DetailLanguage = 'sl') => {
   const trimmed = value.replace(/\s+/g, ' ').trim();

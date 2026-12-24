@@ -73,7 +73,7 @@ const formatDateParts = (value: string) => {
   };
 };
 const description = event
-  ? `${event.title} – ${formatDate(event.date)}${event.place ? `, ${event.place}` : ''}. Razdalje: ${event.distances ? formatRaceDistances(event.distances, 'sl') : 'niso dodane'}. Podrobnosti, razpis, prijava in koledar na Slovenskem Tekaškem Koledarju.`
+  ? `${event.title} – ${formatDate(event.date)}${event.place ? `, ${event.place}` : ''}. Razdalje: ${event.distances ? formatRaceDistances(event.distances, 'sl', 'exact') : 'niso dodane'}. Podrobnosti, razpis, prijava in koledar na Slovenskem Tekaškem Koledarju.`
   : 'Podrobnosti teka trenutno niso na voljo. Preverite iskalnik tekov.';
 const title = event ? `${event.title} | Slovenski Tekaški Koledar` : 'Tek ni najden | Slovenski Tekaški Koledar';
 const canonicalPath = event ? buildEventDetailPath(event) : `/iskalnik-tekov/${year === '2027' ? '?year=2027' : ''}`;
@@ -116,7 +116,7 @@ const heroElevation = event ? buildHeroElevation(event, starts, 'sl') : null;
 const heroFacts: HeroFact[] = event ? [
   ...(event.startTime && !hideStartTime ? [{ label: 'Ura', value: event.startTime }] : []),
   ...(event.place || event.region ? [{ label: event.place ? 'Kraj / regija' : 'Regija', value: [event.place, event.region !== event.place ? event.region : ''].filter(Boolean).join(' · ') }] : []),
-  ...(event.distances && !hideDistances ? [{ label: 'Razdalje', value: formatRaceDistances(event.distances, 'sl') }] : []),
+  ...(event.distances && !hideDistances ? [{ label: 'Razdalje', value: formatRaceDistances(event.distances, 'sl', 'exact') }] : []),
   ...(heroElevation ? [heroElevation] : [])
 ] : [];
 const heroBadges = event ? [

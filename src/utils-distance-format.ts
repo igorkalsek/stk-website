@@ -15,7 +15,7 @@ const parseDistanceLabel = (value: string) => {
   return decimals ? `${whole}.${decimals}` : whole;
 };
 
-export const formatRaceDistanceLabels = (values: string[], language: DistanceFormatLanguage): string[] => {
+export const formatRaceDistanceLabels = (values: string[], language: DistanceFormatLanguage, precision: 'compact' | 'exact' = 'compact'): string[] => {
   const byRoundedLabel = new Map<string, Set<string>>();
   const parsed = values.map((value) => {
     const text = value.trim();
@@ -33,10 +33,10 @@ export const formatRaceDistanceLabels = (values: string[], language: DistanceFor
   return parsed.map(({ text, exact, rounded }) => {
     if (exact === undefined || rounded === undefined) return text;
     // Retain precision when different disciplines share the same rounded label.
-    const label = (byRoundedLabel.get(rounded)?.size ?? 0) > 1 ? exact : rounded;
+    const label = precision === 'exact' || (byRoundedLabel.get(rounded)?.size ?? 0) > 1 ? exact : rounded;
     return `${language === 'sl' ? label.replace('.', ',') : label} km`;
   });
 };
 
-export const formatRaceDistances = (value: string, language: DistanceFormatLanguage = 'sl') =>
-  formatRaceDistanceLabels(value.split(';'), language).filter(Boolean).join(' · ');
+export const formatRaceDistances = (value: string, language: DistanceFormatLanguage = 'sl', precision: 'compact' | 'exact' = 'compact') =>
+  formatRaceDistanceLabels(value.split(';'), language, precision).filter(Boolean).join(' · ');

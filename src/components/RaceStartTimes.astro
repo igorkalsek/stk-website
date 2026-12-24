@@ -9,7 +9,7 @@ interface Props {
 
 const { starts, language } = Astro.props;
 const isEnglish = language === 'en';
-const distances = formatRaceDistanceLabels(starts.map(({ distance }) => distance), language);
+const distances = formatRaceDistanceLabels(starts.map(({ distance }) => distance), language, 'exact');
 const showDate = new Set(starts.map(({ date }) => date)).size > 1;
 // Only promote a shared location when every discipline explicitly names it.
 // Never infer a missing location or merge distinct start points.

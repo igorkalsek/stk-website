@@ -21,7 +21,7 @@ import {
   hasStartNote,
   splitProfileNoteParagraphs
 } from '../.cache/dist-test/utils-race-detail-view.js';
-import { formatRaceDistanceLabels } from '../.cache/dist-test/utils-distance-format.js';
+import { formatRaceDistanceLabels, formatRaceDistances } from '../.cache/dist-test/utils-distance-format.js';
 import { getSlovenianSourceLanguage } from '../.cache/dist-test/utils-english.js';
 import { buildEnglishEventDetailPath } from '../.cache/dist-test/utils-event-detail.js';
 import { mapAdditionalRow, renderAdditionalDataChips } from '../.cache/dist-test/utils-additional.js';
@@ -79,6 +79,16 @@ describe('publication-only overview for an announced programme', () => {
       assert.match(shown.publicNotes, /Štarti.*08:00/s);
       assert.equal(shown.hideDistances, false);
     }
+  });
+});
+
+describe('exact distance labels on race profiles', () => {
+  it('preserves verified hundredths or thousandths in both languages and keeps compact cards unchanged', () => {
+    assert.equal(formatRaceDistances('5.74;4.36;21.098;42.195', 'sl', 'exact'), '5,74 km · 4,36 km · 21,098 km · 42,195 km');
+    assert.equal(formatRaceDistances('5.74;4.36;21.098;42.195', 'en', 'exact'), '5.74 km · 4.36 km · 21.098 km · 42.195 km');
+    assert.equal(formatRaceDistances('5.74;4.36', 'sl'), '5,7 km · 4,4 km');
+    assert.deepEqual(formatRaceDistanceLabels(['5.740', '', '0.4'], 'sl', 'exact'), ['5,74 km', '', '0,4 km']);
+    assert.equal(formatHighlightDistanceWithUnit(5.74, 'sl'), '5,74 km');
   });
 });
 
