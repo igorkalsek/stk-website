@@ -457,6 +457,19 @@ const buildBody = (payload: StkAnalyticsPayload): StkAnalyticsBody => {
     });
   }
 
+  if (body.event_type === 'calendar_add_clicked' && body.placement === 'personal_calendar' &&
+    ['subscription_google_open', 'subscription_apple_open', 'subscription_outlook_copy'].includes(body.action_type)) {
+    return withReleaseContext({
+      event_type: body.event_type,
+      page_path: getSiteLevelPagePath(payload.page_path),
+      language: body.language,
+      user_agent_group: body.user_agent_group,
+      action_type: body.action_type,
+      calendar_type: body.calendar_type,
+      placement: body.placement
+    });
+  }
+
   if (body.event_type === 'organizer_action_clicked') {
     return withReleaseContext({
       event_type: body.event_type,
@@ -561,15 +574,26 @@ const ACTION_TYPE_MAP: Record<string, string> = {
 
 const normalizeActionType = (value: string) => ACTION_TYPE_MAP[value] || value;
 
+export const trackStkCalendarSubscription = (provider: 'google' | 'apple' | 'outlook') =>
+  trackStkEvent({
+    event_type: 'calendar_add_clicked',
+    placement: 'personal_calendar',
+    calendar_type: provider,
+    action_type: provider === 'outlook' ? 'subscription_outlook_copy' : `subscription_${provider}_open`
+  });
+
 const ORGANIZER_ACTION_TYPES = new Set([
   'check_2027_dates',
   'confirm_race',
   'find_race',
   'add_race',
-  'view_organizer_stats_info'
+  'view_organizer_stats_info',
+  'view_organizer_options',
+  'open_share_link_email'
 ]);
 
 export const normalizeOrganizerPlacement = (value: unknown): StkAnalyticsPlacement => {
+  if (value === 'home_updates') return 'home_updates';
   if (value === 'planner_final') return 'organizer_planner';
   if (value === 'workflow') return 'organizer_workflow';
   if (value === 'hero' || value === 'main' || value === 'confirmation') return 'organizer_home';
@@ -704,6 +728,12 @@ export const initializeStkAnalyticsClickTracking = () => {
         target_domain: shouldRedactAnalyticsTargetUrl(link) ? '' : targetUrl ? getStkTargetDomain(targetUrl) : '',
         placement
       });
+      return;
+    }
+
+    const subscriptionProvider = link.dataset.calendarSubscriptionProvider;
+    if (subscriptionProvider === 'google' || subscriptionProvider === 'apple') {
+      trackStkCalendarSubscription(subscriptionProvider);
       return;
     }
 

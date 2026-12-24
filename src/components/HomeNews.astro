@@ -163,7 +163,7 @@ const expiresOn = (date: string) =>
           <h3 id="news-organizer-title">{en ? 'Organising a race?' : 'Organizirate tek?'}</h3>
           <p>{en ? 'Add or update your race for free and share its profile with runners.' : 'Brezplačno dodajte ali posodobite svoj tek in delite njegov profil s tekači.'}</p>
         </div>
-        <a href={en ? '/en/for-organizers/' : '/za-organizatorje/'}>{en ? 'See options for organisers' : 'Poglejte možnosti za organizatorje'}</a>
+        <a href={en ? '/en/for-organizers/' : '/za-organizatorje/'} data-organizer-action="view_organizer_options" data-organizer-placement="home_updates">{en ? 'See options for organisers' : 'Poglejte možnosti za organizatorje'}</a>
       </aside>}
       <Group class={archive ? 'feature-discovery-news' : undefined} hidden={archive && !items.length}>
         {archive && <summary>{en ? 'More STK updates' : 'Več novosti STK'}</summary>}
