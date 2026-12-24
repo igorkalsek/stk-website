@@ -193,8 +193,12 @@ for (const language of ['sl', 'en']) {
           ]);
           await expect(programme).toContainText(start);
         } else {
-          await expect(page.locator('.event-detail-notes-link')).toHaveAttribute('href', '#race-notes');
-          await expect(page.locator('#race-notes')).toContainText(start);
+          // Ravne now publishes its three confirmed starts in the structured programme.
+          // The non-competitive distance is not assigned speculatively; the default
+          // whole-event calendar export must still remain all-day.
+          const programme = page.locator('.event-detail-start-times');
+          await expect(programme).toBeVisible();
+          await expect(programme.locator('time')).toHaveText(['14:00', '14:30', '15:00']);
         }
         const google = page.locator('[data-analytics-calendar-type="google"]');
         const ics = page.locator('[data-analytics-calendar-type="ics"]');
