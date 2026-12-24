@@ -26,7 +26,8 @@ import OrganizerConfirmationBadge from '../../../../components/OrganizerConfirma
 import { getRaceSocialPreviewPath } from '../../../../race-social-previews';
 import BaseLayout from '../../../../layouts/BaseLayout.astro';
 import { type AdditionalEventData } from '../../../../utils-additional';
-import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput, getRaceCalendarStartTime } from '../../../../utils-calendar';
+import RaceCalendarActions from '../../../../components/RaceCalendarActions.astro';
+import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput } from '../../../../utils-calendar';
 import { buildEnglishEventDetailPath, buildEventDetailPath, getStableEventId, slugMatchesEvent, type PublicRaceEvent } from '../../../../utils-event-detail';
 import { isAdditionalDataEnabledForYear, SUPPORTED_PUBLIC_YEARS, type PublicYear } from '../../../../utils-public-year';
 import { formatRaceDistances } from '../../../../utils-distance-format';
@@ -73,21 +74,6 @@ const formatDateParts = (value: string) => {
     year: new Intl.DateTimeFormat('en-GB', { year: 'numeric' }).format(date)
   };
 };
-const calendarEvent = event ? {
-  title: event.title,
-  date: event.date,
-  startTime: getRaceCalendarStartTime(event),
-  location: event.place,
-  noticeUrl: event.noticeUrl,
-  registrationUrl: event.registrationUrl,
-  language: 'en' as const,
-} : null;
-const calendarOptions = calendarEvent ? {
-  googleUrl: buildGoogleCalendarEventUrl(calendarEvent),
-  icsUrl: buildIcsDataUrl(calendarEvent),
-  icsFilename: buildIcsFilename(calendarEvent),
-  outlookUrl: buildOutlookCalendarEventUrl(calendarEvent)
-} : null;
 const description = event
   ? `${event.title} – ${formatDate(event.date)}${event.place ? `, ${event.place}` : ''}. Distances: ${event.distances ? formatRaceDistances(event.distances, 'en') : 'not listed'}. Details, official notice, registration and calendar links on Slovenski Tekaški Koledar.`
   : 'Race details are currently unavailable. Check the race finder.';
@@ -367,16 +353,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
             <aside class="info-card event-detail-action-panel" aria-label="Main links">
               <div class="event-detail-tools-panel">
                 <h2>Useful tools</h2>
-                {calendarOptions && (calendarOptions.googleUrl || calendarOptions.icsUrl || calendarOptions.outlookUrl) && (
-                  <div class="event-detail-calendar-panel">
-                    <h3><span class="action-icon" set:html={renderActionIcon('calendar')}></span> Calendar</h3>
-                    <div class="event-detail-calendar-actions">
-                      {calendarOptions.googleUrl && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.googleUrl} target="_blank" rel="noopener noreferrer" data-analytics-calendar-type="google" aria-label="Add to Google Calendar"><span>Google Calendar</span></a>}
-                      {calendarOptions.icsUrl && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.icsUrl} download={calendarOptions.icsFilename} data-analytics-calendar-type="ics" aria-label="Download iCal file"><span>iCal</span></a>}
-                      {calendarOptions.outlookUrl ? <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.outlookUrl} target="_blank" rel="noopener noreferrer" data-analytics-calendar-type="outlook" aria-label="Add to Outlook"><span>Outlook</span></a> : calendarOptions.icsUrl && <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={calendarOptions.icsUrl} download={calendarOptions.icsFilename} data-analytics-calendar-type="ics" aria-label="Download Outlook iCal file"><span>Outlook</span></a>}
-                    </div>
-                  </div>
-                )}
+                <RaceCalendarActions event={event} language="en" />
 
                 {multiStartMap && (
                   <div class="event-detail-location-panel" data-edition-start-maps>

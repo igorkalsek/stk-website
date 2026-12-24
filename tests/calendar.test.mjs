@@ -149,3 +149,59 @@ describe('timed personal calendar entries', () => {
     }
   });
 });
+
+describe('edition-bound discipline calendar choices', () => {
+  const race = {
+    id: 'r000008', row: '8', year: '2027', date: '2027-04-23', dateValue: 0,
+    title: 'UTVV 2027', displayTitle: 'UTVV 2027', naziv_prireditve: 'UTVV 2027',
+    place: 'Vipavska dolina', region: 'Goriška', surface: 'trail',
+    distances: '30;100', startTime: '', noticeUrl: 'https://example.si/razpis',
+    registrationUrl: 'https://example.si/prijava', voteUrl: '', cup: '', familyFriendly: false, kidsRaces: false,
+    publicNotes: 'Program disciplin: Centurion | 100 km | 2027-04-24 00:00 | kraj: Ajdovščina; Legionar – prvi val | 30 km | 2027-04-25 07:00 | kraj: Ajdovščina; Legionar – drugi val | 30 km | 2027-04-25 07:30 | kraj: Ajdovščina'
+  };
+  it('uses the verified chosen date, time and location in all formats and keeps separate named waves', async () => {
+    const { buildDisciplineCalendarChoices } = await import('../.cache/dist-test/utils-calendar.js');
+    const choices = buildDisciplineCalendarChoices(race, 'sl');
+    assert.equal(choices.length, 3);
+    const sunday = choices[2].input;
+    assert.equal(sunday.date, '2027-04-25');
+    assert.equal(sunday.startTime, '07:30');
+    assert.equal(sunday.location, 'Ajdovščina');
+    assert.equal(new URL(buildGoogleCalendarEventUrl(sunday)).searchParams.get('dates'), '20270425T053000Z/20270425T063000Z');
+    assert.equal(new URL(buildOutlookCalendarEventUrl(sunday)).searchParams.get('startdt'), '2027-04-25T05:30:00Z');
+    assert.match(unfoldIcs(icsText(buildIcsDataUrl(sunday))), /DTSTART:20270425T053000Z/);
+    assert.match(unfoldIcs(icsText(buildIcsDataUrl(sunday))), /SUMMARY:UTVV 2027 – Legionar – drugi val/);
+    assert.notEqual(choices[1].input.uid, choices[2].input.uid);
+    assert.equal(buildDisciplineCalendarChoices(race, 'en')[2].input.uid, sunday.uid);
+    assert.equal(new URL(buildGoogleCalendarEventUrl(choices[0].input)).searchParams.get('dates'), '20270423T220000Z/20270423T230000Z');
+  });
+  it('uses all-day for tentative, from, date-only and DST ambiguity, excludes unknown dates', async () => {
+    const { buildDisciplineCalendarChoices } = await import('../.cache/dist-test/utils-calendar.js');
+    const event = { ...race, date: '2027-03-27', publicNotes: 'Program disciplin: Predviden | 30 km | 2027-03-27 predvidoma 08:00; Odprt | 30 km | 2027-03-28 od 09:00; Datum | 100 km | 2027-03-28; DST | 30 km | 2027-03-28 02:30; Brez datuma | 30 km | ' };
+    const choices = buildDisciplineCalendarChoices(event, 'en');
+    assert.equal(choices.length, 4);
+    for (const { input, timeLabel } of choices) {
+      assert.equal(input.startTime, undefined);
+      assert.match(timeLabel, /all day/);
+      assert.equal(new URL(buildOutlookCalendarEventUrl(input)).searchParams.get('allday'), 'true');
+    }
+    assert.equal(new URL(buildGoogleCalendarEventUrl(choices[0].input)).searchParams.get('dates'), '20270327/20270328');
+  });
+  it('rejects invalid programmes and presentation-only narrative and preserves general fallback', async () => {
+    const { buildDisciplineCalendarChoices } = await import('../.cache/dist-test/utils-calendar.js');
+    for (const publicNotes of ['Štarti 23. 4.: maraton ob 08:00', race.publicNotes + '\nNepotrjeno', race.publicNotes + '\n' + race.publicNotes, race.publicNotes.replace('2027-04-25', '2027-05-25')]) {
+      assert.deepEqual(buildDisciplineCalendarChoices({ ...race, publicNotes }, 'sl'), []);
+    }
+    assert.equal(getRaceCalendarStartTime(race), undefined);
+    assert.equal(new URL(buildGoogleCalendarEventUrl({ title: race.title, date: race.date })).searchParams.get('dates'), '20270423/20270424');
+  });
+  it('uses same stable ICS UID for a translated name, without changing ordinary event UID', async () => {
+    const { buildDisciplineCalendarChoices } = await import('../.cache/dist-test/utils-calendar.js');
+    const event = { ...race, publicNotes: 'Program disciplin: Otroški tek |  | 2027-04-23 16:30 | otroški tek | en: Kids race; Centurion | 100 km | 2027-04-24 00:00' };
+    const sl = buildDisciplineCalendarChoices(event,'sl')[0].input;
+    const en = buildDisciplineCalendarChoices(event,'en')[0].input;
+    assert.equal(sl.uid,en.uid);
+    assert.notEqual(sl.title,en.title);
+    assert.match(unfoldIcs(icsText(buildIcsDataUrl(event))), /UID:2027-04-23-utvv-2027@slovenski-tekaski-koledar/);
+  });
+});
