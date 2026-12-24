@@ -1,0 +1,23 @@
+---
+const { lang } = Astro.props as { lang: 'sl' | 'en' };
+const en = lang === 'en';
+const destinations = [
+  { id: 'ljubljana', title: 'Ljubljana', image: '/images/obzorje/ljubljana-panorama.webp', description: en ? 'City runs, Tivoli and post-run coffee.' : 'Mestne runde, Tivoli in druženje ob kavi.', ai: false },
+  { id: 'vipava', title: en ? 'Vipava Valley' : 'Vipavska dolina', image: '/images/places/ai/vipava-nanos-thumb.webp', description: en ? 'Trail communities and UTVV training runs.' : 'Trail skupnosti in pripravljalne ture UTVV.', ai: true },
+  { id: 'kranj', title: 'Kranj', image: '/images/places/kranj-panorama.webp', description: en ? 'Sunday winter runs and scenic trails nearby.' : 'Zimske nedeljske runde in okoliške poti.', ai: false }
+];
+---
+<section id="group-destinations" class="section container group-destination-section" aria-labelledby="group-destination-heading">
+  <span class="group-section-kicker">Run Slovenia</span>
+  <h2 id="group-destination-heading">{en ? 'Explore Slovenia with local runners' : 'Odkrijte Slovenijo v družbi domačinov'}</h2>
+  <p class="group-section-intro">{en ? 'Choose a destination and find local running groups.' : 'Izberite destinacijo in poiščite lokalno tekaško družbo.'}</p>
+  <div class="group-destination-grid">
+    {destinations.map(d => <a class="group-destination-card" href="#group-directory" data-group-destination={d.id}>
+      <div class="group-destination-image"><img src={d.image} alt="" width="320" height="180" loading="lazy" decoding="async" />{d.ai && <span>{en ? 'Illustrative AI image' : 'Simbolna AI podoba'}</span>}</div>
+      <div class="group-destination-copy"><h3>{d.title}</h3><p>{d.description}</p><strong>{en ? 'Find a running group →' : 'Poiščite družbo →'}</strong></div>
+    </a>)}
+  </div>
+  <details class="group-image-sources"><summary>{en ? 'Image sources' : 'Viri fotografij'}</summary>
+    <p>Ljubljana: <a href="https://commons.wikimedia.org/wiki/File:Ljubljana_made_by_Janez_Kotar.jpg">Janez Kotar</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. Kranj: <a href="https://commons.wikimedia.org/wiki/File:Kranj_-_panorama_02.jpg">Mihael Grmek</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> (WebP / crop). {en ? 'Vipava Valley: STK illustrative AI image.' : 'Vipavska dolina: simbolna AI podoba STK.'}</p>
+  </details>
+</section>

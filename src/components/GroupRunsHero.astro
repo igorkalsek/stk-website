@@ -1,0 +1,21 @@
+---
+const { lang } = Astro.props as { lang: 'sl' | 'en' };
+const en = lang === 'en';
+---
+<section class="container group-together-hero" aria-labelledby="page-title">
+  <div class="group-together-copy">
+    <span class="eyebrow">{en ? 'Slovenia in motion · Community' : 'Slovenija v teku · Skupnost'}</span>
+    <h1 id="page-title">{en ? 'Run together.' : 'Tecimo skupaj.'}</h1>
+    <p>{en ? 'Find a local running community. From relaxed morning runs to shared weekend trails.' : 'Odkrijte lokalno tekaško družbo. Od sproščene jutranje runde do skupnega traila ob koncu tedna.'}</p>
+    <div class="group-together-actions">
+      <a class="button button-primary" href="#group-upcoming">{en ? 'Upcoming group runs' : 'Prihajajoči skupinski teki'} <span aria-hidden="true">↘</span></a>
+      <a class="button button-secondary-light" href="#group-directory">{en ? 'Find a group' : 'Poiščite skupino'} <span aria-hidden="true">↘</span></a>
+    </div>
+  </div>
+  <div class="group-together-image" aria-hidden="true"></div>
+</section>
+<nav class="container group-together-tabs" aria-label={en ? 'Group run sections' : 'Razdelki skupinskih tekov'}>
+  <a href="#group-upcoming">{en ? '◷ Upcoming runs' : '◷ Prihajajoči teki'}</a>
+  <a href="#group-directory">{en ? '◎ Running groups' : '◎ Skupine'}</a>
+  <a href="#group-destinations">{en ? '⌖ Running tourism' : '⌖ Tekaški turizem'}</a>
+</nav>

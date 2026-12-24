@@ -193,8 +193,10 @@ for (const language of ['sl', 'en']) {
           ]);
           await expect(programme).toContainText(start);
         } else {
-          await expect(page.locator('.event-detail-notes-link')).toHaveAttribute('href', '#race-notes');
-          await expect(page.locator('#race-notes')).toContainText(start);
+          const programme = page.locator('.event-detail-start-times');
+          await expect(programme).toBeVisible();
+          await expect(programme.locator('time')).toHaveText(['14:00','14:30','15:00']);
+          await expect(programme).toContainText(start);
         }
         const google = page.locator('[data-analytics-calendar-type="google"]');
         const ics = page.locator('[data-analytics-calendar-type="ics"]');

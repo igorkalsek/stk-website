@@ -1,4 +1,5 @@
 ---
+import GroupRunDestinations from "./GroupRunDestinations.astro";
 interface Labels {
   loading: string;
   search: string;
@@ -28,11 +29,22 @@ interface Props {
 const { lang, labels } = Astro.props;
 ---
 
-<section class="section container group-runs-list" aria-labelledby="group-runs-list-title">
+<section id="group-upcoming" class="section container group-upcoming" aria-labelledby="group-upcoming-heading">
+  <span class="group-section-kicker">{lang === 'en' ? 'Shared miles' : 'Skupni kilometri'}</span>
+  <h2 id="group-upcoming-heading">{lang === 'en' ? 'Upcoming get-togethers' : 'Prihajajoča druženja'}</h2>
+  <p class="group-section-intro">{lang === 'en' ? 'Selected announced runs, without the pressure of racing.' : 'Izbrane javno napovedane runde brez tekmovalnega pritiska.'}</p>
+  <div class="group-upcoming-grid" data-group-upcoming-results aria-live="polite">
+    <p>{labels.loading}</p>
+  </div>
+  <div class="group-more"><button type="button" class="button button-secondary-light" data-group-upcoming-more hidden></button></div>
+</section>
+<GroupRunDestinations lang={lang} />
+<section id="group-directory" class="section container group-runs-list" aria-labelledby="group-runs-list-title" data-group-runs-config={JSON.stringify({labels, pageLang:lang})}>
+  <span class="group-section-kicker">{lang === 'en' ? 'Running all year' : 'Tek čez vse leto'}</span>
   <div class="search-panel group-runs-panel">
     <div class="section-heading search-heading">
       <div>
-        <h2 id="group-runs-list-title">{lang === 'en' ? 'Listed group runs' : 'Seznam skupinskih tekov'}</h2>
+        <h2 id="group-runs-list-title">{lang === 'en' ? 'Find a running group' : 'Poiščite tekaško skupino'}</h2><p class="group-directory-count" data-group-directory-count aria-live="polite"></p>
       </div>
     </div>
 
@@ -72,17 +84,23 @@ const { lang, labels } = Astro.props;
       <h3>{labels.loading}</h3>
     </article>
   </div>
+  <div class="group-more"><button type="button" class="button button-secondary-light" data-group-directory-more hidden></button></div>
 </section>
 
-<script define:vars={{ labels, pageLang: lang }} is:inline>
+<script>
+  import { groupRunRecords, splitGroupRuns, localizedGroupNotes } from '../utils-group-runs.mjs';
+  import { getTodayIsoInLjubljana, millisecondsToNextLjubljanaDay, formatRaceDateBadge } from '../utils-date';
+  const configElement = document.querySelector<HTMLElement>('[data-group-runs-config]');
+  const { labels, pageLang } = JSON.parse(configElement?.dataset.groupRunsConfig ?? '{}');
+  const en = pageLang === 'en';
   const API_URL = 'https://stk-master-api.igor-kalsek.workers.dev/group-runs';
-  const ARRAY_KEYS = ['data', 'events', 'items', 'rows', 'results'];
 
   const state = {
     runs: [],
     filtered: [],
     loadFailed: false,
-    userInteracted: false
+    userInteracted: false,
+    all: [], upcoming: [], loaded: false, upcomingExpanded: false, directoryExpanded: false, destination: ''
   };
 
   const resultsElement = document.querySelector('[data-group-runs-results]');
@@ -92,23 +110,21 @@ const { lang, labels } = Astro.props;
   const typeSelect = document.querySelector('[data-filter="type"]');
   const participationSelect = document.querySelector('[data-filter="participation"]');
   const clearButton = document.querySelector('[data-clear-filters]');
+  const upcomingElement = document.querySelector('[data-group-upcoming-results]');
+  const upcomingMore = document.querySelector<HTMLButtonElement>('[data-group-upcoming-more]');
+  const directoryMore = document.querySelector<HTMLButtonElement>('[data-group-directory-more]');
+  const directoryCount = document.querySelector('[data-group-directory-count]');
+  const destinationLabels = {ljubljana:'Ljubljana', vipava:en?'Vipava Valley':'Vipavska dolina', kranj:'Kranj'};
+  const destinationMatches = (run) => {
+    const place = normalize(run.kraj);
+    if (state.destination === 'ljubljana') return place.includes('ljubljana') || place.includes('medvode');
+    if (state.destination === 'vipava') return place.includes('vipav') || place.includes('ajdovščina');
+    if (state.destination === 'kranj') return /\bkranj\b/u.test(place);
+    return true;
+  };
 
   const asRecord = (value) =>
     value && typeof value === 'object' && !Array.isArray(value) ? value : null;
-
-  const toArray = (payload) => {
-    if (Array.isArray(payload)) return payload.filter(asRecord);
-
-    const record = asRecord(payload);
-    if (!record) return [];
-
-    for (const key of ARRAY_KEYS) {
-      const value = record[key];
-      if (Array.isArray(value)) return value.filter(asRecord);
-    }
-
-    return [];
-  };
 
   const pick = (item, key) => {
     const value = item[key];
@@ -147,6 +163,7 @@ const { lang, labels } = Astro.props;
     ]),
     udelezba: new Map([
       ['Brezplačno', 'Free'],
+      ['Prostovoljni prispevki', 'Voluntary donations'],
       ['Ni jasno', 'Check with organiser'],
       ['Plačljivo / članarina / vadnina', 'Paid / membership / training fee']
     ]),
@@ -158,6 +175,23 @@ const { lang, labels } = Astro.props;
   };
 
   const exactEnglishScheduleMap = new Map([
+    ['Nedelje ob 8:00; sezona 15. 11. 2026–8. 2. 2027.', 'Sundays at 8:00; season 15 Nov 2026–8 Feb 2027.'],
+    ['Sreda in petek ob 17:00 po zadnjem objavljenem jesenskem urniku; aktualne termine preverite pri organizatorju.', 'Last published autumn schedule: Wed and Fri at 17:00; check with the host.'],
+    ['Sezona oktober 2026–marec 2027; termini po koledarju organizatorja.', 'October 2026–March 2027; dates on the organiser’s calendar.'],
+    ['Aktualni dogodki in trase po objavi kluba.', 'Check the club’s upcoming events and routes.'],
+    ['Torek; aktualna ura in zbirno mesto po objavi kluba.', 'Tuesdays; check current time and meeting point with the club.'],
+    ['Aktualen termin in lokacija po objavi skupnosti.', 'Check the community’s latest announcements.'],
+    ['torek in sobota; aktualna ura in lokacija po objavi organizatorja', 'Tuesdays and Saturdays; check current time and meeting point.'],
+    ['Večkrat tedensko; točen termin po dogovoru.', 'Several times a week; confirm the schedule with the club.'],
+    ['Družabni teki ob koncih tedna; aktualen termin po objavi.', 'Weekend social runs; check the latest announcement.'],
+    ['Januar–oktober; občasni brezplačni teki po objavljenem koledarju.', 'January–October; occasional free runs on the published calendar.'],
+    ['Pon 17:30, tor 18:00 (začetniki), sre 17:30, pet 17:15.', 'Mon 17:30, Tue 18:00 (beginners), Wed 17:30, Fri 17:15.'],
+    ['sreda ali četrtek ob 6:45; približno 1 ura; prijava vnaprej', 'Wed or Thu at 6:45; approx. 1 hr; register in advance.'],
+    ['Zima 2026/27: torek Tivoli 17:00, četrtek Kodeljevo 18:00; praznični urnik po objavi.', 'Winter 2026/27: Tue Tivoli 17:00, Thu Kodeljevo 18:00; check holiday schedule.'],
+    ['Trzin ponedeljek/petek; Ljubljana torek/četrtek. Ure po aktualnem urniku.', 'Trzin Mon/Fri; Ljubljana Tue/Thu. Check the current timetable.'],
+    ['Sreda ob 17:00; občasno daljše vikend runde. Aktualen termin po objavi.', 'Wednesdays at 17:00; occasional longer weekend runs. Check latest announcement.'],
+    ['Termini po objavi organizatorja.', 'Check the organiser’s latest announcements.'],
+    ['sezona 2026/27; točen dan, ura in zbirno mesto po dogovoru s klubom', '2026/27 season; confirm day, time and meeting point with the club.'],
     [
       'Nedeljske zimske runde, praviloma 08:00; sezonsko nov–feb',
       'Sunday winter runs, usually at 08:00; seasonal, Nov–Feb'
@@ -264,16 +298,15 @@ const { lang, labels } = Astro.props;
   const renderRunCard = (run) => {
     const url = safeUrl(run.povezava);
     const details = [
-      detail(labels.town, run.kraj, 'M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0ZM12 10h.01'),
       detail(labels.schedule, displaySchedule(run.termin), 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2'),
-      detail(labels.region, run.regija),
-      detail(labels.type, displayValue('tip', run.tip)),
-      detail(labels.intendedFor, displayValue('namenjeno', run.namenjeno)),
-      detail(labels.participation, displayValue('udelezba', run.udelezba))
+      detail(labels.intendedFor, displayValue('namenjeno', run.namenjeno))
     ].filter(Boolean).join('');
+    const location = [run.kraj, run.regija, displayValue('tip', run.tip)].filter(Boolean).join(' · ');
+    const participation = displayValue('udelezba', run.udelezba);
+    const participationClass = run.udelezba === 'Brezplačno' ? 'free' : run.udelezba === 'Plačljivo / članarina / vadnina' ? 'donations' : 'check';
 
     const notes = run.opombe
-      ? `<div class="family-note-row group-run-notes"><span class="family-note-label">${escapeHtml(labels.notes)}</span><p>${escapeHtml(run.opombe)}</p></div>`
+      ? `<details class="family-note-row group-run-notes"><summary>${escapeHtml(en ? "More about the group" : "Več o skupini")}</summary><p>${escapeHtml(localizedGroupNotes(run.opombe,pageLang))}</p></details>`
       : '';
 
     const actions = url
@@ -282,10 +315,11 @@ const { lang, labels } = Astro.props;
 
     return `
       <article class="event-card search-event-card group-run-card" data-analytics-event-id="${escapeHtml(run.id)}" data-analytics-event-name="${escapeHtml(run.naziv)}" data-analytics-event-date="">
+        ${location ? `<p class="group-run-location">⌖ ${escapeHtml(location)}</p>` : ''}
         <h3 class="search-event-title">${escapeHtml(run.naziv)}</h3>
         ${details ? `<div class="event-details">${details}</div>` : ''}
         ${notes}
-        ${actions}
+        <div class="group-run-card-footer">${participation ? `<span class="group-upcoming-badge ${participationClass}">${escapeHtml(participation)}</span>` : ''}${actions}</div>
       </article>
     `;
   };
@@ -301,7 +335,10 @@ const { lang, labels } = Astro.props;
 
   const renderRuns = () => {
     if (!resultsElement) return;
-
+    if (directoryMore) directoryMore.hidden = true;
+    if (directoryCount) directoryCount.textContent = state.loaded
+      ? (state.destination ? destinationLabels[state.destination] + ' · ' : '') + state.filtered.length + (en ? ' listings' : ' vnosov')
+      : '';
     if (state.loadFailed) {
       renderStateMessage(labels.error);
       return;
@@ -317,19 +354,24 @@ const { lang, labels } = Astro.props;
       return;
     }
 
-    resultsElement.innerHTML = state.filtered.map(renderRunCard).join('');
+    const groups = state.directoryExpanded ? state.filtered : state.filtered.slice(0,6);
+    resultsElement.innerHTML = groups.map(renderRunCard).join('');
+    if (directoryMore) {
+      directoryMore.hidden = state.filtered.length <= 6;
+      directoryMore.textContent = state.directoryExpanded ? (en ? 'Show fewer' : 'Pokažite manj') : (en ? `Show all (${state.filtered.length})` : `Pokažite vse (${state.filtered.length})`);
+    }
   };
 
 
   const dispatchFilterAnalytics = ({ region, type, participation }) => {
     if (!state.userInteracted) return;
     const query = (searchInput?.value ?? '').trim();
-    if (!query && !region && !type && !participation) return;
+    if (!query && !region && !type && !participation && !state.destination) return;
 
     document.dispatchEvent(new CustomEvent('stk:group-runs-filtered', {
       detail: {
         searchQuery: query,
-        filters: { region, type, participation },
+        filters: { region, type, participation, destination: state.destination },
         resultsCount: state.filtered.length,
         language: pageLang
       }
@@ -347,46 +389,97 @@ const { lang, labels } = Astro.props;
       const matchesRegion = !region || run.regija === region;
       const matchesType = !type || run.tip === type;
       const matchesParticipation = !participation || run.udelezba === participation;
-      return matchesSearch && matchesRegion && matchesType && matchesParticipation;
+      return matchesSearch && matchesRegion && matchesType && matchesParticipation && destinationMatches(run);
     });
 
     renderRuns();
     dispatchFilterAnalytics({ region, type, participation });
   };
 
+  const renderUpcoming = () => {
+    if (!upcomingElement) return;
+    if (upcomingMore) upcomingMore.hidden = true;
+    if (state.loadFailed) {
+      upcomingElement.innerHTML = `<p class="group-upcoming-empty">${escapeHtml(labels.error)}</p>`;
+      return;
+    }
+    const items = state.upcoming;
+    if (!items.length) {
+      upcomingElement.innerHTML = `<p class="group-upcoming-empty">${escapeHtml(en ? 'No confirmed special runs are currently listed. Discover the regular running groups below.' : 'Trenutno ni objavljenih posebnih rund. Spodaj poiščite redne skupinske teke.')}</p>`;
+      return;
+    }
+    const visible = state.upcomingExpanded ? items : items.slice(0,3);
+    upcomingElement.innerHTML = visible.map(run => {
+      const url = safeUrl(run.povezava);
+      const note = localizedGroupNotes(run.opombe,pageLang);
+      const participation = displayValue('udelezba',run.udelezba);
+      const cls = run.udelezba === 'Brezplačno' ? 'free' : run.udelezba === 'Prostovoljni prispevki' ? 'donations' : 'check';
+      return `<article class="group-upcoming-card">
+        <div class="group-upcoming-meta"><time datetime="${escapeHtml(run.date)}">${escapeHtml(formatRaceDateBadge(run.date, pageLang, true))}</time>${participation ? `<span class="group-upcoming-badge ${cls}">${escapeHtml(participation)}</span>` : ''}</div>
+        <h3>${escapeHtml(run.naziv)}</h3>
+        <p class="group-upcoming-place">⌖ ${escapeHtml(run.kraj)}${run.time ? ' · ◷ ' + escapeHtml(run.time) : ''}</p>
+        ${note ? `<p class="group-upcoming-note">${escapeHtml(note)}</p>` : ''}
+        <a class="button button-secondary-light group-event-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" data-analytics-link-type="group_run_info">${en ? 'Event details' : 'Podrobnosti dogodka'} <span aria-hidden="true">→</span></a>
+      </article>`;
+    }).join('');
+    if (upcomingMore) {
+      upcomingMore.hidden = items.length <= 3;
+      upcomingMore.textContent = state.upcomingExpanded ? (en ? 'Show fewer' : 'Pokažite manj') : (en ? `Show all (${items.length})` : `Pokažite vse (${items.length})`);
+    }
+  };
+  let dayTimer;
+  const refreshDatedRuns = () => {
+    if (!state.loaded) return;
+    const split = splitGroupRuns(state.all, getTodayIsoInLjubljana());
+    state.upcoming = split.upcoming;
+    renderUpcoming();
+    window.clearTimeout(dayTimer);
+    dayTimer = window.setTimeout(refreshDatedRuns, millisecondsToNextLjubljanaDay() + 100);
+  };
   const loadGroupRuns = async () => {
     try {
       const response = await fetch(API_URL, { headers: { accept: 'application/json' } });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
       const payload = await response.json();
-      const record = asRecord(payload);
-      if (record?.ok === false) throw new Error('API returned ok:false');
-
-      state.runs = toArray(payload).map(mapRun).filter((run) => run.naziv);
+      const records = groupRunRecords(payload);
+      if (records === null) throw new Error('Invalid group runs feed');
+      state.all = records.map(mapRun).filter(run => run.naziv);
+      const split = splitGroupRuns(state.all, getTodayIsoInLjubljana());
+      state.runs = split.groups;
       state.filtered = [...state.runs];
+      state.loaded = true;
       renderFilters();
-      renderRuns();
+      applyFilters();
+      refreshDatedRuns();
     } catch (error) {
       console.error('Group runs could not be loaded.', error);
       state.loadFailed = true;
       renderRuns();
+      renderUpcoming();
     }
   };
-
-  formElement?.addEventListener('input', () => {
+  const changeDirectory = () => {
+    state.destination = '';
+    state.directoryExpanded = false;
     state.userInteracted = true;
     applyFilters();
-  });
-  formElement?.addEventListener('change', () => {
-    state.userInteracted = true;
-    applyFilters();
-  });
+  };
+  formElement?.addEventListener('input', changeDirectory);
+  formElement?.addEventListener('change', changeDirectory);
   clearButton?.addEventListener('click', () => {
-    state.userInteracted = true;
     formElement?.reset();
-    applyFilters();
+    changeDirectory();
   });
+  document.querySelectorAll<HTMLElement>('[data-group-destination]').forEach(link => link.addEventListener('click', () => {
+    formElement?.reset();
+    state.destination = link.dataset.groupDestination ?? '';
+    state.directoryExpanded = true;
+    state.userInteracted = true;
+    applyFilters();
+  }));
+  directoryMore?.addEventListener('click', () => { state.directoryExpanded = !state.directoryExpanded; renderRuns(); });
+  upcomingMore?.addEventListener('click', () => { state.upcomingExpanded = !state.upcomingExpanded; renderUpcoming(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDatedRuns(); });
 
   loadGroupRuns();
 </script>
@@ -407,10 +500,11 @@ const { lang, labels } = Astro.props;
       pageType: 'group_runs',
       region: filters.region,
       type: filters.type,
-      participation: filters.participation
+      participation: filters.participation,
+      destination: filters.destination
     });
     const searchQuery = String(detail.searchQuery ?? '').trim();
-    if (!searchQuery && !filters.region && !filters.type && !filters.participation) return;
+    if (!searchQuery && !filters.region && !filters.type && !filters.participation && !filters.destination) return;
 
     const resultsCount = Number(detail.resultsCount ?? 0);
     const language = detail.language === 'en' ? 'en' : 'sl';

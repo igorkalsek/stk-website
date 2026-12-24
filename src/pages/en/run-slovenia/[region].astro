@@ -40,7 +40,7 @@ const hasImages = Boolean(heroImage||featuredImage||more.some(r=>runSloveniaImag
         <div><time class="rg-date" datetime={r.date}>{runSloveniaDateLabel(r)}</time><h3><a href={buildEnglishEventDetailPath(r)}>{r.displayTitle}</a></h3><p>{r.place} · {runSloveniaDistanceLabel(r)}</p><a class="rg-race-link" href={buildEnglishEventDetailPath(r)}>Race details →</a></div>
       </article>})}</div> : <p>No other confirmed upcoming pilot races in this selection. Use the calendar to see the latest events.</p>}
     </section>
-    <div class="rg-links"><a class="button button-secondary-light" href="/en/find-races/?year=2027">Explore all races</a><a class="button button-secondary-light" href="/en/#run-guide-title" data-context-back-link>Back to Run Slovenia</a></div>
+    <div class="rg-links"><a class="button button-secondary-light" href="/en/group-runs/#group-destinations">Run with locals</a><a class="button button-secondary-light" href="/en/find-races/?year=2027">Explore all races</a><a class="button button-secondary-light" href="/en/#run-guide-title" data-context-back-link>Back to Run Slovenia</a></div>
     <p class="rg-sub rg-disclaimer">Dates and race details come from the independent STK calendar. Always check the organizer’s current information before booking travel or registering.</p>
   </main>
 </BaseLayout>
