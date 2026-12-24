@@ -195,3 +195,86 @@
 
   .obzorje-group-runs .group-runs-filters .field-wide { grid-column: auto; }
 }
+
+/* Tecimo skupaj — shared visual hierarchy; no other page styles are affected. */
+.obzorje-group-runs [hidden] { display: none !important; }
+.obzorje-group-runs { --group-ink:#143e43; --group-accent:#0d6267; --group-line:#dfe8e4; --group-muted:#526b65; }
+.obzorje-group-runs .group-together-hero {
+  display:grid; grid-template-columns: minmax(0,1.48fr) minmax(0,1fr);
+  margin-top:clamp(.65rem,2vw,1.2rem); min-height:235px; padding:0;
+  background:#12474b; color:#fff; border-radius:20px; overflow:hidden;
+  box-shadow:0 6px 20px #163c421c;
+}
+.obzorje-group-runs .group-together-copy { padding:clamp(20px,3vw,34px); align-self:center; min-width:0; }
+.obzorje-group-runs .group-together-copy .eyebrow {
+  display:block; padding:0; background:none; box-shadow:none; color:#c0e0c3;
+  font-weight:800; font-size:.72rem; text-transform:uppercase; letter-spacing:.12em;
+}
+.obzorje-group-runs .group-together-copy h1 { font-size:clamp(2rem,4.7vw,3.8rem); margin:.35rem 0 .45rem; line-height:1.04; letter-spacing:-.05em; font-weight:850; color:#fff; }
+.obzorje-group-runs .group-together-copy p { margin:0 0 1.05rem; font-size:clamp(.93rem,2vw,1.08rem); line-height:1.42; color:#e0efed; max-width:52ch; }
+.obzorje-group-runs .group-together-image { min-width:0; background:linear-gradient(90deg,#12474b,transparent 36%),linear-gradient(0deg,#12474b55,transparent 60%),url('/images/obzorje/ljubljana-panorama.webp') center 53%/cover; }
+.obzorje-group-runs .group-together-actions { display:flex; flex-wrap:wrap; gap:9px; }
+.obzorje-group-runs .group-together-actions .button { min-height:44px; padding:8px 13px; font-size:.88rem; border-radius:10px; white-space:normal; text-align:center; }
+.obzorje-group-runs .group-together-actions .button-primary { background:#f3c35f; color:var(--group-ink); border-color:#f3c35f; }
+.obzorje-group-runs .group-together-actions .button-secondary-light { color:#fff; background:transparent; border-color:#85aaa6; }
+.obzorje-group-runs .group-together-tabs { display:flex; gap:8px; padding-block:14px 0; flex-wrap:wrap; }
+.obzorje-group-runs .group-together-tabs a { display:inline-flex; align-items:center; min-height:38px; padding:6px 13px; font-size:.85rem; font-weight:750; border:1px solid var(--group-line); border-radius:99px; background:white; color:#235a46; text-decoration:none; }
+.obzorje-group-runs .group-together-tabs a:first-child { background:#e6f0eb; border-color:#cdddce; }
+.obzorje-group-runs :is(#group-upcoming,#group-directory,#group-destinations) { scroll-margin-top:85px; }
+.obzorje-group-runs .group-section-kicker { color:#2f7951; font-size:.69rem; letter-spacing:.12em; font-weight:850; text-transform:uppercase; display:block; margin-bottom:.3rem; }
+.obzorje-group-runs :is(.group-upcoming,.group-destination-section) h2 { font-size:clamp(1.35rem,3vw,1.75rem); margin:0; letter-spacing:-.035em; line-height:1.2; color:var(--group-ink); }
+.obzorje-group-runs .group-section-intro { color:var(--group-muted); margin:.35rem 0 .8rem; font-size:.9rem; }
+.obzorje-group-runs .group-upcoming-grid, .obzorje-group-runs .group-destination-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.obzorje-group-runs .group-upcoming-card { display:flex; flex-direction:column; gap:9px; border:1px solid var(--group-line); background:white; padding:16px; border-radius:14px; min-width:0; box-shadow:0 3px 8px #183d3710; }
+.obzorje-group-runs .group-upcoming-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; }
+.obzorje-group-runs .group-upcoming-meta time { font-size:1.02rem; color:var(--group-ink); font-weight:850; }
+.obzorje-group-runs .group-upcoming-badge { border-radius:99px; padding:4px 9px; background:#eef2f1; font-size:.73rem; font-weight:750; color:#425e56; }
+.obzorje-group-runs .group-upcoming-badge.free { background:#e8f4e9; color:#255a43; }
+.obzorje-group-runs .group-upcoming-badge.donations { background:#fff1d2; color:#795417; }
+.obzorje-group-runs .group-upcoming-card h3 { margin:0; font-size:1.12rem; letter-spacing:-.02em; line-height:1.3; color:var(--group-ink); overflow-wrap:anywhere; }
+.obzorje-group-runs .group-upcoming-place,.obzorje-group-runs .group-upcoming-note { font-size:.88rem; margin:0; color:var(--group-muted); overflow-wrap:anywhere; }
+.obzorje-group-runs .group-event-link { margin-top:auto; align-self:flex-start; min-height:44px; padding:7px 12px; font-size:.86rem; }
+.obzorje-group-runs .group-upcoming-empty { grid-column:1/-1; padding:12px 16px; margin:0; background:#edf6f1; border-radius:12px; color:var(--group-muted); font-size:.9rem; }
+.obzorje-group-runs .group-more { display:flex; justify-content:center; margin-top:12px; }
+.obzorje-group-runs .group-more:has(button[hidden]) { display:none; }
+.obzorje-group-runs .group-more button { min-height:44px; }
+.obzorje-group-runs .group-destination-card { min-width:0; display:block; border:1px solid var(--group-line); background:white; color:var(--group-ink); text-decoration:none; border-radius:15px; overflow:hidden; }
+.obzorje-group-runs .group-destination-card:hover { border-color:#85aaa6; background:#f6faf8; }
+.obzorje-group-runs .group-destination-image { height:105px; position:relative; }
+.obzorje-group-runs .group-destination-image img { width:100%; height:100%; display:block; object-fit:cover; }
+.obzorje-group-runs .group-destination-image span { position:absolute; bottom:7px; left:7px; padding:3px 5px; background:#153f42e8; color:white; border-radius:5px; font-size:.65rem; }
+.obzorje-group-runs .group-destination-copy { padding:14px; }
+.obzorje-group-runs .group-destination-copy h3 { font-size:1.15rem; line-height:1.25; margin:0; letter-spacing:-.025em; color:var(--group-ink); }
+.obzorje-group-runs .group-destination-copy p { margin:5px 0 8px; font-size:.86rem; color:var(--group-muted); line-height:1.4; }
+.obzorje-group-runs .group-destination-copy strong { color:var(--group-accent); font-size:.87rem; }
+.obzorje-group-runs .group-image-sources { color:var(--group-muted); font-size:.75rem; margin-top:8px; }
+.obzorje-group-runs .group-image-sources summary { cursor:pointer; padding:6px 0; }
+.obzorje-group-runs .group-image-sources a { text-decoration:underline; }
+.obzorje-group-runs .group-directory-count { color:var(--group-muted); margin:.25rem 0 0; min-height:1em; font-size:.83rem; }
+.obzorje-group-runs .group-run-notes summary { cursor:pointer; color:#0e5c52; font-weight:700; font-size:.85rem; }
+.obzorje-group-runs .group-run-disclaimer { margin-block:12px 20px; color:var(--group-muted); font-size:.82rem; }
+.obzorje-group-runs .group-run-submit-section { display:flex; align-items:center; justify-content:space-between; gap:15px; padding:16px; background:#e7f2eb; border:1px solid #d6e5d7; border-radius:14px; }
+.obzorje-group-runs .group-run-submit-section h2 { font-size:1.22rem; margin:0 0 3px; }
+.obzorje-group-runs .group-run-submit-section p { color:var(--group-muted); font-size:.88rem; margin:0; }
+@media (max-width:780px) {
+  .obzorje-group-runs .group-upcoming-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:600px) {
+  .obzorje-group-runs .group-together-hero { grid-template-columns:1fr; min-height:0; }
+  .obzorje-group-runs .group-together-copy { padding:20px; }
+  .obzorje-group-runs .group-together-copy h1 { font-size:clamp(2rem,9vw,2.7rem); }
+  .obzorje-group-runs .group-together-image { min-height:89px; background:linear-gradient(180deg,#12474b,transparent 38%),url('/images/obzorje/ljubljana-panorama.webp') center 48%/cover; }
+  .obzorje-group-runs .group-together-tabs a { min-height:37px; font-size:.73rem; padding:5px 9px; }
+  .obzorje-group-runs .group-upcoming-grid,.obzorje-group-runs .group-destination-grid{grid-template-columns:1fr;}
+  .obzorje-group-runs .group-upcoming-card { gap:6px; padding:13px; }
+  .obzorje-group-runs .group-destination-card { display:grid; grid-template-columns:100px minmax(0,1fr); }
+  .obzorje-group-runs .group-destination-image { height:100%; min-height:105px; }
+  .obzorje-group-runs .group-destination-copy { padding:12px; }
+  .obzorje-group-runs .group-run-submit-section { align-items:flex-start; flex-direction:column; }
+  .obzorje-group-runs .group-run-submit-section .button { width:100%; }
+}
+.obzorje-group-runs .group-run-location { font-size:.78rem; font-weight:700; color:var(--group-muted); margin:0; overflow-wrap:anywhere; }
+.obzorje-group-runs .group-run-card .event-details { flex-direction:column; align-items:flex-start; }
+.obzorje-group-runs .group-run-card .event-detail { background:transparent; padding:0; }
+.obzorje-group-runs .group-run-card-footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-top:auto; padding-top:7px; border-top:1px solid var(--group-line); gap:8px; }
+.obzorje-group-runs .group-run-card-footer .event-actions { margin:0; margin-left:auto; }

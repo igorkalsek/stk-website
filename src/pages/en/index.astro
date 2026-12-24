@@ -146,7 +146,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
 
     <section class="container home-calendar-stats my-stk" data-my-stk data-language="en" aria-labelledby="my-stk-title">
       <div data-my-stk-content><div class="my-stk-heading"><h2 id="my-stk-title">My STK</h2></div><div class="my-stk-loading" role="status" aria-label="Loading your running season"><span></span><span></span><span></span></div></div>
-      <p class="my-stk-global-stats" data-my-stk-global-stats>STK 2026 · <span class="stat-loading" data-stat="confirmed_public_events_total" aria-label="Loading"></span> confirmed events · <span class="stat-loading" data-stat="family_friendly_total" aria-label="Loading"></span> family-friendly · <span class="stat-loading" data-stat="group_runs_total" aria-label="Loading"></span> group runs</p>
+      <p class="my-stk-global-stats" data-my-stk-global-stats>STK 2026 · <span class="stat-loading" data-stat="confirmed_public_events_total" aria-label="Loading"></span> confirmed events · <span class="stat-loading" data-stat="family_friendly_total" aria-label="Loading"></span> family-friendly · <span class="stat-loading" data-stat="group_runs_total" aria-label="Loading"></span> running groups</p>
     </section>
 
     <section class="section container home-trust-section" aria-labelledby="trust-title">
@@ -192,6 +192,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
   import { renderCardRaceMark } from '../../utils-card-race-mark';
   import { renderHomeDeadlineLinks } from '../../home-deadline-links';
   import { getRegistrationFeeBounds } from '../../utils-registration-fees';
+  import { regularGroupCount } from '../../utils-group-runs.mjs';
   import { loadPublicYearStats, replaceWithEmptyHomeRaceList, setMissingHomeStat } from '../../utils-home-stats';
   import { getTodayIsoInLjubljana } from '../../utils-date';
   import { millisecondsToNextLjubljanaDay } from '../../utils-home-spotlight';
@@ -1171,7 +1172,7 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
       const groupRunsPayload = groupRunsResult.status === 'fulfilled' ? groupRunsResult.value : null;
       const confirmedTotal = pickNestedNumber(statsPayload, ['confirmed_public_events_total']);
       const familyTotal = pickNestedNumber(statsPayload, ['family_friendly_total']);
-      const groupRunsTotal = pickNestedNumber(groupRunsPayload, ['row_count', 'group_runs_total', 'total', 'count']);
+      const groupRunsTotal = regularGroupCount(groupRunsPayload) ?? pickNestedNumber(groupRunsPayload, ['row_count', 'group_runs_total', 'total', 'count']);
       const values = {
         confirmed_public_events_total: confirmedTotal,
         family_friendly_total: familyTotal,

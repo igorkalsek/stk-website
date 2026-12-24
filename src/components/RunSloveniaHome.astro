@@ -21,5 +21,5 @@ const groups = RUN_SLOVENIA_GROUPS.map(group => {
       <div class="rg-region-body"><h3>{group.title}</h3><p>{races.map(r=>r.displayTitle).slice(0,2).join(' · ')}{races.length>2 ? ' and more' : ''}</p><div class="rg-go"><span>{group.action}</span><span aria-hidden="true">→</span></div></div>
     </a>)}
   </div>
-  <div class="rg-foot">{groups.some(({image})=>image) && <PlaceAiNotice lang="en" home />}<a href="/en/find-races/?year=2027">All confirmed 2027 races →</a></div>
+  <div class="rg-foot">{groups.some(({image})=>image) && <PlaceAiNotice lang="en" home />}<a href="/en/group-runs/#group-destinations">Run with locals →</a><a href="/en/find-races/?year=2027">All confirmed 2027 races →</a></div>
 </section>}

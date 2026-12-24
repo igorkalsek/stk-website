@@ -107,9 +107,10 @@ for (const lang of ['sl', 'en']) {
       await expect(organiser).toHaveAttribute('href', 'https://example.com/group-run');
       expect((await organiser.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await expect(page.locator('.group-run-card').nth(1).getByRole('link')).toHaveCount(0);
-      await expect(page.locator('[data-analytics-link-type="group_run_form"]')).toHaveCount(lang === 'sl' ? 1 : 0);
+      await expect(page.locator('[data-analytics-link-type="group_run_form"]')).toHaveCount(1);
       if (width === 390) {
-        expect((await card.boundingBox())!.y).toBeLessThan(740);
+        await page.locator('.group-together-actions a[href="#group-directory"]').click();
+        await expect(card).toBeInViewport();
         expect(await form.locator('input').evaluate(e => getComputedStyle(e).fontSize)).toBe('16px');
       }
       const metrics = await form.evaluate(form => ({
