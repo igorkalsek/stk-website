@@ -69,7 +69,7 @@ for (const lang of ['sl', 'en']) {
       await page.keyboard.press('Tab');
       await expect(link).toBeFocused();
       expect(await link.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
-      const hero = page.locator('.home-hero-main picture img');
+      const hero = page.locator('.home-hero-main .panorama img[fetchpriority="high"]');
       await expect(hero).toBeVisible();
       await expect(hero).toHaveAttribute('fetchpriority', 'high');
       const note = page.locator('.home-place-ai-note');

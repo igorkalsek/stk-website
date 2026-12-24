@@ -1041,7 +1041,7 @@ for (const lang of ['sl', 'en'] as const) {
         expect(mail.searchParams.get('body')).toContain(bodyHint);
         expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
-      await expect(hero.locator('.organizer-intake-option').nth(1).locator('a').first()).toHaveAttribute('href', /^mailto:/);
+      await expect(hero.getByRole('link', {name: en ? 'Email a correction' : 'Pošljite popravek po e-pošti'})).toHaveAttribute('href', /^mailto:/);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       await hero.getByRole('link', { name: en ? 'Add a new race' : 'Dodajte nov tek' }).click();
       await expect(page).toHaveURL(url => url.pathname === form && url.searchParams.get('mode') === 'new');

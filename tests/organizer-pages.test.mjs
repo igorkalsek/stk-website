@@ -40,7 +40,7 @@ test('navigation and footer lead to organiser pages while legacy forms remain li
 test('CTAs use stable semantic action and placement values without misusing analytics events', () => {
   for (const action of ['find_race', 'add_race']) assert.match(component, new RegExp(`data-organizer-action="${action}"`));
   for (const action of ['check_2027_dates', 'confirm_race', 'view_organizer_stats_info']) assert.match(workflow, new RegExp(action));
-  assert.doesNotMatch(component, /data-organizer-action="check_2027_dates"/);
+  assert.match(component, /data-organizer-action="check_2027_dates"/);
   for (const placement of ['hero', 'confirmation']) assert.match(component, new RegExp(`data-organizer-placement="${placement}"`));
   assert.match(workflow, /data-organizer-placement=.*'workflow'/);
   assert.doesNotMatch(component, /external_link_clicked|correction_clicked/);
@@ -135,7 +135,8 @@ test('organizer confirmation remains an active bilingual finder CTA with truthfu
 test('all pages share the workflow; only navigable steps carry links and analytics', () => {
   assert.match(datesComponent, /<OrganizerWorkflow \{lang\} active=\{1\} \/>/);
   assert.match(proposalForm, /<OrganizerWorkflow \{lang\} active=\{2\} \/>/);
-  assert.match(component, /<OrganizerWorkflow \{lang\} overview \/>/);
+  assert.match(component, /organizer-action-grid/);
+  assert.match(component, /data-organizer-action="view_organizer_stats_info"/);
   assert.match(workflow, /if \(overview\)/);
   assert.match(workflow, /<nav[^>]+aria-label=/);
   assert.match(workflow, /aria-current=\{current \? 'step' : undefined\}/);
@@ -164,13 +165,13 @@ test('promotion follows confirmation without a public verified-race list', () =>
   assert.doesNotMatch(component, /OrganizerConfirmedRaces|data-confirmed-races/);
   assert.match(component, /href=\{finderHref\} data-organizer-action="find_race" data-organizer-placement="hero"/);
   assert.match(component, /href=\{formHref\} data-organizer-action="add_race" data-organizer-placement="hero"/);
-  assert.doesNotMatch(component, /href=\{datesHref\}/);
+  assert.match(component, /href=\{datesHref\}/);
   assert.match(component, /Dodajte nov tek/);
   assert.match(component, /Add a new race/);
   assert.ok(component.indexOf('href={formHref} data-organizer-action="add_race"') < component.indexOf('href={finderHref} data-organizer-action="find_race"'));
-  for (const copy of ['brezplačnem profilu', 'one free profile', 'Najdljiv v tekaškem koledarju', 'Povezava do vaše uradne prijave', 'Ena povezava za deljenje s tekači', 'Easy to find in the race calendar', 'Direct link to your registration', 'One link to share with runners']) assert.ok(component.includes(copy), copy);
+  for (const copy of ['BREZPLAČNO', 'FREE TO LIST', 'Slovenska in angleška predstavitev', 'Neposredne napotitve na prijavo, brez provizije STK', 'Ena povezava za deljenje s tekači', 'Slovenian and English presentation', 'Direct registration referrals, no STK commission', 'One link to share with runners']) assert.ok(component.includes(copy), copy);
   assert.doesNotMatch(component, /Nimate spletne strani za svoj tek|No website for your race/);
-  assert.equal((component.match(/<OrganizerWorkflow \{lang\}/g) ?? []).length, 1);
+  assert.equal((component.match(/class="organizer-task"/g) ?? []).length, 3);
   assert.match(workflow, /Promovirajte svoj tek/);
   assert.match(workflow, /Promote your race/);
   assert.match(workflow, /data-organizer-placement=.*'workflow'/);

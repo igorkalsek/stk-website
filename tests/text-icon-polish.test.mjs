@@ -23,7 +23,7 @@ test('homepage feature links have one consistent decorative icon and readable te
 
 test('organiser workflow avoids duplicate headings and keeps verification and stats contracts', () => {
   const component = read('src/components/OrganizerPage.astro');
-  assert.match(component, /id="steps-title">\{en \? 'Get started' : 'Kako začeti'/);
+  assert.match(component, /id="steps-title">\{en \? 'Manage your race' : 'Uredite svoj tek'/);
   assert.doesNotMatch(component, /Plan, present, monitor|Načrtujte, predstavite, spremljajte/);
   assert.match(component, /značko organizatorske potrditve po preverjanju STK/);
   assert.match(component, /organiser confirmation badge once STK verifies them/);
@@ -34,7 +34,7 @@ test('organiser workflow avoids duplicate headings and keeps verification and st
   for (const action of ['find_race', 'add_race']) {
     assert.ok(component.includes(`data-organizer-action="${action}"`));
   }
-  assert.doesNotMatch(component, /data-organizer-action="check_2027_dates"/);
+  assert.match(component, /data-organizer-action="check_2027_dates"/);
 });
 
 test('both calendar pages keep the three calendar actions distinct and preserve the subscription URLs', () => {

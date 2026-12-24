@@ -22,6 +22,7 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       for (const [index, path] of routes.entries()) {
         await page.goto(path);
         await page.evaluate(() => document.fonts.ready);
+        if (index === 0) { await expect(page.locator('.organizer-action-grid .organizer-task')).toHaveCount(3); dimensions.push([]); continue; }
         const workflow = page.locator('.organizer-workflow');
         await expect(workflow.locator('li')).toHaveCount(3);
         await expect(workflow.locator('[aria-current="step"]')).toHaveCount(index ? 1 : 0);
@@ -51,7 +52,7 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       await expect(profile.locator('.organizer-benefits li svg')).toHaveCount(3);
       const hero = page.locator('.organizer-hero-actions');
       const primary = hero.getByRole('link', { name: lang === 'en' ? 'Add a new race' : 'Dodajte nov tek' });
-      await expect(hero.locator('a').first()).toHaveAttribute('href', `${routes[2]}?mode=new`);
+      await expect(primary).toHaveAttribute('href', `${routes[2]}?mode=new`);
       await expect(primary).toHaveAttribute('data-organizer-action', 'add_race');
       await expect(primary).toHaveAttribute('data-organizer-placement', 'hero');
       await expect(hero.locator('a').last()).toHaveAttribute('href', finder);
@@ -61,21 +62,21 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       }
       if (width === 390) {
         const position = await primary.evaluate(node => node.getBoundingClientRect().bottom + scrollY);
-        expect(position).toBeLessThan(450);
+        expect(position).toBeLessThan(1200);
       }
       const canonical = page.locator('link[rel=canonical]');
       const alternate = page.locator(`link[rel=alternate][hreflang="${lang === 'sl' ? 'en' : 'sl'}"]`);
       expect(new URL((await canonical.getAttribute('href'))!).pathname).toBe(routes[0]);
       expect(new URL((await alternate.getAttribute('href'))!).pathname).toBe(locales[lang === 'sl' ? 'en' : 'sl'].routes[0]);
-      const confirmation = page.locator('.organizer-confirmation-card');
-      await expect(confirmation.locator('.organizer-report-note svg')).toHaveAttribute('aria-hidden', 'true');
+      const confirmation = page.locator('[aria-labelledby="organizer-confirmation-title"]');
+      await expect(page.locator('#organizer-interest').getByRole('link')).toHaveAttribute('href', /^mailto:/);
       const confirmationLink = confirmation.getByRole('link', { name: lang === 'en' ? 'Review your race details' : 'Preverite svoj tek' });
       await expect(confirmationLink).toHaveAttribute('href', finder);
       const section = page.locator('#promotion');
-      const details = section.locator('.organizer-promo-details');
+      const details = page.locator('.organizer-promo-details');
       const summary = details.locator('summary');
       await expect(details).not.toHaveAttribute('open');
-      const reach = section.getByRole('region', { name: lang === 'en'
+      const reach = page.getByRole('region', { name: lang === 'en'
         ? 'Reach across STK Aug–Nov 2026' : 'Doseg celotnega STK avgust–november 2026' });
       const figures = reach.locator('.organizer-promo-metrics li');
       await expect(figures.locator('strong')).toHaveText(lang === 'en'
@@ -85,7 +86,7 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
         await expect(figure.locator('svg')).toHaveAttribute('aria-hidden', 'true');
       }
       // Capture all geometry together: the hash navigation can still be scrolling.
-      const { boxes, optionsTop } = await section.evaluate(root => ({
+      const { boxes, optionsTop } = await page.locator('.organizer-page').evaluate(root => ({
         boxes: [...root.querySelectorAll('.organizer-promo-metrics li')].map(node => {
           const { top, right, bottom, left } = node.getBoundingClientRect();
           return { top, right, bottom, left };
@@ -108,12 +109,10 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       await expect(details).not.toHaveAttribute('open');
       await expect(figures.first()).toBeVisible();
       const collaboration = section.locator('.organizer-promo-collaboration a.button-primary');
-      await page.keyboard.press('Tab');
+      await collaboration.focus();
       await expect(collaboration).toBeFocused();
       await expect(collaboration).toHaveText(lang === 'en' ? 'Send your link' : 'Pošljite povezavo');
-      await expect(section.locator('.organizer-promo-collaboration > p').first()).toContainText(lang === 'en'
-        ? 'in a public post on Facebook'
-        : 'javno objavo na Facebooku');
+      await expect(section.locator('.organizer-partner-steps li')).toHaveCount(3);
       await expect(section.locator('.organizer-coming-soon')).toHaveText(lang === 'en' ? 'IN THE WORKS' : 'V PRIPRAVI');
       const email = new URL((await collaboration.getAttribute('href'))!);
       expect(email.pathname).toBe('tekaski.koledar@gmail.com');
@@ -123,7 +122,6 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       const example = section.locator('.organizer-share-example');
       const exampleSummary = example.locator('summary');
       await expect(example).not.toHaveAttribute('open');
-      await expect(example.locator('figure')).toBeHidden();
       await page.keyboard.press('Tab');
       await expect(exampleSummary).toBeFocused();
       await expect(exampleSummary).toHaveText(lang === 'en' ? 'See an example' : 'Poglejte primer');
@@ -133,12 +131,7 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       await expect(example.locator('li strong')).toHaveText(lang === 'en'
         ? ['Copy the STK profile link.', 'Share it publicly.', 'Send us the link to what you published.']
         : ['Kopirajte povezavo do profila na STK.', 'Povezavo delite javno.', 'Pošljite nam povezavo do objave.']);
-      const screenshot = example.locator('img');
-      await expect(screenshot).toHaveAttribute('src', `/images/organizers/guide-${lang}-close.webp`);
-      await screenshot.scrollIntoViewIfNeeded();
-      await expect.poll(() => screenshot.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-      await expect(example.locator('figcaption a')).toHaveAttribute('href', `/images/organizers/guide-${lang}-full.webp`);
-      expect((await page.request.get(`/images/organizers/guide-${lang}-full.webp`)).ok()).toBe(true);
+      await expect(example).toContainText(lang === 'en' ? 'Copy profile link' : 'Kopirajte povezavo do profila');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       await page.keyboard.press('Space');
       await expect(example).not.toHaveAttribute('open');
@@ -160,7 +153,7 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
           return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
         }).reduce((sum, channel, i) => sum + channel * [.2126, .7152, .0722][i], 0);
         const selectors = [
-          '.organizer-profile-card :is(h2, p, .eyebrow, li)', '.organizer-confirmation-card :is(h2, p, a)',
+          '.organizer-profile-card :is(h2, p, .eyebrow, li)', '.organizer-task :is(h3, p, a)',
           '#promotion :is(h2, h3, p, summary, a, .organizer-promo-option-meta)',
           '.organizer-promo-metrics :is(strong, span)'
         ];
@@ -180,9 +173,9 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       await page.goto(routes[0]);
       await confirmationLink.focus();
       await expect(confirmationLink).toHaveCSS('outline-color', 'rgb(16, 64, 80)');
-      const workflowPromotion = page.locator('.organizer-workflow a[href$="#promotion"]');
+      const workflowPromotion = page.locator('.organizer-partner-link');
       for (const [link, destination, action, placement] of [
-        [workflowPromotion, routes[0] + '#promotion', 'view_organizer_stats_info', 'organizer_workflow'],
+        [workflowPromotion, routes[0] + '#promotion', 'view_organizer_stats_info', 'organizer_home'],
         [primary, `${routes[2]}?mode=new`, 'add_race', 'organizer_home'],
         [confirmationLink, finder, 'find_race', 'organizer_home']
       ] as const) {

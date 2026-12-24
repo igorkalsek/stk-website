@@ -644,11 +644,12 @@ const updateSeasonMount = (root: ParentNode, items: ReturnType<typeof resolveSav
     seasonMount.querySelectorAll<HTMLButtonElement>('[data-season-share-card]').forEach(button => button.addEventListener('click', () => {
       const summary = getSeasonSummary(items, year, todayIso);
       if (!summary.completedCount) return;
-      const achievement = getSeasonAchievements(items, year, todayIso).find(item => item.achieved && item.key === button.dataset.seasonShareCard);
+      const achieved = getSeasonAchievements(items, year, todayIso).filter(item => item.achieved);
+      const achievement = achieved.find(item => item.key === button.dataset.seasonShareCard);
       if (button.dataset.seasonShareCard !== 'summary' && !achievement) return;
       const completed = summary.completed.map(item => ({...item.savedRace, completedKm:item.savedRace.completedKm ?? getPublishedCompletionKm(item,todayIso)}));
       const distance = summarizeMyRaceDistances(completed,'completedKm');
-      openSeasonShareCard({year, language, runs:summary.completedCount, regions:summary.regionCount, distance:distance.km, missing:distance.missing, achievement:achievement ? ACHIEVEMENT_NAMES[language][achievement.key] : undefined});
+      openSeasonShareCard({year, language, runs:summary.completedCount, visitedRegionKeys:[...summary.regions], missingRegions:summary.completed.filter(item => !normalizeCanonicalSeasonRegionKey(item.event?.region ?? item.snapshot?.region ?? '')).length, achievedStamps:achieved.map(item => ACHIEVEMENT_NAMES[language][item.key]), distance:distance.km, missing:distance.missing, achievement:achievement ? ACHIEVEMENT_NAMES[language][achievement.key] : undefined});
     }));
 
     const heading = seasonMount.querySelector<HTMLElement>('.my-season-title-group h2');

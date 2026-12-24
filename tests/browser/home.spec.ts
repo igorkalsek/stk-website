@@ -637,3 +637,28 @@ for (const home of homes) for (const width of [320, 390, 1440]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+for (const home of homes) for (const width of [390,1440]) {
+  test(`${home.path} integrated landscape homepage keeps three visible motifs and compact hero at ${width}px`, async ({page}) => {
+    await page.setViewportSize({width,height:900});
+    await mockHomepageApis(page);
+    await page.goto(home.path);
+    const images = page.locator('.home-hero-main .panorama img');
+    await expect(images).toHaveCount(3);
+    await expect.poll(() => images.evaluateAll(nodes => nodes.every(node => (node as HTMLImageElement).naturalWidth > 0))).toBe(true);
+    const boxes = await images.evaluateAll(nodes => nodes.map(n => {const b=n.getBoundingClientRect();return {width:b.width,height:b.height,top:b.top,right:b.right,left:b.left};}));
+    expect(new Set(boxes.map(b=>Math.round(b.top))).size).toBe(1);
+    expect(boxes.every(b => b.height > 100 && b.height <= 280 && b.width > 70)).toBe(true);
+    expect(boxes[0].right).toBeLessThan(boxes[1].left);
+    expect(boxes[1].right).toBeLessThan(boxes[2].left);
+    if(width===390) expect(boxes[0].width).toBeGreaterThan(boxes[1].width);
+    else expect(Math.abs(boxes[0].width-boxes[2].width)).toBeLessThan(2);
+    const note = page.locator('.home-place-ai-note');
+    await expect(note.getByRole('link')).toHaveCount(1);
+    await expect(note).not.toContainText('Janez Kotar');
+    await note.getByRole('link').click();
+    await expect(page.locator('.image-credits')).toHaveAttribute('open','');
+    await expect(page.locator('.image-credits a[href*="Ljubljana_made_by_Janez_Kotar"]')).toBeVisible();
+    await expect(page.locator('.image-credits')).toContainText('Janez Kotar');
+  });
+}
