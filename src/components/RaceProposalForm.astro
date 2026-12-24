@@ -833,6 +833,14 @@ const hasInitialRaceContext = Boolean(emptyPrefill.eventKey || (emptyPrefill.eve
     }
     .confirmation-email-recovery button{white-space:normal;max-inline-size:100%}
   }
+  /* Reserve the first action in the initial viewport, including narrow Linux font metrics. */
+  @media(max-width:360px) {
+    .proposal-hero { padding-top: 8px; padding-bottom: 4px; }
+    .proposal-task { padding-top: 4px; }
+    .proposal-panel { padding: 14px; }
+    .proposal-panel .compact-heading { margin-bottom: 8px; }
+    .proposal-choice { min-height: 44px; padding-block: 9px; }
+  }
   .confirmation-email-note{margin:0}
   .confirmation-email-recovery{margin-bottom:16px;padding:14px;border:1px solid #bfd4ce;border-radius:12px;background:#f2f8f6}
   .confirmation-email-recovery p{margin:0 0 8px;overflow-wrap:anywhere}
