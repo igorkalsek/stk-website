@@ -210,42 +210,37 @@ const metrics = [
       <div class="data-partnership-copy">
         <span class="data-kicker">STK DATA · {en ? 'PARTNERSHIPS' : 'PARTNERSTVA'}</span>
         <h2 id="data-partnership-title">{en ? 'A race calendar on your website' : 'Tekaški koledar na vaši spletni strani'}</h2>
-        <p>{en ? 'For destinations, tourism organisations, clubs and portals. Your visual identity, selected races and maintained STK data.' : 'Za destinacije, turistične organizacije, klube in portale. Vaša vizualna podoba, izbrani teki in ažurirani podatki STK.'}</p>
+        <p>{en ? 'For destinations, tourism organisations, clubs and portals. We tailor the calendar to your website's brand, logo and layout; STK maintains the race data.' : 'Za destinacije, turistične organizacije, klube in portale. Videz prilagodimo vaši spletni strani, logotipu in celostni podobi. Za podatke skrbi STK.'}</p>
         <ul class="data-benefits">
-          <li><span class="action-icon" set:html={renderActionIcon('calendar')} /><div><strong>{en ? 'Embedded calendar' : 'Vdelan koledar'}</strong><span>{en ? 'Your visual identity; race details open on STK.' : 'Vaša vizualna podoba, podrobnosti teka na STK.'}</span></div></li>
-          <li><span class="action-icon" set:html={renderActionIcon('link')} /><div><strong>{en ? 'Data feed (API or XML)' : 'Podatkovni vir (API ali XML)'}</strong><span>{en ? 'By agreement, display race details directly on your site.' : 'Po dogovoru tudi prikaz podrobnosti na vaši strani.'}</span></div></li>
+          <li><span class="action-icon" set:html={renderActionIcon('calendar')} /><div><strong>{en ? 'Embedded calendar' : 'Vdelan koledar'}</strong><span>{en ? 'Designed to match your website. Details on STK.' : 'Izdelan po meri vaše strani. Podrobnosti na STK.'}</span></div></li>
+          <li><span class="action-icon" set:html={renderActionIcon('link')} /><div><strong>{en ? 'Data feed (API or XML)' : 'Podatkovni vir (API ali XML)'}</strong><span>{en ? 'Custom integration by agreement.' : 'Integracija po dogovoru, tudi podrobnosti pri vas.'}</span></div></li>
           <li><span class="action-icon" set:html={renderActionIcon('confirmed')} /><div><strong>{en ? 'Slovenian and English' : 'Slovenščina in angleščina'}</strong></div></li>
         </ul>
         <a class="data-enquiry" href={dataEmail}>{en ? 'Discuss a pilot' : 'Dogovorimo se za pilot'} <span aria-hidden="true">→</span></a>
-        <small>{en ? 'Scope, integration and partnership terms by agreement.' : 'Obseg, integracija in pogoji sodelovanja po dogovoru.'}</small>
+        <small>{en ? 'Scope and partnership terms by agreement.' : 'Obseg in pogoji sodelovanja po dogovoru.'}</small>
       </div>
       <div class="data-demo-wrap">
         <div class="data-demo-toolbar">
-          <span>{en ? 'Example of partner branding' : 'Primer partnerjeve podobe'}</span>
-          <label for="partner-demo-theme">{en ? 'Style' : 'Slog'}</label>
-          <select id="partner-demo-theme" data-partner-theme disabled>
-            <option value="nature">{en ? 'Nature' : 'Naravni'}</option>
-            <option value="coast">{en ? 'Mediterranean' : 'Mediteranski'}</option>
-          </select>
+          <span>{en ? 'Illustrative partner website' : 'Primer vključitve na partnerjevo spletno stran'}</span>
+          <span class="data-tailored-tag">{en ? 'CUSTOM DESIGN' : 'IZDELAVA PO MERI'}</span>
         </div>
-      <div class="data-demo" data-stk-partner-demo data-theme="nature" data-available={String(Boolean(demoData))}>
-        <div class="data-demo-header">
-          <svg class="data-landscape" viewBox="0 0 640 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <path d="M0 151 107 57 150 100 246 20 326 111 389 54 497 129 555 77 640 153V180H0Z" fill="currentColor" opacity=".07"/>
-            <path d="m0 160 147-77 86 53 89-58 102 73 107-38 109 40v27H0Z" fill="currentColor" opacity=".09"/>
-            <path d="M176 180c88-45 229-23 464-70M221 180c100-32 216-22 419-58" fill="none" stroke="currentColor" stroke-width="2" opacity=".22"/>
-            <circle cx="550" cy="40" r="15" fill="var(--demo-sun)" opacity=".84"/>
-          </svg>
-          <div class="data-demo-heading">
-            <div class="data-demo-brand">
-              <svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="13" stroke="currentColor"/><path d="m5 17 6-7 4 5 3-4 5 6M7 21c4-3 10-1 14-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>{en ? 'Your destination' : 'Vaša destinacija'}</span>
-            </div>
-            <h3>{en ? 'Running experiences' : 'Tekaška doživetja'}</h3>
+      <div class="data-demo" data-stk-partner-demo data-available={String(Boolean(demoData))}>
+        <div class="data-destination-masthead">
+          <div class="data-demo-brand">
+            <svg viewBox="0 0 34 34" fill="none" aria-hidden="true"><circle cx="17" cy="17" r="15.5" stroke="currentColor"/><path d="m6 19 8-9 5 6 4-5 5 8M9 25c6-4 12-1 16-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>{en ? 'Your destination' : 'Vaša destinacija'}</span>
           </div>
-          <span class="data-demo-mark">2027</span>
+          <span class="data-masthead-context">{en ? 'Active holidays / Events' : 'Aktivni oddih / Prireditve'}</span>
+        </div>
+        <div class="data-demo-header">
+          <img class="data-landscape" src="/images/partners/soca-valley-demo.jpg" alt="" width="960" height="640" loading="lazy" decoding="async" />
+          <div class="data-demo-heading">
+            <span class="data-hero-kicker">{en ? 'EXPERIENCE NATURE' : 'DOŽIVITE NARAVO'}</span>
+            <h3>{en ? 'Discover the valley on the run' : 'Odkrijte dolino v teku'}</h3>
+          </div>
         </div>
         <div class="data-demo-content">
+          <div class="data-calendar-heading"><h4>{en ? 'Running events' : 'Tekaške prireditve'}</h4><span class="data-demo-mark">2027</span></div>
           <div class="data-scope-row">
             <label class="data-scope-label" for="partner-demo-scope">{en ? 'Destination' : 'Destinacija'}</label>
             <select id="partner-demo-scope" data-partner-scope disabled>
@@ -282,7 +277,7 @@ const metrics = [
           </div>
         </div>
       </div>
-      <small class="data-demo-note">{en ? 'Illustrative partner styling · real data refreshed on publication' : 'Primer grafične podobe · dejanski podatki, osveženi ob objavi'}</small>
+      <small class="data-demo-note">{en ? 'Illustrative website · real STK data refreshed on publication' : 'Ilustrativen primer spletne strani · dejanski podatki STK, osveženi ob objavi'}<br/><span>{en ? 'Photo:' : 'Foto:'} <a href="https://commons.wikimedia.org/wiki/File:So%C4%8Da_river_valley.jpg">Dreamy Pixel</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ({en ? 'resized and cropped in display' : 'pomanjšana, obrezana v prikazu'}).</span></small>
       </div>
     </div>
   </section>
@@ -291,13 +286,6 @@ const metrics = [
 <script>
   const demo = document.querySelector<HTMLElement>('[data-stk-partner-demo]');
   const scope = demo?.querySelector<HTMLSelectElement>('[data-partner-scope]');
-  const theme = document.querySelector<HTMLSelectElement>('[data-partner-theme]');
-  if (demo && theme) {
-    theme.disabled = false;
-    theme.addEventListener('change', () => {
-      demo.dataset.theme = theme.value === 'coast' ? 'coast' : 'nature';
-    });
-  }
   if (demo && scope && demo.dataset.available === 'true') {
     const rows = [...demo.querySelectorAll<HTMLElement>('[data-partner-race]')];
     const count = demo.querySelector<HTMLElement>('[data-partner-count]');
@@ -334,19 +322,23 @@ const metrics = [
   .data-enquiry:hover { background:#0a343e; color:#fff; }
   .data-partnership-copy small { display:block; margin-top:.6rem; font-size:.78rem; color:#415d57; }
   .data-demo-wrap { min-width:0; }
-  .data-demo-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .5rem; margin-bottom:.45rem; font-size:.75rem; color:#34544c; }
-  .data-demo-toolbar > span { flex:1 1 8rem; font-weight:750; }
-  .data-demo-toolbar label { font-size:.72rem; }
-  .data-demo-toolbar select { font:inherit; border:1px solid #adc5b8; border-radius:6px; background:#fff; color:#21443c; padding:.25rem .4rem; min-height:34px; }
-  .data-demo { --demo-ink:#343c2c; --demo-muted:#535b46; --demo-accent:#657040; --demo-pale:#f1eee1; --demo-edge:#e2dece; --demo-sun:#c39b53; min-width:0; background:#fffcf4; border:1px solid var(--demo-edge); border-radius:5px; box-shadow:0 6px 21px #24372d18; overflow:hidden; }
-  .data-demo[data-theme="coast"] { --demo-ink:#313e58; --demo-muted:#526075; --demo-accent:#a45736; --demo-pale:#f5e8df; --demo-edge:#e8d9cf; --demo-sun:#cf945e; background:#fffaf6; }
-  .data-demo-header { overflow:hidden; position:relative; isolation:isolate; display:flex; justify-content:space-between; align-items:flex-start; gap:.75rem; background:var(--demo-pale); padding:1.1rem 1.15rem; color:var(--demo-ink); border-bottom:1px solid var(--demo-edge); }
-  .data-landscape { position:absolute; z-index:-1; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; color:var(--demo-accent); }
-  .data-demo-brand { display:flex; align-items:center; gap:.4rem; font-size:.72rem; font-weight:800; letter-spacing:.075em; text-transform:uppercase; }
-  .data-demo-brand svg { width:27px; height:27px; flex:0 0 27px; }
-  .data-demo-header h3 { margin:.52rem 0 0; color:var(--demo-ink); font-family:Georgia,'Times New Roman',serif; font-size:clamp(1.55rem,3vw,2.1rem); line-height:1.1; font-weight:500; letter-spacing:-.03em; }
-  .data-demo-mark { border:1px solid var(--demo-accent); border-radius:2px; color:var(--demo-ink); padding:.25rem .45rem; font-weight:650; font-size:.75rem; }
+  .data-demo-toolbar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.3rem .5rem; margin-bottom:.45rem; font-size:.75rem; color:#34544c; }
+  .data-demo-toolbar > span:first-child { font-weight:750; }
+  .data-tailored-tag { font-size:.65rem; letter-spacing:.075em; font-weight:750; }
+  .data-demo { --demo-ink:#26392d; --demo-muted:#526052; --demo-accent:#487348; --demo-pale:#f2f4eb; --demo-edge:#dfe3d6; min-width:0; background:#fffefa; border:1px solid #d5dacd; border-radius:9px; box-shadow:0 6px 21px #24372d18; overflow:hidden; }
+  .data-destination-masthead { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.35rem .7rem; background:#fffefa; color:#324e34; padding:.7rem 1rem; }
+  .data-demo-brand { display:flex; align-items:center; gap:.45rem; font-family:Georgia,'Times New Roman',serif; font-size:1.04rem; letter-spacing:-.02em; font-weight:600; }
+  .data-demo-brand svg { width:32px; height:32px; flex:0 0 32px; }
+  .data-masthead-context { font-size:.67rem; text-transform:uppercase; letter-spacing:.075em; color:#536452; }
+  .data-demo-header { overflow:hidden; position:relative; isolation:isolate; display:flex; align-items:flex-end; background:#354a39; padding:1.1rem 1.15rem; color:#fff; min-height:clamp(8.7rem,15vw,12rem); }
+  .data-landscape { position:absolute; z-index:-2; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 49%; pointer-events:none; }
+  .data-demo-header::after { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,rgba(16,35,28,.76),rgba(22,35,22,.20) 84%),linear-gradient(0deg,#172e2170,transparent 70%); }
+  .data-hero-kicker { color:#f3f5e9; font-size:.67rem; font-weight:750; letter-spacing:.11em; }
+  .data-demo-header h3 { margin:.3rem 0 0; color:#fff; font-family:Georgia,'Times New Roman',serif; font-size:clamp(1.6rem,3vw,2.1rem); line-height:1.1; font-weight:500; letter-spacing:-.025em; max-width:16ch; }
   .data-demo-content { padding:clamp(.65rem,2vw,1.05rem); }
+  .data-calendar-heading { display:flex; align-items:center; justify-content:space-between; gap:.4rem; margin-bottom:.6rem; }
+  .data-calendar-heading h4 { font-family:Georgia,'Times New Roman',serif; font-size:1.3rem; line-height:1.15; font-weight:600; letter-spacing:-.025em; color:var(--demo-ink); margin:0; }
+  .data-demo-mark { border:1px solid var(--demo-edge); border-radius:4px; color:var(--demo-ink); padding:.25rem .45rem; font-weight:650; font-size:.75rem; background:var(--demo-pale); }
   .data-scope-row { display:flex; align-items:center; gap:.55rem; }
   .data-scope-label { font-size:.76rem; font-weight:650; color:var(--demo-muted); }
   .data-demo select { font:inherit; min-width:0; flex:1; min-height:44px; padding:.45rem; border:1px solid var(--demo-edge); border-radius:2px; background:#fff; color:var(--demo-ink); font-size:.85rem; }
@@ -369,6 +361,7 @@ const metrics = [
   .data-demo-footer { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.35rem; padding-top:.6rem; border-top:1px solid var(--demo-edge); font-size:.7rem; color:var(--demo-muted); }
   .data-demo-footer a { color:var(--demo-muted); font-weight:650; }
   .data-demo-note { display:block; margin-top:.42rem; font-size:.69rem; color:#48635a; }
+  .data-demo-note a { color:#365b51; text-decoration:underline; }
   .data-partnership-panel :is(a,select):focus-visible { outline:2px solid #164754; outline-offset:3px; }
   @media(max-width:800px) { .data-partnership-panel { grid-template-columns:minmax(0,1fr); } }
   @media(max-width:420px) { .data-scope-row { display:grid; grid-template-columns:minmax(0,1fr); gap:.2rem; } .data-race-list li { grid-template-columns:2.8rem minmax(0,1fr); gap:.45rem; } .data-race-main > strong { font-size:.88rem; } }
