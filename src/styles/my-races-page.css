@@ -564,3 +564,7 @@
 .season-share-dialog-head [data-share-close] { width:auto;flex:none;min-width:76px; }
 
 .my-races-page .season-region-planner svg {width:18px;height:18px;flex:none}
+/* Avoid empty space in the two-metric season strip and the wide secondary CTA. */
+.my-races-page .season-summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+.my-races-page .my-race-plan-around {justify-self:start;width:fit-content;max-width:100%;padding-inline:.85rem}
+@media(min-width:720px){.my-races-page .my-race-plan-around{margin-block:.15rem .45rem}}
