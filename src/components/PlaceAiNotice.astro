@@ -15,9 +15,8 @@ const copy = {
 ---
 
 <p class:list={['place-ai-notice', className]}>
-  {home ? copy.home + ' ·' : singular ? copy.singular : copy.plural}
+  {home ? (heroLandscape ? (lang === 'en' ? 'AI imagery and photo ·' : 'AI-podobe in fotografija ·') : copy.home + ' ·') : singular ? copy.singular : copy.plural}
   <a href="/o-projektu-in-zasebnost/#viri-in-nastanek-podob">{home ? (lang === 'en' ? 'Credits' : 'Viri') : copy.credits}</a>
-  {heroLandscape && <> · <a href="https://commons.wikimedia.org/wiki/File:Ljubljana_made_by_Janez_Kotar.jpg">Ljubljana: Janez Kotar (CC0)</a></>}
 </p>
 
 <style>

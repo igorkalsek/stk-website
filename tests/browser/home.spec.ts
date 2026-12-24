@@ -653,6 +653,12 @@ for (const home of homes) for (const width of [390,1440]) {
     expect(boxes[1].right).toBeLessThan(boxes[2].left);
     if(width===390) expect(boxes[0].width).toBeGreaterThan(boxes[1].width);
     else expect(Math.abs(boxes[0].width-boxes[2].width)).toBeLessThan(2);
-    await expect(page.locator('.home-place-ai-note a[href*="Ljubljana_made_by_Janez_Kotar"]')).toBeVisible();
+    const note = page.locator('.home-place-ai-note');
+    await expect(note.getByRole('link')).toHaveCount(1);
+    await expect(note).not.toContainText('Janez Kotar');
+    await note.getByRole('link').click();
+    await expect(page.locator('.image-credits')).toHaveAttribute('open','');
+    await expect(page.locator('.image-credits a[href*="Ljubljana_made_by_Janez_Kotar"]')).toBeVisible();
+    await expect(page.locator('.image-credits')).toContainText('Janez Kotar');
   });
 }

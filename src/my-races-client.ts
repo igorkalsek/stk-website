@@ -649,7 +649,7 @@ const updateSeasonMount = (root: ParentNode, items: ReturnType<typeof resolveSav
       if (button.dataset.seasonShareCard !== 'summary' && !achievement) return;
       const completed = summary.completed.map(item => ({...item.savedRace, completedKm:item.savedRace.completedKm ?? getPublishedCompletionKm(item,todayIso)}));
       const distance = summarizeMyRaceDistances(completed,'completedKm');
-      openSeasonShareCard({year, language, runs:summary.completedCount, visitedRegionKeys:[...summary.regions], achievedStamps:achieved.map(item => ACHIEVEMENT_NAMES[language][item.key]), distance:distance.km, missing:distance.missing, achievement:achievement ? ACHIEVEMENT_NAMES[language][achievement.key] : undefined});
+      openSeasonShareCard({year, language, runs:summary.completedCount, visitedRegionKeys:[...summary.regions], missingRegions:summary.completed.filter(item => !normalizeCanonicalSeasonRegionKey(item.event?.region ?? item.snapshot?.region ?? '')).length, achievedStamps:achieved.map(item => ACHIEVEMENT_NAMES[language][item.key]), distance:distance.km, missing:distance.missing, achievement:achievement ? ACHIEVEMENT_NAMES[language][achievement.key] : undefined});
     }));
 
     const heading = seasonMount.querySelector<HTMLElement>('.my-season-title-group h2');

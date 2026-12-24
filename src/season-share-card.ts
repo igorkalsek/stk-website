@@ -4,7 +4,7 @@ import { normalizeCanonicalSeasonRegionKey } from './utils-my-season.js';
 
 export type SeasonShareCard = {
   year: string; language: 'sl' | 'en'; runs: number; visitedRegionKeys: string[];
-  distance: number | null; missing: number; achievement?: string; achievedStamps: string[];
+  distance: number | null; missing: number; missingRegions: number; achievement?: string; achievedStamps: string[];
 };
 export function drawSeasonShareCard(canvas: HTMLCanvasElement, data: SeasonShareCard, logo?: HTMLImageElement) {
   canvas.width = canvas.height = 1080;
@@ -51,7 +51,7 @@ export function drawSeasonShareCard(canvas: HTMLCanvasElement, data: SeasonShare
   const metrics=[
     [num.format(data.runs),en?'Completed races':'Opravljeni teki'],
     [data.distance===null?'–':num.format(data.distance)+' km',en?'Known distance':'Znani kilometri'],
-    [num.format(visited.size)+' / 12',en?'Regions visited':'Osvojene regije']
+    [num.format(visited.size)+' / 12',data.missingRegions?(en?'Known regions visited':'Znane osvojene regije'):(en?'Regions visited':'Osvojene regije')]
   ];
   metrics.forEach(([value,label],i)=>{
     const x=64+i*322;rounded(x,724,308,122,16,'#ffffff14');
@@ -70,7 +70,8 @@ export function drawSeasonShareCard(canvas: HTMLCanvasElement, data: SeasonShare
       text(name,x+49,935,23,'#103c49',750,width-55);
     });
   }
-  if(data.missing)text(en?`${data.missing} without a recorded distance`:`${data.missing} brez zabeležene razdalje`,64,986,24,'#d5e9df',500);
+  const gaps=[data.missing?(en?`${data.missing} without a recorded distance`:`${data.missing} brez zabeležene razdalje`):'',data.missingRegions?(en?`${data.missingRegions} without a known region`:`${data.missingRegions} brez znane regije`):''].filter(Boolean);
+  if(gaps.length)text(gaps.join(' · '),64,986,24,'#d5e9df',500,952);
   text('tekaski-koledar.si',64,1040,28,'#ffffff',720);
 }
 export function openSeasonShareCard(data: SeasonShareCard) {
@@ -81,7 +82,7 @@ export function openSeasonShareCard(data: SeasonShareCard) {
   dialog.className='season-share-dialog';dialog.dataset.seasonShareDialog='';dialog.setAttribute('aria-labelledby','season-share-title');
   dialog.innerHTML=`<div class="season-share-dialog-head"><h2 id="season-share-title">${en?'Your share card':'Vaša kartica za deljenje'}</h2><button class="button button-small button-secondary-light" data-share-close type="button">${en?'Close':'Zapri'}</button></div><canvas width="1080" height="1080" data-season-share-image role="img"></canvas><p class="muted-note">${en?'Only the displayed figures are included. Nothing is posted automatically.':'Vključeni so samo prikazani podatki. Nič se ne objavi samodejno.'}</p><div class="season-share-actions"><button type="button" class="button button-primary" data-season-share-download disabled>${en?'Download image':'Prenesite sliko'}</button><button type="button" class="button button-secondary-light" data-season-share-native hidden disabled>${en?'Share image':'Delite sliko'}</button></div><p role="status" data-season-share-status></p>`;
   const canvas=dialog.querySelector<HTMLCanvasElement>('canvas')!;
-  canvas.setAttribute('aria-label',(data.achievement || (en?'Season':'Sezona'))+' '+data.year+', '+data.runs+' '+(en?'completed races':'opravljeni teki')+', '+(data.distance===null?(en?'distance unknown':'neznana razdalja'):data.distance+' km')+', '+data.visitedRegionKeys.length+' / 12 '+(en?'regions':'regij'));
+  canvas.setAttribute('aria-label',(data.achievement || (en?'Season':'Sezona'))+' '+data.year+', '+data.runs+' '+(en?'completed races':'opravljeni teki')+', '+(data.distance===null?(en?'distance unknown':'neznana razdalja'):data.distance+' km')+', '+data.visitedRegionKeys.length+' / 12 '+(en?'regions':'regij')+(data.missingRegions ? ', '+data.missingRegions+' '+(en?'races without a known region':'tekov brez znane regije') : ''));
   const close=dialog.querySelector<HTMLButtonElement>('[data-share-close]')!;
   const download=dialog.querySelector<HTMLButtonElement>('[data-season-share-download]')!;
   const native=dialog.querySelector<HTMLButtonElement>('[data-season-share-native]')!;
