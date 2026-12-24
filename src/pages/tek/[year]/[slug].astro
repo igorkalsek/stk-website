@@ -302,6 +302,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                     </select>
                   </div>
                 </div>
+                <a class="muted-note" data-plan-around-race data-event-id={savedRaceEventId} data-event-year={event.year} data-language="sl" hidden href="/moji-teki/?view=planner">Načrtujte okoli tega teka</a>
                 <div data-race-passport-prompt hidden>
                   <p class="muted-note"><strong>Ste tekli?</strong> Dodajte žig v tekaški potni list.</p>
                   <button type="button" class="button button-small button-primary" data-race-passport-complete>Dodajte žig</button>
@@ -309,6 +310,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                 <div data-race-passport-feedback hidden>
                   <p role="status" data-race-passport-message></p>
                   <a href={`/moji-teki/?view=season&year=${event.year}`} data-race-passport-season>Poglejte Mojo sezono</a>
+                  <a data-completion-plan-next hidden href="/moji-teki/?view=planner">Načrtujte naslednji tek</a>
                 </div>
                 <p id="race-detail-status-helper" class="muted-note">Podatki se hranijo samo v tem brskalniku.</p>
               </section>
@@ -392,6 +394,12 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                 <div class="event-detail-organizer-actions">
                   <a class="button button-small button-secondary-light event-detail-organizer-confirm-action" href={confirmationUrl} data-organizer-confirmation-cta data-year={event.year} data-event-id={getStableEventId(event).toUpperCase()}>Potrdite podatke</a>
                   <a class="button button-small button-secondary-light" href={correctionUrl} data-analytics-event-type="correction_clicked" data-analytics-action-type="correction_cta_click">Predlagajte popravek</a>
+                </div>
+                <div data-confirmed-organizer-next hidden>
+                  <p class="muted-note">Dosezite več tekačev z deljenjem profila.</p>
+                  <button type="button" class="button button-small button-secondary-light" data-copy-share-url={shareUrl} data-organizer-copy-profile>Kopirajte povezavo do profila</button>
+                  <a class="event-detail-correction-email" href="/za-organizatorje/#organizer-confirmation-title">Pregled zanimanja in sodelovanje</a>
+                  <p data-organizer-copy-feedback role="status" aria-live="polite"></p>
                 </div>
                 {correctionEmailHref && <a class="event-detail-correction-email" href={correctionEmailHref}>Popravek po e-pošti</a>}
               </div>
@@ -510,9 +518,9 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
       const shareUrl = copyButton.getAttribute('data-copy-share-url') || window.location.href;
       try {
         await copyWithFallback(shareUrl);
-        setShareFeedback('Povezava je kopirana.');
+        if (copyButton.hasAttribute('data-organizer-copy-profile')) { const node = document.querySelector('[data-organizer-copy-feedback]'); if (node) node.textContent = 'Povezava je kopirana.'; } else setShareFeedback('Povezava je kopirana.');
       } catch {
-        setShareFeedback('Povezave ni bilo mogoče kopirati.');
+        if (copyButton.hasAttribute('data-organizer-copy-profile')) { const node = document.querySelector('[data-organizer-copy-feedback]'); if (node) node.textContent = 'Povezave ni bilo mogoče kopirati.'; } else setShareFeedback('Povezave ni bilo mogoče kopirati.');
       }
     });
   });

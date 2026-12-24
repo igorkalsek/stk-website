@@ -2,12 +2,14 @@
 interface Props { lang: 'sl' | 'en' }
 const { lang } = Astro.props;
 const copy = lang === 'en' ? {
+  planner: 'Saved! Build a season around this race.', plannerAction: 'Plan around this race', preferences: 'Save your preferences for next time.', preferenceAction: 'Set my preferences', registration: 'Keep this race in My races to follow its updates.', registrationAction: 'View My race',
   saved: 'Saved! You can find this race in My races and follow its updates.',
   completed: 'Well done! See your completed races in your season overview.',
   action: 'Open My races',
   dismiss: 'Dismiss tip',
   path: '/en/my-races/'
 } : {
+  planner: 'Tek je shranjen. Načrtujte sezono okoli njega.', plannerAction: 'Načrtujte okoli tega teka', preferences: 'Shranite svoje želje za prihodnja iskanja.', preferenceAction: 'Uredite svoje želje', registration: 'Spremljajte ta tek v Mojih tekih.', registrationAction: 'Odprite Moj tek',
   saved: 'Tek je shranjen. V Mojih tekih ga lahko spremljate na enem mestu.',
   completed: 'Bravo! Opravljene teke najdete v pregledu svoje sezone.',
   action: 'Odpri Moje teke',
@@ -23,23 +25,45 @@ const copy = lang === 'en' ? {
 </aside>
 
 <script is:inline define:vars={{ copy }}>
-  // Event carries only a fixed action kind, never race information.
+  // Context is local only. Never persist race details or send them to analytics.
   const hint = document.querySelector('[data-feature-action-hint]');
   const message = hint?.querySelector('[data-feature-hint-message]');
   const link = hint?.querySelector('[data-feature-hint-link]');
   const storageKey = 'stk-feature-discovery-hint-shown-v1';
-  let shownThisPage = false;
-  const wasShown = () => { try { return sessionStorage.getItem(storageKey) === '1'; } catch { return false; } };
-  const markShown = () => { try { sessionStorage.setItem(storageKey, '1'); } catch { /* private mode: in-page limit still applies */ } };
+  const recentKey = 'stk-feature-discovery-hint-recent-v2';
+  const shown = new Set();
+  let lastShown = 0;
   window.addEventListener('stk:feature-discovery-hint', (event) => {
-    const kind = event.detail;
-    if (!hint || !message || !link || shownThisPage || wasShown() || (kind !== 'saved' && kind !== 'completed')) return;
-    message.textContent = copy[kind];
-    link.href = kind === 'completed' ? `${copy.path}?view=season` : copy.path;
-    shownThisPage = true;
-    markShown();
+    const kind = typeof event.detail === 'string' ? event.detail : event.detail?.kind;
+    const race = event.detail?.race;
+    if (!hint || !message || !link || !['saved','completed','preferences','registration-return'].includes(kind)) return;
+    // One tip per action type; a shared quiet period prevents stacking prompts.
+    const group = kind === 'saved' || kind === 'completed' ? 'race' : kind;
+    if (shown.has(group) || !hint.hidden || Date.now() - lastShown < 30000) return;
+    try {
+      if (sessionStorage.getItem(group === 'race' ? storageKey : storageKey + '-' + group) === '1' ||
+          Date.now() - Number(sessionStorage.getItem(recentKey) || 0) < 30000) return;
+    } catch { /* in-page fallback */ }
+    const valid = race && /^202[67]$/.test(race.year) && /^r\d{6,}$/i.test(race.eventId) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(race.date) && race.date.startsWith(race.year + '-') &&
+      race.date >= new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Ljubljana' }).format(new Date());
+    link.textContent = copy.action;
+    if (kind === 'saved' && valid) {
+      message.textContent = copy.planner; link.textContent = copy.plannerAction;
+      link.href = copy.path + '?' + new URLSearchParams({ view:'planner', plannerFrom:'saved-race', year:race.year, goal:race.eventId.toLowerCase(), goalDate:race.date });
+    } else if (kind === 'preferences') {
+      message.textContent = copy.preferences; link.textContent = copy.preferenceAction; link.href = '#finder-preferences';
+    } else if (kind === 'registration-return') {
+      message.textContent = copy.registration; link.textContent = copy.registrationAction; link.href = '#race-my-tools-title';
+    } else {
+      message.textContent = copy[kind];
+      link.href = kind === 'completed' ? copy.path + '?view=season' : copy.path;
+    }
+    shown.add(group); lastShown = Date.now();
+    try { sessionStorage.setItem(group === 'race' ? storageKey : storageKey + '-' + group, '1'); sessionStorage.setItem(recentKey, String(lastShown)); } catch {}
     hint.hidden = false;
   });
+  link?.addEventListener('click', () => { hint.hidden = true; });
   hint?.querySelector('[data-feature-hint-dismiss]')?.addEventListener('click', () => { hint.hidden = true; });
 </script>
 

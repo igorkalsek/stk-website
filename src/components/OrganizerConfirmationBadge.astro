@@ -14,6 +14,7 @@ const en = lang === 'en';
       .then((payload) => {
         if (!hasConfirmedOrganizerData(payload, year, eventId)) return;
         badge.hidden = false;
+        const next = badge.closest("main")?.querySelector<HTMLElement>("[data-confirmed-organizer-next]"); if (next) next.hidden = false;
         for (const cta of badge.closest('main')?.querySelectorAll<HTMLElement>('[data-organizer-confirmation-cta]') ?? []) {
           if (cta.dataset.year === year && cta.dataset.eventId === eventId) cta.hidden = true;
         }
