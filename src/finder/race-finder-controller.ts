@@ -1,3 +1,4 @@
+import { dispatchFeatureDiscoveryHint } from '../feature-discovery-events.js';
 import { getRegistrationFeeBounds } from '../utils-registration-fees.js';
 
   import { filtersToAnalyticsJson, trackStkEvent } from '../lib/stkAnalytics';
@@ -7,7 +8,7 @@ import { getRegistrationFeeBounds } from '../utils-registration-fees.js';
   import { getMaxRaceDistanceKm, matchesRaceDistanceFilter } from '../utils-distance-filter';
   import { hasExplicitFamilyOffer } from '../utils-home-stats';
   import { formatRaceDistances } from '../utils-distance-format';
-  import { getRaceFinderResultDescription, getRacePreferencePanelState, getRacePreferenceReasonLabels, isRacePreferenceActivation, rankRacesForPreferences, readRacePreferences, resetRacePreferences, summarizeRacePreferences, validateRacePreferences, writeRacePreferences, type RacePreferenceMatch, type RacePreferencePanelState, type RacePreferencesV1 } from '../utils-race-preferences';
+  import { getRaceFinderResultDescription, getRaceSurfaceCategories, getRacePreferencePanelState, getRacePreferenceReasonLabels, isRacePreferenceActivation, rankRacesForPreferences, readRacePreferences, resetRacePreferences, summarizeRacePreferences, validateRacePreferences, writeRacePreferences, type RacePreferenceMatch, type RacePreferencePanelState, type RacePreferencesV1 } from '../utils-race-preferences';
   import { buildPrimaryActions } from '../utils-race-detail-view';
   import { renderCardBookmark } from '../utils-card-bookmark';
   import { renderActionIcon } from '../utils-action-icons';
@@ -1415,6 +1416,24 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     syncPreferenceControls();
     refreshPreferencePanel('form');
   });
+  document.querySelector<HTMLAnchorElement>('[data-feature-hint-link]')?.addEventListener('click', event => {
+    const link = event.currentTarget as HTMLAnchorElement;
+    if (link.getAttribute('href') !== '#finder-preferences') return;
+    if (hasPreferences()) return; // do not overwrite existing preferences.
+    event.preventDefault();
+    const filters = getFinderUrlStateForUrl();
+    previousPreferencePanelState = getRacePreferencePanelState({preferences:racePreferences,editing:false});
+    preferencesEditing = true;
+    syncPreferenceControls();
+    preferenceDistanceInputs.forEach(input => { input.checked = input.dataset.preferenceDistance === filters.distance; });
+    preferenceSurfaceInputs.forEach(input => { input.checked = getRaceSurfaceCategories(filters.surface).some(category => category === input.dataset.preferenceSurface); });
+    document.querySelectorAll<HTMLInputElement>('[data-preference-region]').forEach(input => { input.checked = input.value === filters.region; });
+    if (preferenceFamilyInput) preferenceFamilyInput.checked = filters.family;
+    const regionDetails=preferenceRegionList?.closest('details'); if(regionDetails && filters.region) regionDetails.open=true;
+    if (mobileFilterPanel) mobileFilterPanel.open = true;
+    refreshPreferencePanel('form');
+    preferencePanel?.scrollIntoView({block:'start'});
+  });
   cancelPreferencesButton?.addEventListener('click', () => {
     preferencesEditing = false;
     syncPreferenceControls();
@@ -1467,12 +1486,19 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     updateDirectFinderStateFromControl(event.target);
     resetVisibleResults();
   });
+  const suggestPreferences = () => {
+    const filters = getFinderUrlStateForUrl();
+    if (!filters.past && !preferencesEditing && getRacePreferencePanelState({preferences:racePreferences,editing:false}) === 'empty' &&
+        (filters.region || filters.surface || (filters.distance && filters.distance !== 'all') || filters.family))
+      dispatchFeatureDiscoveryHint('preferences');
+  };
   formElement?.addEventListener('change', (event) => {
     if (event.target instanceof Element && event.target.closest('[data-nearby-panel]')) return;
     if (event.target === searchInput) return;
     if (event.target === pastInput) return;
     updateDirectFinderStateFromControl(event.target);
     resetVisibleResults();
+    suggestPreferences();
   });
   formElement?.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -1494,6 +1520,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       rebuildControlsFromFinderState({ ...directFinderState, year: activeYear, quick: [...selectedQuickPicks] });
       renderResults();
       syncUrlFromControls();
+      suggestPreferences();
     });
   });
 

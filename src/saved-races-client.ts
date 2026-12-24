@@ -4,7 +4,7 @@ import { getSavedRaceStatus, isRaceSaved, isSavedRaceStatus, readSavedRaces, rem
 import { dispatchSavedRacesChanged } from './saved-races-events.js';
 import { getEventDatePhase, isCompletionAllowed } from './utils-date.js';
 import { ensureCompletedRaceSnapshot, upsertCompletedRaceSnapshot } from './utils-completed-snapshots.js';
-import { dispatchFeatureDiscoveryHint } from './feature-discovery-events.js';
+import { dispatchFeatureDiscoveryHint, racePlannerPath } from './feature-discovery-events.js';
 
 type Language = 'sl' | 'en';
 const LABELS = {
@@ -52,6 +52,12 @@ const syncPassportPrompt = (control: HTMLSelectElement, status?: string | null) 
 };
 
 const syncRaceControls = (race: SavedRaceInput, saved: boolean, status?: string | null) => {
+  document.querySelectorAll<HTMLAnchorElement>('[data-plan-around-race]').forEach(link => {
+    if (link.dataset.eventId !== race.eventId || link.dataset.eventYear !== race.year) return;
+    const path = racePlannerPath(race, getLanguage(link));
+    link.hidden = !saved || status === 'completed' || !path;
+    if (path) link.href = path;
+  });
   buttonsForRace(race).forEach((relatedButton) => setButtonState(relatedButton, saved));
   controlsForRace(race).forEach((control) => {
     const next = saved ? status || 'following' : null;
@@ -103,7 +109,7 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
         placement: getPlacement(button)
       });
       dispatchSavedRacesChanged();
-      if (result.saved) dispatchFeatureDiscoveryHint('saved');
+      if (result.saved) dispatchFeatureDiscoveryHint('saved', clickedRace);
     });
   });
   root.querySelectorAll<HTMLSelectElement>('[data-race-status-control]').forEach((control) => {
@@ -113,6 +119,7 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
     const current = race ? getSavedRaceStatus(state, race) : null;
     setControlState(control, current);
     syncPassportPrompt(control, current);
+    if (race) syncRaceControls(race, Boolean(current), current);
     if (race) ensureCompletedSnapshotForControl(control, race, current);
     if (control.dataset.raceStatusInitialized === 'true') return;
     control.dataset.raceStatusInitialized = 'true';
@@ -151,10 +158,12 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
             const en = getLanguage(control) === 'en';
             const km = verified.completedKm;
             const distance = km === undefined ? '' : ` · ${new Intl.NumberFormat(en ? 'en-GB' : 'sl-SI', { maximumFractionDigits: 2 }).format(km)} km`;
+            const next = feedback.querySelector<HTMLAnchorElement>('[data-completion-plan-next]');
+            if (next) next.hidden = readSavedRaces(getStorage()).state.races.some(r => Boolean(racePlannerPath(r, en?'en':'sl')) && ['planning','registered'].includes(r.status));
             feedback.hidden = false;
             message.textContent = (en ? 'Stamp added' : 'Žig je dodan') + distance + '.';
           } else if (nextStatus === 'completed') dispatchFeatureDiscoveryHint('completed');
-          else if (!beforeStatus) dispatchFeatureDiscoveryHint('saved');
+          else if (!beforeStatus) dispatchFeatureDiscoveryHint('saved', changedRace);
         }
       } else {
         const result = removeSavedRaceFromStorage(getStorage(), changedRace);
@@ -167,7 +176,48 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
   });
 };
 
+let registrationReturnInitialized = false;
+export function initRegistrationReturnHint() {
+  if (registrationReturnInitialized) return;
+  registrationReturnInitialized = true;
+  const profile = document.querySelector<HTMLElement>('.event-detail-my-race-panel [data-race-status-control]');
+  if (!profile) return;
+  let pending = 0, left = false;
+  const away = () => { if (pending) left = true; };
+  const returning = () => {
+    if (!pending || !left || document.visibilityState === 'hidden') return;
+    const withinWindow = Date.now() - pending < 30 * 60 * 1000;
+    pending = 0; left = false;
+    const race = getRace(profile);
+    if (withinWindow && race && racePlannerPath(race, getLanguage(profile)) &&
+        !isRaceSaved(readSavedRaces(getStorage()).state, race)) dispatchFeatureDiscoveryHint('registration-return', race);
+  };
+  window.addEventListener('stk:save-registration-hint', event => {
+    const detail = (event as CustomEvent<{ race: SavedRaceInput; saved: boolean }>).detail;
+    const race = getRace(profile);
+    if (!detail?.race || !race || detail.race.eventId !== race.eventId || detail.race.year !== race.year || detail.race.date !== race.date || !racePlannerPath(race, getLanguage(profile))) return;
+    const existing = getSavedRaceStatus(readSavedRaces(getStorage()).state, race);
+    if (existing) { syncRaceControls(race, true, existing); detail.saved = true; return; }
+    const result = setSavedRaceStatusInStorage(getStorage(), race, 'following', profile.dataset.eventDistances);
+    if (!result.persistent || getSavedRaceStatus(readSavedRaces(getStorage()).state, race) !== 'following') return;
+    syncRaceControls(race, true, 'following');
+    trackStkEvent({ event_type:'race_saved', event_id:race.eventId, event_name:race.title, event_date:race.date, event_year:race.year, language:getLanguage(profile), placement:getPlacement(profile) });
+    dispatchSavedRacesChanged();
+    detail.saved = true;
+  });
+  document.addEventListener('click', event => {
+    const target = event.target instanceof Element ? event.target.closest('a[data-analytics-link-type]') : null;
+    if (!target || !['prijava','registration_click'].includes(target.getAttribute('data-analytics-link-type') || '') ||
+        target.getAttribute('data-analytics-placement') !== 'race_detail') return;
+    pending = Date.now(); left = false;
+  });
+  window.addEventListener('blur', away);
+  window.addEventListener('focus', returning);
+  document.addEventListener('visibilitychange', () => document.hidden ? away() : returning());
+  window.addEventListener('pagehide', away);
+  window.addEventListener('pageshow', returning);
+}
 if (typeof document !== 'undefined') {
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initSavedRaceButtons());
-  else initSavedRaceButtons();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { initSavedRaceButtons(); initRegistrationReturnHint(); });
+  else { initSavedRaceButtons(); initRegistrationReturnHint(); }
 }

@@ -5854,6 +5854,46 @@ main {
   font-size: 1rem;
 }
 
+/* The desktop finder sidebar stays narrow even on a wide viewport.
+   Keep the preference groups legible rather than squeezing three columns. */
+.finder-sidebar .race-preferences-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 10px 0;
+}
+.finder-sidebar .preference-fieldset {
+  margin: 0;
+  padding: 6px 9px 9px;
+}
+.finder-sidebar .preference-fieldset label {
+  gap: 6px;
+  margin: 3px 8px 3px 0;
+  line-height: 1.35;
+}
+.finder-sidebar .preference-fieldset label input {
+  flex: 0 0 auto;
+}
+.finder-sidebar .preference-fieldset label:has([data-preference-distance]) span,
+.finder-sidebar .preference-fieldset label:has([data-preference-surface]) span {
+  white-space: nowrap;
+}
+.finder-sidebar .preference-fieldset label:has([data-preference-family]),
+.finder-sidebar .preference-region-list label {
+  display: flex;
+  margin-right: 0;
+  align-items: flex-start;
+}
+.finder-sidebar .preference-fieldset label:has([data-preference-family]) input,
+.finder-sidebar .preference-region-list label input {
+  margin-top: 3px;
+}
+.finder-sidebar .race-preferences-form .race-preferences-actions .button {
+  width: 100%;
+  justify-content: center;
+  white-space: normal;
+  text-align: center;
+}
+
 .finder-sidebar .race-preferences-state:empty {
   display: none;
 }
@@ -7376,3 +7416,13 @@ main.rg-detail, main.obzorje-profile > .event-detail-top-section { padding-top: 
 .context-back-nav .context-back-link[data-finder-return-active] { text-decoration: none; }
 .context-back-nav .context-back-link:hover { color: #104050; text-decoration: underline; text-underline-offset: .18em; }
 .context-back-nav .context-back-link:focus-visible { outline: 2px solid #104050; outline-offset: 3px; border-radius: 4px; }
+
+
+/* Contextual next-step feedback: compact and intentionally separate from runner tools. */
+.race-passport-success { background: #eaf5ee; border: 1px solid #a4cbb1; border-radius: 12px; padding: 12px; margin-block: 10px; }
+.race-passport-success-message { display: flex; align-items: center; gap: .45rem; color: #15583b; margin: 0 0 .55rem; }
+.race-passport-success-message > span { display: grid; place-items: center; border-radius: 50%; width: 1.65rem; height: 1.65rem; background: #cce8d5; font-weight: 800; flex: none; }
+.race-passport-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.race-passport-actions .button { min-height: 44px; }
+.event-detail-organizer-tools { background: #eef6f5; border: 1px solid #bad6d3; border-radius: 12px; padding: .8rem; }
+.event-detail-organizer-next:not([hidden]) { display: grid; gap: .5rem; }

@@ -99,16 +99,27 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
  const store=(()=>{try{return window.localStorage;}catch{return null;}})();
  const params=new URLSearchParams(location.search);
  const fromSeason=params.get('plannerFrom')==='season';
+ const fromSaved=params.get('plannerFrom')==='saved-race';
  const imported=params.get('plannerFrom')==='finder'||fromSeason;
  const today=()=>getTodayIsoInLjubljana();
  let record=imported?null:readRecord(store);
+ const savedGoal=fromSaved ? readSavedRaces(store).state.races.find(r=>r.year===params.get('year')&&r.eventId.toLowerCase()===params.get('goal')&&r.date===params.get('goalDate')&&r.status!=='completed'&&r.date>=today()) : undefined;
+ const protectedSavedGoal=savedGoal&&readSavedRaces(store).state.races.find(r=>r.year===savedGoal.year&&r.seasonGoal&&r.eventId!==savedGoal.eventId&&r.status!=='completed'&&r.date>=today());
+ const protectedGoal=Boolean(record?.anchor || protectedSavedGoal);
  let pref=record?.pref ?? (imported?finderPrefs(defaults(today()),params,today()):defaults(today()));
  let catalog:Catalog|null=null, plan:PlannerPick[]=[], anchorKey=record?.anchor??'', snapshots:PlannerStamp[]=record?.picks??[], stale=false;
  let reopenCalendar=pref.mode==='calendar'&&Boolean(record);
  if(fromSeason)pref={...pref,from:1,to:12};
+ const draftGoal=protectedGoal?(!record?.anchor?protectedSavedGoal:undefined):savedGoal;
+ if(draftGoal&&isSupportedPublicYear(draftGoal.year)){
+   const month=plannerMonth(draftGoal.date), start=draftGoal.year===today().slice(0,4)?Number(today().slice(5,7)):1;
+   pref={...defaults(today()),year:draftGoal.year,from:Math.max(start,month-3),to:Math.min(12,month+2)};
+   snapshots=[]; anchorKey=''; reopenCalendar=false;
+ }
  let notice=fromSeason?(language==='sl'?'Izbrana je regija z zemljevida.':'The region from your map is selected.'):imported?l.imported:'', success=false, loading=false, failed=false, edit=false, loadSeq=0, lastFetch=0;
  const excluded=new Set<string>();
  let alternatives:PlannerPick[]=[];let replaceKey='';
+ let pendingSavedGoal=fromSaved;
  const shortDate=(date:string)=>new Intl.DateTimeFormat(locale,{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
  const kmText=(km:number|null)=>km===null?l.length:new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(km)+' km';
  const savedRaces=()=>readSavedRaces(store).state.races;
@@ -236,7 +247,25 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     const events:(PlannerEvent & {additionalData:AdditionalEventData|null})[]=rows.flatMap(row=>{const p=mapPublicRaceEvent(row,year,0);return p&&/^\d+$/.test(p.row)&&!ambiguous.has(p.row)?[{...p,familyFriendly:hasExplicitFamilyOffer(p.publicNotes),additionalData:null}]:[];});
     if(seq!==loadSeq)return;
     catalog={events,deadlines:new Map(),available:false};lastFetch=Date.now();
-    if(reopenCalendar){
+    if(pendingSavedGoal){
+      pendingSavedGoal=false;
+      const goal=draftGoal&&getPool().find(p=>p.event.date===draftGoal.date&&p.key===draftGoal.year+':'+draftGoal.eventId&&normalizeFinderSearchText(p.event.naziv_prireditve)===normalizeFinderSearchText(draftGoal.title));
+      if(goal){
+        anchorKey=goal.key;
+        build(getPool(),draftGoal?.plannedKm&&canRetainDistance(goal.event,draftGoal.plannedKm)?{...goal,km:draftGoal.plannedKm}:goal);
+        notice=protectedGoal?(language==='sl'?'Obstoječi glavni tek je ohranjen. Za zamenjavo uporabite izbiro glavnega teka.':'Your existing goal was kept. Use the goal race selector to change it.'):(language==='sl'?'Izhodišče je izbrani shranjeni tek. Predlog še ni shranjen.':'Your saved race is the starting point. This draft is not saved.');
+        if(!protectedGoal&&plan.length){
+          // Count only a genuine generated suggestion, with the established aggregate event.
+          try {
+            const key='stk-saved-goal-generated:'+goal.key;
+            if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');trackStkEvent({event_type:'season_plan_generated',placement:'my_races',results_count:plan.length});}
+          } catch { /* no additional tracking if storage is unavailable */ }
+        }
+      } else {
+        if(snapshots.length)matchSaved();else build();
+        notice=protectedGoal?(language==='sl'?'Obstoječi glavni tek je ohranjen. Za zamenjavo uporabite izbiro glavnega teka.':'Your existing goal was kept. Use the goal race selector to change it.') : l.unavailable;
+      }
+    }else if(reopenCalendar){
       reopenCalendar=false;
       const goal=snapshots.find(s=>s.key===anchorKey), pool=getPool();
       const anchored=goal&&current(goal)?pool.find(p=>p.key===goal.key):undefined;
@@ -324,8 +353,8 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
      record={v:1,pref,anchor:stored.some(p=>p.key===anchorKey)?anchorKey:'',picks:stored.map(stamp)};
      try {
       store?.setItem(STORAGE,JSON.stringify(record));
-      if(imported && store?.getItem(STORAGE)===JSON.stringify(record)){
-       const url=new URL(location.href);url.searchParams.delete('plannerFrom');
+      if((imported||fromSaved) && store?.getItem(STORAGE)===JSON.stringify(record)){
+       const url=new URL(location.href);url.searchParams.delete('plannerFrom');url.searchParams.delete('goal');url.searchParams.delete('goalDate');
        history.replaceState(history.state,'',url.pathname+url.search+url.hash);
       }
      } catch{/* races remain saved even if the draft preferences do not persist */}
