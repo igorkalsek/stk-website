@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 const source = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('both homepage heroes retain spotlight and load Obzorje C with a single disclosure', () => {
+test('both homepage heroes retain spotlight and load integrated Slovenia triptych with a single disclosure', () => {
   for (const page of ['../src/pages/index.astro', '../src/pages/en/index.astro']) {
     const markup = source(page);
     assert.match(markup, /<HomeSpotlightRace /);
@@ -14,8 +14,11 @@ test('both homepage heroes retain spotlight and load Obzorje C with a single dis
     assert.match(markup, /<PlaceAiNotice [^>]*home class="home-place-ai-note"/);
   }
   const visual = source('../src/components/HomeHorizon.astro');
-  assert.match(visual, /C900\.webp/);
-  assert.match(visual, /C1650\.webp[^>]*fetchpriority="high"/);
+  assert.match(visual, /mojstrana-aerial\.webp[^>]*fetchpriority="high"/);
+  assert.match(visual, /izola-aerial\.webp/);
+  assert.match(visual, /ljubljana-panorama\.webp/);
+  assert.match(visual, /grid-template-columns: repeat\(3,/);
+  assert.match(visual, /grid-template-columns: 1.55fr 1fr 1fr/);
 });
 
 test('spotlight remains keyboard-accessible with a compact icon action', () => {

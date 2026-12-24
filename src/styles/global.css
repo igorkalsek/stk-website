@@ -7443,3 +7443,8 @@ main.rg-detail, main.obzorje-profile > .event-detail-top-section { padding-top: 
   .event-detail-main-column > .event-detail-my-race-panel:first-child { padding: .65rem; gap:.3rem; }
   .event-detail-main-column > .event-detail-my-race-panel:first-child .muted-note {font-size:.77rem;line-height:1.25}
 }
+
+/* The integrated landscape hero keeps the original height and readable lockup. */
+.home-page .home-hero-main .home-hero-copy { position: relative; }
+.home-page .home-hero-main #hero-title { text-shadow: 0 2px 8px #082f39c0; }
+@media (max-width: 760px) { .home-page .home-hero-main #hero-title { text-shadow: 0 2px 8px #082f39, 0 1px 3px #082f39; } }

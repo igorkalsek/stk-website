@@ -4,9 +4,10 @@ interface Props {
   class?: string;
   home?: boolean;
   singular?: boolean;
+  heroLandscape?: boolean;
 }
 
-const { lang, home = false, class: className, singular = false } = Astro.props;
+const { lang, home = false, class: className, singular = false, heroLandscape = false } = Astro.props;
 const copy = {
   sl: { home: 'AI-podobe', singular: 'AI-upodobitev resničnega kraja', plural: 'AI-upodobitve resničnih krajev', credits: 'Viri podob' },
   en: { home: 'AI imagery', singular: 'AI depiction of a real place', plural: 'AI depictions of real places', credits: 'Credits (in Slovenian)' }
@@ -16,6 +17,7 @@ const copy = {
 <p class:list={['place-ai-notice', className]}>
   {home ? copy.home + ' ·' : singular ? copy.singular : copy.plural}
   <a href="/o-projektu-in-zasebnost/#viri-in-nastanek-podob">{home ? (lang === 'en' ? 'Credits' : 'Viri') : copy.credits}</a>
+  {heroLandscape && <> · <a href="https://commons.wikimedia.org/wiki/File:Ljubljana_made_by_Janez_Kotar.jpg">Ljubljana: Janez Kotar (CC0)</a></>}
 </p>
 
 <style>

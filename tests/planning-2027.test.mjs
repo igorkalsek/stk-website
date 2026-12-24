@@ -282,7 +282,7 @@ test('pages remove demo data, provide localized labels and preserve responsive d
   assert.match(client, /show:'Prikaži'/);
   assert.match(styles, /@media \(max-width: 520px\)/);
   assert.match(workflow, /check_2027_dates/);
-  assert.doesNotMatch(organizer, /data-organizer-action="check_2027_dates"/);
+  assert.match(organizer, /data-organizer-action="check_2027_dates"/);
   assert.doesNotMatch(organizer, /1\.248|384|127|82/);
 });
 

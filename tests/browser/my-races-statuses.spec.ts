@@ -1874,6 +1874,14 @@ for(const language of ['sl','en'] as const)for(const width of [390,1440]){
   expect(await canvas.evaluate((el:HTMLCanvasElement)=>[el.width,el.height])).toEqual([1080,1080]);
   const button=dialog.locator('[data-season-share-download]');
   await expect(button).toBeEnabled();
+  await expect(canvas).toHaveAttribute('aria-label',/1 \/ 12/);
+  const colors = await canvas.evaluate((el: HTMLCanvasElement) => {
+    const ctx = el.getContext('2d')!;
+    const sample = (x: number,y: number) => Array.from(ctx.getImageData(Math.round(225+x*1.4),Math.round(282+y*1.4),1,1).data).slice(0,3);
+    return {visited:sample(125,110),unvisited:sample(386,42)};
+  });
+  expect(colors.visited).toEqual([81,172,114]);
+  expect(colors.unvisited).toEqual([215,225,217]);
   await page.screenshot({path:testInfo.outputPath("share-card.png")});
   const downloading=page.waitForEvent('download');await button.click();
   expect((await downloading).suggestedFilename()).toBe('STK-2026-sezona.png');

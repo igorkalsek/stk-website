@@ -347,3 +347,55 @@
   .obzorje-organizer .organizer-intro { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
   .obzorje-organizer .organizer-confirmation-card { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 }
+
+/* Premium organizer overview: value first, one home for each action. */
+.obzorje-organizer .organizer-intro {padding:clamp(1rem,2.4vw,2rem)}
+.obzorje-organizer .organizer-intro h1 {font-size:clamp(1.95rem,4.2vw,3.55rem)}
+.obzorje-organizer .organizer-reach-first {padding-bottom:0}
+.obzorje-organizer .organizer-action-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:stretch}
+.obzorje-organizer .organizer-task {display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;background:#fff;border:1px solid #b7d1c8;border-radius:14px;padding:14px}
+.obzorje-organizer .organizer-task h3 {font-size:1.15rem;line-height:1.2;color:var(--org-ink)}
+.obzorje-organizer .organizer-task p,.obzorje-organizer .organizer-interest-card p {margin:0;color:#355952;font-size:.9rem;line-height:1.4}
+.obzorje-organizer .organizer-task-icon {display:grid;place-items:center;background:var(--org-mint);color:var(--org-petrol);height:34px;width:34px;border-radius:9px}
+.obzorje-organizer .organizer-task > .button {margin-top:auto}
+.obzorje-organizer .organizer-task .organizer-intake-link {color:var(--org-ink);padding:0}
+.obzorje-organizer .organizer-task .organizer-intake-option {gap:0}
+.obzorje-organizer .organizer-interest-card {display:grid;gap:10px;border:1px solid #b7d1c8;border-radius:14px;padding:16px;background:#edf6f1;margin-top:12px}
+.obzorje-organizer .organizer-interest-card h2 {margin:3px 0}
+.obzorje-organizer .organizer-interest-card .button {justify-self:start;min-height:44px}
+.obzorje-organizer .organizer-interest-card small {color:#355952}
+.obzorje-organizer .organizer-interest-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0;padding:0;list-style:none}
+.obzorje-organizer .organizer-interest-metrics li {background:#fff;border-radius:8px;padding:9px;color:var(--org-ink);font-weight:700;font-size:.88rem}
+.obzorje-organizer .organizer-promo-options {grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.obzorje-organizer .organizer-partner-steps {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;list-style:none;padding:0;margin:0}
+.obzorje-organizer .organizer-partner-steps li {display:grid;justify-items:center;align-content:start;gap:5px;text-align:center;padding:10px 6px;border-radius:9px;background:#e7f2eb;color:var(--org-ink);font-size:.88rem}
+.obzorje-organizer .organizer-partner-steps .action-icon {width:24px;height:24px;color:var(--org-petrol)}
+@media(max-width:700px){
+ .obzorje-organizer .organizer-action-grid,.obzorje-organizer .organizer-promo-options {grid-template-columns:1fr}
+ .obzorje-organizer .organizer-interest-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .obzorje-organizer .organizer-task > .button {margin-top:0}
+ .obzorje-organizer .organizer-task .organizer-intake-option {width:100%}
+}
+.obzorje-organizer .organizer-partner-link {color:#ffd28b;display:inline-flex;align-items:center;min-height:44px;font-weight:750;text-decoration:underline;text-underline-offset:3px}
+.obzorje-organizer .organizer-manage-link {color:#092f38;background:#ffd28b;display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:9px;font-weight:750;margin:8px 10px 0 0;text-decoration:none}
+.obzorje-organizer #steps-title,.obzorje-organizer #organizer-confirmation-title {scroll-margin-top:88px}
+/* Avoid tall empty cards: a single heading row, tightly grouped actions. */
+.obzorje-organizer .organizer-action-grid {align-items:start}
+.obzorje-organizer .organizer-task {display:grid;grid-template-columns:34px minmax(0,1fr);align-content:start;align-items:center;gap:8px 10px;padding:12px}
+.obzorje-organizer .organizer-task h3 {margin:0}
+.obzorje-organizer .organizer-task > :not(.organizer-task-icon):not(h3) {grid-column:1/-1}
+.obzorje-organizer .organizer-task > .button {margin-top:0;justify-self:start}
+.obzorje-organizer .organizer-task .organizer-intake-option {grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px;max-width:none;align-items:center}
+.obzorje-organizer .organizer-task .organizer-intake-link {line-height:1.2;font-size:.82rem}
+.obzorje-organizer .organizer-task .organizer-intake-option .button {grid-column:1/-1;justify-self:start}
+.obzorje-organizer .organizer-promo-options {grid-template-columns:minmax(0,1fr);align-items:start}
+.obzorje-organizer .organizer-promo-option:not(.organizer-promo-collaboration) {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;padding:12px 16px}
+.obzorje-organizer .organizer-promo-option:not(.organizer-promo-collaboration) :is(.organizer-promo-option-meta,h3,p) {grid-column:1;margin:0}
+.obzorje-organizer .organizer-promo-option:not(.organizer-promo-collaboration) .button {grid-column:2;grid-row:1/4;align-self:center;justify-self:end}
+.obzorje-organizer .organizer-interest-card {gap:8px;padding:14px}
+@media(max-width:700px){
+ .obzorje-organizer .organizer-task > .button {justify-self:stretch}
+ .obzorje-organizer .organizer-task .organizer-intake-option .button{justify-self:stretch}
+ .obzorje-organizer .organizer-promo-option:not(.organizer-promo-collaboration){grid-template-columns:1fr}
+ .obzorje-organizer .organizer-promo-option:not(.organizer-promo-collaboration) .button{grid-column:1;grid-row:auto;justify-self:stretch}
+}

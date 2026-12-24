@@ -24,7 +24,7 @@ test('SL and EN organizer links share the five-action analytics contract', () =>
   for (const route of ['/iskalnik-tekov/', '/en/find-races/', '/dodaj-ali-popravi-tek/', '/en/add-or-correct-race/']) {
     assert.match(organizerPage, new RegExp(route.replaceAll('/', '\\/')));
   }
-  assert.doesNotMatch(organizerPage, /data-organizer-action="check_2027_dates"/);
+  assert.match(organizerPage, /data-organizer-action="check_2027_dates"/);
   assert.match(organizerWorkflow, /const labels = en \?/);
   assert.doesNotMatch(organizerWorkflow, /data-analytics-event-type/);
 });
