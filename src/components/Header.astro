@@ -1,4 +1,5 @@
 ---
+import GroupRunsNewBadge from './GroupRunsNewBadge.astro';
 import { slovenianNavItems, type NavItem } from '../navigation';
 import '../styles/obzorje-navigation.css';
 
@@ -48,6 +49,7 @@ const slovenianHref = isEnglishPage && languageSwitchHref
 const englishHref = !isEnglishPage && languageSwitchHref ? languageSwitchHref : currentEnglishPath ?? '/en/';
 const isItemActive = (item: NavItem) => currentPath === normalizePath(item.href);
 const isGroupActive = (item: NavItem) => item.children?.some((child) => isItemActive(child)) ?? false;
+const isGroupRunsLink = (item: NavItem) => ['/skupinski-teki/', '/en/group-runs/'].includes(item.href);
 const groupActiveLabel = isEnglishPage ? 'current section' : 'trenutno izbrana skupina';
 ---
 
@@ -64,12 +66,12 @@ const groupActiveLabel = isEnglishPage ? 'current section' : 'trenutno izbrana s
       {navItems.map((item) => item.children?.length ? (
         <details class:list={["nav-more", item.variant && `nav-item-${item.variant}`, isGroupActive(item) && 'is-active']}>
           <summary aria-label={isGroupActive(item) ? `${item.label} - ${groupActiveLabel}` : item.label}>
-            <span>{item.label}</span>
+            <span>{item.label}{item.children?.some(isGroupRunsLink) && <GroupRunsNewBadge en={isEnglishPage} />}</span>
           </summary>
           <div class="nav-more-menu">
             {item.children.map((child) => (
               <a href={child.href} aria-current={isItemActive(child) ? 'page' : undefined}>
-                {child.label}
+                {child.label}{isGroupRunsLink(child) && <GroupRunsNewBadge en={isEnglishPage} />}
               </a>
             ))}
           </div>
