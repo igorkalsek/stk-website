@@ -853,8 +853,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       filters.family,
       filters.dayOfRegistration,
       filters.route,
-      Boolean(filters.elevation),
-      filters.past
+      Boolean(filters.elevation)
     ].filter(Boolean).length;
 
     advancedFiltersSummary.textContent = activeCount ? `${locale.advancedFiltersLabel} (${activeCount})` : locale.advancedFiltersLabel;
@@ -1381,7 +1380,6 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       surface: defaults.surface,
       fee: defaults.fee,
       deadline: defaults.deadline,
-      past: defaults.past,
       family: defaults.family,
       raceDay: defaults.raceDay,
       route: defaults.route,

@@ -10,7 +10,7 @@ interface Props {
 }
 const { familyInfo, publicNotes, language, sourceLanguage } = Astro.props;
 const en = language === 'en';
-const paragraphs = splitProfileNoteParagraphs(publicNotes);
+const paragraphs = [...new Set(splitProfileNoteParagraphs(publicNotes))];
 const languageLabel = sourceLanguage ? ' (Slovenian)' : '';
 // The section title already conveys family-friendliness. Keep the original
 // programme details, removing only an identical introductory label.
@@ -29,11 +29,14 @@ const visibleFamilyInfo = familyInfo.map((text) =>
 {paragraphs.length > 0 && (
   <article class="info-card event-detail-panel profile-note" id="race-notes" tabindex="-1">
     <h2><span class="action-icon" set:html={renderActionIcon('notes')}></span> <span data-race-upcoming-only>{en ? 'Notes' : 'Opombe'}{languageLabel}</span><span data-race-archive-only>{en ? 'Archive notes' : 'Arhivske opombe'}{languageLabel}</span></h2>
-    {paragraphs.map((text) => <p lang={sourceLanguage}>{text}</p>)}
+    <ul class="profile-note-list">{paragraphs.map((text) => <li><p lang={sourceLanguage}>{text}</p></li>)}</ul>
   </article>
 )}
 
 <style>
+  .profile-note-list { margin: .4rem 0 0; padding-inline-start: 1.15rem; display:grid; gap:.4rem; max-width:75ch; }
+  .profile-note-list li { overflow-wrap:anywhere; }
+  .profile-note-list li p { margin:0; }
   .profile-note p {
     margin: .35rem 0 0;
     max-width: 75ch;

@@ -7426,3 +7426,20 @@ main.rg-detail, main.obzorje-profile > .event-detail-top-section { padding-top: 
 .race-passport-actions .button { min-height: 44px; }
 .event-detail-organizer-tools { background: #eef6f5; border: 1px solid #bad6d3; border-radius: 12px; padding: .8rem; }
 .event-detail-organizer-next:not([hidden]) { display: grid; gap: .5rem; }
+
+/* Shared finder hierarchy and profile refinement. */
+.finder-sidebar .finder-archive-control { background: #eef6f5; border: 1px solid #bad6d3; border-radius: 12px; padding: 0 .7rem; }
+.finder-sidebar .finder-archive-control:has(input:checked) { background: #dcefeb; border-color: #268072; }
+.finder-sidebar .finder-archive-control label { display: flex; align-items: center; gap: .55rem; margin: 0; }
+.finder-sidebar .finder-archive-control input { accent-color: var(--deep-teal); flex: none; }
+.finder-sidebar .finder-section-title, .finder-sidebar .finder-quick-title { color: var(--deep-teal); font-size: .96rem; margin: 0; font-weight: 750; }
+.finder-sidebar .finder-primary-quick { border-top: 1px solid rgba(16,64,80,.12); padding-top: .75rem; }
+.finder-sidebar .finder-primary-quick .quick-pick { min-height: 44px; }
+.finder-sidebar .finder-primary-quick .quick-pick[aria-pressed=true] { border-color: #1b746b; }
+.event-detail-main-column > .event-detail-my-race-panel:first-child { border: 1px solid #bad6d3; background: #f5faf9; border-radius: 14px; padding: clamp(12px,2vw,20px); }
+.event-detail-location-panel > h3:empty { display: none; }
+.event-detail-organizer-tools .event-detail-organizer-next { gap: .6rem; }
+@media (max-width:520px) {
+  .event-detail-main-column > .event-detail-my-race-panel:first-child { padding: .65rem; gap:.3rem; }
+  .event-detail-main-column > .event-detail-my-race-panel:first-child .muted-note {font-size:.77rem;line-height:1.25}
+}

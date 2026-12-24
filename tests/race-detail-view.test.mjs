@@ -675,8 +675,8 @@ describe('race detail view model', () => {
 
   it('keeps side-panel DOM order aligned with the visual order', () => {
     const pages = [
-      { source: readFileSync('src/pages/tek/[year]/[slug].astro', 'utf8'), labels: ['Uporabna orodja', '<RaceCalendarActions', 'Lokacija', 'Deljenje', 'Za organizatorje'] },
-      { source: readFileSync('src/pages/en/races/[year]/[slug].astro', 'utf8'), labels: ['Useful tools', '<RaceCalendarActions', 'Location', 'Sharing', 'For organizers'] }
+      { source: readFileSync('src/pages/tek/[year]/[slug].astro', 'utf8'), labels: ['Uporabna orodja', '<RaceCalendarActions', 'event-detail-location-panel', 'Deljenje', 'Za organizatorje'] },
+      { source: readFileSync('src/pages/en/races/[year]/[slug].astro', 'utf8'), labels: ['Useful tools', '<RaceCalendarActions', 'event-detail-location-panel', 'Sharing', 'For organizers'] }
     ];
     for (const { source, labels } of pages) {
       const asideStart = source.indexOf('class="info-card event-detail-action-panel"');
@@ -872,7 +872,7 @@ describe('race detail view model', () => {
       'Distances: From 5 km to 21.1 km'
     ]);
   });
-  it('puts registration details ahead of saved-race tools and optional highlights in both profile languages', () => {
+  it('keeps primary signup first and puts personal tools ahead of detailed data in both profile languages', () => {
     for (const [path, language] of [
       ['src/pages/tek/[year]/[slug].astro', 'sl'],
       ['src/pages/en/races/[year]/[slug].astro', 'en']
@@ -884,7 +884,7 @@ describe('race detail view model', () => {
       const saved = source.indexOf('class="event-detail-my-race-panel"', start);
       const highlights = source.indexOf('class="info-card event-detail-panel event-detail-highlights"', start);
       assert.ok(official >= 0 && official < start, 'Official registration and notice links remain near the title');
-      assert.ok(start >= 0 && registration > start && saved > registration && highlights > saved, 'Secondary panels follow fees and deadlines');
+      assert.ok(start >= 0 && saved > start && registration > saved && highlights > registration, 'Personal tools precede detailed fees; official actions remain first');
       assert.equal(source.match(/class="event-detail-my-race-panel"/g)?.length, 1, 'Save/status controls are not duplicated');
       assert.match(source, new RegExp(`buildProfileHighlights\\(event, '${language}'\\)`));
       assert.match(source, /data-race-status-control/);

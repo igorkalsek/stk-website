@@ -1259,8 +1259,6 @@ for (const { path, label, badge, width } of [
     const closeOnMobile = async () => {
       if (width < 960) await more.locator('[data-close-advanced-dialog]').last().click();
     };
-    if (width < 960) await panel.locator(':scope > summary').click();
-    await openAdvanced();
     await expect(toggle).toBeVisible();
     await expect(toggle).not.toBeChecked();
     await expect(cards).toHaveCount(1);
@@ -1284,7 +1282,7 @@ for (const { path, label, badge, width } of [
     await expect(toggle).toBeChecked();
     await expect(cards).toHaveCount(4);
 
-    await closeOnMobile();
+    if (width < 960) await panel.locator(':scope > summary').click();
     await page.locator('[data-filter="month"]').selectOption('10');
     await page.locator('[data-filter="region"]').selectOption('Goriška');
     await page.locator('[data-filter="distance"]').selectOption('ultra');
@@ -1302,15 +1300,17 @@ for (const { path, label, badge, width } of [
     await expect(page).not.toHaveURL(/past=/);
     await expect(cards).toHaveCount(1);
 
-    if (width < 960) await openAdvanced();
     await toggle.check();
+    await openAdvanced();
     await page.locator('[data-quick-pick="deadlines-soon"]').click();
     await expect(cards).toHaveCount(1);
     await expect(cards).toContainText('Celje City Run');
     await expect(past).toHaveCount(0);
     await expect(page.locator('[data-quick-pick="deadlines-soon"]')).toHaveAttribute('aria-pressed', 'true');
+    await closeOnMobile();
     await toggle.uncheck();
     await toggle.check();
+    if (width < 960) await openAdvanced();
     await expect(page.locator('[data-quick-pick="deadlines-soon"]')).toHaveAttribute('aria-pressed', 'true');
     await page.locator('[data-quick-pick="deadlines-soon"]').click();
     await expect(cards).toHaveCount(4);
