@@ -1,3 +1,4 @@
+import { withAnalyticsSession } from './analytics-session-client.js';
 type StkAnalyticsEventType =
   | 'search_performed'
   | 'no_results_search'
@@ -471,9 +472,15 @@ const buildBody = (payload: StkAnalyticsPayload): StkAnalyticsBody => {
   return withReleaseContext(body);
 };
 
-const sendBody = (body: ReturnType<typeof buildBody>) => {
+const sendBody = (body: ReturnType<typeof buildBody>, verifiedGate = false) => {
+  const gateEnv=(import.meta as ImportMeta & {env?:{PUBLIC_STK_ANALYTICS_GATE_ENABLED?:string; PUBLIC_STK_TURNSTILE_SITE_KEY?:string}}).env;
+  const useGate=gateEnv?.PUBLIC_STK_ANALYTICS_GATE_ENABLED==='true' && STK_CANONICAL_HOSTS.has(window.location.hostname);
+  if(useGate&&!verifiedGate){
+    withAnalyticsSession(gateEnv?.PUBLIC_STK_TURNSTILE_SITE_KEY||'',()=>!isStkAnalyticsOptedOut(),()=>sendBody(body,true));
+    return;
+  }
   // Default off; use exactly one path. Do not retry an ambiguous relay submission.
-  const endpoint = (import.meta as ImportMeta & {env?:{PUBLIC_STK_GEO_ANALYTICS_ENABLED?:string}}).env?.PUBLIC_STK_GEO_ANALYTICS_ENABLED === 'true'
+  const endpoint = useGate || (import.meta as ImportMeta & {env?:{PUBLIC_STK_GEO_ANALYTICS_ENABLED?:string}}).env?.PUBLIC_STK_GEO_ANALYTICS_ENABLED === 'true'
       && STK_CANONICAL_HOSTS.has(window.location.hostname)
     ? '/api/site-event'
     : STK_SITE_EVENTS_ENDPOINT;
