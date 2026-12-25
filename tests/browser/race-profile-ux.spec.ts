@@ -51,7 +51,26 @@ for (const language of ['sl', 'en']) {
         else expect(content!.x + content!.width).toBeLessThan(tools!.x);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
-        const official = page.locator('.event-detail-official-actions').getByRole('link');
+        // Results are a distinct post-race action; keep every legacy registration/notice assertion.
+        const actions = page.locator('.event-detail-official-actions');
+        const results = actions.locator('[data-official-results]');
+        const resultUrls: Record<string, string> = {
+          'r000254-4-lahinja-trail': 'https://protime.si/dogodek/lahinja-trail-2026/',
+          'r000053-25-ormoski-polmaraton': 'https://protime.si/dogodek/25-ormoski-polmaraton-2026/',
+          'r000064-23-bistriski-tek': 'https://protime.si/dogodek/23-bistriski-tek/'
+        };
+        if (resultUrls[profile.slug]) {
+          await expect(results).toBeVisible();
+          const result = results.getByRole('link');
+          await expect(result).toHaveAttribute('href', resultUrls[profile.slug]);
+          await expect(result).toHaveAttribute('data-analytics-link-type', 'official_results_click');
+          await expect(result).toHaveAttribute('target', '_blank');
+          await expect(result).toHaveAccessibleName(language === 'sl' ? 'Uradni rezultati' : 'Official results');
+          await expect(actions.getByRole('link').first()).toHaveAttribute('href', resultUrls[profile.slug]);
+        } else {
+          await expect(results).toBeHidden();
+        }
+        const official = actions.locator(':scope > a').and(actions.getByRole('link'));
         await expect(official).toHaveCount(profile.registration && !profile.combined ? 2 : 1);
         for (const link of await official.all()) {
           await expect(link).toHaveAttribute('href', /^https:\/\//);
@@ -74,9 +93,9 @@ for (const language of ['sl', 'en']) {
         }
         // Keep the pointer off the action when checking its normal color across profiles.
         await page.mouse.move(0, 0);
-        const activeOfficial = page.locator('.event-detail-official-actions a:visible');
+        const activeOfficial = page.locator('.event-detail-official-actions > a:visible');
         const primary = activeOfficial.first();
-        const archive = page.locator('.event-detail-official-actions [data-race-archive-only]');
+        const archive = page.locator('.event-detail-official-actions > a[data-race-archive-only]');
         const registrationCta = page.locator('.event-detail-official-actions [data-race-upcoming-only]');
         const registrationAccent = 'rgb(255, 210, 139)'; // Obzorje C premium registration action.
         const officialInfoAccent = 'rgb(18, 63, 72)'; // An official notice is not an invitation to register.

@@ -69,7 +69,10 @@ for (const language of ['sl', 'en']) for (const width of [390, 768, 1440]) {
     await page.reload();
     await expect(page.locator('.event-detail-highlights')).toBeHidden();
     await expect(fee).toHaveText('0–60 €');
-    await expect(page.locator('.event-detail-official-actions [data-race-archive-only]')).toBeVisible();
+    await expect(page.locator('.event-detail-official-actions > a[data-race-archive-only]')).toBeVisible();
+    const result = page.locator('[data-official-results]').getByRole('link');
+    await expect(result).toBeVisible();
+    await expect(result).toHaveAttribute('href', 'https://protime.si/dogodek/velenje-trail-2026/');
     await page.clock.setFixedTime(new Date('2026-11-14T12:00:00Z'));
     await page.reload();
     await page.locator('.event-detail-language-switch a').click();
