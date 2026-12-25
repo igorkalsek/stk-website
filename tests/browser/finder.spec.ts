@@ -1579,3 +1579,49 @@ for (const lang of ['sl', 'en'] as const) test(`preserves Show more and exact cl
   await expect(page.locator('[data-filter="surface"]')).toHaveValue('trail');
   await expect.poll(async () => Math.abs(await clicked.evaluate(el => el.getBoundingClientRect().top) - top)).toBeLessThan(35);
 });
+
+
+for (const { path, width, lang } of [
+  { path: '/iskalnik-tekov/', width: 390, lang: 'sl' },
+  { path: '/en/find-races/', width: 1440, lang: 'en' }
+]) {
+  test(`verified results scope and card actions ${lang} ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.clock.setFixedTime(new Date('2026-03-01T10:00:00+01:00'));
+    const verified = race('7', '2026-01-10', 'Knap trail 2026 (Slovenski zimski trail)', 'Trbovlje', 'Zasavska', 'trail', '10', '');
+    const another = race('25', '2026-02-14', 'Parenzana Ultra Trail', 'Portorož', 'Obalno-kraška', 'trail', '10', '');
+    const mismatch = race('22', '2026-02-08', 'Wrong edition', 'Solkan', 'Goriška', 'trail', '10', '');
+    const future = race('99', '2026-04-04', 'Future race', 'Kranj', 'Gorenjska', 'trail', '10', '');
+    await mockFinderApis(page, { '2026': [verified, another, mismatch, future], '2027': races2027 });
+    await page.route('**/api/site-event', r => r.fulfill({ status: 204, body: '' }));
+    await page.goto(path + '?year=2026&results=1');
+    const cards = page.locator('.search-event-card');
+    const results = page.locator('[data-filter="results"]');
+    const past = page.locator('[data-filter="past"]');
+    await expect(results).toBeChecked();
+    await expect(past).toBeChecked();
+    await expect(cards).toHaveCount(2);
+    await expect(cards.locator('[data-official-results]')).toHaveCount(2);
+    const link = cards.filter({ hasText: 'Knap trail' }).locator('a[data-analytics-link-type="official_results_click"]');
+    await expect(link).toHaveAttribute('href', 'https://my.raceresult.com/357451/results');
+    await expect(link).toHaveAttribute('data-analytics-placement', 'finder_results');
+    await expect(cards.locator('[data-analytics-link-type="prijava"]')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await results.uncheck();
+    await expect(page).toHaveURL(/past=1$/);
+    await expect(cards).toHaveCount(4);
+    await expect(cards.locator('[data-official-results]')).toHaveCount(2);
+    await past.uncheck();
+    await expect(cards).toHaveCount(1);
+    await expect(cards.locator('[data-official-results]')).toHaveCount(0);
+    await results.check();
+    await expect(cards).toHaveCount(2);
+    await page.reload();
+    await expect(results).toBeChecked();
+    await expect(cards).toHaveCount(2);
+    await page.goto(path + '?year=2027&results=1');
+    await expect(results).toBeChecked();
+    await expect(cards).toHaveCount(0);
+    await expect(page.locator('[data-search-status]')).toContainText(lang === 'en' ? 'No verified results' : 'še ni preverjenih rezultatov');
+  });
+}

@@ -1,3 +1,4 @@
+import { getOfficialResultLinks, renderOfficialResults } from '../utils-official-results.js';
 import { dispatchFeatureDiscoveryHint } from '../feature-discovery-events.js';
 import { getRegistrationFeeBounds } from '../utils-registration-fees.js';
 
@@ -75,6 +76,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const deadlineSelect = document.querySelector<HTMLSelectElement>('[data-filter="deadline"]');
   const sortSelect = document.querySelector<HTMLSelectElement>('[data-filter="sort"]');
   const pastInput = document.querySelector<HTMLInputElement>('[data-filter="past"]');
+  const resultsInput = document.querySelector<HTMLInputElement>('[data-filter="results"]');
   const familyInput = document.querySelector<HTMLInputElement>('[data-filter="family"]');
   const dayOfRegistrationInput = document.querySelector<HTMLInputElement>('[data-filter="day-of-registration"]');
   const routeInput = document.querySelector<HTMLInputElement>('[data-filter="route"]');
@@ -489,6 +491,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     sort: sortSelect?.value ?? 'date',
     elevation: elevationSelect?.value ?? '',
     past: Boolean(pastInput?.checked),
+    results: Boolean(resultsInput?.checked),
     family: Boolean(familyInput?.checked),
     dayOfRegistration: Boolean(dayOfRegistrationInput?.checked),
     route: Boolean(routeInput?.checked),
@@ -653,16 +656,18 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     if (deadlineSelect) deadlineSelect.value = finderState.deadline;
     applyPublicSortState(finderState);
     if (pastInput) pastInput.checked = finderState.past;
+    if (resultsInput) resultsInput.checked = finderState.results;
     if (familyInput) familyInput.checked = finderState.family;
     if (dayOfRegistrationInput) dayOfRegistrationInput.checked = finderState.raceDay;
     if (routeInput) routeInput.checked = finderState.route;
     if (elevationSelect) elevationSelect.value = finderState.elevation;
   };
 
-  const getEventsInScope = (includePast: boolean) => includePast ? state.events : state.events.filter((event) => !event.isPast);
+  const hasOfficialResults = (event: RaceEvent) => event.isPast && !ambiguousRows.has(event.row) && getOfficialResultLinks(event, todayIsoDateInLjubljana()).length > 0;
+  const getEventsInScope = (includePast: boolean, resultsOnly = false) => resultsOnly ? state.events.filter(hasOfficialResults) : includePast ? state.events : state.events.filter((event) => !event.isPast);
 
-  function pickFirstAvailableSurface(preferredSurfaces: string[], includePast: boolean) {
-    const availableSurfaces = new Map([...new Set(getEventsInScope(includePast).map((event) => event.surface).filter(Boolean))].map((surface) => [normalize(surface), surface]));
+  function pickFirstAvailableSurface(preferredSurfaces: string[], includePast: boolean, resultsOnly = false) {
+    const availableSurfaces = new Map([...new Set(getEventsInScope(includePast, resultsOnly).map((event) => event.surface).filter(Boolean))].map((surface) => [normalize(surface), surface]));
     return preferredSurfaces.map((surface) => availableSurfaces.get(surface)).find(Boolean) ?? '';
   }
 
@@ -675,7 +680,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       } else if (quickPick === 'budget') {
         resolved.fee = '20';
       } else if (quickPick === 'first-race') {
-        const beginnerSurface = pickFirstAvailableSurface(['cesta', 'cesta/trail'], resolved.past);
+        const beginnerSurface = pickFirstAvailableSurface(['cesta', 'cesta/trail'], resolved.past, resolved.results);
         if (beginnerSurface) resolved.surface = beginnerSurface;
       } else if (quickPick === 'kids') {
         resolved.family = true;
@@ -688,7 +693,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
 
   const rebuildControlsFromFinderState = (finderState: FinderUrlState) => {
     const normalizedState = stateForYear(finderState, activeYear);
-    const scopeChanged = normalizedState.past !== directFinderState.past;
+    const scopeChanged = normalizedState.past !== directFinderState.past || normalizedState.results !== directFinderState.results;
     directFinderState = { ...normalizedState, quick: [] };
     if (scopeChanged) populateFilters();
     applyDirectFinderStateToControls(resolveFinderStateWithQuickPicks(normalizedState));
@@ -773,6 +778,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       sort: resolved.sort,
       elevation: resolved.elevation,
       past: resolved.past,
+      results: resolved.results,
       family: resolved.family,
       dayOfRegistration: resolved.raceDay,
       route: resolved.route,
@@ -781,6 +787,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   };
 
   const matchesFinderEvent = (event: RaceEvent, filters: ReturnType<typeof getFilters>, deferAdditionalSelection: boolean) => {
+    if (filters.results && !hasOfficialResults(event)) return false;
     if (event.isPast && (!filters.past || filters.deadlineFilter || filters.dayOfRegistration)) return false;
     if (filters.search && !event.searchText.includes(normalizeFinderSearchText(filters.search))) return false;
     if (filters.month && event.month !== filters.month) return false;
@@ -971,7 +978,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     refreshPreferencePanel();
   };
   const populateFilters = () => {
-    const events = getEventsInScope(directFinderState.past);
+    const events = getEventsInScope(directFinderState.past, directFinderState.results);
     const months = [...new Set(events.map((event) => event.month))].sort();
     const regions = [...new Set(events.map((event) => event.region).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sl-SI'));
     const surfaces = [...new Set(events.map((event) => event.surface).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sl-SI'));
@@ -1101,6 +1108,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     const primaryLinks = [
       `<a class="button button-small button-secondary-light search-detail-cta" href="${escapeHtml(detailPath)}">${locale.detailLabel}</a>`,
       ...registrationActions.map((action) => renderPrimaryActionLink(action, !registrationDeadlinePassed)),
+      hasOfficialResults(event) ? renderOfficialResults(event, locale.language, analyticsPlacement, todayIsoDateInLjubljana()) : '',
     ].filter(Boolean).join('');
     const primaryDestinationKeys = new Set(registrationActions.map((action) => normalizeSecondaryDestination(action.url)).filter(Boolean));
     const secondaryActionCandidates: SecondaryMenuAction[] = [
@@ -1155,10 +1163,18 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const renderResults = () => {
     if (!state.apiAvailable) return;
     const filters = getFilters();
-    if (!nearbySelection || !getEventsInScope(filters.past).length) nearbyUi?.updateUnlocated([]);
+    if (!nearbySelection || !getEventsInScope(filters.past, filters.results).length) nearbyUi?.updateUnlocated([]);
     const deferAdditionalSelection = additionalDataEnabled && state.additionalStatus !== 'ready' && usesAdditionalData(filters);
     updateAdvancedFiltersSummary(filters);
 
+    if (filters.results && !state.events.some(hasOfficialResults)) {
+      state.filtered = [];
+      setStatus(locale.language === 'en' ? 'No verified results for this year yet.' : 'Za to leto še ni preverjenih rezultatov.');
+      setCount(String(locale.messages.zeroCount));
+      renderEmptyState(locale.language === 'en' ? 'No official results yet' : 'Uradnih rezultatov še ni', locale.language === 'en' ? 'Choose another year or show all races.' : 'Izberite drugo leto ali prikažite vse teke.', activeYear);
+      if (moreElement) moreElement.hidden = true;
+      return;
+    }
     if (!state.events.some((event) => filters.past || !event.isPast)) {
       setStatus(String(filters.past ? locale.messages.noEventsTitle : locale.messages.noEventsStatus));
       setCount(String(locale.messages.zeroCount));
@@ -1184,7 +1200,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     nearbyDistances.clear();
     if (nearbySelection) {
       const view = prepareNearbyFinderView(
-        getEventsInScope(filters.past), state.filtered, APPROVED_NEARBY_LOCATIONS,
+        getEventsInScope(filters.past, filters.results), state.filtered, APPROVED_NEARBY_LOCATIONS,
         nearbySelection.origin, nearbySelection.radiusKm, locale.language
       );
       if (view.status === 'unavailable') {
@@ -1217,7 +1233,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     const visibleCount = visibleEvents.length;
 
     setCount(filters.sort === 'my-races' ? String((locale.messages.myRacesCount as (count: string | number) => string)(count)) : count > visibleCount ? locale.formatVisibleResultCount(visibleCount, count) : locale.formatResultCount(count));
-    const statusMessage = filters.quickPick
+    const statusMessage = filters.results ? (locale.language === 'en' ? 'Races with official results' : 'Teki z uradnimi rezultati') : filters.quickPick
       ? locale.messages.quickPickStatus
       : filters.deadlineFilter
         ? locale.messages.deadlineStatus
@@ -1245,7 +1261,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     if (!count && nearbySelection) {
       updateQuickPickStates();
       const suggestion = deferAdditionalSelection ? null : suggestNextNearbyRadius(
-        getEventsInScope(filters.past), filteredBeforeNearby, APPROVED_NEARBY_LOCATIONS,
+        getEventsInScope(filters.past, filters.results), filteredBeforeNearby, APPROVED_NEARBY_LOCATIONS,
         nearbySelection.origin, nearbySelection.radiusKm, locale.language
       );
       renderEmptyState(
@@ -1319,7 +1335,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     const generation = ++loadGeneration;
     state.additionalStatus = additionalDataEnabled ? 'loading' : 'disabled';
     resultsElement?.querySelectorAll<HTMLElement>('[data-finder-snapshot-year]').forEach((snapshot) => {
-      snapshot.hidden = snapshot.dataset.finderSnapshotYear !== activeYear;
+      snapshot.hidden = initialUrlState.results || snapshot.dataset.finderSnapshotYear !== activeYear;
     });
     setStatus(String(locale.messages.loading));
 
@@ -1340,6 +1356,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       applyFinderUrlStateToControls(stateForYear(initialUrlState, activeYear));
       populatePreferenceRegions();
       if (pastInput) pastInput.disabled = false;
+      if (resultsInput) resultsInput.disabled = false;
       renderResults();
       syncUrlFromControls();
       if (resultsTitle?.dataset.liveResultsTitle) resultsTitle.textContent = resultsTitle.dataset.liveResultsTitle;
@@ -1470,7 +1487,17 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   });
   pastInput?.addEventListener('change', () => {
     if (searchUrlTimer) window.clearTimeout(searchUrlTimer);
-    rebuildControlsFromFinderState({ ...getFinderUrlStateForUrl(), past: pastInput.checked });
+    rebuildControlsFromFinderState({ ...getFinderUrlStateForUrl(), past: pastInput.checked, results: pastInput.checked && Boolean(resultsInput?.checked) });
+    state.userInteracted = true;
+    state.visibleCount = PAGE_SIZE;
+    renderResults();
+    syncUrlFromControls(getFinderUrlStateForUrl(), true);
+  });
+
+  resultsInput?.addEventListener('change', () => {
+    if (searchUrlTimer) window.clearTimeout(searchUrlTimer);
+    const current = getFinderUrlStateForUrl();
+    rebuildControlsFromFinderState({ ...current, past: true, results: resultsInput.checked, ...(resultsInput.checked ? { deadline: '', raceDay: false, quick: current.quick.filter(q => q !== 'deadlines-soon') } : {}) });
     state.userInteracted = true;
     state.visibleCount = PAGE_SIZE;
     renderResults();
@@ -1480,7 +1507,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   formElement?.addEventListener('input', (event) => {
     if (event.target instanceof Element && event.target.closest('[data-nearby-panel]')) return;
     if (event.target === searchInput) return;
-    if (event.target === pastInput) return;
+    if (event.target === pastInput || event.target === resultsInput) return;
     updateDirectFinderStateFromControl(event.target);
     resetVisibleResults();
   });
@@ -1493,7 +1520,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   formElement?.addEventListener('change', (event) => {
     if (event.target instanceof Element && event.target.closest('[data-nearby-panel]')) return;
     if (event.target === searchInput) return;
-    if (event.target === pastInput) return;
+    if (event.target === pastInput || event.target === resultsInput) return;
     updateDirectFinderStateFromControl(event.target);
     resetVisibleResults();
     suggestPreferences();

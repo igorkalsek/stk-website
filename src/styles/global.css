@@ -7431,6 +7431,7 @@ main.rg-detail, main.obzorje-profile > .event-detail-top-section { padding-top: 
 .finder-sidebar .finder-archive-control { background: #eef6f5; border: 1px solid #bad6d3; border-radius: 12px; padding: 0 .7rem; }
 .finder-sidebar .finder-archive-control:has(input:checked) { background: #dcefeb; border-color: #268072; }
 .finder-sidebar .finder-archive-control label { display: flex; align-items: center; gap: .55rem; margin: 0; }
+.finder-sidebar .finder-archive-control .finder-results-toggle { border-top: 1px solid #bad6d3; }
 .finder-sidebar .finder-archive-control input { accent-color: var(--deep-teal); flex: none; }
 .finder-sidebar .finder-section-title, .finder-sidebar .finder-quick-title { color: var(--deep-teal); font-size: .96rem; margin: 0; font-weight: 750; }
 .finder-sidebar .finder-primary-quick { border-top: 1px solid rgba(16,64,80,.12); padding-top: .75rem; }
@@ -7456,5 +7457,7 @@ main.rg-detail, main.obzorje-profile > .event-detail-top-section { padding-top: 
 .official-results-menu > summary::-webkit-details-marker { display: none; }
 .official-results-options { display: grid; gap: .35rem; padding: .5rem; border-radius: .6rem; background: var(--white, #fff); border: 1px solid #d5e0e0; }
 .official-results-options .button { white-space: normal; text-align: center; }
+.search-event-primary-actions .official-results-control { width: 100%; }
+.search-event-primary-actions .official-results-control > .button { width: 100%; white-space: normal; }
 .mr-passport-entry .official-results-control { margin-block: .35rem; }
 .mr-passport-entry .official-results-control > .button { max-width: 100%; }
