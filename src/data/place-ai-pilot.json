@@ -105,7 +105,10 @@
       "assetPath": "/images/places/ai/brdo-pri-kranju-aerial.webp",
       "thumbnailPath": "/images/places/ai/brdo-pri-kranju-aerial-thumb.webp",
       "altSl": "AI-upodobitev posestva Brdo pri Kranju s pogledom iz zraka; ne prikazuje štarta ali trase teka",
-      "altEn": "AI depiction of Brdo estate near Kranj from above; not the race start or route"
+      "altEn": "AI depiction of Brdo estate near Kranj from above; not the race start or route",
+      "masterPlaceAliases": [
+        "Brdo"
+      ]
     },
     {
       "placeId": "Q1944509",
@@ -670,7 +673,9 @@
       "profileWidth": 960,
       "profileHeight": 540,
       "masterPlaceAliases": [
-        "Velika Planina"
+        "Velika Planina",
+        "Kamnik",
+        "Kamnik, Velika planina"
       ]
     },
     {
@@ -1458,7 +1463,10 @@
       "altEn": "AI depiction of the approach to Stahovica with the village sign and roadside houses; not the race start or route",
       "selectedVersion": "V1",
       "profileWidth": 960,
-      "profileHeight": 540
+      "profileHeight": 540,
+      "masterPlaceAliases": [
+        "Kamnik"
+      ]
     },
     {
       "placeId": "Q5516135",
@@ -2930,6 +2938,99 @@
       "selectedVersion": "V1",
       "profileWidth": 960,
       "profileHeight": 540
+    },
+    {
+      "placeId": "Q12751744",
+      "place": "Žetale",
+      "masterRegion": "Podravska",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-12-05",
+      "assetPath": "/images/places/ai/zetale-aerial.webp",
+      "thumbnailPath": "/images/places/ai/zetale-aerial-thumb.webp",
+      "altSl": "AI-upodobitev Žetal s cerkvijo sv. Mihaela in okoliškimi griči. Podoba ne prikazuje štarta ali trase teka.",
+      "altEn": "AI depiction of Žetale with St Michael’s Church and the surrounding hills. The image does not show the race start or route.",
+      "selectedVersion": "V2",
+      "profileWidth": 960,
+      "profileHeight": 540,
+      "masterPlaceAliases": [
+        "Lovska koča Tisovec, Žetale"
+      ]
+    },
+    {
+      "placeId": "Q15264505",
+      "place": "Lucija",
+      "masterRegion": "Obalno-kraška",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-12-05",
+      "assetPath": "/images/places/ai/lucija-aerial.webp",
+      "thumbnailPath": "/images/places/ai/lucija-aerial-thumb.webp",
+      "altSl": "AI-upodobitev Lucije z marino in obalo Portoroškega zaliva. Podoba ne prikazuje štarta ali trase teka.",
+      "altEn": "AI depiction of Lucija with the marina and coast of Portorož Bay. The image does not show the race start or route.",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540,
+      "masterPlaceAliases": [
+        "Portorož",
+        "Portorož (kamp Lucija)",
+        "Poreč–Livade–Grožnjan–Portorož",
+        "Parenzana – Hrvaška–Slovenija"
+      ]
+    },
+    {
+      "placeId": "Q12796331",
+      "place": "Mekinje",
+      "masterRegion": "Osrednjeslovenska",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-12-05",
+      "assetPath": "/images/places/ai/mekinje-aerial.webp",
+      "thumbnailPath": "/images/places/ai/mekinje-aerial-thumb.webp",
+      "altSl": "AI-upodobitev samostana in naselja Mekinje pri Kamniku. Podoba ne prikazuje štarta ali trase teka.",
+      "altEn": "AI depiction of the monastery and village of Mekinje near Kamnik. The image does not show the race start or route.",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540,
+      "masterPlaceAliases": [
+        "Kamnik"
+      ]
+    },
+    {
+      "placeId": "Q18213477",
+      "place": "Škalsko jezero",
+      "masterRegion": "Savinjska",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-12-05",
+      "assetPath": "/images/places/ai/skalsko-jezero-aerial.webp",
+      "thumbnailPath": "/images/places/ai/skalsko-jezero-aerial-thumb.webp",
+      "altSl": "AI-upodobitev Škalskega jezera in njegove okolice iz zraka. Podoba ne prikazuje štarta ali trase teka.",
+      "altEn": "AI aerial depiction of Lake Škale and its surroundings. The image does not show the race start or route.",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540,
+      "masterPlaceAliases": [
+        "Velenje"
+      ]
+    },
+    {
+      "placeId": "Q12794939",
+      "place": "Lisca",
+      "masterRegion": "Posavska",
+      "origin": "CHATGPT_IMAGES",
+      "status": "OWNER_APPROVED_SELECTION",
+      "reviewedOn": "2026-12-05",
+      "assetPath": "/images/places/ai/lisca-aerial.webp",
+      "thumbnailPath": "/images/places/ai/lisca-aerial-thumb.webp",
+      "altSl": "AI-upodobitev Lisce nad Sevnico s planinskim domom in travniki. Podoba ne prikazuje štarta ali trase teka.",
+      "altEn": "AI depiction of Mount Lisca above Sevnica, with the mountain hut and meadows. The image does not show the race start or route.",
+      "selectedVersion": "V1",
+      "profileWidth": 960,
+      "profileHeight": 540,
+      "masterPlaceAliases": [
+        "Sevnica"
+      ]
     }
   ],
   "releaseStatus": "PENDING_RELEASE_REVIEW"
