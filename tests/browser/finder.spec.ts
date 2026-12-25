@@ -1668,3 +1668,39 @@ for (const { path, width, lang } of [
     await expect(page.locator('[data-search-status]')).toContainText(lang === 'en' ? 'No verified results' : 'še ni preverjenih rezultatov');
   });
 }
+
+for (const width of [390, 1440]) {
+  test(`English surface labels preserve raw Finder and planner filters at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
+    await mockFinderApis(page, { '2026': races2026, '2027': [
+      race('241', '2027-04-04', 'Track test race', 'Koper', 'Obalno-kraška', 'stadion', '10', ''),
+      race('242', '2027-04-25', 'Mountain trail test race', 'Kranj', 'Gorenjska', 'gorski/trail', '10', ''),
+      race('243', '2027-05-09', 'Mountain test race', 'Kranj', 'Gorenjska', 'gorski', '10', '')
+    ] });
+    await page.goto('/en/find-races/?year=2027&surface=stadion');
+    const filter = page.locator('[data-filter="surface"]');
+    await expect(filter.locator('option[value="stadion"]')).toHaveText('Track');
+    await expect(filter.locator('option[value="gorski/trail"]')).toHaveText('Mountain/trail');
+    await expect(filter).toHaveValue('stadion');
+    const cards = page.locator('[data-search-results] .search-event-card');
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText('Track test race');
+    await expect(chip(page, 'surface', 'stadion')).toContainText('Track');
+    await expect(page).toHaveURL(/surface=stadion/);
+
+    await page.goto('/en/my-races/?view=planner&plannerFrom=finder&year=2027&surface=stadion');
+    const planner = page.locator('#my-races-planner-panel');
+    await expect(planner.locator('.sp-choices summary')).toContainText('Track');
+    const plannerSurface = planner.locator('select[name="surface"]');
+    await expect(plannerSurface.locator('option[value="stadion"]')).toHaveText('Track');
+    await expect(plannerSurface.locator('option[value="gorski/trail"]')).toHaveText('Mountain/trail');
+    await expect(plannerSurface.locator('option[value="gorski"]')).toHaveText('Mountain');
+    await expect(plannerSurface).toHaveValue('stadion');
+
+    await page.goto('/iskalnik-tekov/?year=2027&surface=stadion');
+    await expect(page.locator('[data-filter="surface"] option[value="stadion"]')).toHaveText('Stadion');
+    await expect(page.locator('[data-filter="surface"]')).toHaveValue('stadion');
+    await expect(page.locator('[data-search-results] .search-event-card')).toHaveCount(1);
+  });
+}

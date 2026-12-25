@@ -458,3 +458,17 @@ test('single confirmed race keeps a direct calendar action and no redundant sele
   const url = new URL((await panel.locator('[data-analytics-calendar-type="google"]').getAttribute('href'))!);
   expect(url.searchParams.get('dates')).toBe('20270103T070000Z/20270103T080000Z');
 });
+
+test('actual Track profile uses one translated display label and preserves its raw surface', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
+  await page.route('**/*', route => {
+    const req = route.request();
+    if (new URL(req.url()).hostname === '127.0.0.1' && ['GET', 'HEAD'].includes(req.method())) return route.continue();
+    return route.abort();
+  });
+  for (const [prefix, label] of [['/en/races', 'Track'], ['/tek', 'Stadion']] as const) {
+    await page.goto(prefix + '/2027/r000057-slo-24/');
+    await expect(page.locator('.event-detail-surface-chip')).toHaveText(label);
+    await expect(page.locator('[data-event-surface]').first()).toHaveAttribute('data-event-surface', 'stadion');
+  }
+});

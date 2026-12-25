@@ -1,4 +1,5 @@
 import { getEventDatePhase } from './utils-date.js';
+import { formatEnglishSurface } from './utils-english.js';
 import { getRegistrationFeeBounds } from './utils-registration-fees.js';
 import type { RaceActionIcon } from './utils-action-icons';
 import type { PublicRaceEvent } from './utils-event-detail';
@@ -29,12 +30,6 @@ const formatEnglishPublicNotes = (value: string) => {
       .replace(/\bbrezplačno\b/giu, 'free of charge');
   }
   return formatted;
-};
-
-const formatEnglishSurface = (value: string) => {
-  const normalized = value.trim().toLocaleLowerCase('sl-SI');
-  const labels: Record<string, string> = { cesta: 'Road', trail: 'Trail', gorski: 'Mountain', kros: 'Cross-country', atletska: 'Track' };
-  return labels[normalized] ?? value.trim().replace(/^./, (letter) => letter.toLocaleUpperCase('en-GB'));
 };
 
 export type DetailLanguage = 'sl' | 'en';
