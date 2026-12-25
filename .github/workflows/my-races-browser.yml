@@ -29,6 +29,8 @@ on:
       - 'tests/browser/kras-gpx-links.spec.ts'
       - 'tests/browser/gpx-links.spec.ts'
       - 'playwright.config.ts'
+      - 'astro.config.mjs'
+      - 'tsconfig.json'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/my-races-browser.yml'
@@ -46,6 +48,8 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - name: Check Astro and TypeScript types
+        run: npm run astro -- check
       - run: npx playwright install --with-deps chromium
       - name: Build verified browser-test snapshot once
         env:
