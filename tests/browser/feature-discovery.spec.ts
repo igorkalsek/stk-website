@@ -81,6 +81,11 @@ for (const version of versions) for (const width of [320, 390, 768, 1440]) {
       await expect(cards.nth(0).getByRole('link')).toHaveAttribute('href', `${version.organizerHref}#data-partnership`);
       await expect(cards.nth(1).getByRole('link')).toHaveAttribute('href', version.lang === 'sl' ? '/skupinski-teki/' : '/en/group-runs/');
       await expect(cards.nth(2).getByRole('link')).toHaveAttribute('href', `${version.finder}?year=2026&results=1`);
+      const mainBox = await cards.nth(0).boundingBox();
+      const secondaryBox = await cards.nth(1).boundingBox();
+      const resultsBox = await cards.nth(2).boundingBox();
+      expect(secondaryBox!.y).toBeGreaterThanOrEqual(mainBox!.y + mainBox!.height - 1);
+      expect(resultsBox!.y).toBeGreaterThanOrEqual(mainBox!.y + mainBox!.height - 1);
       const organizer = news.locator('.news-organizer-callout');
       await expect(organizer.getByRole('link')).toHaveAttribute('href', version.organizerHref);
       await expect(organizer.locator('time, .news-badge')).toHaveCount(0);

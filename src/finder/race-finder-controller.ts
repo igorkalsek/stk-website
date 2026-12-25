@@ -666,8 +666,8 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const hasOfficialResults = (event: RaceEvent) => event.isPast && !ambiguousRows.has(event.row) && getOfficialResultLinks(event, todayIsoDateInLjubljana()).length > 0;
   const getEventsInScope = (includePast: boolean, resultsOnly = false) => resultsOnly ? state.events.filter(hasOfficialResults) : includePast ? state.events : state.events.filter((event) => !event.isPast);
 
-  function pickFirstAvailableSurface(preferredSurfaces: string[], includePast: boolean) {
-    const availableSurfaces = new Map([...new Set(getEventsInScope(includePast).map((event) => event.surface).filter(Boolean))].map((surface) => [normalize(surface), surface]));
+  function pickFirstAvailableSurface(preferredSurfaces: string[], includePast: boolean, resultsOnly = false) {
+    const availableSurfaces = new Map([...new Set(getEventsInScope(includePast, resultsOnly).map((event) => event.surface).filter(Boolean))].map((surface) => [normalize(surface), surface]));
     return preferredSurfaces.map((surface) => availableSurfaces.get(surface)).find(Boolean) ?? '';
   }
 
@@ -680,7 +680,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       } else if (quickPick === 'budget') {
         resolved.fee = '20';
       } else if (quickPick === 'first-race') {
-        const beginnerSurface = pickFirstAvailableSurface(['cesta', 'cesta/trail'], resolved.past);
+        const beginnerSurface = pickFirstAvailableSurface(['cesta', 'cesta/trail'], resolved.past, resolved.results);
         if (beginnerSurface) resolved.surface = beginnerSurface;
       } else if (quickPick === 'kids') {
         resolved.family = true;
