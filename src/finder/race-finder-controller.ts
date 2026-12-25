@@ -1,3 +1,4 @@
+import { formatEnglishRegion } from '../utils-english';
 import { getOfficialResultLinks, renderOfficialResults } from '../utils-official-results.js';
 import { dispatchFeatureDiscoveryHint } from '../feature-discovery-events.js';
 import { getRegistrationFeeBounds } from '../utils-registration-fees.js';
@@ -31,7 +32,7 @@ import { findAmbiguousRaceRows, observeRacePlaceThumbnails, renderRacePlaceThumb
   type RaceEvent = PublicRaceEvent & {
     month: string;
     datum: string;
-    searchText: string;
+    searchText: string[];
     isPast: boolean;
     additionalData?: AdditionalEventData | null;
   };
@@ -789,7 +790,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const matchesFinderEvent = (event: RaceEvent, filters: ReturnType<typeof getFilters>, deferAdditionalSelection: boolean) => {
     if (filters.results && !hasOfficialResults(event)) return false;
     if (event.isPast && (!filters.past || filters.deadlineFilter || filters.dayOfRegistration)) return false;
-    if (filters.search && !event.searchText.includes(normalizeFinderSearchText(filters.search))) return false;
+    if (filters.search && !event.searchText.some((text) => text.includes(normalizeFinderSearchText(filters.search)))) return false;
     if (filters.month && event.month !== filters.month) return false;
     if (filters.region && event.region !== filters.region) return false;
     if (filters.surface && event.surface !== filters.surface) return false;
@@ -879,7 +880,11 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
           isPast: event.dateValue < today,
           month: event.date.slice(5, 7),
           datum: event.date,
-          searchText: normalizeFinderSearchText(`${event.naziv_prireditve} ${event.place}`)
+          searchText: [
+            `${event.naziv_prireditve} ${event.place}`,
+            event.region,
+            ...(locale.language === 'en' ? [formatEnglishRegion(event.region)] : [])
+          ].filter(Boolean).map(normalizeFinderSearchText)
         };
       })
       .filter((event): event is RaceEvent => Boolean(event))
