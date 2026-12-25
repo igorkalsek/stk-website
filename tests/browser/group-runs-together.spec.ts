@@ -19,6 +19,8 @@ for(const lang of ['sl','en']) for(const width of [320,390,1440]){
    return route.abort();
   });
   await page.goto(lang==='sl'?'/skupinski-teki/':'/en/group-runs/');
+  await expect(page.locator('[data-group-destination] .group-destination-image span')).toHaveCount(0);
+  await expect(page.locator('.group-image-sources')).toContainText(lang==='sl'?'simbolna AI podoba STK':'STK illustrative AI image');
   await expect(page.locator('h1')).toHaveText(lang==='sl'?'Tecimo skupaj.':'Run together.');
   await expect(page.locator('.group-upcoming-card')).toHaveCount(3);
   await expect(page.locator('.group-run-card')).toHaveCount(3);
@@ -33,7 +35,12 @@ for(const lang of ['sl','en']) for(const width of [320,390,1440]){
   await expect(page.locator('.group-run-card')).toHaveCount(1);
   await expect(page.locator('.group-run-card')).toContainText('UTVV');
   await expect(page.locator('[data-group-directory-count]')).toContainText(lang==='sl'?'Vipavska dolina':'Vipava Valley');
+  await expect(page).toHaveURL(/destination=vipava/);
+  await page.reload();
+  await expect(page.locator('.group-run-card')).toHaveCount(1);
+  await expect(page.locator('.group-run-card')).toContainText('UTVV');
   await page.locator('[data-clear-filters]').click();
+  expect(new URL(page.url()).searchParams.has('destination')).toBe(false);
   await expect(page.locator('.group-run-card')).toHaveCount(3);
   await page.locator('select[name="participation"]').selectOption('Brezplačno');
   await expect(page.locator('.group-run-card')).toHaveCount(2);

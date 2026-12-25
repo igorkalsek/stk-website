@@ -45,3 +45,6 @@ export function localizedGroupNotes(value, language) {
   const parts = text.split(' || EN: ');
   return language === 'en' && parts.length === 2 ? parts[1] : parts[0];
 }
+
+/** Only destinations actually represented in the group directory. */
+export function normalizeGroupDestination(value) { return ['ljubljana','vipava','kranj'].includes(value) ? value : ''; }
