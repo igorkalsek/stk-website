@@ -1,5 +1,6 @@
 import { attachAdditionalDataByMasterRow, fetchAdditionalEventData, type AdditionalEventData } from './utils-additional.js';
 import { getTodayIsoInLjubljana } from './utils-date.js';
+import { formatEnglishSurface } from './utils-english.js';
 import { DISTANCE_FILTER_VALUES, type DistanceFilterValue } from './utils-distance-filter.js';
 import { findAmbiguousRaceRows, mapPublicRaceEvent, normalizeFinderSearchText, toApiRecords } from './utils-event-detail.js';
 import { parseFinderUrlState } from './utils-finder-url-state.js';
@@ -87,11 +88,8 @@ function deadlineLabelForPick(data:Catalog,p:PlannerPick,today:string,l:typeof s
  const vals=buildRegistrationDeadlineViews({todayIso:today,eventDate:p.event.date,registrationDeadline:a?.registrationDeadline,earlyRegistrationDeadline:a?.earlyRegistrationDeadline});
  return { raw:a?[a.registrationDeadline,a.earlyRegistrationDeadline].join('|'):'', label:vals.length?vals.map(v=>(v.kind==='early'?l.early:l.deadline)+': '+f(v.date)+(v.state==='past'?l.expired:'')).join(' · '):(data.available?l.noDeadline:l.failedDeadline) };
 }
-const fmtSurface=(v:string,lang:'sl'|'en')=>{
- const n=normalizeFinderSearchText(v);
- if(lang==='sl')return v.charAt(0).toUpperCase()+v.slice(1);
- return (n==='cesta'?'Road':n==='gorski tek'?'Mountain running':n==='cesta/trail'?'Road / trail':n==='trail'?'Trail':v);
-};
+const fmtSurface=(v:string,lang:'sl'|'en')=>
+ lang==='en'?formatEnglishSurface(v):v.charAt(0).toUpperCase()+v.slice(1);
 
 export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSaved=()=>{}) {
  const previous=mounted.get(mount);if(previous){previous();return;}

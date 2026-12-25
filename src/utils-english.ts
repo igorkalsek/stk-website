@@ -55,12 +55,19 @@ export const formatEnglishSurface = (value: string) => {
     'cesta/trail': 'Road/trail',
     gorski: 'Mountain',
     'gorski tek': 'Mountain race',
+    'gorski/trail': 'Mountain/trail',
+    stadion: 'Track',
+    atletska: 'Track',
+    kros: 'Cross-country',
     oviratlon: 'Obstacle run',
     stopnice: 'Stairs',
     trail: 'Trail'
   };
 
-  return labels[trimmed.toLocaleLowerCase('sl-SI')] ?? trimmed.replace(/^./, (letter) => letter.toLocaleUpperCase('en-GB'));
+  const normalized = trimmed.toLocaleLowerCase('sl-SI');
+  return Object.hasOwn(labels, normalized)
+    ? labels[normalized]
+    : trimmed.replace(/^./, (letter) => letter.toLocaleUpperCase('en-GB'));
 };
 
 export const formatEnglishRegion = (value: string) => {
