@@ -7,7 +7,7 @@ export const MAX_SAVED_RACES = 500;
 
 export type MinimalStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 export type SavedRaceStatus = 'following' | 'planning' | 'registered' | 'completed';
-export type SavedRace = { version: 2; eventId: string; year: string; date: string; title: string; status: SavedRaceStatus; plannedKm?: number; completedKm?: number; seasonGoal?: true };
+export type SavedRace = { version: 2; eventId: string; year: string; date: string; title: string; status: SavedRaceStatus; plannedKm?: number; completedKm?: number; completedTimeSeconds?: number; raceDayChoice?: string; seasonGoal?: true };
 export type SavedRacesState = { version: 2; races: SavedRace[] };
 export type SavedRaceInput = Omit<SavedRace, 'version' | 'status'> & { status?: SavedRaceStatus };
 export type SavedRacesResult = { state: SavedRacesState; persistent: boolean };
@@ -45,9 +45,13 @@ export const validateSavedRace = (value: unknown): SavedRace | null => {
   if (!identity) return null;
   const km = record.plannedKm;
   const completedKm = record.completedKm;
+  const completedTimeSeconds = record.completedTimeSeconds;
+  const raceDayChoice = cleanText(record.raceDayChoice, 200);
   return { version: 2, ...identity, status: isSavedRaceStatus(record.status) ? record.status : DEFAULT_SAVED_RACE_STATUS,
     ...(typeof km === 'number' && Number.isFinite(km) && km > 0 && km <= 1000 ? { plannedKm: km } : {}),
     ...(typeof completedKm === 'number' && Number.isFinite(completedKm) && completedKm > 0 && completedKm <= 1000 ? { completedKm } : {}),
+    ...(typeof completedTimeSeconds === 'number' && Number.isSafeInteger(completedTimeSeconds) && completedTimeSeconds > 0 && completedTimeSeconds <= 3599999 ? { completedTimeSeconds } : {}),
+    ...((raceDayChoice === 'none' || /^(?:\d{4}-\d{2}-\d{2}|undated)\|[^\p{C}]{1,189}$/u.test(raceDayChoice)) ? { raceDayChoice } : {}),
     ...(record.seasonGoal === true ? { seasonGoal: true as const } : {}) };
 };
 
@@ -167,6 +171,8 @@ export const setSavedRaceStatus = (state: SavedRacesState, race: SavedRaceInput,
   const index = validState.races.findIndex((savedRace) => getSavedRaceKey(savedRace) === key);
   const existing = validState.races[index];
   const next = { ...existing, ...validRace };
+  // Personal choices and times never travel to a changed edition identity.
+  if (existing && (existing.date !== validRace.date || existing.title !== validRace.title)) { delete next.raceDayChoice; delete next.completedTimeSeconds; }
   if (status === 'completed' && existing?.status !== 'completed') {
     const km = inferCompletedRaceKm({ ...next, completedKm: existing?.completedKm ?? next.completedKm }, publishedDistances);
     if (km !== undefined) next.completedKm = km;

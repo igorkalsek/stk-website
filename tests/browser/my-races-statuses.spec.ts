@@ -1085,9 +1085,9 @@ test('lets runners record distance for a completed race no longer in the public 
   await expect(summary).toContainText('1 tek brez razdalje');
   await expect(summary).not.toContainText('30 km');
   const stamp = page.locator('.mr-passport-entry').filter({ hasText: 'Arhivski tek brez profila' });
-  await stamp.locator('summary').click();
-  await stamp.locator('input').fill('12.25');
-  await stamp.getByRole('button', { name: 'Shranite' }).click();
+  await stamp.locator('.mr-completed-distance > summary').click();
+  await stamp.locator('[data-completed-distance] input').fill('12.25');
+  await stamp.locator('[data-completed-distance]').getByRole('button', { name: 'Shranite' }).click();
   await expect(summary).toContainText('12,25 km');
   await page.reload();
   await expect(summary).toContainText('12,25 km');

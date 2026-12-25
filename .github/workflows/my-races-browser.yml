@@ -5,6 +5,8 @@ on:
     paths:
       - 'src/**'
       - 'tests/browser/my-races-statuses.spec.ts'
+      - 'tests/browser/race-day.spec.ts'
+      - 'tests/fixtures/race-day/**'
       - 'tests/browser/my-races-backup.spec.ts'
       - 'tests/browser/shared-race-selection.spec.ts'
       - 'tests/browser/personal-season-rollover.spec.ts'
@@ -62,6 +64,7 @@ jobs:
       - run: npx playwright test tests/browser/gpx-links.spec.ts --project=chromium
       - run: npx playwright test tests/browser/planning-comparison.spec.ts --project=chromium
       - run: npm run test:browser:my-races
+      - run: npx playwright test tests/browser/race-day.spec.ts --project=chromium
       - run: npx playwright test tests/browser/my-races-backup.spec.ts --project=chromium
       - run: npx playwright test tests/browser/shared-race-selection.spec.ts --project=chromium
       - run: npx playwright test tests/browser/personal-season-rollover.spec.ts --project=chromium

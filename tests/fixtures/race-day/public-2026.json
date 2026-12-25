@@ -1,0 +1,20 @@
+{
+  "_note": "Reduced verified public STK Master record, 25 Dec 2026.",
+  "data": [
+    {
+      "row": 48,
+      "datum": "2026-03-22",
+      "naziv_prireditve": "24. Mali kraški maraton 2026",
+      "kraj": "Sežana",
+      "regija": "Obalno-kraška",
+      "tip_podlage": "cesta",
+      "razdalje_km": "21.1;10.4;6.2",
+      "cas_zacetka": "11:00",
+      "povezava_razpis": "https://www.kraskimaraton.si/",
+      "povezava_prijava": "https://www.kraskimaraton.si/",
+      "opombe_javne": "Družinam prijazno: otroški teki. Cestni polmaraton z razdaljami 21,1 km, 10,4 km in 6,2 km; start glavnih tekov ob 11:00.",
+      "status_dogodka": "potrjeno",
+      "vidno_v_javnem_koledarju": "DA"
+    }
+  ]
+}

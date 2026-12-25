@@ -64,6 +64,11 @@ const news = [
     en: { title: 'Official race results', description: 'Find verified links to official results on 170 past race profiles, and on completed races in My season.', cta: 'Find results' }
   },
   {
+    id: 'race-day', date: '2026-12-25', icon: 'start', href: myRacesBase,
+    sl: { title: 'Dan tekme v Mojih tekih', description: 'Shranite tek. Ko se približa, najdete izbrano disciplino, potrjen štart, uradne povezave in navodila na enem mestu. Po tekmi dodajte svoj čas.', cta: 'Odprite Moje teke' },
+    en: { title: 'Race day in My races', description: 'Save a race. As it approaches, find your discipline, verified start and official links in one place. Record your own time after the race.', cta: 'Open My races' }
+  },
+  {
     id: 'my-races-completed-distance', date: '2026-12-19', icon: 'season', href: myRacesPath,
     sl: { title: 'Koliko ste pretekli na tekmah?', description: 'Po tekmi dodajte žig kar na profilu teka. Če je na profilu samo ena razdalja, se prišteje tudi pri starejših zapisih.', cta: 'Odprite Mojo sezono' },
     en: { title: 'How far did you race?', description: 'After a race, add a stamp from its profile. For older completions, the only published distance is now included in your total.', cta: 'Open My season' }
@@ -150,9 +155,12 @@ const entries: readonly NewsItem[] = news;
 const sortedNews = entries
   .filter((item) => item.date <= today && (!item.requiresNearby || nearbyEnabled))
   .sort((a, b) => b.date.localeCompare(a.date));
+// Race day is promoted contextually via My STK and saved-race profiles; keep the
+// existing featured news (including STK Data) in place.
+const featuredNews = sortedNews.filter(item=>item.id!=='race-day').slice(0,3);
 const groups = [
-  { archive: false, items: sortedNews.slice(0, 3) },
-  { archive: true, items: sortedNews.slice(3) }
+  { archive: false, items: featuredNews },
+  { archive: true, items: sortedNews.filter(item=>!featuredNews.includes(item)) }
 ];
 
 const formatDate = new Intl.DateTimeFormat(en ? 'en-GB' : 'sl-SI', {
