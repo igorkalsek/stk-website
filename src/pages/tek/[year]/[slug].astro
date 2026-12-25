@@ -18,6 +18,7 @@ import { formatRaceDateStatus, getEventDatePhase } from '../../../utils-date';
 import { buildEventJsonLd } from '../../../utils-event-schema';
 import RaceCourse from '../../../components/RaceCourse.astro';
 import RaceProfileNotes from '../../../components/RaceProfileNotes.astro';
+import { getOfficialResultLinks, renderOfficialResults } from '../../../utils-official-results';
 import { getGpxLinks } from '../../../utils-gpx';
 import RelatedRaceCards from '../../../components/RelatedRaceCards.astro';
 import OrganizerConfirmationBadge from '../../../components/OrganizerConfirmationBadge.astro';
@@ -137,13 +138,14 @@ const deadlineCalendarOptions = event ? registrationDeadlineViews.toSorted((a, b
 
 const routeItems = event ? buildCourseRows(event, 'sl') : [];
 const gpxLinks = event ? getGpxLinks(event) : [];
+const resultLinks = event ? getOfficialResultLinks(event) : [];
 const organizer = event ? buildOrganizerView(event) : null;
 const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country: 'Slovenija', organizer }) : null;
 // Fingerprint only edition-specific public content, not the shared layout, related races, release ID or analytics.
 const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
   title, description, surface: event.surface, date: event.date, familyFriendly: event.familyFriendly, kidsRaces: event.kidsRaces,
   heroFacts, heroBadges, detailItems, registrationItems, registrationDeadlineViews,
-  registrationClosure, routeItems, gpxLinks, organizer, publicNotes, familyInfo, starts,
+  registrationClosure, routeItems, gpxLinks, ...(resultLinks.length ? { resultLinks } : {}), organizer, publicNotes, familyInfo, starts,
   locationUrl, multiStartMap, primaryActions, raceHighlights,
 })).digest('hex') : undefined;
 
@@ -200,6 +202,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
             </div>
             <div class="event-detail-primary-actions" aria-label="Glavne povezave">
               <div class="event-detail-official-actions event-detail-action-list">
+                {event && <Fragment set:html={renderOfficialResults(event,'sl','race_detail')} />}
                 {primaryActions.map((action) => (
                   <Fragment>
                     <a class={action.kind === 'registration' ? (action.sponsored || !affiliateDisclosure ? 'button button-primary event-detail-top-action' : 'button button-secondary-light race-action-registration-alternative event-detail-top-action') : 'button button-secondary-light race-action-notice event-detail-top-action'} data-race-upcoming-only={action.kind === 'registration' ? true : undefined} href={action.url} target="_blank" rel={action.sponsored ? 'noopener noreferrer sponsored' : 'noopener noreferrer'} data-analytics-link-type={action.analyticsType} data-stk-event-id={event.row ? 'R' + event.row.padStart(6, '0') : ''} data-stk-event-name={event.title} data-stk-event-date={event.date} data-stk-event-year={event.year} data-analytics-placement="race_detail"><span class="action-icon" set:html={renderActionIcon(action.kind === 'registration' ? 'registration' : 'notice')}></span><span>{action.label}</span></a>

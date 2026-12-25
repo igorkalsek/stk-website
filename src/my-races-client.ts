@@ -1,3 +1,4 @@
+import { renderOfficialResults } from './utils-official-results.js';
 import { openSeasonShareCard } from './season-share-card.js';
 import { racePlannerPath } from './feature-discovery-events.js';
 import { findAmbiguousRaceRows, observeRacePlaceThumbnails, renderRacePlaceThumbnail } from './race-place-thumbnails.js';
@@ -587,7 +588,7 @@ export const renderSeason = (items: ReturnType<typeof resolveSavedRaces>, availa
   });
   const firstAchievement = Math.max(0, achievements.findIndex(achievement => achievement.key === nextAchievement?.key));
   const stamps = summary.completed.map((item) => {
-    const entry = (stamp: string) => `<div class="mr-passport-entry">${stamp}${renderCompletedDistanceEditor(item, language, todayIso)}</div>`;
+    const entry = (stamp: string) => `<div class="mr-passport-entry">${stamp}${item.event && !item.ambiguousMasterIdentity && item.savedRace.date===item.event.date && item.savedRace.title===item.event.title ? renderOfficialResults(item.event, language, 'my_races',todayIso) : ''}${renderCompletedDistanceEditor(item, language, todayIso)}</div>`;
     const event = item.event || item.snapshot;
     if (!event) return entry(`<article class="season-stamp is-unresolved"><strong>${escapeHtml(item.savedRace.title || copy.old)}</strong><span>${escapeHtml(item.savedRace.date || item.savedRace.year)}</span></article>`);
     const region = formatSeasonRegionLabel(event.region, language);
