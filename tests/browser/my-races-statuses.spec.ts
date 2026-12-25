@@ -1,5 +1,6 @@
 import { text as readStreamText } from 'node:stream/consumers';
 import { expect, test, type Page } from '@playwright/test';
+import type { SavedRace, SavedRaceStatus } from '../../src/utils-saved-races';
 
 const API_HOST = 'https://stk-master-api.igor-kalsek.workers.dev';
 const ANALYTICS_HOST = 'https://script.google.com';
@@ -7,7 +8,6 @@ const V1_KEY = 'stkSavedRacesV1';
 const V2_KEY = 'stkSavedRacesV2';
 const SNAPSHOT_KEY = 'stkCompletedRaceSnapshotsV1';
 
-type SavedRaceStatus = 'following' | 'planning' | 'registered' | 'completed';
 type SavedRaceFixture = { eventId: string; year: string; date: string; title: string; status?: SavedRaceStatus };
 
 const races2026 = [
@@ -124,7 +124,7 @@ const byId: Record<string, SavedRaceFixture> = {
   r000101_2027: { eventId: 'r000101', year: '2027', date: '2027-08-15', title: 'Ljubljana Future Run' }
 };
 
-const v2Race = (id: keyof typeof byId, status: SavedRaceStatus) => ({ version: 2, ...byId[id], status });
+const v2Race = (id: keyof typeof byId, status: SavedRaceStatus): SavedRace => ({ version: 2, ...byId[id], status });
 const legacyRace = (id: keyof typeof byId) => ({ version: 1, ...byId[id] });
 const card = (page: Page, key: string) => page.locator(`[data-key="${key}"]`);
 const deadlineGroup = (page: Page, key: string) => card(page, key).locator('[data-my-race-deadlines]');
@@ -216,7 +216,7 @@ async function seedLegacySavedRaces(page: Page, races: ReturnType<typeof legacyR
   }, { key: V1_KEY, racesToSeed: races });
 }
 
-async function seedV2SavedRaces(page: Page, races: ReturnType<typeof v2Race>[]) {
+async function seedV2SavedRaces(page: Page, races: SavedRace[]) {
   await page.addInitScript(({ key, racesToSeed }) => {
     const marker = 'stk-test-seeded-v2';
     if (sessionStorage.getItem(marker) === 'true') return;
@@ -1149,7 +1149,7 @@ test('backfills a resolved legacy completion when the user opens only the homepa
 
 
 // DEV-050 regression: an empty upcoming agenda must not mean an empty saved list.
-const dev050OtherSaved = [
+const dev050OtherSaved: SavedRace[] = [
   v2Race('r000104', 'completed'),
   { version: 2, eventId: 'r999999', year: '2025', date: '2025-02-01', title: 'Unresolved saved race', status: 'following' as const }
 ];
@@ -1393,7 +1393,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
     const { pageErrors } = await mockMyRacesApis(page, { races2026: [...races2026, ...future, otherPast] });
     await seedV2SavedRaces(page, [
       v2Race('r000101', 'registered'), v2Race('r000104', 'planning'),
-      ...[otherPast, ...future].map((event, i) => ({
+      ...[otherPast, ...future].map<SavedRace>((event, i) => ({
         version: 2, year: '2026', status: (i % 2 ? 'following' : 'planning') as SavedRaceStatus,
         date: event.datum, title: event.naziv_prireditve, eventId: `r${event.row.padStart(6, '0')}`
       }))

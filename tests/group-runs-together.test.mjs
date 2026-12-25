@@ -27,3 +27,15 @@ test('optional bilingual public notes fall back to source language',()=>{
 });
 
 test('destination deep links are allowlisted',()=>{for(const valid of ['ljubljana','vipava','kranj'])assert.equal(normalizeGroupDestination(valid),valid);for(const invalid of ['','LJUBLJANA','soca','../../',null])assert.equal(normalizeGroupDestination(invalid),'');});
+
+test('group-run boundary still rejects malformed records, links and destinations', () => {
+ const regular = {naziv:'Regular group',tip:'skupinski tek'};
+ const malformedRows = [null, undefined, 0, false, '', [], regular];
+ assert.deepEqual(groupRunRecords(malformedRows), [regular]);
+ assert.equal(groupRunRecords(null), null);
+ assert.equal(groupRunRecords({ok:false, data:[regular]}), null);
+ const missingLink = e('no link','2026-12-26',{povezava:undefined});
+ const badLink = e('bad link','2026-12-26',{povezava:null});
+ assert.deepEqual(splitGroupRuns([regular,missingLink,badLink],date), {groups:[regular],upcoming:[]});
+ for (const invalid of [undefined,0,false,[],{},['ljubljana']]) assert.equal(normalizeGroupDestination(invalid),'');
+});
