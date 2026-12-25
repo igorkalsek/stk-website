@@ -1,29 +1,10 @@
 ---
 import GroupRunDestinations from "./GroupRunDestinations.astro";
-interface Labels {
-  loading: string;
-  search: string;
-  searchPlaceholder: string;
-  region: string;
-  type: string;
-  participation: string;
-  allRegions: string;
-  allTypes: string;
-  allParticipation: string;
-  clearFilters: string;
-  town: string;
-  schedule: string;
-  intendedFor: string;
-  moreInfo: string;
-  notes: string;
-  empty: string;
-  noResults: string;
-  error: string;
-}
+import type { GroupRunLabels } from '../utils-group-runs.mjs';
 
 interface Props {
   lang: 'sl' | 'en';
-  labels: Labels;
+  labels: GroupRunLabels;
 }
 
 const { lang, labels } = Astro.props;
@@ -88,15 +69,28 @@ const { lang, labels } = Astro.props;
 </section>
 
 <script>
-  import { groupRunRecords, splitGroupRuns, localizedGroupNotes, normalizeGroupDestination } from '../utils-group-runs.mjs';
+  import { groupRunRecords, splitGroupRuns, localizedGroupNotes, normalizeGroupDestination, type GroupRunLabels, type GroupRunSchedule, type GroupDestination } from '../utils-group-runs.mjs';
   import { getTodayIsoInLjubljana, millisecondsToNextLjubljanaDay, formatRaceDateBadge } from '../utils-date';
   const configElement = document.querySelector<HTMLElement>('[data-group-runs-config]');
-  const { labels, pageLang } = JSON.parse(configElement?.dataset.groupRunsConfig ?? '{}');
+  // The configuration is serialized above from the component's typed props.
+  const { labels, pageLang }: { labels: GroupRunLabels; pageLang: 'sl' | 'en' } = JSON.parse(configElement?.dataset.groupRunsConfig ?? '{}');
   const en = pageLang === 'en';
   const API_URL = 'https://stk-master-api.igor-kalsek.workers.dev/group-runs';
 
   const initialDestination = normalizeGroupDestination(new URLSearchParams(location.search).get("destination"));
-  const state = {
+  type GroupRun = ReturnType<typeof mapRun>;
+  const state: {
+    runs: GroupRun[];
+    filtered: GroupRun[];
+    loadFailed: boolean;
+    userInteracted: boolean;
+    all: GroupRun[];
+    upcoming: (GroupRun & GroupRunSchedule)[];
+    loaded: boolean;
+    upcomingExpanded: boolean;
+    directoryExpanded: boolean;
+    destination: GroupDestination;
+  } = {
     runs: [],
     filtered: [],
     loadFailed: false,
@@ -105,18 +99,18 @@ const { lang, labels } = Astro.props;
   };
 
   const resultsElement = document.querySelector('[data-group-runs-results]');
-  const formElement = document.querySelector('[data-group-runs-filters]');
-  const searchInput = document.querySelector('[data-filter="search"]');
-  const regionSelect = document.querySelector('[data-filter="region"]');
-  const typeSelect = document.querySelector('[data-filter="type"]');
-  const participationSelect = document.querySelector('[data-filter="participation"]');
+  const formElement = document.querySelector<HTMLFormElement>('[data-group-runs-filters]');
+  const searchInput = document.querySelector<HTMLInputElement>('[data-filter="search"]');
+  const regionSelect = document.querySelector<HTMLSelectElement>('[data-filter="region"]');
+  const typeSelect = document.querySelector<HTMLSelectElement>('[data-filter="type"]');
+  const participationSelect = document.querySelector<HTMLSelectElement>('[data-filter="participation"]');
   const clearButton = document.querySelector('[data-clear-filters]');
   const upcomingElement = document.querySelector('[data-group-upcoming-results]');
   const upcomingMore = document.querySelector<HTMLButtonElement>('[data-group-upcoming-more]');
   const directoryMore = document.querySelector<HTMLButtonElement>('[data-group-directory-more]');
   const directoryCount = document.querySelector('[data-group-directory-count]');
   const destinationLabels = {ljubljana:'Ljubljana', vipava:en?'Vipava Valley':'Vipavska dolina', kranj:'Kranj'};
-  const destinationMatches = (run) => {
+  const destinationMatches = (run: GroupRun) => {
     const place = normalize(run.kraj);
     if (state.destination === 'ljubljana') return place.includes('ljubljana') || place.includes('medvode');
     if (state.destination === 'vipava') return place.includes('vipav') || place.includes('ajdovščina');
@@ -124,18 +118,18 @@ const { lang, labels } = Astro.props;
     return true;
   };
 
-  const asRecord = (value) =>
+  const asRecord = (value: unknown) =>
     value && typeof value === 'object' && !Array.isArray(value) ? value : null;
 
-  const pick = (item, key) => {
+  const pick = (item: Record<string, unknown>, key: string) => {
     const value = item[key];
     return value === undefined || value === null ? '' : String(value).trim();
   };
 
-  const normalize = (value) => value.toLocaleLowerCase(pageLang === 'en' ? 'en-US' : 'sl-SI').normalize('NFKC');
+  const normalize = (value: string) => value.toLocaleLowerCase(pageLang === 'en' ? 'en-US' : 'sl-SI').normalize('NFKC');
 
-  const escapeHtml = (value) => {
-    const characters = {
+  const escapeHtml = (value: unknown) => {
+    const characters: Record<string, string> = {
       '&': '&amp;',
       '<': '&lt;',
       '>': '&gt;',
@@ -146,7 +140,7 @@ const { lang, labels } = Astro.props;
     return String(value).replace(/[&<>"']/g, (character) => characters[character]);
   };
 
-  const safeUrl = (value) => {
+  const safeUrl = (value: string) => {
     if (!value) return '';
     try {
       const url = new URL(value);
@@ -230,13 +224,13 @@ const { lang, labels } = Astro.props;
     ]
   ]);
 
-  const displaySchedule = (value) => {
+  const displaySchedule = (value: string) => {
     if (pageLang !== 'en' || !value) return value;
 
     return exactEnglishScheduleMap.get(value) ?? value;
   };
 
-  const displayValue = (field, value) => {
+  const displayValue = (field: keyof typeof exactEnglishMaps, value: string) => {
     if (pageLang !== 'en' || !value) return value;
     const exact = exactEnglishMaps[field].get(value);
     if (exact) return exact;
@@ -250,7 +244,7 @@ const { lang, labels } = Astro.props;
       .join('; ');
   };
 
-  const mapRun = (item, index) => {
+  const mapRun = (item: Record<string, unknown>, index: number) => {
     const run = {
       id: pick(item, 'row') || String(index + 1),
       naziv: pick(item, 'naziv'),
@@ -269,11 +263,11 @@ const { lang, labels } = Astro.props;
     return run;
   };
 
-  const uniqueSorted = (values) => [...new Set(values.filter(Boolean))].sort((a, b) =>
+  const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) =>
     a.localeCompare(b, pageLang === 'en' ? 'en-US' : 'sl-SI', { sensitivity: 'base' })
   );
 
-  const renderOptions = (select, values, labelForValue) => {
+  const renderOptions = (select: HTMLSelectElement | null, values: string[], labelForValue: (value: string) => string) => {
     if (!select) return;
     const firstOption = select.options[0];
     select.innerHTML = '';
@@ -292,11 +286,11 @@ const { lang, labels } = Astro.props;
     renderOptions(participationSelect, uniqueSorted(state.runs.map((run) => run.udelezba)), (value) => displayValue('udelezba', value));
   };
 
-  const detail = (label, value, iconPath = '') => value
+  const detail = (label: string, value: string, iconPath = '') => value
     ? `<span class="event-detail${iconPath ? ' group-run-key-detail' : ''}">${iconPath ? `<svg class="action-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${iconPath}"/></svg>` : ''}<span><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</span></span>`
     : '';
 
-  const renderRunCard = (run) => {
+  const renderRunCard = (run: GroupRun) => {
     const url = safeUrl(run.povezava);
     const details = [
       detail(labels.schedule, displaySchedule(run.termin), 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2'),
@@ -325,7 +319,7 @@ const { lang, labels } = Astro.props;
     `;
   };
 
-  const renderStateMessage = (message) => {
+  const renderStateMessage = (message: string) => {
     if (!resultsElement) return;
     resultsElement.innerHTML = `
       <article class="event-card search-empty-card">
@@ -364,7 +358,7 @@ const { lang, labels } = Astro.props;
   };
 
 
-  const dispatchFilterAnalytics = ({ region, type, participation }) => {
+  const dispatchFilterAnalytics = ({ region, type, participation }: {region: string; type: string; participation: string}) => {
     if (!state.userInteracted) return;
     const query = (searchInput?.value ?? '').trim();
     if (!query && !region && !type && !participation && !state.destination) return;
@@ -428,7 +422,7 @@ const { lang, labels } = Astro.props;
       upcomingMore.textContent = state.upcomingExpanded ? (en ? 'Show fewer' : 'Pokažite manj') : (en ? `Show all (${items.length})` : `Pokažite vse (${items.length})`);
     }
   };
-  let dayTimer;
+  let dayTimer: number | undefined;
   const refreshDatedRuns = () => {
     if (!state.loaded) return;
     const split = splitGroupRuns(state.all, getTodayIsoInLjubljana());
@@ -459,7 +453,7 @@ const { lang, labels } = Astro.props;
       renderUpcoming();
     }
   };
-  const setDestination = (value) => {
+  const setDestination = (value: unknown) => {
     state.destination = normalizeGroupDestination(value);
     const url = new URL(location.href);
     if (state.destination) url.searchParams.set('destination', state.destination);
