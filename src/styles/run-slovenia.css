@@ -23,3 +23,13 @@
   .rg-home .rg-foot .place-ai-notice{font-size:10px}
   .rg-home .rg-foot>a{font-size:11px}
 }
+
+.rg-locals{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-top:12px;border:1px solid #b7d5ce;border-radius:12px;background:#fff;color:#123e4b;text-decoration:none;min-height:44px}
+.rg-locals:hover,.rg-locals:focus-visible{border-color:#0c5b59;outline:2px solid #0c5b59;outline-offset:2px}
+.rg-locals-icon{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:12px;background:#e8f3ef;color:#0c5b59}
+.rg-locals-copy{display:grid;gap:2px;min-width:0}.rg-locals-copy strong{font-size:16px;line-height:1.15}.rg-locals-copy small{color:#496771;font-size:12px;line-height:1.25}
+.rg-locals-action{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#0c5b59;flex-shrink:0}.rg-locals-action span:last-child{font-size:20px}
+@media(max-width:650px){.rg-locals{padding:7px 9px;margin-top:7px;gap:8px}.rg-locals-icon{flex-basis:30px;height:30px;border-radius:8px}.rg-locals-icon svg{width:20px;height:20px}.rg-locals-copy strong{font-size:13px}.rg-locals-copy small{font-size:11px}.rg-locals-action span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+
+/* Keep race discovery above the mobile fold without shrinking the touch target. */
+@media(max-width:650px){.rg-home .rg-locals{margin-top:4px;padding:5px 8px}.rg-home .rg-foot{margin-top:3px}.rg-home .rg-region>img,.rg-home .rg-region-placeholder{height:52px;min-height:52px;max-height:52px}.rg-home .rg-region-body{padding:6px 7px}}

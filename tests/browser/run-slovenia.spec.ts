@@ -9,6 +9,7 @@ for (const width of [320, 390, 1440]) test(`Run Slovenia works at ${width}px`, a
   await expect(page.locator('.run-guide')).toHaveCount(0);
   await page.goto('/en/');
   const guide = page.locator('.run-guide');
+  await expect(guide.locator('[data-run-with-locals]')).toHaveAttribute('href','/en/group-runs/#group-destinations');
   const groupLinks = await guide.locator('.rg-region').evaluateAll(elements => elements.map(el => el.getAttribute('href')));
   expect(new Set(groupLinks).size).toBe(groupLinks.length);
   await expect(page.getByRole('heading', { name: 'Upcoming races' })).toBeVisible();
@@ -18,6 +19,8 @@ for (const width of [320, 390, 1440]) test(`Run Slovenia works at ${width}px`, a
     await page.goto(path);
     expect(await page.locator('link[rel=canonical]').getAttribute('href')).toBe(`https://tekaski-koledar.si${path}`);
     await expect(page.locator('main[data-run-slovenia-region] h1')).toBeVisible();
+    const localsHref = target === 'city-road' ? '/en/group-runs/?destination=ljubljana#group-directory' : target === 'coast-karst-vipava' ? '/en/group-runs/?destination=vipava#group-directory' : '/en/group-runs/#group-destinations';
+    await expect(page.locator('[data-run-with-locals]')).toHaveAttribute('href',localsHref);
     const races = page.locator('article[data-analytics-event-id]');
     const ids = await races.evaluateAll(elements => elements.map(el => el.getAttribute('data-analytics-event-id')));
     expect(new Set(ids).size).toBe(ids.length);

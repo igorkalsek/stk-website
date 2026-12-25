@@ -88,19 +88,20 @@ const { lang, labels } = Astro.props;
 </section>
 
 <script>
-  import { groupRunRecords, splitGroupRuns, localizedGroupNotes } from '../utils-group-runs.mjs';
+  import { groupRunRecords, splitGroupRuns, localizedGroupNotes, normalizeGroupDestination } from '../utils-group-runs.mjs';
   import { getTodayIsoInLjubljana, millisecondsToNextLjubljanaDay, formatRaceDateBadge } from '../utils-date';
   const configElement = document.querySelector<HTMLElement>('[data-group-runs-config]');
   const { labels, pageLang } = JSON.parse(configElement?.dataset.groupRunsConfig ?? '{}');
   const en = pageLang === 'en';
   const API_URL = 'https://stk-master-api.igor-kalsek.workers.dev/group-runs';
 
+  const initialDestination = normalizeGroupDestination(new URLSearchParams(location.search).get("destination"));
   const state = {
     runs: [],
     filtered: [],
     loadFailed: false,
     userInteracted: false,
-    all: [], upcoming: [], loaded: false, upcomingExpanded: false, directoryExpanded: false, destination: ''
+    all: [], upcoming: [], loaded: false, upcomingExpanded: false, directoryExpanded: Boolean(initialDestination), destination: initialDestination
   };
 
   const resultsElement = document.querySelector('[data-group-runs-results]');
@@ -458,8 +459,15 @@ const { lang, labels } = Astro.props;
       renderUpcoming();
     }
   };
+  const setDestination = (value) => {
+    state.destination = normalizeGroupDestination(value);
+    const url = new URL(location.href);
+    if (state.destination) url.searchParams.set('destination', state.destination);
+    else url.searchParams.delete('destination');
+    history.replaceState(history.state, '', url);
+  };
   const changeDirectory = () => {
-    state.destination = '';
+    setDestination('');
     state.directoryExpanded = false;
     state.userInteracted = true;
     applyFilters();
@@ -472,7 +480,7 @@ const { lang, labels } = Astro.props;
   });
   document.querySelectorAll<HTMLElement>('[data-group-destination]').forEach(link => link.addEventListener('click', () => {
     formElement?.reset();
-    state.destination = link.dataset.groupDestination ?? '';
+    setDestination(link.dataset.groupDestination);
     state.directoryExpanded = true;
     state.userInteracted = true;
     applyFilters();

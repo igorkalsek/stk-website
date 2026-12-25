@@ -1,0 +1,10 @@
+---
+const { destination } = Astro.props as { destination?: 'ljubljana' | 'vipava' };
+const href = destination ? `/en/group-runs/?destination=${destination}#group-directory` : '/en/group-runs/#group-destinations';
+const label = destination === 'ljubljana' ? 'Find groups in Ljubljana' : destination === 'vipava' ? 'Find groups in Vipava Valley' : 'Explore destinations';
+---
+<a class="rg-locals" href={href} data-run-with-locals>
+  <span class="rg-locals-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3"/><path d="M3 19v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1"/></svg></span>
+  <span class="rg-locals-copy"><strong>Run with locals</strong><small>Experience Slovenia beyond race day.</small></span>
+  <span class="rg-locals-action"><span>{label}</span><span aria-hidden="true">→</span></span>
+</a>

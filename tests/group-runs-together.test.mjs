@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {groupRunRecords, regularGroupCount, splitGroupRuns, parseGroupRunSchedule, localizedGroupNotes, DATED_GROUP_RUN_TYPE} from '../src/utils-group-runs.mjs';
+import {groupRunRecords, regularGroupCount, splitGroupRuns, parseGroupRunSchedule, localizedGroupNotes, normalizeGroupDestination, DATED_GROUP_RUN_TYPE} from '../src/utils-group-runs.mjs';
 const date = '2026-12-24';
 const e = (name,termin,extra={}) => ({naziv:name,termin,tip:DATED_GROUP_RUN_TYPE,kraj:'Medvode',povezava:'https://example.com/event',...extra});
 test('date and time parsing are strict and permit date-only announcements', () => {
@@ -25,3 +25,5 @@ test('optional bilingual public notes fall back to source language',()=>{
  assert.equal(localizedGroupNotes('Zbor v Sori. || EN: Meet in Sora.','sl'),'Zbor v Sori.');
  assert.equal(localizedGroupNotes('Zbor v Sori.','en'),'Zbor v Sori.');
 });
+
+test('destination deep links are allowlisted',()=>{for(const valid of ['ljubljana','vipava','kranj'])assert.equal(normalizeGroupDestination(valid),valid);for(const invalid of ['','LJUBLJANA','soca','../../',null])assert.equal(normalizeGroupDestination(invalid),'');});

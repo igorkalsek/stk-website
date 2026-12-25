@@ -242,7 +242,6 @@
 .obzorje-group-runs .group-destination-card:hover { border-color:#85aaa6; background:#f6faf8; }
 .obzorje-group-runs .group-destination-image { height:105px; position:relative; }
 .obzorje-group-runs .group-destination-image img { width:100%; height:100%; display:block; object-fit:cover; }
-.obzorje-group-runs .group-destination-image span { position:absolute; bottom:7px; left:7px; padding:3px 5px; background:#153f42e8; color:white; border-radius:5px; font-size:.65rem; }
 .obzorje-group-runs .group-destination-copy { padding:14px; }
 .obzorje-group-runs .group-destination-copy h3 { font-size:1.15rem; line-height:1.25; margin:0; letter-spacing:-.025em; color:var(--group-ink); }
 .obzorje-group-runs .group-destination-copy p { margin:5px 0 8px; font-size:.86rem; color:var(--group-muted); line-height:1.4; }
