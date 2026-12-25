@@ -42,7 +42,7 @@ const strictSavedState = (value: unknown): SavedRacesState | null => {
   if (!input.races.every((raw: unknown) => {
     const item = record(raw), valid = validateSavedRace(raw);
     return Boolean(item && valid && isSavedRaceStatus(item.status) &&
-      ['version', 'eventId', 'year', 'date', 'title', 'status'].every(key => item[key] === valid[key as keyof typeof valid]));
+      ['version', 'eventId', 'year', 'date', 'title', 'status', 'completedTimeSeconds', 'raceDayChoice'].every(key => item[key] === valid[key as keyof typeof valid]));
   })) return null;
   return saved;
 };

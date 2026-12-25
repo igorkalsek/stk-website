@@ -1,0 +1,50 @@
+{
+  "_note": "Reduced verified public records from STK Master 2027, 25 Dec 2026; no personal records.",
+  "data": [
+    {
+      "row": 4,
+      "datum": "2027-03-06",
+      "naziv_prireditve": "Punce v jami 2027",
+      "kraj": "Trbovlje–Hrastnik",
+      "regija": "Zasavska",
+      "tip_podlage": "trail",
+      "razdalje_km": "10",
+      "cas_zacetka": "",
+      "povezava_razpis": "https://puncevjami.si/",
+      "povezava_prijava": "https://puncevjami.si/tek-punce-v-jami/prijava/",
+      "opombe_javne": "Tek in rekreativna hoja za ženske nad in pod zemljo. Skupni štart teka in hoje je v Hrastniku. Ura in točna točka štarta še nista objavljeni v preverjenih uradnih virih.",
+      "status_dogodka": "potrjeno",
+      "vidno_v_javnem_koledarju": "DA"
+    },
+    {
+      "row": 8,
+      "datum": "2027-04-23",
+      "naziv_prireditve": "UTVV I Feel Slovenia 2027",
+      "kraj": "Vipavska dolina",
+      "regija": "Goriška",
+      "tip_podlage": "trail",
+      "razdalje_km": "2;10;15;30;59;100;165",
+      "cas_zacetka": "",
+      "povezava_razpis": "https://ultratrail.si/",
+      "povezava_prijava": "https://in.njuko.com/utvv-20271781872754338?currentPage=select-competition",
+      "opombe_javne": "Družinam prijazno: otroški teki 300–2000 m. UTVV traja do 25. 4.; vse ure so lokalne.\nPodrobne strani tras 2027 navajajo Emperor 164,2 km / 6513 m+, Centurion 100 km / 4195 m+, Gladiator 63,4 km / 2592 m+, Legionar 31 km / 1736 m+, Asterix 14,6 km / 278 m+ in Castra 11,5 km / 119 m+. Razdalje/višinci na naslovnici se še razlikujejo, zato preverite posamezne uradne trase.\nProgram disciplin: Otroški teki |  | 2027-04-23 16:30 | otroški tek | kraj: Lavričev trg, Ajdovščina; Emperor |  | 2027-04-23 19:00 | kraj: Lavričev trg, Ajdovščina; Centurion | 100 km | 2027-04-24 00:00 | 4195 m+ | kraj: Lavričev trg, Ajdovščina; Gladiator |  | 2027-04-24 07:00 | kraj: Lavričev trg, Ajdovščina; Obelix |  | 2027-04-24 10:00 | pohod | kraj: Lavričev trg, Ajdovščina; Legionar – prvi val |  | 2027-04-25 07:00 | kraj: Lavričev trg, Ajdovščina; Legionar – drugi val |  | 2027-04-25 07:30 | kraj: Lavričev trg, Ajdovščina; Asterix |  | 2027-04-25 08:30 | kraj: Lavričev trg, Ajdovščina; Castra |  | 2027-04-25 09:00 | kraj: Lavričev trg, Ajdovščina",
+      "status_dogodka": "potrjeno",
+      "vidno_v_javnem_koledarju": "DA"
+    },
+    {
+      "row": 22,
+      "datum": "2027-03-21",
+      "naziv_prireditve": "Mali kraški maraton 2027",
+      "kraj": "Sežana",
+      "regija": "Obalno-kraška",
+      "tip_podlage": "cesta",
+      "razdalje_km": "0.4;0.55;1.2;1.6;6.2;10.4;21.098",
+      "cas_zacetka": "",
+      "povezava_razpis": "https://www.kraskimaraton.si/splosni-pogoji/",
+      "povezava_prijava": "https://www.kraskimaraton.si/prijava",
+      "opombe_javne": "Družinam prijazno: brezplačni otroški teki 400, 550, 1.200 in 1.600 m, predprijava do 17. 3. 2027. Za otroke tekačev je na voljo tudi brezplačno športno varstvo s športnim programom, za katero je potrebna ločena prijava do 17. 3. 2027. Čas začetka varstva preverite na uradni strani; organizatorjevi strani navajata različni uri.\nŠtarti: Cicibanovi navihani tekači | 1.6 km | 2027-03-21 09:35 | otroški tek; Cicibanovi pogumni koraki | 1.2 km | 2027-03-21 09:50 | otroški tek; Cicibanovi mali junaki | 0.55 km | 2027-03-21 10:00 | otroški tek; Prvi koraki polžka Bana | 0.4 km | 2027-03-21 10:10 | otroški tek; Klančarjevih 6 | 6.2 km | 2027-03-21 11:00; 10ka Generali ZAME | 10.4 km | 2027-03-21 11:00; Biostilov polmaraton | 21.098 km | 2027-03-21 11:00",
+      "status_dogodka": "potrjeno",
+      "vidno_v_javnem_koledarju": "DA"
+    }
+  ]
+}
