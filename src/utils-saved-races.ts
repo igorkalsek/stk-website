@@ -51,7 +51,7 @@ export const validateSavedRace = (value: unknown): SavedRace | null => {
     ...(typeof km === 'number' && Number.isFinite(km) && km > 0 && km <= 1000 ? { plannedKm: km } : {}),
     ...(typeof completedKm === 'number' && Number.isFinite(completedKm) && completedKm > 0 && completedKm <= 1000 ? { completedKm } : {}),
     ...(typeof completedTimeSeconds === 'number' && Number.isSafeInteger(completedTimeSeconds) && completedTimeSeconds > 0 && completedTimeSeconds <= 3599999 ? { completedTimeSeconds } : {}),
-    ...((raceDayChoice === 'none' || /^\d{4}-\d{2}-\d{2}\|[^\p{C}]{1,189}$/u.test(raceDayChoice)) ? { raceDayChoice } : {}),
+    ...((raceDayChoice === 'none' || /^(?:\d{4}-\d{2}-\d{2}|undated)\|[^\p{C}]{1,189}$/u.test(raceDayChoice)) ? { raceDayChoice } : {}),
     ...(record.seasonGoal === true ? { seasonGoal: true as const } : {}) };
 };
 

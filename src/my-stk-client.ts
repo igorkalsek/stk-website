@@ -1,4 +1,4 @@
-import { raceDayEligible, raceDayChoices, selectedRaceDayChoice, hasUpcomingRaceDayAfterFirstDay } from './utils-race-day.js';
+import { raceDayEligible, raceDayChoices, selectedRaceDayChoice, hasUpcomingRaceDayAfterFirstDay, sortByRaceDayDate } from './utils-race-day.js';
 import { trackStkEvent, trackStkPageLoadEventOnce } from './lib/stkAnalytics.js';
 import { getSavedRaceDetailPath, resolveSavedRaces, sortResolvedSavedRaces } from './utils-my-races.js';
 import { formatSloveneCount, getNextSavedRace, getSeasonAchievements, getSeasonRegionProgress, getSeasonSummary } from './utils-my-season.js';
@@ -93,7 +93,7 @@ export const initMyStk = async (root = document) => {
   const visitedRegionCount = getSloveniaMapRegions(regions, language).filter((region) => region.visited).length;
   const summary = getSeasonSummary(items, seasonYear);
   const achievements = getSeasonAchievements(items, seasonYear);
-  const nextRace = getNextSavedRace(items.map(item=>hasUpcomingRaceDayAfterFirstDay(item,todayIso)?{...item,status:'upcoming' as const}:item));
+  const nextRace = getNextSavedRace(sortByRaceDayDate(items.map(item=>hasUpcomingRaceDayAfterFirstDay(item,todayIso)?{...item,status:'upcoming' as const}:item)));
   const nomad = achievements.find((item) => item.key === 'nomad')!;
   const totalRegions = 12;
   const regionalCopy = visitedRegionCount === 0
@@ -109,7 +109,7 @@ export const initMyStk = async (root = document) => {
   content.innerHTML = `<div class="my-stk-heading"><h2 id="my-stk-title">${language === 'en' ? 'My STK' : 'Moj STK'}</h2></div><div class="my-stk-dashboard"><article class="my-stk-next-card"><span class="eyebrow">${language === 'en' ? 'My next race' : 'Naslednji moj tek'}</span>${nextCard}</article><article><span class="eyebrow">${language === 'en' ? `My ${seasonYear} season` : `Moja sezona ${seasonYear}`}</span><div class="my-stk-season-summary"><span class="season-metric season-metric-primary"><strong>${summary.completedCount}</strong><span>${escapeHtml(completedLabel)}</span></span><span class="season-metric"><strong>${visitedRegionCount} / ${totalRegions}</strong><span>${language === 'en' ? 'regions' : 'regij'}</span></span><span class="season-metric"><strong>${summary.distinctEventCount}</strong><span>${escapeHtml(distinctLabel)}</span></span></div><progress max="${Math.max(nomad.target, 1)}" value="${nomad.current}" aria-label="${language === 'en' ? 'Progress to Nomad achievement' : 'Napredek do dosežka Nomad'}"></progress><a class="button button-small button-secondary-light" href="${language === 'en' ? '/en/my-races/?view=season&year=' + seasonYear : '/moji-teki/?view=season&year=' + seasonYear}">${language === 'en' ? 'Open my season' : 'Odpri mojo sezono'}</a></article><article class="my-stk-discovery-card"><span class="eyebrow">${language === 'en' ? 'Exploring Slovenia' : 'Odkrivam Slovenijo'}</span><h3>${visitedRegionCount} / ${totalRegions} ${language === 'en' ? 'regions' : 'regij'}</h3>${renderSloveniaRegionsMap(regions, language, 'compact')}${renderSloveniaRegionStatusList(regions, language, 'sr-only')}<p>${regionalCopy}</p><a class="button button-small button-secondary-light" href="${finder}" data-region-discovery>${language === 'en' ? 'Discover a race in a new region' : 'Odkrij tek v novi regiji'}</a></article></div>`;
   content.querySelector('[data-region-discovery]')?.addEventListener('click', () => trackStkEvent({ event_type: 'region_discovery_clicked', language, placement: 'home_my_stk' }));
   await enrichMyStkWhenReady(items, additionalRequests, years, () => runtime.renderVersion === renderVersion, (enrichedItems) => {
-    const enrichedNextRace = getNextSavedRace(enrichedItems.map(item=>hasUpcomingRaceDayAfterFirstDay(item,todayIso)?{...item,status:'upcoming' as const}:item));
+    const enrichedNextRace = getNextSavedRace(sortByRaceDayDate(enrichedItems.map(item=>hasUpcomingRaceDayAfterFirstDay(item,todayIso)?{...item,status:'upcoming' as const}:item)));
     const nextCardMount = content.querySelector<HTMLElement>('.my-stk-next-card');
     if (nextCardMount && enrichedNextRace?.event && 'additionalData' in enrichedNextRace.event && enrichedNextRace.event.additionalData) nextCardMount.innerHTML = `<span class="eyebrow">${language === 'en' ? 'My next race' : 'Naslednji moj tek'}</span>${renderMyStkNextRace(enrichedNextRace, language, todayIso, finder)}`;
   });

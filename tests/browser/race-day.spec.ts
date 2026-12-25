@@ -52,6 +52,9 @@ test('English desktop: chosen wave survives reload and first festival day',async
  await page.reload();
  await expect(panel.locator('.rd-time')).toHaveText('07:30');
  await expect(panel.locator('.rd-countdown')).toHaveText('Tomorrow');
+ await page.locator('.is-race-day [data-my-race-status-select]').selectOption('planning');
+ await expect(panel.locator('.rd-time')).toHaveText('07:30');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races[0].date)).toBe('2027-04-23');
  await expect(page.locator('[data-my-plan-summary]')).toContainText('Planned: 1');
  await page.screenshot({path:test.info().outputPath('race-day-desktop.png')});
 });
@@ -84,4 +87,19 @@ test('nearby save tip links to the exact saved race without another pop-up',asyn
  await expect(hint.locator('[data-feature-hint-link]')).toHaveAttribute('href','/moji-teki/#my-race-2027-r000022');
  await hint.locator('[data-feature-hint-link]').click();
  await expect(page.locator('#my-race-2027-r000022')).toBeVisible();
+});
+test('today takes priority over a festival wave tomorrow in plan and home',async({page})=>{
+ await setup(page,8,'2027-04-24','2027',{raceDayChoice:'2027-04-25|legionar – drugi val'});
+ const today={row:77,datum:'2027-04-24',naziv_prireditve:'Test race today',kraj:'Ljubljana',regija:'Osrednjeslovenska',razdalje_km:'10',cas_zacetka:'08:00',status_dogodka:'potrjeno',vidno_v_javnem_koledarju:'DA'};
+ await page.route('https://stk-master-api.igor-kalsek.workers.dev/**',async route=>{
+  const u=new URL(route.request().url());await route.fulfill({json:u.pathname==='/'?[...current.data,today]:{data:[]}});
+ });
+ await page.goto('/moji-teki/');
+ await expect(page.locator('.rd-panel')).toBeVisible();
+ await page.evaluate(()=>{const state=JSON.parse(localStorage.getItem('stkSavedRacesV2')!);state.races.push({version:2,eventId:'r000077',year:'2027',date:'2027-04-24',title:'Test race today',status:'registered'});localStorage.setItem('stkSavedRacesV2',JSON.stringify(state));});
+ await page.reload();
+ await expect(page.locator('.is-race-day')).toContainText('Test race today');
+ await page.goto('/');
+ await expect(page.locator('.my-stk-next-card')).toContainText('Test race today');
+ await expect(page.locator('.my-stk-next-card')).toContainText('Danes');
 });
