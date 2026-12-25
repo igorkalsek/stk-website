@@ -28,7 +28,9 @@ type StkAnalyticsEventType =
   | 'personalized_results_used'
   | 'featured_race_impression'
   | 'race_card_impression'
-  | 'organizer_action_clicked';
+  | 'organizer_action_clicked'
+  | 'feature_interaction'
+  | 'feature_impression';
 
 export type StkAnalyticsPlacement =
   | 'home_featured'
@@ -169,7 +171,9 @@ const ALLOWED_EVENT_TYPES = new Set<StkAnalyticsEventType>([
   'personalized_results_used',
   'featured_race_impression',
   'race_card_impression',
-  'organizer_action_clicked'
+  'organizer_action_clicked',
+  'feature_interaction',
+  'feature_impression'
 ]);
 
 const ALLOWED_PLACEMENTS = new Set<StkAnalyticsPlacement>([
@@ -457,6 +461,9 @@ const buildBody = (payload: StkAnalyticsPayload): StkAnalyticsBody => {
     });
   }
 
+  if (body.event_type === 'feature_interaction' || body.event_type === 'feature_impression') {
+    return withReleaseContext({event_type:body.event_type,page_path:getSiteLevelPagePath(payload.page_path),language:body.language,user_agent_group:body.user_agent_group,action_type:body.action_type,placement:'unknown'});
+  }
   if (body.event_type === 'organizer_action_clicked') {
     return withReleaseContext({
       event_type: body.event_type,
@@ -507,6 +514,8 @@ export const trackStkEvent = (payload: StkAnalyticsPayload) => {
   if (!ALLOWED_EVENT_TYPES.has(payload.event_type)) return;
 
   const body = buildBody(payload);
+  const featureType = body.event_type === 'feature_interaction' || body.event_type === 'feature_impression';
+  if (featureType && !STK_CANONICAL_HOSTS.has(window.location.hostname)) return;
   if (body.event_type === 'run_slovenia_region_clicked' &&
       (window.location.pathname !== '/en/' || !STK_CANONICAL_HOSTS.has(new URL(window.location.href).hostname) || !Object.values(RUN_SLOVENIA_PLACEMENTS).includes(body.placement as typeof RUN_SLOVENIA_PLACEMENTS[keyof typeof RUN_SLOVENIA_PLACEMENTS]))) return;
   if (
@@ -639,10 +648,39 @@ export const initializeStkAnalyticsClickTracking = () => {
 
   processStkAnalyticsToggleParam();
 
+  // Feature-specific actions share the existing capture listener. Record only
+  // a fixed action code; do not send demo race URLs, mailto addresses or labels.
+  const feature = (action_type:string) => trackStkEvent({event_type:'feature_interaction',action_type});
+  const offer = document.querySelector?.<HTMLElement>('#data-partnership .data-partnership-copy');
+  if (offer && typeof IntersectionObserver !== 'undefined') {
+    const observer = new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>=0.5)){
+        observer.disconnect();
+        trackStkPageLoadEventOnce('feature:data_offer',{event_type:'feature_impression',action_type:'data_offer'});
+      }
+    },{threshold:0.5});
+    observer.observe(offer);
+  }
+  document.addEventListener('change',event=>{
+    const scope = event.target;
+    if(typeof HTMLSelectElement !== 'undefined' && scope instanceof HTMLSelectElement && scope.matches('[data-partner-scope]') && !scope.disabled &&
+       (scope.value==='soca'||scope.value==='region')) feature('demo_'+scope.value);
+  });
+
   document.addEventListener('click', (event) => {
     const clickedElement = event.target instanceof Element ? event.target.closest<HTMLElement>('a[href], button[data-analytics-event-type], button[data-analytics-action-type]') : null;
     if (!clickedElement || clickedElement.hasAttribute?.('data-context-back-link')) return;
 
+    if (clickedElement.hasAttribute?.('data-run-with-locals') ||
+        (/^\/en(?:\/run-slovenia\/(?:alps-soca|coast-karst-vipava|city-road))?\/?$/.test(window.location.pathname) &&
+         clickedElement.getAttribute('href') === '/en/group-runs/#group-destinations')) {
+      const target = new URL(clickedElement instanceof HTMLAnchorElement ? clickedElement.href : '',window.location.href);
+      const destination=target.pathname==='/en/group-runs/'?target.searchParams.get('destination'):null;
+      feature(destination==='ljubljana'||destination==='vipava'?'run_with_locals_'+destination:'run_with_locals');
+      return;
+    }
+    if (clickedElement.matches?.('#data-partnership .data-enquiry')) { feature('enquiry'); return; }
+    if (clickedElement.matches?.('[data-stk-partner-demo] .data-race-link')) { feature('demo_race'); return; }
     const explicitEventType = clickedElement.dataset.analyticsEventType as StkAnalyticsEventType | undefined;
     const explicitActionType = clickedElement.dataset.analyticsActionType;
     const explicitContext = getEventContext(clickedElement);
@@ -694,6 +732,11 @@ export const initializeStkAnalyticsClickTracking = () => {
 
     const context = getEventContext(link);
     const explicitLinkType = getExplicitLinkType(link);
+    if (explicitLinkType === 'group_run_info' && /^\/(?:skupinski-teki|en\/group-runs)\/?$/.test(window.location.pathname)) {
+      if(!STK_CANONICAL_HOSTS.has(window.location.hostname)) return;
+      trackStkEvent({event_type:'external_link_clicked',action_type:link.classList.contains('group-event-link')?'group_gathering_info':'group_community_info',page_path:getSiteLevelPagePath(window.location.pathname)});
+      return;
+    }
     if (explicitLinkType) {
       const targetUrl = getAnalyticsTargetUrl(link, link.href);
       trackStkEvent({
