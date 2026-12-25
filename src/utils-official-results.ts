@@ -24,8 +24,11 @@ export function getOfficialResultLinks(event:EventIdentity,todayIso=getTodayIsoI
   }
   return [...unique.values()];
 }
+// Use a year with a published result catalogue, not the current calendar year.
+export const latestOfficialResultsYear = (todayIso=getTodayIsoInLjubljana()) =>
+  OFFICIAL_RESULTS.some(item => item.edition.year === '2027' && item.edition.date < todayIso && item.links.length) ? '2027' : '2026';
 const escapeHtml=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
-export function renderOfficialResults(event:EventIdentity,lang:'sl'|'en',placement:'race_detail'|'my_races',todayIso=getTodayIsoInLjubljana(),catalogue:readonly OfficialResultsEdition[]=OFFICIAL_RESULTS):string{
+export function renderOfficialResults(event:EventIdentity,lang:'sl'|'en',placement:'race_detail'|'my_races'|'finder_results'|'personalized_results',todayIso=getTodayIsoInLjubljana(),catalogue:readonly OfficialResultsEdition[]=OFFICIAL_RESULTS):string{
   const links=getOfficialResultLinks(event,todayIso,catalogue);if(!links.length)return '';
   const label=lang==='en'?'Official results':'Uradni rezultati';
   const icon='<span class="action-icon">'+renderActionIcon('cup')+'</span>';

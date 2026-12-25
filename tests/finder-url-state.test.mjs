@@ -35,6 +35,16 @@ describe('finder URL state utility', () => {
     assert.equal(parseFinderUrlState(new URLSearchParams('past=true')).past, false);
     assert.equal(clearFinderUrlState('2026').past, false);
   });
+  it('round-trips the verified results scope independently of legacy past links', () => {
+    const state = parseFinderUrlState(new URLSearchParams('year=2026&q=Knap&results=1'));
+    assert.equal(state.results, true);
+    assert.equal(state.past, true);
+    assert.equal(qs(state), 'year=2026&q=Knap&results=1');
+    assert.equal(buildFinderUrlForLanguage(state, 'en'), '/en/find-races/?year=2026&q=Knap&results=1');
+    assert.equal(buildFinderUrlForYear('/iskalnik-tekov/', state, '2027'), '/iskalnik-tekov/?year=2027&q=Knap&results=1');
+    assert.equal(parseFinderUrlState(new URLSearchParams('past=1')).results, false);
+    assert.equal(clearFinderUrlState('2026').results, false);
+  });
   it('deduplicates and stably orders quick picks', () => assert.equal(qs({ quick: ['kids', 'trail', 'kids', 'budget'] }), 'quick=budget%2Ctrail%2Ckids'));
   it('does not serialize sort=my-races', () => assert.equal(qs({ sort: 'my-races' }), ''));
   it('preserves additional-data filters and quick picks for 2027', () => {

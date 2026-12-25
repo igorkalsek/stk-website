@@ -33,7 +33,8 @@ for (const version of versions) for (const width of [390, 1440]) {
       const upcoming = document.querySelector('.home-current-sections');
       return Boolean(upcoming && (upcoming.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING));
     })).toBe(true);
-    await expect(discovery.locator('.feature-discovery-link')).toHaveCount(4);
+    await expect(discovery.locator('.feature-discovery-link')).toHaveCount(5);
+    await expect(discovery.locator('.feature-discovery-results')).toHaveAttribute('href', version.finder + '?year=2026&results=1');
     const groupRuns = version.lang === 'sl' ? '/skupinski-teki/' : '/en/group-runs/';
     await expect(discovery.locator('a[href="' + groupRuns + '"]')).toHaveCount(1);
     const news = page.getByRole('region', { name: version.news });
@@ -79,7 +80,7 @@ for (const version of versions) for (const width of [320, 390, 768, 1440]) {
         .toEqual(['data-partnership', 'group-runs-refresh', 'official-results']);
       await expect(cards.nth(0).getByRole('link')).toHaveAttribute('href', `${version.organizerHref}#data-partnership`);
       await expect(cards.nth(1).getByRole('link')).toHaveAttribute('href', version.lang === 'sl' ? '/skupinski-teki/' : '/en/group-runs/');
-      await expect(cards.nth(2).getByRole('link')).toHaveAttribute('href', `${version.finder}?year=2026&past=1`);
+      await expect(cards.nth(2).getByRole('link')).toHaveAttribute('href', `${version.finder}?year=2026&results=1`);
       const organizer = news.locator('.news-organizer-callout');
       await expect(organizer.getByRole('link')).toHaveAttribute('href', version.organizerHref);
       await expect(organizer.locator('time, .news-badge')).toHaveCount(0);
