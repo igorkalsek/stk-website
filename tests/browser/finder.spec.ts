@@ -573,6 +573,49 @@ test('exercises production additional-data fields for direct filters', async ({ 
   await expect(page.locator('[data-search-results]')).toContainText('Ljubljana 10K Trail');
 });
 
+for (const { path, language } of [
+  { path: '/iskalnik-tekov/', language: 'sl' },
+  { path: '/en/find-races/', language: 'en' }
+] as const) {
+  for (const width of [390, 1366]) {
+    test(`searches exact region names independently of race names and filters (${language}, ${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await mockFinderApis(page);
+      await page.goto(`${path}?year=2027`);
+      const search = page.locator('[data-filter="search"]');
+      const cards = page.locator('.search-event-card');
+      await expect(cards).toHaveCount(3);
+      await expect(search).toHaveAttribute('placeholder', language === 'sl' ? 'Ime teka, kraj ali regija' : 'Race, town or region');
+      for (const query of ['Gorenjska', ...(language === 'en' ? ['Upper Carniola'] : []), 'Bled', 'Bled Family Run']) {
+        await search.fill(query);
+        await expect(cards).toHaveCount(1);
+        await expect(cards.first()).toContainText('Bled Family Run');
+      }
+      await search.fill('obalno-kraska');
+      await expect(cards).toHaveCount(1);
+      await expect(cards.first()).toContainText('Koper Spring Run');
+      if (language === 'en') {
+        await search.fill('Coastal-Karst');
+        await expect(cards).toHaveCount(1);
+        await expect(cards.first()).toContainText('Koper Spring Run');
+      }
+      // Do not create a match across the boundary between the existing name/place text and a region.
+      await search.fill('Bled Gorenjska');
+      await expect(page.locator('.search-empty-card')).toBeVisible();
+      await search.fill('Gorenjska');
+      await expect(cards).toHaveCount(1);
+      const mobilePanel = page.locator('[data-mobile-filter-panel]');
+      if (width === 390) await mobilePanel.locator(':scope > summary').click();
+      await page.locator('[data-filter="region"]').selectOption('Podravska');
+      await expect(page.locator('.search-empty-card')).toBeVisible();
+      // Text search must not silently overwrite the independent explicit region filter.
+      await expect(page.locator('[data-filter="region"]')).toHaveValue('Podravska');
+      await expect(search).toHaveValue('Gorenjska');
+      await expect(page).toHaveURL(/q=Gorenjska/);
+    });
+  }
+}
+
 test('hydrates 2027 filters from a sparse future-year master payload', async ({ page }) => {
   await openFinder(page, '/en/find-races/?year=2027&month=06&region=Podravska&surface=trail');
   await expect(page.locator('[data-filter="month"]')).toHaveValue('06');
