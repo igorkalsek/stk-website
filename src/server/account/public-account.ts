@@ -1,5 +1,5 @@
 import {ProfileStore} from './profile.js';
-import {parseContactChoices,PROFILE_CONSENT_VERSION} from '../../account/runner-profile-contract.js';
+import {parseContactChoices,PROFILE_CONSENT_VERSION,PROFILE_NAME_CHOICE_VERSION} from '../../account/runner-profile-contract.js';
 import {createAccountHandler,type PublicAccountPolicy} from './handler.js';
 import {AccountStore,type Database} from './store.js';
 import {runnerMetricsRoute} from './metrics.js';
@@ -35,8 +35,10 @@ function policy(db:Database,env:PublicAccountEnv,verify:NonNullable<Dependencies
   policyVersion:PUBLIC_POLICY_VERSION,loginAllowed,
   async authorizeStart(request,b,now){
    if(!loginAllowed())return 'unavailable';
-   const optional=env.STK_RUNNER_PROFILE_ENABLED==='true'&&Object.keys(b).length===6&&b.contactPolicy===PROFILE_CONSENT_VERSION&&!!parseContactChoices(b.contact);
-   if((Object.keys(b).length!==4&&!optional)||!['returnPath','turnstileToken','ageConfirmed','policyVersion'].every(k=>Object.hasOwn(b,k))||b.ageConfirmed!==true||b.policyVersion!==PUBLIC_POLICY_VERSION||!['/moji-teki/','/en/my-races/'].includes(String(b.returnPath))||typeof b.turnstileToken!=='string'||!b.turnstileToken||b.turnstileToken.length>2048)return 'invalid';
+   const required=['returnPath','turnstileToken','ageConfirmed','policyVersion'];
+   const contact=Object.hasOwn(b,'contact')||Object.hasOwn(b,'contactPolicy'),name=Object.hasOwn(b,'nameChoice');
+   const optionalAllowed=env.STK_RUNNER_PROFILE_ENABLED==='true'&&(!contact||b.contactPolicy===PROFILE_CONSENT_VERSION&&!!parseContactChoices(b.contact))&&(!name||b.nameChoice===PROFILE_NAME_CHOICE_VERSION);
+   if(((contact||name)&&!optionalAllowed)||Object.keys(b).some(k=>![...required,'contact','contactPolicy','nameChoice'].includes(k))||!required.every(k=>Object.hasOwn(b,k))||b.ageConfirmed!==true||b.policyVersion!==PUBLIC_POLICY_VERSION||!['/moji-teki/','/en/my-races/'].includes(String(b.returnPath))||typeof b.turnstileToken!=='string'||!b.turnstileToken||b.turnstileToken.length>2048)return 'invalid';
    const ip=request.headers.get('CF-Connecting-IP');if(!ip||ip.length>45||!/^[a-fA-F0-9:.]+$/.test(ip))return 'unavailable';
    let proof:TurnstileResponse;try{proof=await verify(b.turnstileToken,env.STK_TURNSTILE_SECRET_KEY!);}catch{return 'unavailable';}
    const age=now*1000-Date.parse(proof.challenge_ts||'');if(proof.success!==true||proof.hostname!=='tekaski-koledar.si'||proof.action!=='runner-account-start'||!Number.isFinite(age)||age < -30000||age > 300000)return 'invalid';

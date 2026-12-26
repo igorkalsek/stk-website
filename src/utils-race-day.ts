@@ -113,8 +113,8 @@ export function parseCompletedTime(value:string):number|null {
   const seconds=Number(match[1])*3600+Number(match[2])*60+Number(match[3]);return seconds>0?seconds:NaN;
 }
 export const formatCompletedTime=(seconds:number)=>`${String(Math.floor(seconds/3600)).padStart(2,'0')}:${String(Math.floor(seconds/60)%60).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
-export function renderCompletedTimeEditor(item:SavedRaceResolution,lang:'sl'|'en',account=false,compact=false):string{
+export function renderCompletedTimeEditor(item:SavedRaceResolution,lang:'sl'|'en',account=false,compact=false,shortSummary=false):string{
   const isEn=en(lang),value=item.savedRace.completedTimeSeconds===undefined?'':formatCompletedTime(item.savedRace.completedTimeSeconds);
   const form=`<form data-completed-time data-time-key="${esc(item.key)}"><label>${isEn?'Personal time (hh:mm:ss)':'Osebni čas (hh:mm:ss)'}<input type="text" name="time" value="${esc(value)}" placeholder="01:45:00" inputmode="text" maxlength="9" autocomplete="off"></label><button class="button button-small" type="submit">${isEn?'Save':'Shranite'}</button><p class="muted-note">${account?(isEn?'Private account; synced after confirmation.':'Zasebni račun; sinhronizirano po potrditvi.'):(isEn?'Stored only in this browser.':'Samo v tem brskalniku.')}</p><p role="status" data-completed-time-feedback></p></form>`;
-  return compact?form:`<details class="rd-completed-time"><summary>${esc(value?(compact?(isEn?'Edit time':'Uredite čas'):`${value} · ${isEn?'Edit time':'Uredite čas'}`):(isEn?'Record my time':'Vpišite svoj čas'))}</summary>${form}</details>`;
+  return compact?form:`<details class="rd-completed-time"><summary>${esc(value?((compact||shortSummary)?(isEn?'Edit time':'Uredite čas'):`${value} · ${isEn?'Edit time':'Uredite čas'}`):(isEn?'Record my time':'Vpišite svoj čas'))}</summary>${form}</details>`;
 }

@@ -3,6 +3,8 @@ export interface Props { language: 'sl' | 'en' }
 const { language } = Astro.props;
 import '../styles/my-races-page.css';
 import '../styles/my-stk-obzorje.css';
+import '../styles/my-season-plus.css';
+
 import RunnerAccountPreview from './RunnerAccountPreview.astro';
 ---
 
@@ -13,6 +15,4 @@ import RunnerAccountPreview from './RunnerAccountPreview.astro';
     <RunnerAccountPreview language={language} />
     <div data-my-races-stats></div>
   </div>
-  <div class="mr-dashboard-overview"><div data-mr-premium-next hidden></div><div data-mr-season-overview hidden></div></div>
 </header>
-<div data-my-races-update-status-mount></div>

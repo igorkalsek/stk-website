@@ -15,6 +15,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         <button id="my-races-planner-tab" type="button" role="tab" aria-controls="my-races-planner-panel" aria-selected="false" tabindex="-1" data-my-races-tab="planner"><svg class="mr-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span>Planner</span></button>
         <button id="my-races-season-tab" type="button" role="tab" aria-controls="my-races-season-panel" aria-selected="false" tabindex="-1" data-my-races-tab="season"><svg class="mr-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v6a4 4 0 0 1-8 0zm-4 2h4m8 0h4m-8 8v5m-4 1h8M4 6v2a4 4 0 0 0 4 4m12-6v2a4 4 0 0 1-4 4"/></svg><span>My season</span></button>
       </div>
+      <div data-my-races-update-status-mount></div>
       <p class="sr-only" data-my-races-completion-status role="status" aria-atomic="true"></p>
       <div class="my-races-completion" data-my-races-completion hidden>
         <p data-my-races-completion-message></p>
@@ -23,6 +24,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         <button type="button" class="my-races-completion-close" data-dismiss-my-races-completion aria-label="Dismiss confirmation">×</button>
       </div>
       <div id="my-races-plan-panel" role="tabpanel" aria-labelledby="my-races-plan-tab" data-my-races-panel="plan">
+        <div class="mr-dashboard-overview"><div data-mr-premium-next hidden></div><div data-mr-season-overview hidden></div></div>
         <p data-sp-plan-feedback class="mr-planner-feedback" role="status" hidden></p>
         <div data-my-races-app data-language="en" class="my-races-app"></div>
         <div data-mr-recommendations hidden></div>
