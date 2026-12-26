@@ -36,9 +36,10 @@ try{
   await page.locator('[data-my-races-tab="plan"]').click();
   // Simulate an existing verified account session in this isolated browser. No real login occurs.
   fakeSignedIn=true;await context.addCookies([{name:'__Host-stk-runner-hint',value:'1',url:origin,secure:true,sameSite:'Lax'}]);
-  // Simulate another tab signing in while guest handlers were already installed.
-  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
-  await panel.getByRole('button',{name:en?'Sign out':'Odjava',exact:true}).waitFor();assert.equal(await backup.isVisible(),false);checks++;
+  // Simulate another tab signing in while guest handlers and a planner storage handle were already installed.
+  // The account boundary must reload the document, so no captured guest handle remains usable.
+  await page.evaluate(()=>{document.documentElement.dataset.guestTestDocument='1';document.dispatchEvent(new Event('visibilitychange'));});
+  await panel.getByRole('button',{name:en?'Sign out':'Odjava',exact:true}).waitFor();assert.equal(await backup.isVisible(),false);assert.equal(await page.locator('html').getAttribute('data-guest-test-document'),null);checks++;
   // Verify a fresh signed-in page, too.
   await page.goto(origin+path+(staging?'?stk_account_preview=1':''));
   await panel.getByRole('button',{name:en?'Sign out':'Odjava',exact:true}).waitFor();

@@ -40,7 +40,8 @@ export async function refreshRunnerStorage(reloadView=false):Promise<void>{
  loading=(async()=>{try{const {r,v}=await runnerCall('session');if(!r.ok){if(r.status===404&&!publicAccountEnabled){setMode('guest');return;}throw Error();}if(!v.signedIn){setMode('guest');report('');return;}
   const q=await runnerCall('data');if(q.r.status===401){setMode('guest');report('');return;}if(!q.r.ok)throw Error();if(dirty||flight)return;accept(q.v);if(oldContext&&oldContext!==context)extra.clear();report('');
  }catch{if(dirty||flight)return;setMode('unavailable');report(t('Račun ni dosegljiv. Osvežite stran; podatkov gostujočega seznama ne spreminjamo.','Account unavailable. Refresh; guest data will not be changed.'));}
- finally{if(previous!==mode||oldContext!==context||oldRevision!==view?.revision||reloadView){if(reloadView||(previous==='account'&&(mode!=='account'||oldContext!==context))){location.reload();return;}window.dispatchEvent(new Event('stk:account-loaded'));dispatchSavedRacesChanged();}}})();
+ finally{if(previous!==mode||oldContext!==context||oldRevision!==view?.revision||reloadView){// A mounted planner can hold a guest storage handle; reload before any guest/account boundary changes.
+ if(reloadView||(previous==='account'&&(mode!=='account'||oldContext!==context))||(previous==='guest'&&mode!=='guest')||(previous==='unavailable'&&mode==='account')){location.reload();return;}window.dispatchEvent(new Event('stk:account-loaded'));dispatchSavedRacesChanged();}}})();
  try{await loading;}finally{loading=null;}
 }
 export function readyRunnerStorage(){if(!accountPreviewEnabled)return Promise.resolve();return mode==='loading'||(publicAccountEnabled&&mode==='guest'&&hasSessionHint())?refreshRunnerStorage():Promise.resolve();}
@@ -68,7 +69,7 @@ export function adoptRunnerAccount(v:RunnerApi){if(dirty||flight||blocked)throw 
 let sessionChannel:BroadcastChannel|undefined;
 export function notifyRunnerSessionChanged(){try{sessionChannel?.postMessage('changed');}catch{}}
 if(accountPreviewEnabled&&typeof window!=='undefined'){
- try{sessionChannel=new BroadcastChannel('stk-account-session');sessionChannel.onmessage=()=>{if(mode==='account'&&!guestOverride()){setMode('unavailable');location.reload();}};}catch{}
+ try{sessionChannel=new BroadcastChannel('stk-account-session');sessionChannel.onmessage=()=>{if(!guestOverride()&&(mode==='account'||(mode==='guest'&&hasSessionHint()))){setMode('unavailable');location.reload();}};}catch{}
  window.addEventListener('beforeunload',event=>{if(dirty||flight||blocked){event.preventDefault();event.returnValue=true;}});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!dirty&&!flight&&!blocked)void refreshRunnerStorage();});
  window.addEventListener('pagehide',()=>{if(mode==='account')document.documentElement.style.visibility='hidden';});
