@@ -1,0 +1,46 @@
+---
+export interface Props {language:'sl'|'en'}
+const {language}=Astro.props;
+const en=language==='en';
+const isStaging=import.meta.env.PUBLIC_STK_RUNNER_ACCOUNT_STAGING==='true'&&import.meta.env.PUBLIC_STK_RUNNER_ACCOUNT_ENABLED!=='true';
+const isPublic=import.meta.env.PUBLIC_STK_RUNNER_ACCOUNT_ENABLED==='true'||isStaging;
+const enabled=isPublic;
+const sitekey=isPublic?(import.meta.env.PUBLIC_STK_TURNSTILE_SITE_KEY||''):'';
+---
+{enabled && <section class="runner-account-preview" data-runner-account hidden={isStaging||undefined} data-language={language} data-public-account={isPublic?'true':'false'} data-sitekey={sitekey} aria-label={en?'My STK account':'Moj STK račun'}>
+ <div class="runner-account-head"><div><span class="runner-account-kicker">{isStaging?(en?'Restricted login test':'Omejeni preizkus prijave'):isPublic?(en?'Free · optional':'Brezplačno · neobvezno'):(en?'Private test · optional':'Zasebni preizkus · neobvezno')}</span><h2>{en?'My STK account':'Moj STK račun'}</h2><p data-account-description>{isPublic?(en?'Your races, season plan and achievements on every device.':'Vaši teki, načrt sezone in dosežki na vseh napravah.'):(en?'Sync your saved races across devices.':'Sinhronizirajte svoje teke med napravami.')}</p></div><div data-account-controls></div></div>
+ {isPublic && <p class="runner-note">{en?'Signing in is optional. Your local list stays on this device unless you confirm an import.':'Prijava je prostovoljna. Lokalni seznam ostane na napravi, razen če potrdite prenos.'} <a href="/o-projektu-in-zasebnost/#moj-stk-zasebnost">{en?'Privacy':'Zasebnost'}</a> · <a href={en?'/en/terms-of-use/':'/pogoji-uporabe/'}>{en?'Terms':'Pogoji'}</a></p>}
+ <p data-account-message role="status" aria-live="polite"></p>
+ <div data-account-private hidden></div>
+</section>}
+<script>
+ import {initRunnerAccountPreview} from '../account/runner-account-client';
+ initRunnerAccountPreview();
+</script>
+<style>
+ .runner-account-preview{border:1px solid #a9c5b0;border-radius:14px;background:#f4faf5;padding:clamp(.85rem,2vw,1.15rem);margin:.7rem 0 1rem}
+ .runner-account-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+ .runner-account-head h2{margin:.25rem 0 .2rem;color:#194e47;font-size:1.28rem}
+ .runner-account-head p{margin:0;color:#526960;font-size:.88rem}
+ .runner-account-kicker{display:block;color:#56786a;font-weight:750;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}
+ [data-account-message]:empty{display:none}
+ [data-account-message]{font-size:.86rem;color:#245a3e;margin:.65rem 0 0}
+ .runner-account-preview :global(.runner-actions){display:flex;gap:.45rem;flex-wrap:wrap;margin:.6rem 0}
+ .runner-account-preview :global(.runner-button){border:1px solid #9db8a8;background:white;color:#174e48;border-radius:9px;padding:.55rem .78rem;min-height:44px;font:inherit;font-weight:700;cursor:pointer}
+ .runner-account-preview :global(.runner-primary){background:#174e48;color:white;border-color:#174e48}
+ .runner-account-preview :global(.runner-danger){color:#9e323c;border-color:#e0b5b8}
+ .runner-account-preview :global(.runner-row){border:1px solid #d5e0d8;border-radius:9px;background:white;padding:.65rem;margin:.5rem 0;min-width:0}
+ .runner-account-preview :global(.runner-row select){max-width:100%;margin:.3rem .4rem .3rem 0;min-height:44px}
+ .runner-account-preview :global(.runner-row p){margin:.3rem 0;font-size:.85rem}
+ .runner-account-preview :global(.runner-choice){display:block;font-size:.9rem;margin:.45rem 0;overflow-wrap:anywhere}
+ .runner-account-preview :global(.runner-choice input){accent-color:#174e48;margin-right:.45rem}
+ .runner-account-preview :global(.runner-row h4){margin:0;overflow-wrap:anywhere}
+ .runner-account-preview :global(.runner-note){color:#526960;font-size:.85rem;margin:.5rem 0}
+ .runner-account-preview :global(details.runner-management){margin:.4rem 0 0}
+ .runner-account-preview :global(details.runner-management summary){font-size:.86rem;color:#174e48;min-height:36px;cursor:pointer;align-content:center;font-weight:650}
+ .runner-account-preview :global(.runner-management .runner-actions){margin:.3rem 0}
+ .runner-account-preview :global(.runner-inline-actions){display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+ .runner-account-preview :global(.runner-button:disabled){opacity:.5;cursor:default}
+ .runner-account-preview :global([hidden]){display:none!important}
+ @media(max-width:520px){.runner-account-head{display:flex;gap:.5rem}.runner-account-head > div:first-child{flex:1;min-width:175px}.runner-account-head :global(.runner-primary){margin-top:.5rem}.runner-account-preview :global(.runner-button){white-space:normal}}
+</style>

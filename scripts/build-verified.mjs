@@ -19,6 +19,14 @@ export function verifiedOutput() {
         if (matches.length !== 1) throw new Error(`Missing or ambiguous public edition fingerprint: ${path}`);
         return [path, matches[0][1]];
       }));
+      // Only public account-enabled builds add clickjacking and external-script restrictions.
+      // No default-build change; preserve unrelated assets and endpoints.
+      if(process.env.PUBLIC_STK_RUNNER_ACCOUNT_ENABLED==='true'||process.env.PUBLIC_STK_RUNNER_ACCOUNT_STAGING==='true'){
+        const target=new URL('_headers',dir);
+        const rules=['/','/en/','/moji-teki/*','/en/my-races/*','/tek/*','/en/races/*','/iskalnik-tekov/*','/en/find-races/*','/druzinam-prijazni-teki/*','/en/family-friendly-races/*'].map(path=>path+"\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com").join('\n');
+        if(existsSync(target))throw new Error('Review existing _headers before adding account protections');
+        writeFileSync(target,rules+'\n');
+      }
       writeFileSync(new URL(receipt, dir), JSON.stringify({ complete: true, profiles,
         indexNow: { version: 1, buildId: randomUUID(), fingerprints } }) + '\n');
     }

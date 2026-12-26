@@ -1,0 +1,69 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {createHmac} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import {createPublicAccountRoute,PUBLIC_ACCOUNT_ORIGIN,PUBLIC_POLICY_VERSION} from '../../.cache/account-test/src/server/account/public-account.js';
+import {isPrivateAccountAnalytics} from '../../.cache/account-test/src/lib/stkAnalytics.js';
+const origin=PUBLIC_ACCOUNT_ORIGIN;
+const schema=await readFile(new URL('../../src/server/account/schema-public.sql',import.meta.url),'utf8');
+const okProof=()=>({success:true,hostname:'tekaski-koledar.si',action:'runner-account-start',challenge_ts:new Date().toISOString()});
+function setup(){const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');db.exec(schema);
+ let verified=0;let proof=okProof;
+ const api={prepare:sql=>({bind:(...args)=>({first:async()=>db.prepare(sql).get(...args)??null,run:async()=>({meta:{changes:Number(db.prepare(sql).run(...args).changes)}})})})};
+ const env={STK_RUNNER_ACCOUNT_ENABLED:'true',STK_RUNNER_REGISTRATION_ENABLED:'true',STK_RUNNER_ACCESS_MODE:'public',STK_RUNNER_PUBLIC_DB:api,STK_RUNNER_GOOGLE_CLIENT_ID:'synthetic',STK_RUNNER_GOOGLE_CLIENT_SECRET:'fixture',STK_RUNNER_SUBJECT_SECRET:'s'.repeat(48),STK_RUNNER_RATE_SECRET:'r'.repeat(48),STK_TURNSTILE_SECRET_KEY:'synthetic-no-network',STK_RUNNER_POLICY_APPROVED:PUBLIC_POLICY_VERSION};
+ const route=createPublicAccountRoute({provider:{authorize({state}){return 'https://accounts.google.com/test?state='+state;},exchange:async p=>p.code},verify:async()=>{verified++;return proof();}});
+ const request=async(jar,action,body,options={})=>{const url=(options.origin||origin)+'/api/runner-account?action='+action;const h=new Headers({'CF-Connecting-IP':'192.0.2.10',...(body===undefined?{}:{Origin:origin,'Content-Type':'application/json'}),...options.headers});if(jar.size)h.set('Cookie',[...jar.entries()].map(x=>x.join('=')).join('; '));const r=await route(new Request(url,{method:body===undefined?'GET':'POST',headers:h,...(body===undefined?{}:{body:JSON.stringify(body)})}),options.env||env);for(const c of r.headers.getSetCookie()){const m=/^([^=]+)=([^;]*)/.exec(c);if(m){if(!m[2])jar.delete(m[1]);else jar.set(m[1],m[2]);}}return r;};
+ const startBody={returnPath:'/moji-teki/',turnstileToken:'test-token',adultConfirmed:true,policyVersion:PUBLIC_POLICY_VERSION};
+ async function login(jar,who='a'){const r=await request(jar,'start',startBody);assert.equal(r.status,200);const state=new URL((await r.json()).url).searchParams.get('state');const cb=await request(jar,'callback&state='+state+'&code='+who);assert.match(cb.headers.get('Location'),/account=ready/);assert.equal(jar.get('__Host-stk-runner-hint'),'1');return cb;}
+ return {db,env,request,startBody,login,setProof:x=>proof=x,verified:()=>verified};
+}
+test('public entry is default-off, precise domain, separate DB, policy approval; hint is not a session',async()=>{const t=setup(),j=new Map([['__Host-stk-runner-hint','1']]);try{
+ for(const host of ['https://stk-website.pages.dev','https://www.tekaski-koledar.si','https://preview.example.invalid'])assert.equal((await t.request(j,'session',undefined,{origin:host})).status,404);
+ assert.equal((await t.request(j,'session',undefined,{env:{...t.env,STK_RUNNER_ACCOUNT_ENABLED:'false'}})).status,404);
+ for(const env of [{...t.env,STK_RUNNER_POLICY_APPROVED:''},{...t.env,STK_RUNNER_PUBLIC_DB:undefined},{...t.env,STK_RUNNER_RATE_SECRET:t.env.STK_RUNNER_SUBJECT_SECRET},{...t.env,STK_TURNSTILE_SECRET_KEY:'1x0000000000000000000000000000000AA'}])assert.equal((await t.request(j,'session',undefined,{env})).status,503);
+ assert.equal((await (await t.request(j,'session')).json()).signedIn,false);assert.equal(j.has('__Host-stk-runner-hint'),false);
+ assert.equal((await t.request(j,'data')).status,401);assert.equal(t.db.prepare('select count(*) n from runner_accounts').get().n,0);
+ }finally{t.db.close()}});
+test('Turnstile verification is mandatory, exact host/action/freshness, adult acknowledgement and origin; malformed requests leave DB untouched',async()=>{const t=setup(),j=new Map();try{
+ assert.equal((await t.request(j,'start',{...t.startBody,adultConfirmed:false})).status,400);
+ assert.equal((await t.request(j,'start',{...t.startBody,policyVersion:'wrong'})).status,400);
+ assert.equal((await t.request(j,'start',t.startBody,{headers:{Origin:'https://evil.invalid'}})).status,403);
+ assert.equal((await t.request(j,'start',t.startBody,{env:{...t.env,STK_RUNNER_REGISTRATION_ENABLED:'false'}})).status,503);
+ assert.equal(t.verified(),0);
+ for(const p of [{success:false},{hostname:'other.invalid'},{action:'race-proposal'},{challenge_ts:'2000-01-01'}]){t.setProof(()=>({...okProof(),...p}));assert.equal((await t.request(j,'start',t.startBody)).status,400);}
+ assert.equal(t.db.prepare('select count(*) n from runner_public_rate').get().n,0);
+ assert.equal(t.db.prepare('select count(*) n from runner_oauth_pending').get().n,0);
+ }finally{t.db.close()}});
+test('per network quota is atomic; only valid challenge attempts reach D1; IP is not saved',async()=>{const t=setup(),j=new Map();try{
+ for(let i=0;i<10;i++)assert.equal((await t.request(j,'start',t.startBody)).status,200);
+ const r=await t.request(j,'start',t.startBody);assert.equal(r.status,429);assert.equal(r.headers.get('Retry-After'),'60');
+ const rows=t.db.prepare('select kind,rate_key,hits from runner_public_rate').all();assert(rows.every(x=>!x.rate_key.includes('192.0.2.10')));assert.equal(rows.find(x=>x.kind==='start-ip').hits,10);
+ }finally{t.db.close()}});
+test('public candidate two distinct accounts and two devices: real session rules, CAS, aggregates only, export and delete',async()=>{const t=setup(),a=new Map(),b=new Map(),c=new Map();try{
+ await t.login(a);await t.login(b);await t.login(c,'b');
+ const v=await (await t.request(a,'data')).json();assert.equal(v.data.races.length,0);
+ const race={version:2,eventId:'r000060',year:'2027',date:'2027-01-03',title:'Krvavec',status:'planning'};
+ const data={races:[race],snapshots:[]};
+ const write=await t.request(a,'sync',{context:v.context,revision:0,data});assert.equal(write.status,200);
+ const bv=await (await t.request(b,'data')).json();assert.equal(bv.data.races[0].status,'planning');assert.equal((await(await t.request(c,'data')).json()).data.races.length,0);
+ assert.equal((await t.request(b,'sync',{context:bv.context,revision:0,data})).status,409);
+ assert.equal((await t.request(a,'delete',{context:v.context,confirm:true})).status,200);
+ assert.equal((await t.request(b,'data')).status,401);
+ const rows=t.db.prepare('select day,kind,total from runner_public_daily').all();assert.equal(rows.find(x=>x.kind==='registration').total,2);assert.equal(rows.find(x=>x.kind==='sync').total,1);assert.equal(rows.find(x=>x.kind==='delete').total,1);assert(!JSON.stringify(rows).includes('Krvavec'));
+ assert.equal(t.db.prepare('select count(*) n from runner_accounts').get().n,1);
+ assert.equal(t.db.prepare('select count(*) n from runner_sessions s left join runner_accounts a using(account_id) where a.account_id is null').get().n,0);
+ }finally{t.db.close()}});
+test('private account action telemetry is not forwarded as guest event; public browse survives',()=>{assert.equal(isPrivateAccountAnalytics({event_type:'race_saved'},'/tek/2027/',true),true);assert.equal(isPrivateAccountAnalytics({event_type:'feature_interaction'},'/en/my-races/',true),true);assert.equal(isPrivateAccountAnalytics({event_type:'external_link_clicked',placement:'my_races'},'/',true),true);assert.equal(isPrivateAccountAnalytics({event_type:'event_detail_viewed'},'/tek/2027/',true),false);assert.equal(isPrivateAccountAnalytics({event_type:'race_saved'},'/tek/2027/',false),false)});
+
+test('owner-staging rejects other verified provider identities and public requires explicit clean mode',async()=>{const t=setup(),j=new Map(),key='stage-key-'.repeat(5),hash=createHmac('sha256',key).update('google:approved-owner').digest('base64url');try{
+ const e={...t.env,STK_RUNNER_ACCESS_MODE:'owner-staging',STK_RUNNER_STAGE_IDENTITY_KEY:key,STK_RUNNER_STAGE_SUBJECT_HASHES:hash};
+ assert.equal((await t.request(j,'session',undefined,{env:{...e,STK_RUNNER_STAGE_SUBJECT_HASHES:''}})).status,503);
+ assert.equal((await t.request(j,'session',undefined,{env:{...e,STK_RUNNER_ACCESS_MODE:'public'}})).status,503);
+ assert.equal((await t.request(j,'session',undefined,{env:{...t.env,STK_RUNNER_ACCESS_MODE:''}})).status,503);
+ for(const who of ['unapproved-caller','approved-owner']){
+  const start=await t.request(j,'start',t.startBody,{env:e});assert.equal(start.status,200);const state=new URL((await start.json()).url).searchParams.get('state');
+  const callback=await t.request(j,'callback&state='+state+'&code='+who,undefined,{env:e});assert.match(callback.headers.get('Location'),who==='approved-owner'?/account=ready/:/account=login-failed/);
+ }
+ assert.equal(t.db.prepare('select count(*) n from runner_accounts').get().n,1);
+ }finally{t.db.close()}});

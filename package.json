@@ -19,11 +19,14 @@
     "test:race-watch-contract": "node --test tests/race-watch-contract.test.mjs tests/race-watch-contract-review.test.mjs tests/race-watch-coverage.test.mjs",
     "test:browser:nearby-private": "playwright test --config playwright.dev056.config.ts",
     "test:browser:nearby-release": "playwright test --config playwright.dev056-release.config.ts",
-    "nearby:coverage": "tsc src/finder/nearby-production-index.ts src/utils-event-detail.ts src/utils-date.ts --outDir .cache/nearby-audit --module ES2022 --target ES2022 --moduleResolution Bundler --skipLibCheck && node scripts/dev056-nearby-coverage.mjs"
+    "nearby:coverage": "tsc src/finder/nearby-production-index.ts src/utils-event-detail.ts src/utils-date.ts --outDir .cache/nearby-audit --module ES2022 --target ES2022 --moduleResolution Bundler --skipLibCheck && node scripts/dev056-nearby-coverage.mjs",
+    "test:account-public": "tsc src/build-env.d.ts src/server/account/public-account.ts src/lib/stkAnalytics.ts functions/api/runner-account.ts --outDir .cache/account-test --module ES2022 --target ES2022 --moduleResolution Bundler --skipLibCheck && node --test tests/account/public-account.test.mjs",
+    "test:account-public:browser": "node tests/account/public-account.browser.mjs"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.4",
     "astro": "^5.15.0",
+    "jose": "6.1.3",
     "opentype.js": "2.0.0",
     "sharp": "0.34.5",
     "typescript": "^5.9.3"

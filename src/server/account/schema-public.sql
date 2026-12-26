@@ -1,0 +1,45 @@
+-- Production candidate only. Apply solely to a new empty EU runner account database after approval.
+CREATE TABLE IF NOT EXISTS runner_accounts (
+  account_id TEXT PRIMARY KEY NOT NULL,
+  subject_hash TEXT UNIQUE NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 0 CHECK(revision>=0),
+  payload TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  last_active_at INTEGER NOT NULL DEFAULT 0,
+  policy_version TEXT NOT NULL DEFAULT '',
+  policy_seen_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS runner_sessions (
+  token_hash TEXT PRIMARY KEY NOT NULL,
+  account_id TEXT NOT NULL REFERENCES runner_accounts(account_id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS runner_session_owner ON runner_sessions(account_id);
+CREATE INDEX IF NOT EXISTS runner_session_expiry ON runner_sessions(expires_at);
+CREATE TABLE IF NOT EXISTS runner_oauth_pending (
+  state_hash TEXT PRIMARY KEY NOT NULL,
+  browser_hash TEXT NOT NULL,
+  nonce TEXT NOT NULL,
+  verifier TEXT NOT NULL,
+  return_path TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS runner_oauth_expiry ON runner_oauth_pending(expires_at);
+CREATE INDEX IF NOT EXISTS runner_account_last_active ON runner_accounts(last_active_at);
+CREATE TABLE IF NOT EXISTS runner_public_rate (
+ kind TEXT NOT NULL,
+ bucket INTEGER NOT NULL,
+ rate_key TEXT NOT NULL,
+ hits INTEGER NOT NULL CHECK(hits>=1),
+ expires_at INTEGER NOT NULL,
+ PRIMARY KEY(kind,bucket,rate_key)
+);
+CREATE INDEX IF NOT EXISTS runner_public_rate_expiry ON runner_public_rate(expires_at);
+CREATE TABLE IF NOT EXISTS runner_public_daily (
+ day INTEGER NOT NULL,
+ kind TEXT NOT NULL,
+ total INTEGER NOT NULL CHECK(total>=1),
+ PRIMARY KEY(day,kind)
+);
