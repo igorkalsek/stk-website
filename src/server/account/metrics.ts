@@ -15,10 +15,14 @@ async function validSignature(secret:string,stamp:string,sig:string,now:number){
 // Legacy unprefixed counters and stage:* can never appear in public reports.
 export async function runnerMetricsRoute(request:Request,env:PublicAccountEnv,ts=Date.now()){
  const url=new URL(request.url),secret=env.STK_RUNNER_METRICS_SECRET,now=Math.floor(ts/1000);
- if(request.method!=='POST'||url.search!=='?action=metrics'||request.body!==null)return json({status:'invalid'},405);
+ if(request.method!=='POST'||url.search!=='?action=metrics')return json({status:'invalid'},405);
  if(!secret||secret.length<32||secret===env.STK_RUNNER_SUBJECT_SECRET||secret===env.STK_RUNNER_RATE_SECRET||secret===env.STK_RUNNER_STAGE_IDENTITY_KEY||secret===env.STK_RUNNER_GOOGLE_CLIENT_SECRET)return json({status:'unavailable'},503);
  try{
   if(!await validSignature(secret,request.headers.get('x-stk-metrics-time')||'',request.headers.get('x-stk-metrics-signature')||'',now))return json({status:'forbidden'},403);
+  // Workers can represent a bodyless POST as an empty ReadableStream rather than null.
+  // Authenticate first; reject declared/actual data before the fixed aggregate query.
+  const length=request.headers.get('content-length');if(length!==null&&length!=='0')return json({status:'invalid'},400);
+  if(request.body){const reader=request.body.getReader();try{for(;;){const {done,value}=await reader.read();if(done)break;if(value.byteLength){await reader.cancel();return json({status:'invalid'},400);}}}finally{reader.releaseLock();}}
   if(env.STK_RUNNER_ACCESS_MODE==='owner-staging')return json({status:'not_live'});
   if(env.STK_RUNNER_ACCESS_MODE!=='public'||env.STK_RUNNER_STAGE_IDENTITY_KEY||env.STK_RUNNER_STAGE_SUBJECT_HASHES||!env.STK_RUNNER_PUBLIC_DB)return json({status:'unavailable'},503);
   const day=Math.floor(now/86400),today=empty(),seven=empty(),thirty=empty();
