@@ -425,7 +425,7 @@ test('does not fetch race details for an empty local dashboard and loads the pas
   await seedV2SavedRaces(page, []);
   await openMyRaces(page, '/moji-teki/?view=season');
   expect(requestCounts).toMatchObject({ master2026: 0, master2027: 0, additional2026: 0, additional2027: 0 });
-  await page.getByRole('button', { name: 'Dodaj pretekli tek' }).click();
+  await page.getByRole('button', { name: 'Dodajte pretekli tek' }).click();
   await expect.poll(() => requestCounts.master2026).toBe(1);
   expect(requestCounts).toMatchObject({ master2027: 0, additional2026: 0, additional2027: 0 });
 });
@@ -434,7 +434,7 @@ test('finishes the past-race picker with a localized error while preserving the 
   await mockMyRacesApis(page, { masterStatus: 503 });
   await seedV2SavedRaces(page, [v2Race('r000101', 'following')]);
   await openMyRaces(page, '/moji-teki/?view=season');
-  await page.getByRole('button', { name: 'Dodaj pretekli tek' }).click();
+  await page.getByRole('button', { name: 'Dodajte pretekli tek' }).click();
   await expect(page.getByText('Preteklih tekov trenutno ni bilo mogoče naložiti.')).toBeVisible();
   await expect(page.locator('[data-past-race-results]').getByRole('status')).toHaveCount(0);
   await expect(page.locator('[data-my-season-app]')).toBeVisible();
@@ -464,7 +464,7 @@ test('keeps the global status tied to required 2027 requests while the separate 
 
   releaseAdditional2027();
   await expect(globalStatusMount.getByRole('status')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Dodaj pretekli tek' }).click();
+  await page.getByRole('button', { name: 'Dodajte pretekli tek' }).click();
   const pickerStatusMount = page.locator('[data-past-race-results]');
   await expect(pickerStatusMount.getByRole('status')).toHaveText('Nalagamo pretekle teke …');
   await expect(globalStatusMount.getByRole('status')).toHaveCount(0);
@@ -483,7 +483,7 @@ test('retries a transient past-race master failure once after closing and reopen
   const { requestCounts } = await mockMyRacesApis(page, { masterFailures2026: 1, master2026RetryGate });
   await seedV2SavedRaces(page, []);
   await openMyRaces(page, '/moji-teki/?view=season', '2026-07-15');
-  const toggle = page.getByRole('button', { name: 'Dodaj pretekli tek' });
+  const toggle = page.getByRole('button', { name: 'Dodajte pretekli tek' });
   const pickerResults = page.locator('[data-past-race-results]');
 
   await toggle.click();
@@ -510,7 +510,7 @@ test('keeps one picker listener and one master request while a pending picker is
   const { requestCounts } = await mockMyRacesApis(page, { master2026Gate });
   await seedV2SavedRaces(page, []);
   await openMyRaces(page, '/moji-teki/?view=season');
-  const toggle = page.getByRole('button', { name: 'Dodaj pretekli tek' });
+  const toggle = page.getByRole('button', { name: 'Dodajte pretekli tek' });
   const picker = page.locator('[data-past-race-picker]');
 
   await toggle.click();
@@ -564,7 +564,7 @@ test('uses one compact status control and a progressive calendar menu on a race 
   await expect(calendar.locator('.race-calendar-actions')).toContainText('Google koledar');
   await expect(calendar.locator('.race-calendar-actions')).toContainText('Apple/iCal');
   await expect(calendar.locator('.race-calendar-actions')).toContainText('Outlook');
-  await expect(raceCard.locator('.my-race-remove')).toHaveText('Odstrani');
+  await expect(raceCard.locator('.my-race-remove')).toHaveText('Odstranite');
   await expectNoUnexpectedErrors(pageErrors);
 });
 
@@ -595,7 +595,7 @@ test('integrates verified deadlines into the saved race card and summarizes the 
     { kind: 'registration', googleDate: '20260723', outlookDate: '2026-07-23' }
   ]) {
     const item = raceCard.locator(`[data-my-race-deadline][data-deadline-kind="${deadline.kind}"]`);
-    await expect(item.locator('summary')).toHaveText('Dodaj rok v koledar');
+    await expect(item.locator('summary')).toHaveText('Dodajte rok v koledar');
     const hrefs = await item.locator('.deadline-calendar-actions a').evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));
     expect(hrefs).toHaveLength(3);
     expect(hrefs.find((href) => href.includes('calendar.google.com'))).toContain(deadline.googleDate);
@@ -1049,7 +1049,7 @@ test('hides a cached Master warning after the last saved race for that year is r
   const savedCard = card(page, '2026:r000101');
   await expect(savedCard).toContainText(byId.r000101.title);
   await expect(page.getByText('API trenutno ni dosegljiv. Prikazane so osnovne shranjene reference.')).toBeVisible();
-  await savedCard.getByRole('button', { name: `Odstrani: ${byId.r000101.title}` }).click();
+  await savedCard.getByRole('button', { name: `Odstranite: ${byId.r000101.title}` }).click();
 
   await expect(savedCard).toHaveCount(0);
   await expect(page.getByText('API trenutno ni dosegljiv. Prikazane so osnovne shranjene reference.')).toHaveCount(0);
@@ -1267,7 +1267,7 @@ for (const [language, path] of [['sl', '/moji-teki/'], ['en', '/en/my-races/']])
 }
 
 for (const locale of [
-  { path: '/moji-teki/', label: 'Prenesi prijavljene (.ics)', note: /Enkraten uvoz.*brez sinhronizacije.*javni koledar STK.*dvakrat/, filename: 'prijavljeni-teki.ics' },
+  { path: '/moji-teki/', label: 'Prenesite prijavljene (.ics)', note: /Enkraten uvoz.*brez sinhronizacije.*javni koledar STK.*dvakrat/, filename: 'prijavljeni-teki.ics' },
   { path: '/en/my-races/', label: 'Download registered (.ics)', note: /One-time import.*without sync.*public STK calendar.*twice/, filename: 'registered-races.ics' }
 ]) for (const width of [390, 1440]) {
   test(`downloads just upcoming registered races and keeps the bulk export at ${width}px (${locale.path})`, async ({ page }) => {

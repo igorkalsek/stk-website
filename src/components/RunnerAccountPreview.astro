@@ -7,22 +7,42 @@ const isPublic=import.meta.env.PUBLIC_STK_RUNNER_ACCOUNT_ENABLED==='true'||isSta
 const enabled=isPublic;
 const sitekey=isPublic?(import.meta.env.PUBLIC_STK_TURNSTILE_SITE_KEY||''):'';
 ---
-{enabled && <section class="runner-account-preview" data-runner-account hidden={isStaging||undefined} data-language={language} data-public-account={isPublic?'true':'false'} data-sitekey={sitekey} data-profile-enabled={import.meta.env.PUBLIC_STK_RUNNER_PROFILE_ENABLED==='true'?'true':'false'} aria-label={en?'My STK account':'Moj STK račun'}>
- <div class="runner-account-head"><div><span class="runner-account-kicker">{isStaging?(en?'Restricted login test':'Omejeni preizkus prijave'):isPublic?(en?'Free · optional':'Brezplačno · neobvezno'):(en?'Private test · optional':'Zasebni preizkus · neobvezno')}</span><h2>{en?'My STK account':'Moj STK račun'}</h2><p data-account-description>{isPublic?(en?'Your races, season plan and achievements on every device.':'Vaši teki, načrt sezone in dosežki na vseh napravah.'):(en?'Sync your saved races across devices.':'Sinhronizirajte svoje teke med napravami.')}</p></div><div data-account-controls></div></div>
- {isPublic && <p class="runner-note">{en?'Signing in is optional. Your local list stays on this device unless you confirm an import.':'Prijava je prostovoljna. Lokalni seznam ostane na napravi, razen če potrdite prenos.'} <a href="/o-projektu-in-zasebnost/#moj-stk-zasebnost">{en?'Privacy':'Zasebnost'}</a> · <a href={en?'/en/terms-of-use/':'/pogoji-uporabe/'}>{en?'Terms':'Pogoji'}</a></p>}
+{enabled && <section class="runner-account-preview" data-runner-account hidden data-language={language} data-public-account={isPublic?'true':'false'} data-sitekey={sitekey} data-profile-enabled={import.meta.env.PUBLIC_STK_RUNNER_PROFILE_ENABLED==='true'?'true':'false'} aria-label={en?'My STK account':'Moj STK račun'}>
+ <div class="runner-account-head">
+  <div class="runner-account-intro"><h2 data-account-title>{en?'Your running season. In one place.':'Vaša tekaška sezona. Na enem mestu.'}</h2><p data-account-description>{en?'Save races, plan your season and keep your achievements on every device.':'Shranite teke, načrtujte sezono in imejte dosežke vedno pri roki – na vseh napravah.'}</p></div>
+  <div data-account-controls></div>
+ </div>
+ {isPublic && <p class="runner-note runner-account-legal"><span>{en?'Free account':'Brezplačen račun'}</span> · <a href="/o-projektu-in-zasebnost/#moj-stk-zasebnost">{en?'Privacy':'Zasebnost'}</a> · <a href={en?'/en/terms-of-use/':'/pogoji-uporabe/'}>{en?'Terms':'Pogoji'}</a></p>}
+ <p class="runner-account-source"><a href="/o-projektu-in-zasebnost/#viri-in-nastanek-podob">{en?'Image credits':'Viri podob'}</a></p>
  <p data-account-message role="status" aria-live="polite"></p>
- <div data-account-private hidden></div>
+ <div data-account-private id="runner-account-settings" hidden></div>
 </section>}
 <script>
  import {initRunnerAccountPreview} from '../account/runner-account-client';
  initRunnerAccountPreview();
 </script>
 <style>
- .runner-account-preview{border:1px solid #a9c5b0;border-radius:14px;background:#f4faf5;padding:clamp(.85rem,2vw,1.15rem);margin:.7rem 0 1rem}
+ .runner-account-preview{border:0;border-radius:20px;background:#104050;color:#fff;padding:clamp(1rem,3vw,1.4rem);margin:1rem 0;box-shadow:0 12px 26px #10405014}
+ .runner-account-preview:not([data-account-state="member"]){background:linear-gradient(100deg,#103e4ef7,#103e4eb8),url('/images/places/ai/bovec-aerial-thumb.webp') center/cover}
+ .runner-account-preview[data-account-state="member"]{background:transparent;color:#15333b;border:0;box-shadow:none;padding:0;margin:0}
+ .runner-account-preview[data-account-state="member"] .runner-account-intro,.runner-account-preview[data-account-state="member"] .runner-account-legal{display:none}
+ .runner-account-preview[data-account-state="member"] .runner-account-head{display:block}
+ .runner-account-preview[data-account-state="member"] [data-account-controls]{position:absolute;right:0;top:.15rem}
+ .runner-account-preview[data-account-state="member"] :global(.runner-profile-trigger){display:flex;align-items:center;gap:.45rem;background:white;border:1px solid #dfe8e6;border-radius:999px;padding:.55rem .8rem;min-height:44px;color:#104050}
+ .runner-account-preview[data-account-state="member"] :global(.runner-profile-trigger svg){width:21px;height:21px}
+ .runner-account-preview[data-account-state="member"] [data-account-private]{background:white;border:1px solid #dfe8e6;border-radius:15px;padding:1rem;margin:1rem 0;box-shadow:0 7px 25px #10405012}
+ .runner-account-preview:not([data-account-state="member"]) [data-account-private]{background:white;border:0;border-radius:14px;color:#15333b;padding:.7rem;margin-top:.85rem}
+ .runner-account-preview:not([data-account-state="member"]) .runner-account-head{display:block}
+ .runner-account-preview:not([data-account-state="member"]) [data-account-controls] :global(.runner-primary){background:white;color:#104050;border-color:#fff;width:100%;margin-top:1rem}
+ .runner-account-preview:not([data-account-state="member"]) .runner-account-legal{color:#e1ece9;text-align:center;margin-top:.7rem;font-size:.75rem}
+ .runner-account-preview:not([data-account-state="member"]) [data-account-message]{color:#fff}
+ .runner-account-preview :global(.runner-account-source){font-size:.72rem;color:inherit;text-align:right;margin:.35rem 0 0}
+ .runner-account-preview[data-account-state="member"] :global(.runner-account-source){display:none}
+ @media(max-width:520px){.runner-account-preview[data-account-state="member"] :global(.runner-profile-trigger span){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+
  .runner-account-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
- .runner-account-head h2{margin:.25rem 0 .2rem;color:#194e47;font-size:1.28rem}
- .runner-account-head p{margin:0;color:#526960;font-size:.88rem}
- .runner-account-kicker{display:block;color:#56786a;font-weight:750;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}
+ .runner-account-head h2{margin:.1rem 0 .45rem;color:inherit;font-size:clamp(1.45rem,4vw,2rem);line-height:1.15;letter-spacing:-.03em}
+ .runner-account-head p{margin:0;color:inherit;font-size:.94rem;max-width:38rem}
  [data-account-message]:empty{display:none}
  [data-account-message]{font-size:.86rem;color:#245a3e;margin:.65rem 0 0}
  .runner-account-preview :global(.runner-actions){display:flex;gap:.45rem;flex-wrap:wrap;margin:.6rem 0}
