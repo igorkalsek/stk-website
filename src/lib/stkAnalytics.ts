@@ -506,10 +506,18 @@ const sendBody = (body: ReturnType<typeof buildBody>) => {
   }, 0);
 };
 
+export const isPrivateAccountAnalytics = (payload:StkAnalyticsPayload,path:string,accountHint:boolean):boolean => accountHint&&(
+ /^\/(?:moji-teki|en\/my-races)(?:\/|$)/.test(path)||
+ ['my_races','home_my_stk'].includes(payload.placement||'')||
+ ['race_saved','race_unsaved','my_races_viewed','my_stk_viewed','season_viewed','achievement_viewed','my_races_bulk_ics_exported','season_plan_generated','season_plan_saved','first_stamp_added','repeat_stamp_added'].includes(payload.event_type)
+);
 export const trackStkEvent = (payload: StkAnalyticsPayload) => {
+ // In-account edits are counted only after server CAS, as coarse anonymous aggregates.
+ // Never forward the personal account context or optimistic edits to the guest event logger.
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return;
 
   processStkAnalyticsToggleParam();
+ if((import.meta.env?.PUBLIC_STK_RUNNER_ACCOUNT_ENABLED==='true'||import.meta.env?.PUBLIC_STK_RUNNER_ACCOUNT_STAGING==='true')&&typeof window!=='undefined'&&typeof document!=='undefined'&&isPrivateAccountAnalytics(payload,window.location.pathname,document.cookie.split(';').some(v=>v.trim()==='__Host-stk-runner-hint=1')))return;
   if (isStkAnalyticsOptedOut()) return;
   if (!ALLOWED_EVENT_TYPES.has(payload.event_type)) return;
 

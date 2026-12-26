@@ -1,3 +1,4 @@
+import {getRunnerStorage} from './account/runner-storage.js';
 import { attachAdditionalDataByMasterRow, fetchAdditionalEventData, type AdditionalEventData } from './utils-additional.js';
 import { getTodayIsoInLjubljana } from './utils-date.js';
 import { formatEnglishSurface } from './utils-english.js';
@@ -94,7 +95,7 @@ const fmtSurface=(v:string,lang:'sl'|'en')=>
 export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSaved=()=>{}) {
  const previous=mounted.get(mount);if(previous){previous();return;}
  const l=language==='sl'?sl:en, locale=language==='sl'?'sl-SI':'en-GB';
- const store=(()=>{try{return window.localStorage;}catch{return null;}})();
+ const store=getRunnerStorage();
  const params=new URLSearchParams(location.search);
  const fromSeason=params.get('plannerFrom')==='season';
  const fromSaved=params.get('plannerFrom')==='saved-race';

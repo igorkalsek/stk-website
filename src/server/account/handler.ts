@@ -1,0 +1,104 @@
+import {AccountStore} from './store.js';
+import type {Provider} from './google.js';
+import {ACCOUNT_MAX_BYTES,parseImport,applyImport,applyAccountSync,changeStatus,removeAccountRace,type AccountData,type AccountView} from '../../account/runner-account-contract.js';
+import {isSavedRaceStatus} from '../../utils-saved-races.js';
+const encode=(b:Uint8Array)=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const random=()=>encode(crypto.getRandomValues(new Uint8Array(32)));
+const hash=async(s:string)=>encode(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))));
+const hmac=async(secret:string,data:string)=>{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return encode(new Uint8Array(await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(data))));};
+const validToken=(x:unknown):x is string=>typeof x==='string'&&/^[A-Za-z0-9_-]{43}$/.test(x);
+const cookie=(r:Request,k:string)=>{const v=(r.headers.get('Cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(k+'='));return v.length===1?v[0].slice(k.length+1):'';};
+const SEC=1000, SESSION=7*24*3600, PENDING=5*60;
+const baseHeaders={'Cache-Control':'no-store, private','Pragma':'no-cache','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow'};
+const json=(payload:unknown,status=200,cookies:string[]=[])=>
+ {const headers=new Headers({...baseHeaders,'Content-Type':'application/json; charset=utf-8'});for(const v of cookies)headers.append('Set-Cookie',v);return new Response(JSON.stringify(payload),{status,headers});};
+const redirect=(path:string,cookies:string[])=>{const h=new Headers({...baseHeaders,Location:path});for(const v of cookies)h.append('Set-Cookie',v);return new Response(null,{status:303,headers:h});};
+const err=(code:string,status:number)=>json({ok:false,code},status);
+const safePath=(x:unknown)=>x==='/en/my-races/'?x:'/moji-teki/';
+const asRecord=(x:unknown)=>x&&typeof x==='object'&&!Array.isArray(x)?x as Record<string,unknown>:null;
+async function body(r:Request,limit=ACCOUNT_MAX_BYTES+8000){const len=Number(r.headers.get('Content-Length')||0);if(len>limit)throw Error('size');if(!r.body)throw Error('body');const reader=r.body.getReader(), chunks:Uint8Array[]=[];let total=0;try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>limit){await reader.cancel();throw Error('size');}chunks.push(value);}const all=new Uint8Array(total);let offset=0;for(const c of chunks){all.set(c,offset);offset+=c.byteLength;}return asRecord(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(all)));}finally{reader.releaseLock();}}
+export type PublicAccountPolicy={
+ policyVersion:string;
+ authorizeStart(request:Request,body:Record<string,unknown>,now:number):Promise<'ok'|'invalid'|'limited'|'unavailable'>;
+ authorizeWrite(accountId:string,now:number):Promise<boolean>;
+ loginAllowed():boolean;
+ onLogin(accountId:string,created:boolean,now:number):Promise<void>;
+ onActivity(accountId:string,now:number):Promise<void>;
+ onOutcome(kind:'import'|'sync'|'status'|'remove'|'delete'|'conflict',now:number):Promise<void>;
+};
+export type AccountConfig={origin:string;store:AccountStore;provider:Provider;subjectSecret:string;localOnly?:boolean;publicPolicy?:PublicAccountPolicy};
+export function createAccountHandler(cfg:AccountConfig){
+ const secure=cfg.origin.startsWith('https://');
+ if(!secure&&!(cfg.localOnly&&/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(cfg.origin)))throw Error('unsafe origin');
+ if(cfg.subjectSecret.length<32)throw Error('secret unavailable');
+ const sessionKey=secure?'__Host-stk-runner':'stk-runner-local',browserKey=secure?'__Host-stk-oauth':'stk-oauth-local';
+ const ck=(key:string,value:string,max:number)=>`${key}=${value}; Path=/; Max-Age=${max}; HttpOnly; SameSite=Lax${secure?'; Secure':''}`;
+ const policy=cfg.publicPolicy;const hint=(value:string,max:number)=>'__Host-stk-runner-hint='+value+'; Path=/; Max-Age='+max+'; SameSite=Lax; Secure';
+ const cb=cfg.origin+'/api/runner-account?action=callback';
+ return async(request:Request):Promise<Response>=>{
+  const u=new URL(request.url);if(u.origin!==cfg.origin||u.pathname!=='/api/runner-account')return err('not_found',404);
+  const a=u.searchParams.get('action')||'session',now=Math.floor(Date.now()/SEC),rawSession=cookie(request,sessionKey);
+  try{
+   if(request.method==='GET'){
+    if(a==='callback'){
+     const state=u.searchParams.get('state'),browser=cookie(request,browserKey),code=u.searchParams.get('code');
+     if(!validToken(state)||!validToken(browser))return redirect('/moji-teki/?account=login-failed',[]);
+     const pending=await cfg.store.consume(await hash(state),await hash(browser),now);
+     if(!pending)return redirect('/moji-teki/?account=login-failed',[]);
+     const back=safePath(pending.return_path.split('?')[0]);
+     if(policy&&pending.return_path!==back+'?policy='+policy.policyVersion)return redirect(back+'?account=login-failed',[ck(browserKey,'',0)]);
+     if(!code||code.length>2048||u.searchParams.has('error'))return redirect(back+'?account=login-failed',[ck(browserKey,'',0)]);
+     try {
+      if(policy&&!policy.loginAllowed())return redirect(back+'?account=login-failed',[ck(browserKey,'',0)]);
+      const sub=await cfg.provider.exchange({code,verifier:pending.verifier,nonce:pending.nonce,redirect:cb});
+      if(typeof sub!=='string'||!sub||sub.length>255)throw Error('provider');
+      const registered=await cfg.store.userWithResult(await hmac(cfg.subjectSecret,'google:'+sub),crypto.randomUUID(),now);const owner=registered.accountId;
+      if(policy)await policy.onLogin(owner,registered.created,now);
+      if(validToken(rawSession))await cfg.store.logout(await hash(rawSession));
+      const token=random();await cfg.store.session(await hash(token),owner,now,now+SESSION);
+      return redirect(back+'?account=ready',[ck(browserKey,'',0),ck(sessionKey,token,SESSION),...(policy?[hint('1',SESSION)]:[])]);
+     }catch{return redirect(back+'?account=login-failed',[ck(browserKey,'',0)]);}
+    }
+    const session=validToken(rawSession)?await cfg.store.lookup(await hash(rawSession),now):null;
+    if(a==='session')return json({ok:true,signedIn:!!session},200,policy&&!session?[hint('',0)]:[]);
+    if(!session)return err('sign_in_required',401);
+    if(a!=='data'&&a!=='export')return err('not_found',404);
+    const data=await cfg.store.read(session.account_id);if(!data)return err('sign_in_required',401);
+    if(policy)await policy.onActivity(session.account_id,now);
+    if(a==='export')return json({ok:true,version:1,races:data.races,snapshots:data.snapshots});
+    return json({ok:true,data,context:await hmac(cfg.subjectSecret,'write:'+rawSession),canDelete:now-session.created_at<=900});
+   }
+   if(request.method!=='POST')return err('method',405);
+   if(request.headers.get('Origin')!==cfg.origin||request.headers.get('Sec-Fetch-Site')==='cross-site'||!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return err('origin',403);
+   let b:Record<string,unknown>|null;try{b=await body(request,policy&&a==='start'?8192:ACCOUNT_MAX_BYTES+8000);}catch{return err('invalid_body',400);}if(!b)return err('invalid_body',400);
+   if(a==='start'){
+    if(policy){const allowed=await policy.authorizeStart(request,b,now);if(allowed==='invalid')return err('challenge_failed',400);if(allowed==='limited')return err('rate_limited',429);if(allowed!=='ok')return err('unavailable',503);}
+    const browser=random(),state=random(),nonce=random(),verifier=random();
+    await cfg.store.pending(await hash(state),{browser_hash:await hash(browser),nonce,verifier,return_path:safePath(b.returnPath)+(policy?'?policy='+policy.policyVersion:''),expires_at:now+PENDING},now);
+    return json({ok:true,url:await cfg.provider.authorize({state,nonce,challenge:await hash(verifier),redirect:cb})},200,[ck(browserKey,browser,PENDING)]);
+   }
+   if(!validToken(rawSession))return err('sign_in_required',401);
+   const sh=await hash(rawSession),session=await cfg.store.lookup(sh,now);if(!session)return err('sign_in_required',401);
+   const context=await hmac(cfg.subjectSecret,'write:'+rawSession);
+   if(b.context!==context)return err('session_changed',409);
+   if(a==='logout'){await cfg.store.logout(sh);return json({ok:true},200,[ck(sessionKey,'',0),...(policy?[hint('',0)]:[])]);}
+   if(policy&&a!=='delete'&&!await policy.authorizeWrite(session.account_id,now))return err('rate_limited',429);
+   if(a==='delete'){
+    if(b.confirm!==true||now-session.created_at>900)return err('recent_confirmation_required',403);
+    if(!await cfg.store.delete(session.account_id,sh,now))return err('session_changed',409);if(policy)await policy.onOutcome('delete',now);return json({ok:true},200,[ck(sessionKey,'',0),...(policy?[hint('',0)]:[])]);
+   }
+   const data=await cfg.store.read(session.account_id);if(!data)return err('sign_in_required',401);
+   if(!Number.isSafeInteger(b.revision)||b.revision!==data.revision){if(policy)await policy.onOutcome('conflict',now);return err('conflict',409);}
+   const {revision,...current}=data;let next:AccountData|null=null;
+   if(a==='import'){const local=parseImport(b.local);if(b.consent!==true||!local)return err('invalid_import',400);next=applyImport(local,current,b.choices);}
+   else if(a==='sync'){next=applyAccountSync(b.data,current);}
+   else if(a==='status'){if(typeof b.key==='string'&&isSavedRaceStatus(b.status))next=changeStatus(current,b.key,b.status);}
+   else if(a==='remove'){if(b.confirm===true&&typeof b.key==='string')next=removeAccountRace(current,b.key);}
+   else return err('not_found',404);
+   if(!next)return err('invalid_change',400);
+   if(!await cfg.store.update(session.account_id,revision,next,now,sh)){if(policy)await policy.onOutcome('conflict',now);return err('conflict',409);}
+   if(policy){await policy.onOutcome(a as 'sync'|'import'|'status'|'remove',now);await policy.onActivity(session.account_id,now);}
+   return json({ok:true,data:{...next,revision:revision+1} satisfies AccountView,context,canDelete:now-session.created_at<=900});
+  }catch{return err('unavailable',503);}
+ };
+}

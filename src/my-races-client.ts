@@ -1,3 +1,4 @@
+import {accountPreviewEnabled,readyRunnerStorage,getRunnerStorage,isRunnerAccount} from './account/runner-storage.js';
 import { effectiveRaceDayDate, sortByRaceDayDate, hasUpcomingRaceDayAfterFirstDay, raceDayChoices, raceDayEditionMatches, raceDayEligible, renderRaceDayPanel, renderCompletedTimeEditor, parseCompletedTime, selectedRaceDayChoice } from './utils-race-day.js';
 import { renderOfficialResults } from './utils-official-results.js';
 import { openSeasonShareCard } from './season-share-card.js';
@@ -93,12 +94,13 @@ const LABELS: Record<'sl' | 'en', Labels> = {
 };
 
 export const getStorage = (): MinimalStorage | null => {
-  try { return window.localStorage; } catch { return null; }
+  return getRunnerStorage();
 };
 
 export const initMyRacesBackup = (root = document) => {
   const panel = root.querySelector<HTMLElement>('[data-my-races-backup]');
   if (!panel || panel.dataset.backupReady === 'true') return;
+  if(isRunnerAccount()){panel.hidden=true;return;}
   panel.dataset.backupReady = 'true';
   if (window.location.hash === '#my-races-backup') {
     const disclosure = panel.querySelector<HTMLDetailsElement>('details');
@@ -178,7 +180,7 @@ export const initMyRacesBackup = (root = document) => {
   });
 };
 
-const renderLocalNotice = (language: Language) => `<p class="muted-note my-races-local-note">${language === 'en' ? 'Saved in this browser. Saving is not registration.' : 'Shranjeno v tem brskalniku. Shranjen tek ni prijava.'}</p>`;
+const renderLocalNotice = (language: Language) => `<p class="muted-note my-races-local-note">${isRunnerAccount() ? (language==='en'?'Synced to My STK when confirmed. Saving is not registration.':'Sinhronizirano v Moj STK po potrditvi. Shranjen tek ni prijava.') : (language === 'en' ? 'Saved in this browser. Saving is not registration.' : 'Shranjeno v tem brskalniku. Shranjen tek ni prijava.')}</p>`;
 
 const formatMyRaceKm = (km: number, language: Language) =>
   new Intl.NumberFormat(language === 'en' ? 'en-GB' : 'sl-SI', { maximumFractionDigits: 2 }).format(km) + ' km';
@@ -475,7 +477,7 @@ const renderEvent = (item: PlanItem, labels: Labels, language: 'sl' | 'en', toda
   const raceDay = isNext && raceDayEligible(item,todayIso);
   const raceDayPanel = raceDay ? renderRaceDayPanel(item,language,todayIso) : '';
   const selectedDay = !completed && raceDayEditionMatches(item) ? selectedRaceDayChoice(item,raceDayChoices(event,language))?.day : undefined;
-  const completedTools = completed && isCompletionAllowed(item.savedRace.date,todayIso) ? `${raceDayEditionMatches(item) ? renderOfficialResults(event,language,'my_races',todayIso) : ''}${renderCompletedTimeEditor(item,language)}` : '';
+  const completedTools = completed && isCompletionAllowed(item.savedRace.date,todayIso) ? `${raceDayEditionMatches(item) ? renderOfficialResults(event,language,'my_races',todayIso) : ''}${renderCompletedTimeEditor(item,language,isRunnerAccount())}` : '';
   const renderActions = (items: typeof actions) => items.map((action) => `<a class="button button-small ${action.kind === 'registration' ? `my-race-action-registration${isArchive ? ' button-secondary-light is-archive-action' : ''}` : `button-secondary-light my-race-action-notice${isArchive ? '' : ' race-action-notice'}`}" href="${escapeHtml(action.url)}" target="_blank" rel="noopener noreferrer"><span class="action-icon">${renderActionIcon(action.kind === 'registration' ? 'registration' : 'notice')}</span> ${escapeHtml(action.label)}</a>`).join('');
   const aroundPath = !completed && item.savedRace.date === event.date ? racePlannerPath(item.savedRace, language, todayIso) : null;
   const aroundLink = aroundPath ? `<a class="button button-small button-secondary-light my-race-plan-around" href="${escapeHtml(aroundPath)}">${language==='en'?'Plan around this race':'Načrtujte okoli tega teka'}</a>` : '';
@@ -594,7 +596,7 @@ export const renderSeason = (items: ReturnType<typeof resolveSavedRaces>, availa
   });
   const firstAchievement = Math.max(0, achievements.findIndex(achievement => achievement.key === nextAchievement?.key));
   const stamps = summary.completed.map((item) => {
-    const entry = (stamp: string) => `<div class="mr-passport-entry">${stamp}${item.event && !item.ambiguousMasterIdentity && item.savedRace.date===item.event.date && item.savedRace.title===item.event.title ? renderOfficialResults(item.event, language, 'my_races',todayIso) : ''}${renderCompletedDistanceEditor(item, language, todayIso)}${renderCompletedTimeEditor(item,language)}</div>`;
+    const entry = (stamp: string) => `<div class="mr-passport-entry">${stamp}${item.event && !item.ambiguousMasterIdentity && item.savedRace.date===item.event.date && item.savedRace.title===item.event.title ? renderOfficialResults(item.event, language, 'my_races',todayIso) : ''}${renderCompletedDistanceEditor(item, language, todayIso)}${renderCompletedTimeEditor(item,language,isRunnerAccount())}</div>`;
     const event = item.event || item.snapshot;
     if (!event) return entry(`<article class="season-stamp is-unresolved"><strong>${escapeHtml(item.savedRace.title || copy.old)}</strong><span>${escapeHtml(item.savedRace.date || item.savedRace.year)}</span></article>`);
     const region = formatSeasonRegionLabel(event.region, language);
@@ -751,6 +753,7 @@ export const rebuildProgressiveRaceResolutions = (
 export const initMyRacesPage = async (root = document, refreshWatch = false) => {
   const mount = root.querySelector<HTMLElement>('[data-my-races-app]');
   if (!mount) return;
+  if(accountPreviewEnabled)await readyRunnerStorage();
   const isCurrentRender = beginMyRacesRender(mount);
   const language = mount.dataset.language === 'en' ? 'en' : 'sl';
   const labels = LABELS[language];

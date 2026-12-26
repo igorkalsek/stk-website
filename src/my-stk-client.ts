@@ -1,3 +1,4 @@
+import {accountPreviewEnabled,readyRunnerStorage,getRunnerStorage} from './account/runner-storage.js';
 import { raceDayEligible, raceDayChoices, selectedRaceDayChoice, hasUpcomingRaceDayAfterFirstDay, sortByRaceDayDate } from './utils-race-day.js';
 import { trackStkEvent, trackStkPageLoadEventOnce } from './lib/stkAnalytics.js';
 import { getSavedRaceDetailPath, resolveSavedRaces, sortResolvedSavedRaces } from './utils-my-races.js';
@@ -64,8 +65,8 @@ export const initMyStk = async (root = document) => {
     runtime.listening = true;
   }
   const language = mount.dataset.language === 'en' ? 'en' : 'sl';
-  let storage: Storage | null = null;
-  try { storage = window.localStorage; } catch { /* onboarding is the graceful fallback */ }
+  if(accountPreviewEnabled)await readyRunnerStorage();
+  const storage=getRunnerStorage();
   const saved = readSavedRaces(storage).state.races;
   const todayIso = getTodayIsoInLjubljana();
   const seasonYear = getCurrentPublicYear(todayIso);

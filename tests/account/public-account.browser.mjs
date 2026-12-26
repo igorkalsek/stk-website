@@ -1,0 +1,37 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {resolve,extname} from 'node:path';
+const root=resolve(process.env.STK_TEST_DIST||'dist'),snapshot=resolve(process.env.STK_TEST_CATALOGUE||'tests/account/fixtures');
+const origin='https://tekaski-koledar.si';const staging=process.env.STK_TEST_STAGE==='1';
+const accountHeadersText=await readFile(resolve(root,'_headers'),'utf8');const csp=accountHeadersText.split('\n').find(x=>x.startsWith('  Content-Security-Policy: '))?.split('Content-Security-Policy: ')[1];assert(csp&&csp.includes("frame-ancestors 'none'"));
+const browser=await chromium.launch({headless:true});
+let checks=0;const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
+try{
+ for(const [width,language] of [[320,'sl'],[390,'en'],[1440,'sl']]){
+  const context=await browser.newContext({viewport:{width,height:900}});let api=0,challenge=0,startBody=null,errors=[];
+  // Entire test intercepts the canonical host locally; never reaches STK or a real Google/Turnstile service.
+  await context.route('**/*',async r=>{
+   const u=new URL(r.request().url());
+   if(u.hostname==='challenges.cloudflare.com'){challenge++;return r.fulfill({contentType:'application/javascript',body:"window.turnstile={render:(node,options)=>{node.textContent='Synthetic test';setTimeout(()=>options.callback('synthetic-browser-token'),0);return 'test';},remove:()=>{}};"})}
+   if(u.hostname==='stk-master-api.igor-kalsek.workers.dev'){const year=u.searchParams.get('year')||'2026';const file=(u.pathname.includes('additional')?'additional-':'master-')+year+'.json';try{return r.fulfill({contentType:'application/json',body:await readFile(resolve(snapshot,file))})}catch{return r.fulfill({status:404})}}
+   if(u.origin!==origin)return r.abort();
+   if(u.pathname==='/api/runner-account'){api++;if(u.searchParams.get('action')==='start'){startBody=r.request().postDataJSON();return r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({ok:false,code:'unavailable'})})}return r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({ok:false,code:'unavailable'})});}
+   if(u.pathname.startsWith('/api/'))return r.fulfill({status:404});
+   const file=resolve(root,'.'+u.pathname+(u.pathname.endsWith('/')?'index.html':''));if(!file.startsWith(root+'/'))return r.abort();try{return r.fulfill({contentType:mime[extname(file)]||'application/octet-stream',...(file.endsWith('.html')?{headers:{'Content-Security-Policy':csp,'X-Frame-Options':'DENY'}}:{}),body:await readFile(file)})}catch{return r.fulfill({status:404})}
+  });
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(String(e)));
+  await page.addInitScript(()=>localStorage.setItem('stkAnalyticsOptOut','true'));
+  const en=language==='en',path=en?'/en/my-races/':'/moji-teki/';
+  await page.goto(origin+path);const panel=page.locator('[data-runner-account]');if(staging){assert.equal(await panel.isVisible(),false);assert.equal(api,0);assert.equal(challenge,0);checks++;await page.goto(origin+path+'?stk_account_preview=1');}await panel.getByRole('button',{name:en?'Continue with Google':'Nadaljujte z Googlom',exact:true}).waitFor();assert.equal(api,0);assert.equal(challenge,0);checks++;
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);checks++;
+  await panel.getByRole('button',{name:en?'Continue with Google':'Nadaljujte z Googlom',exact:true}).click();
+  await panel.getByRole('button',{name:en?'Continue':'Nadaljuj',exact:true}).click();assert.equal(api,0);assert.equal(challenge,0);checks++;
+  await panel.getByRole('checkbox').check();await panel.getByRole('button',{name:en?'Continue':'Nadaljuj',exact:true}).click();
+  await panel.getByText(en?'Sign-in is unavailable. Your local races remain accessible.':'Prijava ni na voljo. Vaši lokalni teki ostajajo dostopni.').waitFor();
+  assert.equal(challenge,1);assert.equal(api,1);assert.equal(startBody.adultConfirmed,true);assert.equal(startBody.turnstileToken,'synthetic-browser-token');checks++;
+  await page.goto(origin+'/o-projektu-in-zasebnost/#moj-stk-zasebnost');assert.equal(await page.locator('#moj-stk-zasebnost').count(),1);assert.match(await page.locator('#moj-stk-zasebnost').innerText(),/My STK: account privacy/);checks++;
+  assert.deepEqual(errors,[]);await context.close();
+ }
+ console.log('PASS',checks,'public candidate isolated browser assertions, 320/390/1440 SL/EN; zero guest account requests; challenge only after explicit click.');
+}finally{await browser.close();}

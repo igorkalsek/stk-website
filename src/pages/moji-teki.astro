@@ -1,6 +1,7 @@
 ---
 import '../styles/season-planner.css';
 import MyRacesHeader from '../components/MyRacesHeader.astro';
+import RunnerAccountPreview from '../components/RunnerAccountPreview.astro';
 import RacePlaceThumbnails from '../components/RacePlaceThumbnails.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
@@ -9,6 +10,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <main class="page-section my-races-page">
     <div class="container narrow-container">
       <MyRacesHeader language="sl" />
+      <RunnerAccountPreview language="sl" />
       <div class="my-races-tabs" role="tablist" aria-label="Pogledi Mojih tekov">
         <button id="my-races-plan-tab" type="button" role="tab" aria-controls="my-races-plan-panel" aria-selected="true" data-my-races-tab="plan"><svg class="mr-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 10h16"/></svg><span>Moj načrt</span></button>
         <button id="my-races-planner-tab" type="button" role="tab" aria-controls="my-races-planner-panel" aria-selected="false" tabindex="-1" data-my-races-tab="planner"><svg class="mr-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span>Načrtovalnik</span></button>
@@ -53,8 +55,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 <script>
   import { initMyRacesBackup, initMyRacesPage, initMyRacesTabs } from '../my-races-client';
-  initMyRacesTabs();
-  initMyRacesBackup();
-  initMyRacesPage();
+  import { accountPreviewEnabled, readyRunnerStorage } from '../account/runner-storage';
+  const init=()=>{initMyRacesTabs();initMyRacesBackup();void initMyRacesPage();};
+  if(accountPreviewEnabled){void readyRunnerStorage().then(init);window.addEventListener('stk:account-loaded',()=>void initMyRacesPage());}else init();
 </script>
 

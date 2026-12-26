@@ -1,3 +1,4 @@
+import {accountPreviewEnabled,readyRunnerStorage,getRunnerStorage} from './account/runner-storage.js';
 import { trackCompletionStamp } from './stamp-analytics.js';
 import { trackStkEvent } from './lib/stkAnalytics.js';
 import { getSavedRaceStatus, isRaceSaved, isSavedRaceStatus, readSavedRaces, removeSavedRaceFromStorage, SAVED_RACE_STATUS_COPY, SAVED_RACE_STATUS_LABELS, setSavedRaceStatusInStorage, toggleSavedRaceInStorage, type MinimalStorage, type SavedRaceInput } from './utils-saved-races.js';
@@ -13,7 +14,7 @@ const LABELS = {
 } as const;
 
 const getStorage = (): MinimalStorage | null => {
-  try { return window.localStorage; } catch { return null; }
+  return getRunnerStorage();
 };
 
 const getLanguage = (button: HTMLElement): Language => button.dataset.language === 'en' ? 'en' : 'sl';
@@ -82,6 +83,7 @@ const ensureCompletedSnapshotForControl = (control: HTMLSelectElement, race: Sav
 };
 
 export const initSavedRaceButtons = (root: ParentNode = document) => {
+  if(accountPreviewEnabled&&getStorage()===null){void readyRunnerStorage().then(()=>{if(getStorage()!==null)initSavedRaceButtons(root);});return;}
   const storage = getStorage();
   const state = readSavedRaces(storage).state;
   root.querySelectorAll<HTMLButtonElement>('[data-saved-race-button]').forEach((button) => {
@@ -218,6 +220,7 @@ export function initRegistrationReturnHint() {
   window.addEventListener('pageshow', returning);
 }
 if (typeof document !== 'undefined') {
+  if(accountPreviewEnabled)window.addEventListener('stk:account-loaded',()=>initSavedRaceButtons());
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { initSavedRaceButtons(); initRegistrationReturnHint(); });
   else { initSavedRaceButtons(); initRegistrationReturnHint(); }
 }
