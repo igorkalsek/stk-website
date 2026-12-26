@@ -63,7 +63,7 @@ try{
   if(growth){await panel.getByRole('button',{name:en?'Profile settings':'Nastavitve profila',exact:true}).click();assert.equal(await panel.getByRole('button',{name:en?'Sign out':'Odjava',exact:true}).isVisible(),true);checks++;await panel.getByText(en?'My preferences and updates':'Moje želje in obvestila',{exact:true}).click();
    await panel.locator('[data-runner-display-name]').fill('Črt Tekač');await panel.getByText(en?'Terrain':'Podlaga',{exact:true}).click();await panel.getByRole('checkbox',{name:'Trail',exact:true}).check();
    await panel.getByRole('button',{name:en?'Save preferences':'Shranite nastavitve',exact:true}).click();
-   await panel.getByText(en?'Preferences saved.':'Nastavitve so shranjene.',{exact:true}).waitFor();assert.deepEqual(profile.preferences.surfaceCategories,['trail']);assert.equal(profile.displayName,'Črt Tekač');assert.equal(await panel.locator('[data-profile-initials]').innerText(),'ČT');checks++;
+   await panel.getByText(en?'Preferences saved.':'Nastavitve so shranjene.',{exact:true}).waitFor();assert.equal(await panel.locator('[data-account-message]').evaluate(e=>getComputedStyle(e).color),'rgb(224, 241, 233)');assert.deepEqual(profile.preferences.surfaceCategories,['trail']);assert.equal(profile.displayName,'Črt Tekač');assert.equal(await panel.locator('[data-profile-initials]').innerText(),'ČT');checks++;
    const recs=page.locator('[data-mr-recommendations] .mr-recommendations li');await recs.first().waitFor();assert((await recs.count())<=3);assert(!(await recs.allTextContents()).some(t=>t.includes('Knap Trail')));checks++;
 
    // Another device changes the profile while this panel is open. The first save

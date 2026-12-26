@@ -11,6 +11,9 @@
 .mr-obzorje-personal .runner-account-preview[data-account-state="member"] .runner-avatar{background:#ffc875!important;color:#083744!important;border-color:#ffc875!important}
 .mr-obzorje-personal .runner-account-preview[data-account-state="member"] .runner-avatar.has-achievement{border-color:#b3d1a7!important;box-shadow:0 0 0 2px #ffc875}
 .mr-obzorje-personal .runner-account-preview[data-account-state="member"] .runner-avatar-identity small{color:#c3dfd3!important}
+/* Account feedback sits on the dark panel; settings controls retain their light surface. */
+.my-races-page .mr-obzorje-personal .runner-account-preview[data-account-state="member"] [data-account-message]{color:#e0f1e9}
+.my-races-page .mr-obzorje-personal .runner-account-preview[data-account-state="member"] [data-account-message] a{color:#ffdc9b}
 .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal [data-my-races-stats] dl{padding:0;margin:0;gap:clamp(6px,1vw,12px);border:0;background:transparent}
 .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal [data-my-races-stats] dl>div{background:linear-gradient(140deg,#ffffff12,#ffffff08);border:1px solid #bfdcd337;border-radius:13px;padding:clamp(10px,1.5vw,16px)!important;box-shadow:none}
 .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal [data-my-races-stats] dd{color:white;font-weight:850;font-size:clamp(1.55rem,4vw,2.15rem);gap:.45rem;margin:0 0 .3rem}
