@@ -10,6 +10,7 @@ export class AccountStore {
   const insert=await this.q('INSERT INTO runner_accounts(account_id,subject_hash,payload,created_at,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(subject_hash) DO NOTHING',uuid,subjectHash,JSON.stringify(emptyAccount()),now,now).run();
   const x=await this.q('SELECT account_id FROM runner_accounts WHERE subject_hash=?',subjectHash).first<{account_id:string}>();if(!x)throw Error('account unavailable');return {accountId:x.account_id,created:insert.meta.changes===1};
  }
+ async findUser(subjectHash:string){return (await this.q('SELECT account_id FROM runner_accounts WHERE subject_hash=?',subjectHash).first<{account_id:string}>())?.account_id??null;}
  async user(subjectHash:string,uuid:string,now:number){return (await this.userWithResult(subjectHash,uuid,now)).accountId;}
  async session(hash:string,owner:string,now:number,expires:number){
   await this.q('INSERT INTO runner_sessions(token_hash,account_id,created_at,expires_at) VALUES(?,?,?,?)',hash,owner,now,expires).run();

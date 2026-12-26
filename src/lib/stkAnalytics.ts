@@ -511,12 +511,37 @@ export const isPrivateAccountAnalytics = (payload:StkAnalyticsPayload,path:strin
  ['my_races','home_my_stk'].includes(payload.placement||'')||
  ['race_saved','race_unsaved','my_races_viewed','my_stk_viewed','season_viewed','achievement_viewed','my_races_bulk_ics_exported','season_plan_generated','season_plan_saved','first_stamp_added','repeat_stamp_added'].includes(payload.event_type)
 );
+// Authenticated analytics sends only an allowlisted action category, never an identity,
+// race, query, URL or personal history. The server verifies the session independently.
+export function accountFeatureKind(p:StkAnalyticsPayload):string|null{
+ if(p.event_type==='my_races_viewed'||p.event_type==='my_stk_viewed')return 'my_races';
+ if(p.event_type==='season_viewed')return 'season';
+ if(p.event_type==='achievement_viewed')return 'achievements';
+ if(p.event_type==='season_plan_generated'||p.event_type==='season_plan_saved')return 'planner';
+ if(p.event_type==='preference_mode_activated'||p.event_type==='personalized_results_used')return 'preferences';
+ if(p.event_type==='search_performed')return 'search';
+ if(p.event_type==='event_detail_viewed')return 'profile_view';
+ if(p.event_type==='calendar_add_clicked'||p.event_type==='my_races_bulk_ics_exported')return 'calendar';
+ if(p.event_type==='feature_interaction'&&p.action_type==='runner_race_day')return 'race_day';
+ if(p.event_type==='external_link_clicked'){
+  if(p.action_type==='official_results_click')return 'results';
+  if(p.action_type==='prijava')return 'registration_link';
+  if(p.action_type==='group_community_info'||p.action_type==='group_gathering_info')return 'groups';
+
+ }
+ return null;
+}
 export const trackStkEvent = (payload: StkAnalyticsPayload) => {
  // In-account edits are counted only after server CAS, as coarse anonymous aggregates.
  // Never forward the personal account context or optimistic edits to the guest event logger.
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return;
 
   processStkAnalyticsToggleParam();
+  if (isStkAnalyticsOptedOut()) return;
+  if(import.meta.env?.PUBLIC_STK_RUNNER_PROFILE_ENABLED==='true'&&window.location.origin==='https://tekaski-koledar.si'&&typeof document!=='undefined'&&document.cookie.split(';').some(v=>v.trim()==='__Host-stk-runner-hint=1')){
+    const kind=accountFeatureKind(payload);
+    if(kind){void fetch('/api/runner-account?action=track',{method:'POST',credentials:'same-origin',cache:'no-store',keepalive:true,referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind})}).catch(()=>{});return;}
+  }
  if((import.meta.env?.PUBLIC_STK_RUNNER_ACCOUNT_ENABLED==='true'||import.meta.env?.PUBLIC_STK_RUNNER_ACCOUNT_STAGING==='true')&&typeof window!=='undefined'&&typeof document!=='undefined'&&isPrivateAccountAnalytics(payload,window.location.pathname,document.cookie.split(';').some(v=>v.trim()==='__Host-stk-runner-hint=1')))return;
   if (isStkAnalyticsOptedOut()) return;
   if (!ALLOWED_EVENT_TYPES.has(payload.event_type)) return;
@@ -740,6 +765,7 @@ export const initializeStkAnalyticsClickTracking = () => {
 
     const context = getEventContext(link);
     const explicitLinkType = getExplicitLinkType(link);
+    if(import.meta.env?.PUBLIC_STK_RUNNER_PROFILE_ENABLED==='true'&&link.closest('[data-race-day-panel]')&&document.cookie.split(';').some(v=>v.trim()==='__Host-stk-runner-hint=1')&&['map_click','gpx_click','official_notice_click','route_click'].includes(explicitLinkType)){trackStkEvent({event_type:'feature_interaction',action_type:'runner_race_day'});return;}
     if (explicitLinkType === 'group_run_info' && /^\/(?:skupinski-teki|en\/group-runs)\/?$/.test(window.location.pathname)) {
       if(!STK_CANONICAL_HOSTS.has(window.location.hostname)) return;
       trackStkEvent({event_type:'external_link_clicked',action_type:link.classList.contains('group-event-link')?'group_gathering_info':'group_community_info',page_path:getSiteLevelPagePath(window.location.pathname)});

@@ -1,5 +1,6 @@
 import { SAVED_RACES_STORAGE_KEY, LEGACY_SAVED_RACES_STORAGE_KEY, getSavedRaceKey, MAX_SAVED_RACES, parseSavedRacesJson, type MinimalStorage } from '../utils-saved-races.js';
 import { COMPLETED_RACE_SNAPSHOTS_STORAGE_KEY, getCompletedRaceSnapshotKey, validateCompletedRaceSnapshotsState } from '../utils-completed-snapshots.js';
+import type {RunnerProfile} from './runner-profile-contract.js';
 import { parseAccount, parseImport, type AccountView, type ImportData } from './runner-account-contract.js';
 import { dispatchSavedRacesChanged } from '../saved-races-events.js';
 const optedInToStage=()=>{try{if(new URLSearchParams(location.search).get('stk_account_preview')==='1')sessionStorage.setItem('stkPublicAccountStage','1');return sessionStorage.getItem('stkPublicAccountStage')==='1';}catch{return false;}};
@@ -8,7 +9,7 @@ export const publicAccountEnabled=(import.meta.env?.PUBLIC_STK_RUNNER_ACCOUNT_EN
 export const accountPreviewEnabled=publicAccountEnabled;
 const hasSessionHint=()=>{try{return document.cookie.split(';').some(v=>v.trim()==='__Host-stk-runner-hint=1');}catch{return false;}};
 const endpoint='/api/runner-account';
-export type RunnerApi={ok:boolean;signedIn?:boolean;data?:AccountView;canDelete?:boolean;code?:string;url?:string;context?:string};
+export type RunnerApi={ok:boolean;signedIn?:boolean;data?:AccountView;canDelete?:boolean;code?:string;url?:string;context?:string;profile?:RunnerProfile};
 export const runnerCall=async(action:string,b?:object):Promise<{r:Response;v:RunnerApi}>=>{const r=await fetch(endpoint+'?action='+action,{method:b===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000),...(b===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})});let v:RunnerApi;try{v=await r.json();}catch{v={ok:false};}return{r,v};};
 export const getGuestStorage=():MinimalStorage|null=>{try{return window.localStorage;}catch{return null;}};
 type Mode='loading'|'guest'|'account'|'unavailable';
