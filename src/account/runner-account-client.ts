@@ -1,4 +1,4 @@
-import {PROFILE_CONSENT_VERSION,PROFILE_REGIONS,parseProfilePreferences,type ContactChoices,type RunnerProfile} from './runner-profile-contract.js';
+import {PROFILE_CONSENT_VERSION,PROFILE_REGIONS,parseProfilePreferences,parseRunnerDisplayName,displayInitials,type ContactChoices,type RunnerProfile} from './runner-profile-contract.js';
 import {PREFERENCE_DISTANCE_BUCKETS,PREFERENCE_SURFACE_CATEGORIES} from '../utils-race-preferences.js';
 import {formatEnglishRegion} from '../utils-english.js';
 import {createMyRacesBackup} from '../utils-my-races-backup.js';
@@ -14,12 +14,27 @@ export function initRunnerAccountPreview(root:ParentNode=document){
  const en=host.dataset.language==='en',lang=en?'en':'sl';
  const t=(sl:string,eng:string)=>en?eng:sl;
  const buttons=host.querySelector<HTMLElement>('[data-account-controls]')!,priv=host.querySelector<HTMLElement>('[data-account-private]')!,msg=host.querySelector<HTMLElement>('[data-account-message]')!;
- let view:AccountView|null=null,canDelete=false,busy=false,generation=0,profileOpen=false;let openPreferences=()=>{};host.addEventListener('stk:open-preferences',()=>openPreferences());
+ let view:AccountView|null=null,canDelete=false,busy=false,generation=0,profileOpen=false;let openPreferences=()=>{};
+ let displayName:string|null=null,badge:string|null=null;
+ const subtitle=root.querySelector<HTMLElement>('[data-mr-profile-greeting]');
+ const updateIdentity=()=>{
+  const trigger=buttons.querySelector<HTMLElement>('.runner-profile-trigger');if(!trigger)return;
+  const avatar=trigger.querySelector<HTMLElement>('[data-profile-avatar]'), initials=trigger.querySelector<HTMLElement>('[data-profile-initials]'), icon=avatar?.querySelector('svg'),name=trigger.querySelector<HTMLElement>('[data-profile-display-name]'),medal=trigger.querySelector<HTMLElement>('[data-profile-badge]');
+  if(avatar)avatar.classList.toggle('has-achievement',!!badge);
+  if(initials){initials.textContent=displayName?displayInitials(displayName):'';initials.hidden=!displayName;}
+  if(icon)icon.classList.toggle('mr-avatar-icon-hidden',!!displayName);
+  if(name)name.textContent=displayName||t('Profil','Profile');
+  if(medal){medal.textContent=badge||'';medal.hidden=!badge;}
+  if(subtitle)subtitle.textContent=displayName?t('Pozdravljeni, '+displayName+'. Pripravljeni na naslednji izziv?','Hello, '+displayName+'. Ready for your next challenge?'):t('Vaša tekaška sezona. Vaši cilji.','Your running season. Your goals.');
+ };
+ host.addEventListener('stk:open-preferences',()=>openPreferences());
+ host.addEventListener('stk:runner-display',e=>{if(getRunnerAccount().mode!=='account')return;const detail=(e as CustomEvent<{name?:unknown;badge?:string|null}>).detail;if(!detail)return;if(Object.hasOwn(detail,'name'))displayName=parseRunnerDisplayName(detail.name)??null;if(Object.hasOwn(detail,'badge'))badge=typeof detail.badge==='string'?detail.badge:null;updateIdentity();});
+
  const message=(s:string)=>{msg.textContent=s;};
  const button=(label:string,fn:()=>void,cls='')=>{const b=elm('button',label,'runner-button '+cls);b.type='button';b.addEventListener('click',()=>{if(!busy)fn();});return b;};
  const lock=(on:boolean)=>{busy=on;host.querySelectorAll<HTMLButtonElement|HTMLSelectElement>('button,select').forEach(e=>{e.disabled=on;});};
  const description=host.querySelector<HTMLElement>('[data-account-description]');
- const clear=()=>{generation++;view=null;profileOpen=false;openPreferences=()=>{};canDelete=false;priv.replaceChildren();priv.hidden=true;buttons.replaceChildren();};
+ const clear=()=>{generation++;view=null;profileOpen=false;openPreferences=()=>{};displayName=null;badge=null;if(subtitle)subtitle.textContent=t('Vaša tekaška sezona. Vaši cilji.','Your running season. Your goals.');canDelete=false;priv.replaceChildren();priv.hidden=true;buttons.replaceChildren();};
  type Turnstile={render:(target:HTMLElement,options:Record<string,unknown>)=>string;remove:(id:string)=>void};
  const turnstile=()=> (window as unknown as {turnstile?:Turnstile}).turnstile;
  async function challenge(target:HTMLElement):Promise<string>{
@@ -76,7 +91,9 @@ export function initRunnerAccountPreview(root:ParentNode=document){
   panel.replaceChildren(elm('p',t('Nalaganje nastavitev …','Loading preferences …')));
   const context=getRunnerAccount().context;
   try{const response=await call('profile');if(!response.r.ok||!response.v.profile)throw Error();if(!panel.isConnected||context!==getRunnerAccount().context||profileLoads.get(panel)!==load)return;
-   const profile=response.v.profile;panel.replaceChildren();
+   const profile=response.v.profile;displayName=parseRunnerDisplayName(profile.displayName)??null;updateIdentity();panel.replaceChildren();
+   const displayLabel=elm('label',t('Prikazno ime (neobvezno)','Display name (optional)'),'runner-display-label');const nameInput=elm('input');nameInput.type='text';nameInput.maxLength=40;nameInput.autocomplete='off';nameInput.value=displayName||'';nameInput.placeholder=t('Vaše ime ali vzdevek','Your name or nickname');nameInput.dataset.runnerDisplayName='true';displayLabel.append(nameInput);panel.append(displayLabel,elm('p',t('Vidno samo v vašem računu.','Visible only in your account.'),'runner-note'));
+
    panel.append(elm('p',t('Izberite najljubše teke za osebna priporočila, ne glede na napravo.','Choose the races you like for recommendations on every device.')));
    const group=(title:string,values:readonly string[],labels:readonly string[],selected:string[])=>{const list=elm('details',undefined,'runner-row');list.append(elm('summary',title+(selected.length?' · '+selected.length:'')));const entries=values.map((value,i)=>{const label=elm('label',undefined,'runner-choice'),input=elm('input');input.type='checkbox';input.value=value;input.checked=selected.includes(value);label.append(input,document.createTextNode(labels[i]||value));list.append(label);return input;});panel.append(list);return()=>entries.filter(e=>e.checked).map(e=>e.value);};
    const distance=group(t('Razdalje','Distances'),PREFERENCE_DISTANCE_BUCKETS,['≤ 5 km','5–10 km','10–21 km','21–42 km','Ultra'],profile.preferences.distanceBuckets);
@@ -85,10 +102,10 @@ export function initRunnerAccountPreview(root:ParentNode=document){
    const familyLabel=elm('label',undefined,'runner-choice'),family=elm('input');family.type='checkbox';family.checked=profile.preferences.familyFriendly;familyLabel.append(family,document.createTextNode(t('Družinam prijazni teki','Family-friendly races')));panel.append(familyLabel);
    const contacts=contactControls(profile),target=elm('div');if(profile.email)contacts.box.append(elm('p',t('Povezani e-naslov: ','Connected email: ')+profile.email));panel.append(contacts.box,target);
    const status=elm('p');status.setAttribute('role','status');
-   const save=button(t('Shranite nastavitve','Save preferences'),async()=>{if(busy)return;lock(true);try{const preferences=parseProfilePreferences({version:1,distanceBuckets:distance(),surfaceCategories:surface(),regions:regions(),familyFriendly:family.checked,active:true});if(!preferences)throw Error();const choices=contacts.read();
+   const save=button(t('Shranite nastavitve','Save preferences'),async()=>{if(busy)return;lock(true);try{const preferences=parseProfilePreferences({version:1,distanceBuckets:distance(),surfaceCategories:surface(),regions:regions(),familyFriendly:family.checked,active:true});if(!preferences)throw Error();const newName=parseRunnerDisplayName(nameInput.value);if(newName===undefined){status.textContent=t('Vnesite ime ali vzdevek (do 40 znakov).','Enter a name or nickname (up to 40 characters).');return;}const choices=contacts.read();
       const requireEmail=!profile.email&&(choices.alerts||choices.news);
-      const result=await call('profile',{context,revision:profile.revision,preferences,contact:requireEmail?{alerts:false,news:false}:choices,contactPolicy:PROFILE_CONSENT_VERSION});if(!result.r.ok){if(result.r.status===409){if(panel.isConnected){await mountProfile(panel);message(t('Nastavitve so se spremenile na drugi napravi. Osvežene so; ponovno izberite in shranite spremembo.','Preferences changed on another device. They are refreshed; select and save again.'));}return;}throw Error();}
-      if(requireEmail){lock(false);void login(true,target,choices);return;}
+      const result=await call('profile',{context,revision:profile.revision,preferences,contact:requireEmail?{alerts:false,news:false}:choices,contactPolicy:PROFILE_CONSENT_VERSION,displayName:newName});if(!result.r.ok){if(result.r.status===409){if(panel.isConnected){await mountProfile(panel);message(t('Nastavitve so se spremenile na drugi napravi. Osvežene so; ponovno izberite in shranite spremembo.','Preferences changed on another device. They are refreshed; select and save again.'));}return;}throw Error();}
+      if(requireEmail){displayName=newName;updateIdentity();lock(false);void login(true,target,choices);return;}
       if(panel.isConnected){await mountProfile(panel);window.dispatchEvent(new Event('stk:preferences-saved'));message(t('Nastavitve so shranjene.','Preferences saved.'));}
      }catch{status.textContent=t('Nastavitve niso potrjene. Osvežite račun in poskusite znova.','Preferences not confirmed. Refresh and retry.');}finally{lock(false);}},'runner-primary');
    const link=elm('a',t('Pokažite priporočene teke','See recommended races'),'runner-button');link.href=(en?'/en/find-races/':'/iskalnik-tekov/')+'?account_preferences=1#finder-preferences';link.hidden=!profile.preferences.active;
@@ -99,9 +116,10 @@ export function initRunnerAccountPreview(root:ParentNode=document){
   const trigger=button(t('Profil','Profile'),()=>{profileOpen=!profileOpen;priv.hidden=!profileOpen;trigger.setAttribute('aria-expanded',String(profileOpen));},'runner-profile-trigger');
   trigger.setAttribute('aria-controls','runner-account-settings');trigger.setAttribute('aria-expanded',String(profileOpen));trigger.setAttribute('aria-label',t('Nastavitve profila','Profile settings'));
   const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','1.7');icon.setAttribute('aria-hidden','true');
-  const circle=document.createElementNS(icon.namespaceURI,'circle');circle.setAttribute('cx','12');circle.setAttribute('cy','8');circle.setAttribute('r','3.2');const path=document.createElementNS(icon.namespaceURI,'path');path.setAttribute('d','M5 20v-1a7 7 0 0 1 14 0v1');icon.append(circle,path);trigger.replaceChildren(icon,elm('span',t('Profil','Profile')));
-  buttons.replaceChildren(trigger);priv.replaceChildren();priv.hidden=!profileOpen;
-  priv.append(elm('h3',t('Vaš profil','Your profile')));
+  const circle=document.createElementNS(icon.namespaceURI,'circle');circle.setAttribute('cx','12');circle.setAttribute('cy','8');circle.setAttribute('r','3.2');const path=document.createElementNS(icon.namespaceURI,'path');path.setAttribute('d','M5 20v-1a7 7 0 0 1 14 0v1');icon.append(circle,path);const avatar=elm('span',undefined,'runner-avatar');avatar.dataset.profileAvatar='true';const initials=elm('span');initials.dataset.profileInitials='true';initials.hidden=true;avatar.append(icon,initials);
+  const identity=elm('span',undefined,'runner-avatar-identity');const name=elm('strong',t('Profil','Profile'));name.dataset.profileDisplayName='true';const medal=elm('small');medal.dataset.profileBadge='true';medal.hidden=true;identity.append(name,medal);trigger.replaceChildren(avatar,identity);
+  buttons.replaceChildren(trigger);updateIdentity();priv.replaceChildren();priv.hidden=!profileOpen;
+  priv.append(elm('h3',t('Vaš profil','Your profile')));if(profileEnabled){const identityEdit=button(t('Uredite prikazno ime','Edit display name'),()=>openPreferences());priv.append(identityEdit);}
   const actions=elm('div',undefined,'runner-inline-actions');actions.append(button(t('Prenos s te naprave','Import from this device'),()=>{const v=getRunnerAccount();if(v.dirty||v.blocked){message(t('Počakajte na sinhronizacijo.','Wait for sync.'));return;}view=v.view;importPreview();},'runner-primary'));priv.append(actions);
   if(profileEnabled&&existingSettings){priv.append(existingSettings);}else if(profileEnabled){const settings=elm('details',undefined,'runner-management');settings.dataset.accountProfileSettings='true';settings.append(elm('summary',t('Moje želje in obvestila','My preferences and updates')));const panel=elm('div',undefined,'runner-row');panel.dataset.profilePanel='true';settings.append(panel);settings.addEventListener('toggle',()=>{if(settings.open&&!busy)void mountProfile(panel);});priv.append(settings);}
   const management=elm('details',undefined,'runner-management');management.dataset.accountManagement='true';management.open=wasOpen;management.append(elm('summary',t('Upravljanje računa','Manage account')),elm('p',t('Gostujoči seznam ostaja ločen. Nedokončani predlog načrtovalnika je le v trenutnem zavihku.','Your guest list stays separate. Unfinished planner suggestions stay in this tab.'),'runner-note'));

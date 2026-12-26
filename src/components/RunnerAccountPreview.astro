@@ -38,7 +38,7 @@ const sitekey=isPublic?(import.meta.env.PUBLIC_STK_TURNSTILE_SITE_KEY||''):'';
  .runner-account-preview:not([data-account-state="member"]) [data-account-message]{color:#fff}
  .runner-account-preview :global(.runner-account-source){font-size:.72rem;color:inherit;text-align:right;margin:.35rem 0 0}
  .runner-account-preview[data-account-state="member"] :global(.runner-account-source){display:none}
- @media(max-width:520px){.runner-account-preview[data-account-state="member"] :global(.runner-profile-trigger span){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+
 
  .runner-account-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
  .runner-account-head h2{margin:.1rem 0 .45rem;color:inherit;font-size:clamp(1.45rem,4vw,2rem);line-height:1.15;letter-spacing:-.03em}
@@ -63,4 +63,15 @@ const sitekey=isPublic?(import.meta.env.PUBLIC_STK_TURNSTILE_SITE_KEY||''):'';
  .runner-account-preview :global(.runner-button:disabled){opacity:.5;cursor:default}
  .runner-account-preview :global([hidden]){display:none!important}
  @media(max-width:520px){.runner-account-head{display:flex;gap:.5rem}.runner-account-head > div:first-child{flex:1;min-width:175px}.runner-account-head :global(.runner-primary){margin-top:.5rem}.runner-account-preview :global(.runner-button){white-space:normal}}
+
+ .runner-account-preview[data-account-state="member"] :global(.runner-profile-trigger){min-width:0;padding:5px 9px 5px 5px;max-width:min(44vw,205px);gap:.5rem}
+ .runner-account-preview[data-account-state="member"] :global(.runner-avatar){display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;background:#104050;color:#fff;font-size:.88rem;font-weight:850;border:2px solid #dfeae3}
+ .runner-account-preview[data-account-state="member"] :global(.runner-avatar.has-achievement){border-color:#b3d1a7;box-shadow:0 0 0 2px #f0a030}
+ .runner-account-preview :global(.runner-avatar-identity){display:flex;flex-direction:column;min-width:0;text-align:left;overflow:hidden}
+ .runner-account-preview :global(.runner-avatar-identity strong){font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .runner-account-preview :global(.runner-avatar-identity small){font-size:.64rem;color:#587a6f;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ .runner-account-preview :global(.mr-avatar-icon-hidden){display:none}
+ .runner-account-preview :global(.runner-display-label){display:block;font-weight:700;color:#104050;margin-bottom:.3rem}
+ .runner-account-preview :global(.runner-display-label input){display:block;width:100%;margin-top:.35rem;border:1px solid #a9c5b0;border-radius:9px;min-height:44px;padding:.55rem .7rem;font:inherit;color:#15333b}
+ @media(max-width:520px){.runner-account-preview[data-account-state="member"] :global(.runner-avatar){width:34px;height:34px}.runner-account-preview[data-account-state="member"] :global(.runner-avatar-identity){overflow:hidden}.runner-account-preview[data-account-state="member"] :global(.runner-avatar-identity small){display:none}}
 </style>

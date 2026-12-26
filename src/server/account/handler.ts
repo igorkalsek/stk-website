@@ -104,8 +104,8 @@ export function createAccountHandler(cfg:AccountConfig){
    if(b.context!==context)return err('session_changed',409);
    if(a==='logout'){await cfg.store.logout(sh);return json({ok:true},200,[ck(sessionKey,'',0),...(policy?[hint('',0)]:[])]);}
    if(policy&&a!=='delete'&&!await policy.authorizeWrite(session.account_id,now))return err('rate_limited',429);
-   if(a==='profile'&&cfg.profile){const choices=parseContactChoices(b.contact);if(!choices||b.contactPolicy!==PROFILE_CONSENT_VERSION||!Number.isSafeInteger(b.revision)||Object.keys(b).length!==5)return err('invalid_request',400);
-    const result=await cfg.profile.save(session.account_id,sh,b.revision as number,b.preferences,choices,now);if(result!=='ok')return err(result,result==='conflict'?409:400);return json({ok:true,profile:await cfg.profile.read(session.account_id)});}
+   if(a==='profile'&&cfg.profile){const choices=parseContactChoices(b.contact);if(!choices||b.contactPolicy!==PROFILE_CONSENT_VERSION||!Number.isSafeInteger(b.revision)||Object.keys(b).some(k=>!['context','revision','preferences','contact','contactPolicy','displayName'].includes(k))||Object.keys(b).length<5||Object.keys(b).length>6)return err('invalid_request',400);
+    const result=await cfg.profile.save(session.account_id,sh,b.revision as number,b.preferences,choices,now,b.displayName);if(result!=='ok')return err(result,result==='conflict'?409:400);return json({ok:true,profile:await cfg.profile.read(session.account_id)});}
    if(a==='delete'){
     if(b.confirm!==true||now-session.created_at>900)return err('recent_confirmation_required',403);
     if(!await cfg.store.delete(session.account_id,sh,now))return err('session_changed',409);if(policy)await policy.onOutcome('delete',now);return json({ok:true},200,[ck(sessionKey,'',0),...(policy?[hint('',0)]:[])]);
