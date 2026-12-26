@@ -133,3 +133,9 @@ test('does not imply a distance progression without an explicit distance target'
  const p={...pref,maxKm:0};const plan=buildPlannerPlan(pool(p),p);
  assert.ok(plan.every(p=>p.km===Math.min(...p.event.distances.split(';').map(Number))));
 });
+
+test('default distance chooses a substantive option instead of a short dash; explicit narrow distance remains valid',()=>{
+ const options=[ev(91,'2027-03-20','0.6;5;10'),ev(92,'2027-04-20','1.3;7'),ev(93,'2027-05-20','2.1;12')];
+ const base={...pref,maxKm:0};const plan=buildPlannerPlan(plannerPool(options,base,'2027-01-01',[]),base);assert.deepEqual(plan.map(p=>p.km),[5,7,12]);
+ const short={...base,maxKm:2};const limited=buildPlannerPlan(plannerPool(options,short,'2027-01-01',[]),short);assert(limited.length&&limited.every(p=>p.km<=2));
+});

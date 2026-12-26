@@ -93,7 +93,10 @@ function chooseDistance(pick: PlannerPick, pref: PlannerPreferences, index: numb
   const allOptions = plannerDistances(pick.event,pref);
   const personal=plannerPersonalPreferences(pref);
   const matching=allOptions.filter(km=>personal?.distanceBuckets.some(bucket=>isDistanceInRange(km,bucket)));
-  const options=matching.length?matching:allOptions;
+  const eligible=matching.length?matching:allOptions;
+  const adult=eligible.filter(km=>km>=3);
+  // With no explicit short/family intent, do not choose a children's dash merely because it is first. The runner can still select every published discipline.
+  const options=!pref.family&&!personal?.familyFriendly&&adult.length?adult:eligible;
   if (!options.length) return pick;
   const max = anchor?.km ?? (pref.maxKm || 0);
   // No inferred fitness or progression without an explicitly selected distance.
@@ -121,7 +124,7 @@ export function buildPlannerPlan(pool: PlannerPick[], pref: PlannerPreferences, 
     const flag=(candidate.event.familyFriendly?1:0) | (candidate.key===anchor?.key?2:0);
     const choices=new Map<number,PlannerPick>();const scores=new Map<number|null,number>();
     const atIndex=(index:number)=>{const slot=Math.min(2,index);let p=choices.get(slot);if(!p){p=chooseDistance(candidate,pref,slot,anchor);choices.set(slot,p);}return p;};
-    const quality=(p:PlannerPick)=>{if(!scores.has(p.km))scores.set(p.km,(p.km===null?-16:0)+preferenceScore(p,pref)*2);return scores.get(p.km)!;};
+    const quality=(p:PlannerPick)=>{if(!scores.has(p.km))scores.set(p.km,(p.km===null?-16:p.km<3&&!pref.family&&!plannerPersonalPreferences(pref)?.familyFriendly&&(!pref.maxKm||pref.maxKm>=3)?-8:0)+preferenceScore(p,pref)*2);return scores.get(p.km)!;};
     const solo=atIndex(0);
     retain([solo],quality(solo),flag);
     for(let j=0;j<i;j++){
