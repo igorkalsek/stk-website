@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPlannerPlan, monthlyPlannerPool, monthlyPlannerPreferences, plannerCommitments, plannerOverlap, plannerAlternatives, plannerPool, savePlannerRaces } from '../.cache/dist-test/utils-season-planner.js';
+import { buildPlannerPlan, monthlyPlannerPool, monthlyPlannerPreferences, plannerCommitments, plannerOverlap, plannerAlternatives, plannerPool, plannerPickReasons, plannerPersonalPreferences, savePlannerRaces } from '../.cache/dist-test/utils-season-planner.js';
 import { SAVED_RACES_STORAGE_KEY, readSavedRaces, setSavedRaceStatusInStorage } from '../.cache/dist-test/utils-saved-races.js';
 const ev=(row,date,distances,familyFriendly=false,surface='trail')=>({row:String(row),year:'2027',date,distances,surface,naziv_prireditve:'Test '+row,title:'Test '+row,region:'Goriška',place:'Kraj',familyFriendly});
 const pref={year:'2027',from:3,to:5,surface:'trail',region:'',bucket:'all',maxKm:20,gap:14,monthly:true,family:false,query:''};
@@ -115,4 +115,27 @@ test('a verified future family race already in the selected months satisfies mon
  assert.equal(monthlyPlannerPreferences({...y,from:5},'2027-03-01',commitments).family,true);
  assert.equal(monthlyPlannerPreferences(y,'2027-04-11',commitments).family,true);
  assert.equal(monthlyPlannerPreferences(y,'2027-03-01',plannerCommitments(events,y,[{...saved,title:'Old race'}])).family,true);
+});
+
+
+test('saved preferences rank actual selected disciplines without overriding manual criteria',()=>{
+ const preferred={version:1,distanceBuckets:['over-5-to-10'],surfaceCategories:['trail'],regions:['Goriška'],familyFriendly:false,active:true};
+ const personal={...pref,maxKm:0,surface:'',personal:preferred};
+ const plan=buildPlannerPlan(pool(personal),personal);
+ assert.equal(plan.length,3);assert.ok(plan.every(p=>p.km<=10));
+ assert.ok(plan.every(p=>plannerPickReasons(p,personal).includes('preferred-distance')));
+ const manual={...personal,bucket:'over-10-to-half',region:'Goriška',surface:'trail'};
+ assert.equal(plannerPersonalPreferences(manual),null);
+ const chosen=buildPlannerPlan(pool(manual),manual);assert.ok(chosen.every(p=>p.km>10&&p.event.region==='Goriška'&&p.event.surface==='trail'));
+ assert.ok(chosen.every(p=>!plannerPickReasons(p,manual).includes('preferred-distance')));
+});
+test('does not imply a distance progression without an explicit distance target',()=>{
+ const p={...pref,maxKm:0};const plan=buildPlannerPlan(pool(p),p);
+ assert.ok(plan.every(p=>p.km===Math.min(...p.event.distances.split(';').map(Number))));
+});
+
+test('default distance chooses a substantive option instead of a short dash; explicit narrow distance remains valid',()=>{
+ const options=[ev(91,'2027-03-20','0.6;5;10'),ev(92,'2027-04-20','1.3;7'),ev(93,'2027-05-20','2.1;12')];
+ const base={...pref,maxKm:0};const plan=buildPlannerPlan(plannerPool(options,base,'2027-01-01',[]),base);assert.deepEqual(plan.map(p=>p.km),[5,7,12]);
+ const short={...base,maxKm:2};const limited=buildPlannerPlan(plannerPool(options,short,'2027-01-01',[]),short);assert(limited.length&&limited.every(p=>p.km<=2));
 });

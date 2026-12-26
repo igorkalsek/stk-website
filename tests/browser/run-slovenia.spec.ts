@@ -84,7 +84,7 @@ test('new-tab guide referrer returns to the matching race anchor; direct arrival
   await expect(newTab.locator('.context-back-nav .context-back-link')).toHaveAttribute('href', '/en/find-races/?year=2027');
 });
 
-for (const language of ['sl', 'en'] as const) test(`shared Back presentation on ${language} content and planner, not primary views`, async ({ page }) => {
+for (const language of ['sl', 'en'] as const) test(`shared Back presentation on ${language} content, not primary views or Moj STK tabs`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route('https://stk-master-api.igor-kalsek.workers.dev/**', route => route.fulfill({ json: { data: [] } }));
   await page.route('https://script.google.com/**', route => route.abort());
@@ -107,9 +107,20 @@ for (const language of ['sl', 'en'] as const) test(`shared Back presentation on 
   expect(await back.evaluate(el => {const s=getComputedStyle(el);return [s.fontFamily,s.fontSize,s.fontWeight,s.color];})).toEqual(style);
   await page.goto(myRaces);
   await expect(page.locator('.context-back-nav:visible')).toHaveCount(0);
-  await page.locator('[data-my-races-tab="planner"]').click();
-  await expect(back).toBeVisible();
-  expect(await back.evaluate(el => {const s=getComputedStyle(el);return [s.fontFamily,s.fontSize,s.fontWeight,s.color];})).toEqual(style);
-  await page.locator('[data-my-races-tab="plan"]').click();
+  // Moj STK has persistent peer tabs; the owner explicitly removed the redundant self-return link.
+  for (const view of ['planner','season','plan']) {
+    await page.locator(`[data-my-races-tab="${view}"]`).click();
+    await expect(page.locator(`[data-my-races-tab="${view}"]`)).toHaveAttribute('aria-selected','true');
+    await expect(page.locator('.context-back-nav:visible')).toHaveCount(0);
+  }
+  await page.goto(`${myRaces}?view=planner`);
+  await expect(page.locator('[data-my-races-tab="planner"]')).toHaveAttribute('aria-selected','true');
+  await expect(page.locator('.context-back-nav:visible')).toHaveCount(0);
+  // Explicit Finder return preserves a fixed season context; ordinary Finder has none.
+  await page.goto(`${finder}?year=2027&from_season=2026`);
+  await expect(page.locator('[data-finder-return-season]')).toBeVisible();
+  await expect(page.locator('[data-finder-return-season]')).toHaveAttribute('href',`${myRaces}?view=season&year=2026`);
+  await page.locator('[data-finder-return-season]').click();
+  await expect(page.locator('[data-my-races-tab="season"]')).toHaveAttribute('aria-selected','true');
   await expect(page.locator('.context-back-nav:visible')).toHaveCount(0);
 });

@@ -148,3 +148,33 @@
 .sp-plan-start .sp-quick-goal {margin:0}
 .sp-plan-start .sp-mode-hint {margin:0}
 .sp-surface .sp-summary {margin-top:.65rem}
+
+/* Premium chronological proposal: clear choice cards and visible individual actions. */
+.sp-surface .sp-modes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;background:transparent;border:0;padding:0;width:100%}
+.sp-surface .sp-mode-button {display:flex;align-items:flex-start;text-align:left;gap:.65rem;min-height:90px;padding:.85rem;border:1px solid #c5ddd6;border-radius:12px;background:white;color:#174e48;box-shadow:0 2px 6px #123b3610}
+.sp-surface .sp-mode-button[aria-pressed=true] {border-color:#104950;background:#103e46;color:white;box-shadow:0 4px 12px #123b3625}
+.sp-mode-button>.sp-icon {width:1.75rem;height:1.75rem;flex:none;margin-top:.12rem}
+.sp-mode-button strong,.sp-mode-button small {display:block;line-height:1.28}
+.sp-mode-button strong {font-size:1.05rem;margin-bottom:.3rem;letter-spacing:-.02em}
+.sp-mode-button small {font-size:.77rem;font-weight:450;opacity:.92}
+.sp-personal-hint {margin:0;color:#315d50;font-size:.81rem}
+.sp-surface .sp-race {grid-template-columns:minmax(4.4rem,auto) 6.3rem minmax(0,1fr) minmax(9rem,auto);align-items:center;gap:.7rem;padding:.7rem}
+.sp-race-info {min-width:0}
+.sp-race .sp-photo {display:grid;align-content:center;justify-items:center;gap:.16rem;min-width:0;width:100%;margin:0;color:#48685e;font-size:.61rem;line-height:1.15}
+.sp-photo img {width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:.55rem;background:#e6eeea}
+.sp-race .sp-photo-fallback {height:4.7rem;border-radius:.55rem;background:#e9f2ee;display:grid;place-items:center;overflow:hidden}
+.sp-photo-fallback img {width:3.2rem;height:3.2rem;aspect-ratio:1;object-fit:contain;background:none}
+.sp-photo figcaption {overflow-wrap:anywhere;line-height:1.2}
+.sp-photo figcaption a {color:inherit;text-decoration:underline}
+.sp-surface .sp-row-actions {max-width:16rem;align-items:center;justify-content:flex-end;gap:.25rem}
+.sp-accept.button {background:#15584e;color:white;border:1px solid #15584e;min-height:44px}
+.sp-accepted {font-size:.8rem;color:#17664f;font-weight:750}
+.sp-race time {white-space:normal;line-height:1.2;text-transform:none}
+@media (max-width:720px){
+ .sp-surface .sp-race {grid-template-columns:4.4rem minmax(0,1fr);align-items:start;gap:.4rem .6rem;padding:.65rem}
+ .sp-race time {grid-column:1;grid-row:1}
+ .sp-race .sp-photo {grid-column:1;grid-row:2}
+ .sp-race-info {grid-column:2;grid-row:1 / span 2}
+ .sp-surface .sp-row-actions {grid-column:1 / -1;max-width:none;justify-content:flex-start;border-top:1px solid #e4ede8;padding-top:.28rem}
+}
+@media (max-width:390px){.sp-surface .sp-mode-button {padding:.6rem;gap:.35rem;flex-direction:column;min-height:116px}.sp-mode-button strong{font-size:.95rem}.sp-mode-button small{font-size:.75rem}}

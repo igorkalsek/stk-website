@@ -89,3 +89,66 @@
 .ms-plus .ms-race-tools details summary{min-height:44px}
 .ms-plus .ms-filters button{width:auto!important;flex:0 0 auto}
 @media(max-width:480px){.ms-plus .ms-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.ms-plus .ms-filters button{width:100%!important;padding:6px;min-width:0}.ms-plus .ms-race-tools{gap:4px 10px}.ms-plus .ms-race-tools>details{max-width:100%}.ms-plus .ms-race-tools .button{font-size:.77rem}.ms-plus .ms-race-tools form{width:100%}}
+/* One seasonal dashboard, with shared annual summary above it. */
+.ms-plus .ms-hero{grid-template-columns:1.55fr .75fr}
+.ms-plus .ms-chart{min-height:84px;gap:4px}
+.ms-plus .ms-month{grid-template-rows:58px 14px}
+.ms-plus .ms-month-bars{display:flex;align-items:end;justify-content:center;gap:2px;height:58px}
+.ms-plus .ms-month-bars span{max-width:22px;flex:1;min-width:0}
+.ms-plus .ms-month .ms-bar-previous{background:linear-gradient(#9ad1bc,#65a88f)}
+.ms-plus .ms-chart-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.75rem;color:#deeee7;margin:6px 0}
+.ms-plus .ms-chart-legend span{display:inline-flex;align-items:center;gap:5px}
+.ms-plus .ms-chart-legend i{display:inline-block;width:10px;height:10px;background:#ffca77;border-radius:3px}
+.ms-plus .ms-chart-legend i.ms-legend-previous{background:#9ad1bc}
+.ms-plus .ms-achievement-gallery{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+.ms-plus .ms-achievement-gallery .achievement-card{min-width:0;border-radius:15px;overflow:hidden}
+.ms-plus .ms-achievement-gallery .is-achieved{background:linear-gradient(145deg,#fff9e6,#eef7ee);border-color:#d4b36c;box-shadow:inset 0 0 0 1px #edd8a3}
+.ms-plus .ms-achievement-gallery .is-next{border-color:#bd943c;box-shadow:0 2px 9px #a5793320}
+.ms-plus .ms-achievement-gallery .is-locked{opacity:1;background:#f8faf8}
+.ms-plus .ms-achievement-gallery .achievement-heading{gap:7px;min-width:0}
+.ms-plus .ms-achievement-gallery .achievement-heading div{min-width:0}
+.ms-plus .ms-achievement-gallery .achievement-heading h4{overflow-wrap:anywhere}
+.ms-plus .ms-milestone-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ms-plus .ms-milestone{display:flex;flex-direction:column;gap:5px;padding:13px;border-radius:14px;background:#f0f7f3;border:1px solid #d5e6db;min-width:0}
+.ms-plus .ms-milestone strong{font-size:clamp(1.05rem,2.4vw,1.55rem);color:#104050;overflow-wrap:anywhere;line-height:1.15;letter-spacing:-.03em}
+.ms-plus .ms-milestone span:not(.ms-kicker),.ms-plus .ms-milestone small{font-size:.77rem;line-height:1.3;color:#526b67;overflow-wrap:anywhere}
+.ms-plus .ms-milestone .ms-milestone-link{align-self:start;margin-top:auto;text-align:left}
+.ms-plus .ms-milestone-link{background:none;border:0;color:#145e52;font-weight:750;text-decoration:underline;text-underline-offset:3px;padding:5px 0;cursor:pointer;font-size:.82rem;display:inline-flex;min-height:34px;align-items:center;overflow-wrap:anywhere;white-space:normal}
+.ms-plus .ms-repeat{grid-column:1/-1}
+.ms-plus .ms-surface-chart{display:grid;grid-template-columns:minmax(90px,130px) minmax(0,1fr);align-items:center;gap:16px;margin:12px 0}
+.ms-plus .ms-surface-ring{width:100%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:var(--ms-ring);position:relative}
+.ms-plus .ms-surface-ring:before{content:'';position:absolute;inset:23%;border-radius:50%;background:white}
+.ms-plus .ms-surface-ring span{position:relative;font-size:1.4rem;font-weight:850;color:#104050}
+.ms-plus .ms-surface-legend{display:grid;gap:9px;min-width:0}
+.ms-plus .ms-surface-legend>div{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:7px;align-items:center;font-size:.8rem;color:#526b67}
+.ms-plus .ms-surface-legend i{width:10px;height:10px;border-radius:50%}
+.ms-plus .ms-surface-legend b{color:#104050}
+.ms-plus .ms-challenge-races{display:grid;gap:8px;margin:10px 0}
+.ms-plus .ms-challenge-race{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;align-items:center;padding:9px;border:1px solid #d7e5df;border-radius:12px;background:#f8fbf8;min-width:0}
+.ms-plus .ms-challenge-race .ms-race-img{width:56px;height:51px}
+.ms-plus .ms-challenge-race h4{font-size:.93rem;margin:0;overflow-wrap:anywhere}
+.ms-plus .ms-challenge-race small{display:block;color:#526b67;font-size:.75rem;line-height:1.35;overflow-wrap:anywhere}
+.ms-plus .ms-challenge-race small:last-child{color:#28644e;margin-top:3px;font-weight:700}
+.ms-plus .ms-challenge-race button{grid-column:2;min-height:42px;width:auto;max-width:100%;margin:0;justify-self:start;white-space:normal;font-size:.78rem}
+.ms-plus .ms-region-select button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.my-races-page .ms-plus .season-regions-disclosure .season-regions{grid-template-columns:1fr;gap:4px}
+.my-races-page .ms-plus .season-regions-disclosure .season-region.has-links{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center}
+.my-races-page .ms-plus .season-region-link{min-width:0;overflow-wrap:anywhere}
+.my-races-page .ms-plus .season-region-planner{display:flex;flex-wrap:wrap;justify-content:center;max-width:100%;min-width:0;padding:6px;white-space:normal;overflow-wrap:anywhere}
+.ms-plus .ms-race{border:1px solid #dbe8df;padding:10px;border-radius:12px;margin:0 0 8px;background:#fbfdfb}
+.ms-plus .ms-race-tools{grid-column:1/-1;justify-content:flex-end;align-items:flex-start}
+.ms-plus .ms-result-editor{min-width:0;max-width:100%}
+.ms-plus .ms-result-editor[open]{flex:1 1 100%;background:#eef6ef;border-radius:10px;padding:8px}
+.ms-plus .ms-result-editor form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;min-width:0}
+.ms-plus .ms-result-editor form label{display:grid;gap:4px;min-width:0;font-size:.8rem}
+.ms-plus .ms-result-editor form input{min-width:0;width:100%;box-sizing:border-box}
+.ms-plus .ms-result-editor form button{grid-column:1/-1;justify-self:start}
+.ms-plus .ms-result-editor form p{grid-column:1/-1;margin:0;font-size:.76rem}
+@media(max-width:700px){.ms-plus .ms-hero{grid-template-columns:minmax(0,1fr)}.ms-plus .ms-achievement-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.ms-plus .ms-achievement-gallery .achievement-card{padding:9px}.ms-plus .ms-achievement-gallery .achievement-icon{width:30px;height:30px;flex:none}.ms-plus .ms-milestone{padding:10px}.ms-plus .ms-milestone-grid{gap:6px}}
+@media(max-width:360px){.ms-plus .ms-achievement-gallery .achievement-card{padding:7px}.ms-plus .ms-achievement-gallery .achievement-heading{gap:4px}.ms-plus .ms-achievement-gallery .achievement-icon{width:24px;height:24px}.ms-plus .ms-chart{gap:2px}.ms-plus .ms-month-bars{gap:1px}.ms-plus .ms-surface-chart{grid-template-columns:90px minmax(0,1fr);gap:8px}.ms-plus .ms-result-editor form{grid-template-columns:1fr}}
+.ms-plus .ms-challenge-race button{background:#eebd6c;color:#163c3e;border:1px solid #d5ac62;font-weight:800;border-radius:9px;min-height:44px;padding:8px 12px}
+.ms-plus .ms-challenge-race button:hover:not(:disabled){background:#f8cf87}
+.ms-plus .ms-challenge-race button:disabled{opacity:.6;cursor:wait}
+.ms-plus .ms-achievement-gallery .achievement-card{min-height:0;gap:7px}
+.ms-plus .ms-achievement-gallery .achievement-progress{margin-top:5px}
+.ms-plus .ms-achievement-gallery .season-share-achievement{font-size:.77rem;min-height:40px}

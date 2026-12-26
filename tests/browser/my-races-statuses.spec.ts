@@ -1720,7 +1720,7 @@ test.describe('season planner', () => {
     await page.goto('/moji-teki/?view=planner');
     const planner=page.locator('#my-races-planner-panel');
     await expect(planner.getByText('Do trije teki, vključno z glavnim.',{exact:false})).toBeVisible();
-    await planner.getByRole('button',{name:'Po en tek na mesec'}).click();
+    await planner.getByRole('button',{name:'Tek vsak mesec'}).click();
     await expect(planner.locator('[data-sp-month]')).toHaveCount(12);
     await expect(planner.locator('[data-sp-month="5"]')).toContainText('Že v Načrtu: May Goal');
     await expect(planner.locator('[data-sp-month="1"]')).toContainText('Ni ustreznega predloga');
@@ -1732,7 +1732,7 @@ test.describe('season planner', () => {
     expect(saved).toHaveLength(2);
     expect(saved.find((race:{eventId:string})=>race.eventId==='r000403').status).toBe('registered');
     await page.goto('/moji-teki/?view=planner');
-    await expect(planner.getByRole('button',{name:'Po en tek na mesec'})).toHaveAttribute('aria-pressed','true');
+    await expect(planner.getByRole('button',{name:'Tek vsak mesec'})).toHaveAttribute('aria-pressed','true');
     await expect(planner.locator('[data-sp-month="4"]')).toContainText('Že v Načrtu');
   });
   test('shows a live date change beside the next registration deadline without rewriting the saved date',async({page})=>{
@@ -1755,12 +1755,29 @@ test.describe('season planner', () => {
     await page.setViewportSize({width:1440,height:940});
     await page.goto('/en/my-races/?view=planner');
     const planner=page.locator('#my-races-planner-panel');
-    await expect(planner.getByRole('button',{name:'Around your goal race'})).toHaveAttribute('aria-pressed','true');
-    await planner.getByRole('button',{name:'One race per month'}).click();
+    await expect(planner.getByRole('button',{name:'My main challenge'})).toHaveAttribute('aria-pressed','true');
+    await planner.getByRole('button',{name:'A race every month'}).click();
     await expect(planner.locator('[data-sp-month]')).toHaveCount(12);
     await expect(planner.locator('[data-sp-month="12"]')).toContainText('No matching race');
-    await planner.getByRole('button',{name:'Around your goal race'}).click();
+    await planner.getByRole('button',{name:'My main challenge'}).click();
     await expect(planner.locator('.sp-race')).toHaveCount(3);
+  });
+  for(const [path,width,lang] of [['/moji-teki/',320,'sl'],['/en/my-races/',1440,'en']] as const)test(`premium planner individual proposal accept/remove preserves other suggestions ${lang}`,async({page})=>{
+    await setupPlanner(page);await page.setViewportSize({width,height:900});
+    await page.addInitScript(()=>localStorage.setItem('stkRacePreferencesV1',JSON.stringify({version:1,distanceBuckets:['over-5-to-10'],surfaceCategories:['trail'],regions:['Podravska'],familyFriendly:false,active:true})));
+    await page.goto(path+'?view=planner');const planner=page.locator('#my-races-planner-panel');
+    await expect(planner.locator('.sp-race')).toHaveCount(3);await expect(planner.locator('.sp-personal-hint')).toBeVisible();
+    await expect(planner.locator('.sp-choices')).not.toHaveAttribute('open','');
+    await expect(planner.locator('.sp-mode-button')).toHaveCount(2);await expect(planner.locator('.sp-photo')).toHaveCount(3);
+    await expect(page.getByRole('link',{name:lang==='sl'?'Nazaj na moje teke':'Back to My races',exact:true})).toHaveCount(0);
+    const links=()=>planner.locator('.sp-race h3 a').allTextContents();const before=await links();
+    await planner.locator('.sp-race').first().getByRole('button',{name:lang==='sl'?'Sprejmite':'Accept',exact:true}).click();
+    await expect(planner.locator('.sp-accepted')).toHaveCount(1);expect(await links()).toEqual(before);
+    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races.length)).toBe(1);
+    await planner.locator('.sp-race').nth(1).getByRole('button',{name:lang==='sl'?'Odstranite predlog':'Remove suggestion',exact:true}).click();
+    await expect(planner.locator('.sp-race')).toHaveCount(2);expect(await links()).toEqual([before[0],before[2]]);
+    const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races);expect(saved).toHaveLength(1);expect(saved[0].status).toBe('planning');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
   test('monthly mode never substitutes another race for a saved goal on a reused calendar row',async({page})=>{
     await setupPlanner(page);
