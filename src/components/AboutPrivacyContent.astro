@@ -132,7 +132,7 @@ const imageCredits = [
 ] as const;
 
 const showAccountPolicy=true;
-const accountPublicLive=false;
+const accountPublicLive=import.meta.env.PUBLIC_STK_RUNNER_ACCOUNT_ENABLED==='true';
 const sections = [
   {
     heading: 'O projektu',

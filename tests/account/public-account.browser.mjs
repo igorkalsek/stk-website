@@ -45,7 +45,8 @@ try{
   await panel.getByRole('button',{name:en?'Sign out':'Odjava',exact:true}).waitFor();
   for(const tab of ['plan','planner','season','plan']){await page.locator('[data-my-races-tab="'+tab+'"]').click();assert.equal(await backup.isVisible(),false);checks++;}
   await page.locator('[data-backup-export]').evaluate(el=>el.click());await page.locator('[data-backup-confirm]').evaluate(el=>el.click());assert.equal(writeCalls,0);checks++;
-  await page.goto(origin+'/o-projektu-in-zasebnost/#moj-stk-zasebnost');assert.equal(await page.locator('#moj-stk-zasebnost').count(),1);assert.match(await page.locator('#moj-stk-zasebnost').innerText(),/My STK: account privacy/);checks++;
+  await page.goto(origin+'/o-projektu-in-zasebnost/#moj-stk-zasebnost');assert.equal(await page.locator('#moj-stk-zasebnost').count(),1);assert.match(await page.locator('#moj-stk-zasebnost').innerText(),/My STK: account privacy/);assert.equal((await page.locator('#moj-stk-zasebnost').innerText()).includes('Račun še ni javno odprt'),staging);checks++;
+  await page.goto(origin+(en?'/en/terms-of-use/':'/pogoji-uporabe/'));const text=await page.locator('main').innerText();assert.equal(text.includes(en?'When launched, the optional free account':'Ob uvedbi bo neobvezni brezplačni račun'),staging);assert(text.includes(en?'optional free account':'Neobvezni brezplačni račun')||text.includes('neobvezni brezplačni račun'));checks++;
   assert.deepEqual(errors,[]);await context.close();
  }
  console.log('PASS',checks,'public candidate isolated browser assertions, 320/390/1440 SL/EN; zero guest account requests; challenge only after explicit click.');

@@ -53,7 +53,7 @@ test('public candidate two distinct accounts and two devices: real session rules
  assert.equal((await t.request(a,'delete',{context:v.context,confirm:true})).status,200);
  assert.equal(a.has('__Host-stk-runner'),false);assert.equal(a.has('__Host-stk-runner-hint'),false);
  assert.equal((await t.request(b,'data')).status,401);assert.equal((await t.request(c,'data')).status,200);
- const rows=t.db.prepare('select day,kind,total from runner_public_daily').all();assert.equal(rows.find(x=>x.kind==='registration').total,2);assert.equal(rows.find(x=>x.kind==='sync').total,1);assert.equal(rows.find(x=>x.kind==='delete').total,1);assert(!JSON.stringify(rows).includes('Krvavec'));
+ const rows=t.db.prepare('select day,kind,total from runner_public_daily').all();assert.equal(rows.find(x=>x.kind==='public:registration').total,2);assert.equal(rows.find(x=>x.kind==='public:sync').total,1);assert.equal(rows.find(x=>x.kind==='public:delete').total,1);assert(!JSON.stringify(rows).includes('Krvavec'));
  assert.equal(t.db.prepare('select count(*) n from runner_accounts').get().n,1);
  assert.equal(t.db.prepare('select count(*) n from runner_sessions s left join runner_accounts a using(account_id) where a.account_id is null').get().n,0);
  }finally{t.db.close()}});
@@ -69,4 +69,26 @@ test('owner-staging rejects other verified provider identities and public requir
   const callback=await t.request(j,'callback&state='+state+'&code='+who,undefined,{env:e});assert.match(callback.headers.get('Location'),who==='approved-owner'?/account=ready/:/account=login-failed/);
  }
  assert.equal(t.db.prepare('select count(*) n from runner_accounts').get().n,1);
+ assert.equal(t.db.prepare("select count(*) n from runner_public_daily where kind like 'public:%'").get().n,0);
+ assert.equal(t.db.prepare("select total from runner_public_daily where kind='stage:registration'").get().total,1);
+ }finally{t.db.close()}});
+
+test('metrics relay authenticates before reads, reports only public counters and exact UTC windows',async()=>{const t=setup(),j=new Map(),secret='metrics-fixture-'.repeat(4),day=Math.floor(Date.now()/86400000),stamp=String(Math.floor(Date.now()/1000)),signature=createHmac('sha256',secret).update('stk-runner-metrics-v1\n'+stamp).digest('hex');try{
+ const env={...t.env,STK_RUNNER_METRICS_SECRET:secret};
+ // Direct request: POST without body, non-browser, fixed signed query.
+ const {runnerMetricsRoute}=await import('../../.cache/account-test/src/server/account/metrics.js');
+ const relay=(h={},e=env,url=origin+'/api/runner-account?action=metrics',method='POST')=>runnerMetricsRoute(new Request(url,{method,headers:h}),e);
+ const headers={'x-stk-metrics-time':stamp,'x-stk-metrics-signature':signature};
+ assert.equal((await relay()).status,403);assert.equal((await relay(headers,{...env,STK_RUNNER_METRICS_SECRET:undefined})).status,503);
+ assert.equal((await relay({...headers,'x-stk-metrics-time':String(Number(stamp)-120)})).status,403);
+ assert.equal((await relay(headers,env,origin+'/api/runner-account?action=metrics&extra=1')).status,405);
+ assert.equal((await relay(headers,env,origin+'/api/runner-account?action=metrics','GET')).status,405);
+ assert.equal((await(await relay(headers,{...env,STK_RUNNER_ACCESS_MODE:'owner-staging',STK_RUNNER_PUBLIC_DB:undefined})).json()).status,'not_live');
+ const i=t.db.prepare('insert into runner_public_daily(day,kind,total) values(?,?,?)');
+ for(const row of [[day,'registration',95],[day,'stage:registration',23],[day,'public:registration',2],[day-1,'public:sync',3],[day-7,'public:Sync',99],[day-7,'public:sync',4],[day-8,'public:sync',5],[day-30,'public:sync',6],[day-31,'public:sync',7]])i.run(...row);
+ const publicRoute=createPublicAccountRoute();
+ assert.equal((await publicRoute(new Request(origin+'/api/runner-account?action=metrics',{method:'POST'}),env)).status,403);
+ assert.equal((await publicRoute(new Request('https://stk-website.pages.dev/api/runner-account?action=metrics',{method:'POST',headers}),env)).status,404);
+ const response=await publicRoute(new Request(origin+'/api/runner-account?action=metrics',{method:'POST',headers}),env);assert.equal(response.status,200);assert.equal(response.headers.get('Cache-Control'),'private, no-store');const result=await response.json();
+ assert.equal(result.today.registration,2);assert.equal(result.seven.sync,7);assert.equal(result.thirty.sync,18);assert.equal(result.seven.registration,0);assert.equal(result.today.sync,0);assert(!JSON.stringify(result).includes('stage:'));
  }finally{t.db.close()}});
