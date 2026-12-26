@@ -1,9 +1,10 @@
 import { isDistanceInRange, parseRaceDistancesKm, type DistanceFilterValue } from './utils-distance-filter.js';
 import { getStableEventId, normalizeFinderSearchText, type PublicRaceEvent } from './utils-event-detail.js';
 import { MAX_SAVED_RACES, SAVED_RACES_STORAGE_KEY, getSavedRaceKey, isSavedRaceStatus, normalizeSavedRaceInput, readSavedRaces, validateSavedRace, type MinimalStorage, type SavedRace } from './utils-saved-races.js';
+import {rankRacesForPreferences, validateRacePreferences, type RacePreferencesV1, type RacePreferenceReasonKey} from './utils-race-preferences.js';
 import type { PublicYear } from './utils-public-year.js';
 
-export type PlannerPreferences = { year: PublicYear; from: number; to: number; surface: string; region: string; bucket: DistanceFilterValue; maxKm: number; gap: number; monthly: boolean; mode?: 'short' | 'calendar'; family: boolean; query: string; };
+export type PlannerPreferences = { year: PublicYear; from: number; to: number; surface: string; region: string; bucket: DistanceFilterValue; maxKm: number; gap: number; monthly: boolean; mode?: 'short' | 'calendar'; family: boolean; query: string; personal?: RacePreferencesV1; };
 export type PlannerEvent = PublicRaceEvent & { familyFriendly: boolean };
 export type PlannerPick = { event: PlannerEvent; key: string; km: number | null };
 export type PlannerStamp = { key: string; title: string; date: string; km: number | null; deadline?: string };
@@ -14,6 +15,22 @@ export const plannerMonth = (date: string) => Number(date.slice(5, 7));
 const byDate = (a: PlannerPick, b: PlannerPick) => a.event.date.localeCompare(b.event.date) || a.key.localeCompare(b.key);
 export const plannerDistances = (event: PlannerEvent, pref: PlannerPreferences) => [...new Set(parseRaceDistancesKm(event.distances))]
   .filter(km => (!pref.maxKm || km <= pref.maxKm) && isDistanceInRange(km, pref.bucket)).sort((a,b) => a-b);
+
+/** Saved preferences are soft ranking hints. Explicit planner criteria stay authoritative. */
+export function plannerPersonalPreferences(pref: PlannerPreferences): RacePreferencesV1 | null {
+  const p=validateRacePreferences(pref.personal);
+  if(!p?.active)return null;
+  const remaining=validateRacePreferences({...p,distanceBuckets:pref.bucket!=='all'||pref.maxKm?[]:p.distanceBuckets,surfaceCategories:pref.surface?[]:p.surfaceCategories,regions:pref.region?[]:p.regions,familyFriendly:pref.family?false:p.familyFriendly});
+  return remaining?.active?remaining:null;
+}
+export function plannerPickReasons(pick:PlannerPick,pref:PlannerPreferences):RacePreferenceReasonKey[]{
+  const preferences=plannerPersonalPreferences(pref);
+  if(!preferences)return [];
+  // Match the displayed discipline, not merely another distance offered by the event.
+  const event={...pick.event,distances:pick.km===null?'':String(pick.km)};
+  return rankRacesForPreferences({events:[event],preferences})[0]?.reasonKeys??[];
+}
+const preferenceScore=(pick:PlannerPick,pref:PlannerPreferences)=>plannerPickReasons(pick,pref).reduce((n,k)=>n+({'preferred-distance':5,'preferred-surface':4,'preferred-region':3,'family-friendly':2}[k]),0);
 
 export function plannerPool(events: PlannerEvent[], pref: PlannerPreferences, today: string, saved: SavedRace[]): PlannerPick[] {
   const busy = new Map<string, Set<string>>();
@@ -73,9 +90,14 @@ const compatible = (a: PlannerPick, b: PlannerPick, pref: PlannerPreferences) =>
 
 function chooseDistance(pick: PlannerPick, pref: PlannerPreferences, index: number, anchor?: PlannerPick): PlannerPick {
   if (anchor?.key === pick.key) return anchor;
-  const options = plannerDistances(pick.event,pref);
+  const allOptions = plannerDistances(pick.event,pref);
+  const personal=plannerPersonalPreferences(pref);
+  const matching=allOptions.filter(km=>personal?.distanceBuckets.some(bucket=>isDistanceInRange(km,bucket)));
+  const options=matching.length?matching:allOptions;
   if (!options.length) return pick;
-  const max = anchor?.km ?? (pref.maxKm || Math.min(20, options.at(-1)!));
+  const max = anchor?.km ?? (pref.maxKm || 0);
+  // No inferred fitness or progression without an explicitly selected distance.
+  if(!max)return {...pick,km:options[0]};
   const target = max * (anchor && pick.event.date >= anchor.event.date ? .65 : [0.52,0.68,0.86][Math.min(2,index)]);
   return {...pick, km: options.reduce((a,b) => Math.abs(a-target) <= Math.abs(b-target) ? a : b)};
 }
@@ -97,18 +119,20 @@ export function buildPlannerPlan(pool: PlannerPick[], pref: PlannerPreferences, 
       if ((current.get(key)?.score ?? -Infinity) < score) current.set(key,{picks,score,flags});
     };
     const flag=(candidate.event.familyFriendly?1:0) | (candidate.key===anchor?.key?2:0);
-    const quality=(p:PlannerPick)=>p.km===null ? -16 : 0;
-    const solo=chooseDistance(candidate,pref,0,anchor);
+    const choices=new Map<number,PlannerPick>();const scores=new Map<number|null,number>();
+    const atIndex=(index:number)=>{const slot=Math.min(2,index);let p=choices.get(slot);if(!p){p=chooseDistance(candidate,pref,slot,anchor);choices.set(slot,p);}return p;};
+    const quality=(p:PlannerPick)=>{if(!scores.has(p.km))scores.set(p.km,(p.km===null?-16:0)+preferenceScore(p,pref)*2);return scores.get(p.km)!;};
+    const solo=atIndex(0);
     retain([solo],quality(solo),flag);
     for(let j=0;j<i;j++){
       if(!compatible(rows[j],candidate,pref))continue;
       for(const path of states[j].values()){
         if(path.picks.length >= (pref.mode === 'calendar' ? pref.to - pref.from + 1 : 3))continue;
-        const pick=chooseDistance(candidate,pref,path.picks.length,anchor);
+        const pick=atIndex(path.picks.length);
         const prev=path.picks.at(-1)!;
         const gap=seasonDays(prev.event.date,pick.event.date);
         const irregular=Math.abs(gap-(pref.monthly?28:Math.max(pref.gap,14)));
-        const desc=prev.km!==null&&pick.km!==null && (!anchor || pick.event.date<=anchor.event.date) ? Math.max(0,prev.km-pick.km):0;
+        const desc=prev.km!==null&&pick.km!==null && (anchor?.km||pref.maxKm) && (!anchor || pick.event.date<=anchor.event.date) ? Math.max(0,prev.km-pick.km):0;
         retain([...path.picks,pick], path.score+quality(pick)-irregular*.3-desc*.45, path.flags|flag);
       }
     }
@@ -133,6 +157,7 @@ export function plannerAlternatives(plan: PlannerPick[], replaceKey: string, poo
       return nearest!==undefined||(!km.length&&p.key!==old.key)?[{...p,km:nearest??null}]:[];
     })
     .sort((a,b)=>Number(plannerMonth(a.event.date)!==plannerMonth(old.event.date))-Number(plannerMonth(b.event.date)!==plannerMonth(old.event.date))
+      || preferenceScore(b,pref)-preferenceScore(a,pref)
       || Math.abs(seasonDays(old.event.date,a.event.date))-Math.abs(seasonDays(old.event.date,b.event.date)) || byDate(a,b))
     .slice(0,3);
 }

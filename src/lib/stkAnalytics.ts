@@ -1,3 +1,4 @@
+import {isRunnerDetailFeature,type RunnerDetailFeature} from '../account/runner-feature-contract.js';
 type StkAnalyticsEventType =
   | 'search_performed'
   | 'no_results_search'
@@ -531,6 +532,17 @@ export function accountFeatureKind(p:StkAnalyticsPayload):string|null{
  }
  return null;
 }
+/** Member-only, coarse aggregate events for Moj STK. No public-logger fallback. */
+export const trackRunnerFeature = (kind:RunnerDetailFeature) => {
+  if(typeof window==='undefined'||typeof document==='undefined'||typeof navigator==='undefined'||!isRunnerDetailFeature(kind))return;
+  processStkAnalyticsToggleParam();
+  if(isStkAnalyticsOptedOut()||import.meta.env?.PUBLIC_STK_RUNNER_PROFILE_ENABLED!=='true'||
+      window.location.origin!=='https://tekaski-koledar.si'||
+      !document.cookie.split(';').some(v=>v.trim()==='__Host-stk-runner-hint=1'))return;
+  try {
+    void fetch('/api/runner-account?action=track',{method:'POST',credentials:'same-origin',cache:'no-store',keepalive:true,referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind})}).catch(()=>{});
+  }catch{/* Tracking must never interfere with runner actions. */}
+};
 export const trackStkEvent = (payload: StkAnalyticsPayload) => {
  // In-account edits are counted only after server CAS, as coarse anonymous aggregates.
  // Never forward the personal account context or optimistic edits to the guest event logger.

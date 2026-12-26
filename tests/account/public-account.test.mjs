@@ -174,3 +174,27 @@ test('season goals are private by edition, validated, CAS protected, survive leg
  assert.equal((await t.request(a,'profile',{...body,revision:newer.revision,seasonGoals:{}})).status,200);assert.deepEqual((await(await t.request(a,'profile')).json()).profile.seasonGoals,{});
  assert.equal((await t.request(a,'delete',{context:d.context,confirm:true})).status,200);assert.equal(t.db.prepare('select count(*) n from runner_profiles').get().n,0);
  }finally{t.db.close()}});
+
+test('detailed Moj STK feature relay accepts fixed anonymous member codes and reports separate UTC windows',async()=>{const t=setup(),a=new Map();try{
+ t.env.STK_RUNNER_PROFILE_ENABLED='true';const secret='detailed-aggregate-fixture-'.repeat(3);t.env.STK_RUNNER_METRICS_SECRET=secret;
+ await t.login(a);const {RUNNER_DETAIL_FEATURES}=await import('../../.cache/account-test/src/account/runner-feature-contract.js');
+ assert.equal(RUNNER_DETAIL_FEATURES.length,10);
+ for(const kind of RUNNER_DETAIL_FEATURES)assert.equal((await t.request(a,'track',{kind})).status,200);
+ assert.equal((await t.request(a,'track',{kind:'planner_preview_generated',race:'private'})).status,400);
+ assert.equal((await t.request(a,'track',{kind:'anything_private'})).status,429);
+ assert.equal((await t.request(new Map(),'track',{kind:'season_result_added'})).status,401);
+ assert.equal((await t.request(a,'track',{kind:'planner_plan_applied'},{env:{...t.env,STK_RUNNER_PROFILE_ENABLED:'false'}})).status,429);
+ assert.equal((await t.request(a,'track',{kind:'planner'})).status,200);
+ const day=Math.floor(Date.now()/86400000),insert=t.db.prepare('INSERT INTO runner_public_daily(day,kind,total) VALUES(?,?,?)');
+ insert.run(day-5,'public:feature_planner_plan_applied',3);
+ insert.run(day-21,'public:feature_planner_plan_applied',4);
+ insert.run(day,'stage:feature_planner_plan_applied',99);
+ const schema=t.db.prepare('PRAGMA table_info(runner_public_daily)').all().map(row=>row.name);assert.deepEqual(schema,['day','kind','total']);
+ const stamp=String(Math.floor(Date.now()/1000)),signature=createHmac('sha256',secret).update('stk-runner-metrics-v1\n'+stamp).digest('hex');
+ const route=createPublicAccountRoute(), response=await route(new Request(origin+'/api/runner-account?action=metrics',{method:'POST',headers:{'x-stk-metrics-time':stamp,'x-stk-metrics-signature':signature}}),t.env);
+ assert.equal(response.status,200);const payload=await response.json();const g=payload.growth;
+ assert.deepEqual(g.featuresToday,[{kind:'planner',total:1}]);assert.deepEqual(g.featuresSeven,[]);assert.deepEqual(g.features,[]);
+ assert.equal(g.featureDetails.version,1);assert.equal(g.featureDetails.today.length,10);assert(g.featureDetails.today.every(x=>x.total===1));
+ assert.deepEqual(g.featureDetails.seven,[{kind:'planner_plan_applied',total:3}]);assert.deepEqual(g.featureDetails.thirty,[{kind:'planner_plan_applied',total:7}]);
+ assert(!JSON.stringify(g.featureDetails).includes('private'));assert(!JSON.stringify(g.featureDetails).includes('account_id'));
+ }finally{t.db.close()}});

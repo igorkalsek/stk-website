@@ -72,8 +72,8 @@ const news = [
   },
   {
     id: 'moj-stk-premium', date: '2026-12-26', icon: 'season', href: myRacesBase, requiresPersonalDashboard: true,
-    sl: { title: 'Moj STK: vaša tekaška sezona', description: 'Tekaški potni list, uradni rezultati, osebni rekordi in sezonski cilji. V Mojem STK so nove napredne možnosti na voljo v brezplačnem predogledu za prijavljene tekače.', cta: 'Odprite Moj STK' },
-    en: { title: 'My STK: your running season', description: 'Running passport, official results, personal bests and season goals. New advanced tools are available as a free preview for signed-in runners.', cta: 'Open My STK' }
+    sl: { title: 'Moj STK: vaša osebna tekaška sezona', description: 'Načrtujte sezono, odkrivajte Slovenijo in spremljajte svoje rezultate ter dosežke. Napredne funkcije Mojega STK so trenutno brezplačne za prijavljene tekače.', cta: 'Odprite Moj STK' },
+    en: { title: 'My STK: your personal running season', description: 'Plan your season, discover Slovenia and follow your results and milestones. Advanced My STK features are currently free for signed-in runners.', cta: 'Open My STK' }
   },
   {
     id: 'my-races-completed-distance', date: '2026-12-19', icon: 'season', href: myRacesPath,
@@ -164,7 +164,9 @@ const sortedNews = entries
   .sort((a, b) => b.date.localeCompare(a.date));
 // Personal dashboard and Race day are promoted through existing contextual links;
 // keep STK Data as the editorial lead and the other featured news in place.
-const featuredNews = sortedNews.filter(item=>item.id!=='race-day'&&item.id!=='moj-stk-premium').slice(0,3);
+const dataLead=sortedNews.find(item=>item.id==='data-partnership');
+const myStkLead=sortedNews.find(item=>item.id==='moj-stk-premium');
+const featuredNews=[...(dataLead?[dataLead]:[]),...(myStkLead?[myStkLead]:[]),...sortedNews.filter(item=>item.id!=='data-partnership'&&item.id!=='race-day'&&item.id!=='moj-stk-premium')].slice(0,myStkLead?4:3);
 const groups = [
   { archive: false, items: featuredNews },
   { archive: true, items: sortedNews.filter(item=>!featuredNews.includes(item)) }
@@ -258,8 +260,9 @@ const expiresOn = (date: string) =>
       if (pinIsActive !== isPinned) {
         const ordered = pinIsActive ? [pinned, ...entries.filter((entry) => entry !== pinned)] : entries;
         const focus = document.activeElement;
-        featured.append(...ordered.slice(0, 3));
-        archive.append(...ordered.slice(3));
+        const visibleCount=featured.children.length;
+        featured.append(...ordered.slice(0, visibleCount));
+        archive.append(...ordered.slice(visibleCount));
         if (focus instanceof HTMLElement && entries.some((entry) => entry.contains(focus))) {
           if (archive.contains(focus) && !archive.closest('details')?.open) {
             archive.closest('details')?.querySelector('summary')?.focus({ preventScroll: true });
@@ -340,6 +343,7 @@ const expiresOn = (date: string) =>
     font-weight: 800;
   }
   .news-card h3 { margin: .55rem 0 .35rem; font-size: 1.08rem; line-height: 1.22; }
+  .news-grid > li[data-news-entry="moj-stk-premium"] .news-card {border-color:#c3a05b;background:linear-gradient(120deg,#fff9e8,#f1f8f1);box-shadow:0 3px 14px #80652a18;}
   .news-grid > li:first-child .news-card h3 { font-size: 1.32rem; }
   .news-card p, .news-archive p { margin: 0; color: #37565e; line-height: 1.42; }
   .news-body-with-image {
@@ -419,7 +423,7 @@ const expiresOn = (date: string) =>
   .news-archive .news-body { display: block; }
   @media (min-width: 42rem) {
     .news-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .news-grid > li:first-child { grid-column: 1 / -1; }
+    .news-grid > li:first-child, .news-grid > li[data-news-entry="moj-stk-premium"] { grid-column: 1 / -1; }
   }
   @media (min-width: 62rem) {
     .news-grid .news-card { padding: 1rem; }

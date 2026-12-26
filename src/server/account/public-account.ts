@@ -1,3 +1,4 @@
+import {isRunnerDetailFeature} from '../../account/runner-feature-contract.js';
 import {ProfileStore} from './profile.js';
 import {parseContactChoices,PROFILE_CONSENT_VERSION,PROFILE_NAME_CHOICE_VERSION} from '../../account/runner-profile-contract.js';
 import {createAccountHandler,type PublicAccountPolicy} from './handler.js';
@@ -60,7 +61,7 @@ function policy(db:Database,env:PublicAccountEnv,verify:NonNullable<Dependencies
   },
   onActivity:touch,
   async track(owner,kind,now){
-   if(env.STK_RUNNER_PROFILE_ENABLED!=='true'||!['my_races','season','achievements','planner','results','race_day','preferences','registration_link','calendar','groups','search','profile_view'].includes(kind))return false;
+   if(env.STK_RUNNER_PROFILE_ENABLED!=='true'||(!['my_races','season','achievements','planner','results','race_day','preferences','registration_link','calendar','groups','search','profile_view'].includes(kind)&&!isRunnerDetailFeature(kind)))return false;
    const identity=await digest(rateKey,'track:'+Math.floor(now/60)+':'+owner);
    if(!await limit('feature-account',identity,now,60,30)||!await limit('feature-daily','all',now,86400,5000))return false;
    await count('feature_'+kind,now);return true;

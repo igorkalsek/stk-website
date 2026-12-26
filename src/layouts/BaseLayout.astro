@@ -56,7 +56,7 @@ const planner = path === '/moji-teki/' || path === '/en/my-races/';
 const secondaryHomePaths = new Set(['/osebni-koledar/', '/en/personal-calendar/', '/o-projektu/', '/o-projektu-in-zasebnost/', '/zasebnost/', '/pogoji-uporabe/', '/en/terms-of-use/', '/druzinam-prijazni-teki/', '/en/family-friendly-races/', '/skupinski-teki/', '/en/group-runs/']);
 const secondaryFinderPaths = new Set(['/izbor-tekov/', '/en/race-selection/', '/dodaj-ali-popravi-tek/', '/en/add-or-correct-race/']);
 const secondaryOrganiserPaths = new Set(['/za-organizatorje/termini-2027/', '/en/for-organizers/2027-race-dates/']);
-const back = planner ? { href: path, label: english ? 'Back to My races' : 'Nazaj na moje teke' }
+const back = planner ? null
   : secondaryHomePaths.has(path) ? { href: home, label: english ? 'Back to home' : 'Nazaj na naslovnico' }
   : secondaryFinderPaths.has(path) ? { href: finder, label: english ? 'Race finder' : 'Iskalnik tekov' }
   : secondaryOrganiserPaths.has(path) ? { href: organisers, label: english ? 'Back to organisers' : 'Nazaj za organizatorje' }

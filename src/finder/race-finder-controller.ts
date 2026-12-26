@@ -65,6 +65,9 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const resultsTitle = document.querySelector<HTMLElement>('[data-live-results-title]');
   const statusElement = document.querySelector<HTMLElement>('[data-search-status]');
   const seasonPlannerLink = document.querySelector<HTMLAnchorElement>('[data-finder-season-planner]');
+  const returnSeason=document.querySelector<HTMLAnchorElement>('[data-finder-return-season]');
+  const fromSeason=new URLSearchParams(location.search).get('from_season');
+  if(returnSeason&&fromSeason&&/^202[67]$/.test(fromSeason)){returnSeason.hidden=false;returnSeason.href=(locale.language==='en'?'/en/my-races/':'/moji-teki/')+'?view=season&year='+fromSeason;}
   const countElement = document.querySelector<HTMLElement>('[data-result-count]');
   const formElement = document.querySelector<HTMLFormElement>('[data-search-form]');
   const finderControls = formElement?.querySelector<HTMLElement>('[data-finder-controls]');
@@ -536,7 +539,8 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const canonicalPathForState = (finderState = getFinderUrlStateForUrl()) => {
     const urlYear = new URLSearchParams(window.location.search).get('year');
     const year = isSupportedPublicYear(urlYear) ? finderState.year : undefined;
-    return buildFinderUrl(locale.finderPath, { ...finderState, year }, window.location.origin);
+    const path=buildFinderUrl(locale.finderPath, { ...finderState, year }, window.location.origin);
+    return fromSeason&&/^202[67]$/.test(fromSeason)?path+(path.includes('?')?'&':'?')+'from_season='+fromSeason:path;
   };
 
   const syncUrlFromControls = (finderState = getFinderUrlStateForUrl(), push = false) => {
