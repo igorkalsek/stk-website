@@ -609,3 +609,48 @@
 .rd-completed-time input{min-width:0;width:100%;min-height:44px;border:1px solid #d6e0db;border-radius:8px;padding:.5rem;font:inherit}
 .rd-completed-time .muted-note{font-size:.75rem;margin:0}
 @media(max-width:350px){.rd-hero{padding:.75rem}.rd-facts{gap:.5rem}.rd-facts > div+div{padding-left:.5rem}.rd-actions{grid-template-columns:minmax(0,1fr)}.rd-actions .rd-link{grid-column:1}}
+
+/* Moj STK: personal overview instead of a persistent account-management card. */
+.my-races-page .my-races-header.mr-personal-header{position:relative;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;margin:0 0 1rem}
+.mr-personal-header h1{padding-inline-end:7rem;display:flex;align-items:center;gap:.5rem}
+.mr-personal-header .mr-portal-subtitle{color:#60757a;margin:.35rem 0 .9rem;font-size:.95rem}
+.my-races-page .mr-personal-header dl{background:#fff;border:1px solid #dfe8e6;border-radius:17px;padding:.9rem .35rem;gap:.25rem}
+.my-races-page .mr-personal-header dl>div{border-color:#dfe8e6;padding:0 .65rem}
+.my-races-page .mr-personal-header dd{font-size:clamp(1.25rem,3.8vw,1.9rem);color:#15333b;letter-spacing:-.04em}
+.my-races-page .mr-personal-header dd .action-icon{display:none}
+.my-races-page .mr-personal-header dt,.my-races-page .mr-personal-header small{color:#60757a;font-size:.76rem}
+.mr-premium-next{position:relative;isolation:isolate;overflow:hidden;border-radius:20px;background:#104050;color:#fff;padding:clamp(1rem,3vw,1.35rem);margin-top:1rem;box-shadow:0 12px 26px #10405017}
+.mr-premium-next>.race-place-thumbnail{position:absolute;inset:0;z-index:-2;width:100%;height:100%;max-width:none;object-fit:cover;border-radius:0}
+.mr-premium-next::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,#08262bee,#08262b9c 75%,#08262b68),linear-gradient(0deg,#08262bc5,transparent 65%)}
+.mr-premium-next-top{display:flex;justify-content:space-between;align-items:center;gap:.55rem;margin-bottom:.6rem;font-weight:800}
+.mr-premium-next-top>span{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;padding:.35rem .5rem;border:1px solid #ffffff4d;background:#ffffff1a;border-radius:7px}
+.mr-premium-next-top strong{color:#f6cb82;font-size:clamp(.95rem,3vw,1.45rem);text-align:right}
+.mr-premium-next h2{color:#fff;font-size:clamp(1.5rem,4vw,2.1rem);letter-spacing:-.03em;line-height:1.15;margin:.25rem 0;overflow-wrap:anywhere}
+.mr-premium-next p{margin:.45rem 0;color:#e5efed;font-size:.92rem}
+.mr-premium-next-meta{font-weight:750}
+.mr-premium-next-actions{display:flex;gap:.6rem;margin-top:1.1rem;flex-wrap:wrap}
+.mr-premium-next-actions .button{flex:1;min-width:0;min-height:44px;text-align:center;justify-content:center;line-height:1.25;border-radius:10px;font-size:.91rem;padding:.65rem .6rem}
+.mr-premium-next-actions .mr-premium-primary{background:#f0a030;color:#15333b;border-color:#f0a030}
+.mr-premium-next-actions .mr-premium-secondary{background:#ffffff19;color:#fff;border:1px solid #ffffff80}
+.mr-recommendations{background:white;border:1px solid #dfe8e6;border-radius:17px;padding:1rem;margin:1rem 0}
+.mr-recommendation-heading{display:flex;justify-content:space-between;gap:.6rem;align-items:center}
+.mr-recommendation-heading h2{font-size:1.12rem;letter-spacing:-.025em;margin:0;color:#15333b}
+.mr-recommendation-heading a{color:#24665c;font-size:.82rem;font-weight:750;text-align:right}
+.mr-recommendations p{color:#60757a;font-size:.85rem;margin:.5rem 0}
+.mr-recommendations ul{padding:0;margin:0;list-style:none}
+.mr-recommendations li{border-top:1px solid #edf1ed}
+.mr-recommendations li a{display:flex;align-items:center;gap:.65rem;padding:.7rem 0;text-decoration:none}
+.mr-recommendations li a>span:not([aria-hidden]){flex:1;min-width:0;overflow-wrap:anywhere}
+.mr-recommendations li img{width:63px;height:53px;object-fit:cover;border-radius:8px;flex:none}
+.mr-recommendations li strong,.mr-recommendations li small{display:block}
+.mr-recommendations li small{color:#60757a;font-size:.78rem}
+@media(max-width:520px){.mr-personal-header h1{padding-inline-end:3.3rem}.mr-premium-next-actions .button{font-size:.85rem}.my-races-page .mr-personal-header dd{font-size:1.25rem}.my-races-page .mr-personal-header dl>div{padding-inline:.4rem}}
+/* Avoid echoing the large image in the detailed plan card. Use the existing
+   race-day panel and focus target, only simplifying its repeated header. */
+.my-races-page:has([data-mr-premium-next]:not([hidden])) .is-race-day .rd-hero{background:#f3f8f5;color:#15333b;border-bottom:1px solid #dfe8e6;padding:.75rem 1rem}
+.my-races-page:has([data-mr-premium-next]:not([hidden])) .is-race-day .rd-hero::before,.my-races-page:has([data-mr-premium-next]:not([hidden])) .is-race-day .rd-hero>.race-place-thumbnail{display:none}
+.my-races-page:has([data-mr-premium-next]:not([hidden])) .rd-hero .mr-next-label,.my-races-page:has([data-mr-premium-next]:not([hidden])) .rd-hero .my-race-main h3 a,.my-races-page:has([data-mr-premium-next]:not([hidden])) .rd-hero .my-race-main p,.my-races-page:has([data-mr-premium-next]:not([hidden])) .rd-hero .my-race-card-status label{color:#15333b}
+.my-races-page:has([data-mr-premium-next]:not([hidden])) .rd-hero .my-race-main h3{font-size:1.13rem}
+.mr-personal-header:has(.runner-account-preview[data-account-state="guest"]) .mr-portal-subtitle{display:none}
+.mr-premium-nudge{display:flex;align-items:center;justify-content:space-between;gap:.8rem;background:#e5f1e7;border-radius:13px;padding:.85rem 1rem;margin:1rem 0;color:#254c44}
+.mr-premium-nudge p{font-size:.82rem;margin:.25rem 0 0}.mr-premium-nudge a{font-weight:750;font-size:.85rem;text-align:right}

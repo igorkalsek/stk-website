@@ -11,6 +11,7 @@ interface Props {
 
 const { lang, upcomingEvents } = Astro.props;
 const nearbyEnabled = import.meta.env.PUBLIC_STK_NEARBY_ENABLED === '1';
+const personalDashboardEnabled = import.meta.env.PUBLIC_STK_RUNNER_ACCOUNT_ENABLED === 'true' && import.meta.env.PUBLIC_STK_RUNNER_PROFILE_ENABLED === 'true';
 const en = lang === 'en';
 const eventPath = en ? buildEnglishEventDetailPath : buildEventDetailPath;
 const racePrefix = en ? '/en/races/' : '/tek/';
@@ -39,6 +40,7 @@ const icons = {
 type NewsItem = {
   id: string;
   requiresNearby?: boolean;
+  requiresPersonalDashboard?: boolean;
   date: string;
   icon: keyof typeof icons;
   href: string;
@@ -67,6 +69,11 @@ const news = [
     id: 'race-day', date: '2026-12-25', icon: 'start', href: myRacesBase,
     sl: { title: 'Dan tekme v Mojih tekih', description: 'Shranite tek. Ko se približa, najdete izbrano disciplino, potrjen štart, uradne povezave in navodila na enem mestu. Po tekmi dodajte svoj čas.', cta: 'Odprite Moje teke' },
     en: { title: 'Race day in My races', description: 'Save a race. As it approaches, find your discipline, verified start and official links in one place. Record your own time after the race.', cta: 'Open My races' }
+  },
+  {
+    id: 'moj-stk-premium', date: '2026-12-26', icon: 'season', href: myRacesBase, requiresPersonalDashboard: true,
+    sl: { title: 'Moj STK: vaša tekaška sezona', description: 'Z brezplačnim računom imejte naslednji tek, odštevanje, načrt sezone in osebne predloge na vseh napravah. Prijava ni obvezna.', cta: 'Odprite Moj STK' },
+    en: { title: 'My STK: your running season', description: 'With a free account, keep your next race, countdown, season plan and personal recommendations on every device. Signing in is optional.', cta: 'Open My STK' }
   },
   {
     id: 'my-races-completed-distance', date: '2026-12-19', icon: 'season', href: myRacesPath,
@@ -153,11 +160,11 @@ const settings: { editorial?: { id: typeof news[number]['id']; expiresOn: string
 const { editorial } = settings;
 const entries: readonly NewsItem[] = news;
 const sortedNews = entries
-  .filter((item) => item.date <= today && (!item.requiresNearby || nearbyEnabled))
+  .filter((item) => item.date <= today && (!item.requiresNearby || nearbyEnabled) && (!item.requiresPersonalDashboard || personalDashboardEnabled))
   .sort((a, b) => b.date.localeCompare(a.date));
-// Race day is promoted contextually via My STK and saved-race profiles; keep the
-// existing featured news (including STK Data) in place.
-const featuredNews = sortedNews.filter(item=>item.id!=='race-day').slice(0,3);
+// Personal dashboard and Race day are promoted through existing contextual links;
+// keep STK Data as the editorial lead and the other featured news in place.
+const featuredNews = sortedNews.filter(item=>item.id!=='race-day'&&item.id!=='moj-stk-premium').slice(0,3);
 const groups = [
   { archive: false, items: featuredNews },
   { archive: true, items: sortedNews.filter(item=>!featuredNews.includes(item)) }
