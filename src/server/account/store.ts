@@ -16,7 +16,8 @@ export class AccountStore {
  }
  async lookup(hash:string,now:number){return this.q('SELECT s.account_id,s.created_at,s.expires_at FROM runner_sessions s JOIN runner_accounts a ON a.account_id=s.account_id WHERE s.token_hash=? AND s.expires_at>?',hash,now).first<Session>();}
  async logout(hash:string){await this.q('DELETE FROM runner_sessions WHERE token_hash=?',hash).run();}
- async delete(owner:string,sessionHash?:string,now?:number){const r=await (sessionHash?this.q('DELETE FROM runner_accounts WHERE account_id=? AND EXISTS(SELECT 1 FROM runner_sessions WHERE token_hash=? AND account_id=? AND expires_at>?)',owner,sessionHash,owner,now):this.q('DELETE FROM runner_accounts WHERE account_id=?',owner)).run();return r.meta.changes===1;}
+ // D1 changes can include cascaded session deletions; verify the exact returned account instead.
+ async delete(owner:string,sessionHash?:string,now?:number){const r=await (sessionHash?this.q('DELETE FROM runner_accounts WHERE account_id=? AND EXISTS(SELECT 1 FROM runner_sessions WHERE token_hash=? AND account_id=? AND expires_at>?) RETURNING account_id',owner,sessionHash,owner,now):this.q('DELETE FROM runner_accounts WHERE account_id=? RETURNING account_id',owner)).first<{account_id:string}>();return r?.account_id===owner;}
  async read(owner:string):Promise<AccountView|null>{
   const x=await this.q('SELECT revision,payload FROM runner_accounts WHERE account_id=?',owner).first<{revision:number;payload:string}>();if(!x)return null;
   const data=parseAccount(JSON.parse(x.payload));if(!data)throw Error('account data corrupt');return {...data,revision:x.revision};

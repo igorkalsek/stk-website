@@ -10,7 +10,8 @@ const schema=await readFile(new URL('../../src/server/account/schema-public.sql'
 const okProof=()=>({success:true,hostname:'tekaski-koledar.si',action:'runner-account-start',challenge_ts:new Date().toISOString()});
 function setup(){const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');db.exec(schema);
  let verified=0;let proof=okProof;
- const api={prepare:sql=>({bind:(...args)=>({first:async()=>db.prepare(sql).get(...args)??null,run:async()=>({meta:{changes:Number(db.prepare(sql).run(...args).changes)}})})})};
+ // Model D1 total changes, including session rows removed by foreign-key cascade.
+ const api={prepare:sql=>({bind:(...args)=>({first:async()=>db.prepare(sql).get(...args)??null,run:async()=>{const before=Number(db.prepare('SELECT total_changes() n').get().n);db.prepare(sql).run(...args);return {meta:{changes:Number(db.prepare('SELECT total_changes() n').get().n)-before}};}})})};
  const env={STK_RUNNER_ACCOUNT_ENABLED:'true',STK_RUNNER_REGISTRATION_ENABLED:'true',STK_RUNNER_ACCESS_MODE:'public',STK_RUNNER_PUBLIC_DB:api,STK_RUNNER_GOOGLE_CLIENT_ID:'synthetic',STK_RUNNER_GOOGLE_CLIENT_SECRET:'fixture',STK_RUNNER_SUBJECT_SECRET:'s'.repeat(48),STK_RUNNER_RATE_SECRET:'r'.repeat(48),STK_TURNSTILE_SECRET_KEY:'synthetic-no-network',STK_RUNNER_POLICY_APPROVED:PUBLIC_POLICY_VERSION};
  const route=createPublicAccountRoute({provider:{authorize({state}){return 'https://accounts.google.com/test?state='+state;},exchange:async p=>p.code},verify:async()=>{verified++;return proof();}});
  const request=async(jar,action,body,options={})=>{const url=(options.origin||origin)+'/api/runner-account?action='+action;const h=new Headers({'CF-Connecting-IP':'192.0.2.10',...(body===undefined?{}:{Origin:origin,'Content-Type':'application/json'}),...options.headers});if(jar.size)h.set('Cookie',[...jar.entries()].map(x=>x.join('=')).join('; '));const r=await route(new Request(url,{method:body===undefined?'GET':'POST',headers:h,...(body===undefined?{}:{body:JSON.stringify(body)})}),options.env||env);for(const c of r.headers.getSetCookie()){const m=/^([^=]+)=([^;]*)/.exec(c);if(m){if(!m[2])jar.delete(m[1]);else jar.set(m[1],m[2]);}}return r;};
@@ -48,8 +49,10 @@ test('public candidate two distinct accounts and two devices: real session rules
  const write=await t.request(a,'sync',{context:v.context,revision:0,data});assert.equal(write.status,200);
  const bv=await (await t.request(b,'data')).json();assert.equal(bv.data.races[0].status,'planning');assert.equal((await(await t.request(c,'data')).json()).data.races.length,0);
  assert.equal((await t.request(b,'sync',{context:bv.context,revision:0,data})).status,409);
+ assert.equal((await t.request(c,'delete',{context:v.context,confirm:true})).status,409);
  assert.equal((await t.request(a,'delete',{context:v.context,confirm:true})).status,200);
- assert.equal((await t.request(b,'data')).status,401);
+ assert.equal(a.has('__Host-stk-runner'),false);assert.equal(a.has('__Host-stk-runner-hint'),false);
+ assert.equal((await t.request(b,'data')).status,401);assert.equal((await t.request(c,'data')).status,200);
  const rows=t.db.prepare('select day,kind,total from runner_public_daily').all();assert.equal(rows.find(x=>x.kind==='registration').total,2);assert.equal(rows.find(x=>x.kind==='sync').total,1);assert.equal(rows.find(x=>x.kind==='delete').total,1);assert(!JSON.stringify(rows).includes('Krvavec'));
  assert.equal(t.db.prepare('select count(*) n from runner_accounts').get().n,1);
  assert.equal(t.db.prepare('select count(*) n from runner_sessions s left join runner_accounts a using(account_id) where a.account_id is null').get().n,0);
