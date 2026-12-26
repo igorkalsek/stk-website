@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS runner_profiles (
  revision INTEGER NOT NULL DEFAULT 0 CHECK(revision>=0),
  preferences TEXT NOT NULL DEFAULT '{"version":1,"distanceBuckets":[],"surfaceCategories":[],"regions":[],"familyFriendly":false,"active":false}',
  display_name TEXT CHECK(display_name IS NULL OR length(display_name) BETWEEN 1 AND 60),
+ season_goals_json TEXT,
  contact_cipher TEXT,
  alerts INTEGER NOT NULL DEFAULT 0 CHECK(alerts IN(0,1)),
  news INTEGER NOT NULL DEFAULT 0 CHECK(news IN(0,1)),

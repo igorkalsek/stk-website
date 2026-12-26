@@ -71,3 +71,113 @@
 
 .mr-obzorje-personal .runner-account-preview[data-account-state="member"] .runner-profile-trigger:focus-visible { outline: 3px solid #ffc875; outline-offset: 3px; }
 @media (max-width:350px){.my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal h1{font-size:clamp(1.45rem,6.7vw,1.8rem);padding-inline-end:43%}.my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal .mr-portal-mark{padding:.2rem}.my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal [data-my-races-stats] dd{font-size:1.24rem}}
+
+/* Signed-in V2: scenic personal hero, useful KPIs and stable tab location.
+   The source image is the existing Obzorje C motif credited under image sources. */
+.my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-personal-header {
+  margin-bottom:0;
+}
+.my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal {
+  margin-bottom:0;
+  background:#083744;
+  overflow:clip;
+}
+.mr-obzorje-personal:has(.runner-account-preview[data-account-state="member"])::before {
+  background:
+    linear-gradient(90deg,#082f3a 13%,#0a3846ee 36%,#0a384682 67%,#0a384640 100%),
+    linear-gradient(0deg,#082f3afe 3%,#082f3a45 80%),
+    url('/images/obzorje/C1650.webp') right 42% / 64% auto no-repeat;
+  background-color:#083744;
+}
+.mr-obzorje-personal:has(.runner-account-preview[data-account-state="member"])::after {
+  inset:0; width:auto;height:auto;transform:none;
+  background:repeating-radial-gradient(ellipse at 2% 2%,transparent 0 25px,#b6d5bd13 26px 27px,transparent 28px 43px);
+  mask-image:linear-gradient(90deg,black,transparent 48%);
+}
+.my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal h1 {
+  font-size:.75rem;line-height:1.35;letter-spacing:.13em;text-transform:uppercase;
+  color:#c4dfd6;font-weight:800;margin-bottom:.3rem;gap:.35rem;padding-inline-end:0;
+}
+.mr-obzorje-personal:has(.runner-account-preview[data-account-state="member"]) .mr-portal-mark {
+  display:none;
+}
+.my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal .mr-portal-subtitle {
+  color:white;font-size:clamp(1.7rem,3.8vw,2.4rem);font-weight:850;
+  line-height:1.12;letter-spacing:-.04em;margin:.2rem 0 1.15rem;max-width:100%;
+  padding-inline-end:min(210px,36%);
+  overflow-wrap:anywhere;
+}
+.my-races-page .mr-obzorje-personal .runner-account-preview[data-account-state="member"] .runner-profile-trigger {
+  background:#0b3e4be8;border-color:#ffffff60;box-shadow:0 5px 16px #082a3733;color:white;
+}
+.my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal [data-my-races-stats] dl>div {
+  background:#0d3945dc;border:1px solid #a9c5be59;box-shadow:0 4px 12px #06293436;min-width:0;
+}
+.my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal [data-my-races-stats] dl>div:first-child dd .action-icon {
+  color:#ffca81;background:#fbc3741c;border-color:#fbd18d30;
+}
+.my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal [data-my-races-stats] dl>div:nth-child(3) dd .action-icon {
+  color:#aedfd8;background:#8ccdc51a;border-color:#9bd7d141;
+}
+.my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal [data-my-races-stats] dd {
+  overflow-wrap:anywhere;line-height:1.12;letter-spacing:-.025em;
+}
+.my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-dashboard-overview:not(:has(>[data-mr-premium-next]:not([hidden]),>[data-mr-season-overview]:not([hidden]))) {
+  display:none;
+}
+.my-races-page [data-my-races-panel="plan"] > .mr-dashboard-overview {
+  grid-column:1/-1;
+}
+@media(min-width:700px) {
+  .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal [data-my-races-stats] dl>div {
+    position:relative;padding-inline-start:67px!important;min-height:77px;
+  }
+  .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal [data-my-races-stats] dd .action-icon {
+    position:absolute;left:13px;top:50%;transform:translateY(-50%);
+    width:42px;height:42px;border-radius:12px;
+  }
+  .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal [data-my-races-stats] dd {
+    font-size:clamp(1.45rem,2.2vw,1.9rem);display:block;
+  }
+  .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal [data-my-races-stats] dt small {
+    display:inline;
+  }
+}
+@media(max-width:699px) {
+  .mr-obzorje-personal:has(.runner-account-preview[data-account-state="member"])::before {
+    background-image:
+      linear-gradient(90deg,#082f3a 7%,#0a3846e8 40%,#0a38467c 72%,#0a384650 100%),
+      linear-gradient(0deg,#082f3afe 4%,#082f3a48 90%),
+      url('/images/obzorje/C900.webp');
+    background-size:auto,auto,auto 100%;
+    background-position:right,right,77% center;
+  }
+  .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal [data-my-races-stats] dd {
+    display:flex;flex-direction:column;align-items:flex-start;font-size:clamp(1.05rem,4.7vw,1.48rem);
+  }
+  .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal [data-my-races-stats] dd .action-icon {flex:none}
+}
+@media(max-width:520px) {
+  .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal {padding:13px 10px 10px}
+  .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal h1 {font-size:.68rem}
+  .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal .mr-portal-subtitle {
+    font-size:clamp(1.45rem,6.45vw,1.85rem);padding-inline-end:48px;margin:0 0 .85rem;
+  }
+  .my-races-page .mr-obzorje-personal .runner-account-preview[data-account-state="member"] [data-account-controls] {top:11px!important;right:11px!important}
+  .my-races-page .mr-obzorje-personal .runner-account-preview[data-account-state="member"] .runner-profile-trigger {
+    padding:4px;box-sizing:border-box;min-width:44px;min-height:44px;justify-content:center;
+  }
+  .my-races-page .mr-obzorje-personal .runner-account-preview[data-account-state="member"] .runner-avatar-identity,
+  .my-races-page .mr-obzorje-personal .runner-account-preview[data-account-state="member"] .runner-profile-trigger>.runner-profile-chevron {
+    display:none;
+  }
+  .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal [data-my-races-stats] dl>div {
+    padding:8px 6px!important;
+  }
+  .my-races-page:has(.runner-account-preview[data-account-state="member"]) .my-races-tabs button {
+    min-width:0;padding-inline:.25rem;font-size:clamp(.65rem,2.95vw,.83rem);
+  }
+}
+.mr-dashboard-overview:not(:has(>[data-mr-premium-next]:not([hidden]),>[data-mr-season-overview]:not([hidden]))) {
+  display:none;
+}

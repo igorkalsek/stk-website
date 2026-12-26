@@ -2,6 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {createHmac} from 'node:crypto';
+import {generateKeyPair,SignJWT} from 'jose';
+import {googleProvider,googleIdentityFromClaims,verifyGoogleClaims} from '../../.cache/account-test/src/server/account/google.js';
 import {readFile} from 'node:fs/promises';
 import {createPublicAccountRoute,PUBLIC_ACCOUNT_ORIGIN,PUBLIC_POLICY_VERSION} from '../../.cache/account-test/src/server/account/public-account.js';
 import {isPrivateAccountAnalytics} from '../../.cache/account-test/src/lib/stkAnalytics.js';
@@ -13,7 +15,7 @@ function setup(){const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_k
  // Model D1 total changes, including session rows removed by foreign-key cascade.
  const api={prepare:sql=>({bind:(...args)=>({first:async()=>db.prepare(sql).get(...args)??null,run:async()=>{const before=Number(db.prepare('SELECT total_changes() n').get().n);db.prepare(sql).run(...args);return {meta:{changes:Number(db.prepare('SELECT total_changes() n').get().n)-before}};}})})};
  const env={STK_RUNNER_ACCOUNT_ENABLED:'true',STK_RUNNER_REGISTRATION_ENABLED:'true',STK_RUNNER_ACCESS_MODE:'public',STK_RUNNER_PUBLIC_DB:api,STK_RUNNER_GOOGLE_CLIENT_ID:'synthetic',STK_RUNNER_GOOGLE_CLIENT_SECRET:'fixture',STK_RUNNER_SUBJECT_SECRET:'s'.repeat(48),STK_RUNNER_RATE_SECRET:'r'.repeat(48),STK_TURNSTILE_SECRET_KEY:'synthetic-no-network',STK_RUNNER_POLICY_APPROVED:PUBLIC_POLICY_VERSION};
- const route=createPublicAccountRoute({provider:{authorize({state}){return 'https://accounts.google.com/test?state='+state;},exchange:async p=>p.contact?{subject:p.code,email:p.code+'@example.invalid'}:p.code},verify:async()=>{verified++;return proof();}});
+ const route=createPublicAccountRoute({provider:{authorize({state}){return 'https://accounts.google.com/test?state='+state;},exchange:async p=>({subject:p.code,email:p.code+'@example.invalid',givenName:p.code==='invalid-name'?'<script>':p.code==='missing-name'?undefined:'Črt'})},verify:async()=>{verified++;return proof();}});
  const request=async(jar,action,body,options={})=>{const url=(options.origin||origin)+'/api/runner-account?action='+action;const h=new Headers({'CF-Connecting-IP':'192.0.2.10',...(body===undefined?{}:{Origin:origin,'Content-Type':'application/json'}),...options.headers});if(jar.size)h.set('Cookie',[...jar.entries()].map(x=>x.join('=')).join('; '));const r=await route(new Request(url,{method:body===undefined?'GET':'POST',headers:h,...(body===undefined?{}:{body:JSON.stringify(body)})}),options.env||env);for(const c of r.headers.getSetCookie()){const m=/^([^=]+)=([^;]*)/.exec(c);if(m){if(!m[2])jar.delete(m[1]);else jar.set(m[1],m[2]);}}return r;};
  const startBody={returnPath:'/moji-teki/',turnstileToken:'test-token',ageConfirmed:true,policyVersion:PUBLIC_POLICY_VERSION};
  async function login(jar,who='a'){const r=await request(jar,'start',startBody);assert.equal(r.status,200);const state=new URL((await r.json()).url).searchParams.get('state');const cb=await request(jar,'callback&state='+state+'&code='+who);assert.match(cb.headers.get('Location'),/account=ready/);assert.equal(jar.get('__Host-stk-runner-hint'),'1');return cb;}
@@ -137,4 +139,38 @@ test('directory relay is domain-separated and only returns minimal authorised fi
  const r=await directory(signed('stk-runner-directory-v1:0'));assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'private, no-store');const d=await r.json();assert.equal(d.accounts.length,1);assert.deepEqual(Object.keys(d.accounts[0]).sort(),['active','alerts','created','email','id','news']);
  assert.equal(d.accounts[0].email,null);assert(!JSON.stringify(d).includes('subject_hash'));
  const m=await route(new Request(origin+'/api/runner-account?action=metrics',{method:'POST',headers:signed('stk-runner-metrics-v1')}),t.env);assert.equal(m.status,200);const metrics=await m.json();assert.equal(metrics.growth.accounts,1);assert.equal(metrics.growth.active7,1);assert.equal(metrics.growth.contacts,0);assert(!JSON.stringify(metrics).includes(d.accounts[0].id));
+ }finally{t.db.close()}});
+
+const nameChoice='2027-01-01-name-v1';
+const goalPrefs={version:1,distanceBuckets:[],surfaceCategories:[],regions:[],familyFriendly:false,active:false};
+async function chosenLogin(t,jar,code,extra={}){const r=await t.request(jar,'start',{...t.startBody,...extra});assert.equal(r.status,200);const state=new URL((await r.json()).url).searchParams.get('state');const cb=await t.request(jar,'callback&state='+state+'&code='+code);assert.match(cb.headers.get('Location'),/account=ready/);}
+test('optional first name uses explicit profile scope and verified Google given name only',async()=>{
+ const provider=googleProvider('client','secret');const fields={state:'state',nonce:'nonce',challenge:'challenge',redirect:'https://example.invalid'};for(const [extra,scope] of [[{},'openid'],[{contact:true},'openid email'],[{givenName:true},'openid profile'],[{contact:true,givenName:true},'openid email profile']])assert.equal(new URL(await provider.authorize({...fields,...extra})).searchParams.get('scope'),scope);
+ const {privateKey,publicKey}=await generateKeyPair('RS256');const key=async()=>publicKey;const token=await new SignJWT({nonce:'nonce',given_name:'Črt',family_name:'Secret',picture:'https://example.invalid/photo',email:'fixture@example.invalid',email_verified:true}).setProtectedHeader({alg:'RS256'}).setIssuer('https://accounts.google.com').setAudience('client').setSubject('subject').setIssuedAt().setExpirationTime('5m').sign(privateKey);
+ const claims=await verifyGoogleClaims(token,'client','nonce',key);await assert.rejects(verifyGoogleClaims(token,'wrong','nonce',key));await assert.rejects(verifyGoogleClaims(token,'client','wrong',key));
+ assert.equal(googleIdentityFromClaims(claims,'openid profile',false,false),'subject');assert.deepEqual(googleIdentityFromClaims(claims,'openid https://www.googleapis.com/auth/userinfo.profile',false,true),{subject:'subject',givenName:'Črt'});assert.deepEqual(googleIdentityFromClaims(claims,'openid',false,true),{subject:'subject'});assert.deepEqual(googleIdentityFromClaims(claims,undefined,false,true),{subject:'subject'});assert.deepEqual(googleIdentityFromClaims({...claims,given_name:'<script>'},'profile',false,true),{subject:'subject'});assert.deepEqual(googleIdentityFromClaims(claims,'openid email',true,false),{subject:'subject',email:'fixture@example.invalid'});
+});
+test('optional first name initializes new account only; saves, explicit clear, missing and invalid claims preserved',async()=>{const t=setup(),a=new Map(),b=new Map(),c=new Map();try{
+ assert.equal((await t.request(a,'start',{...t.startBody,nameChoice})).status,400);t.env.STK_RUNNER_PROFILE_ENABLED='true';assert.equal((await t.request(a,'start',{...t.startBody,nameChoice:'invalid'})).status,400);
+ await chosenLogin(t,a,'first',{nameChoice});let p=(await(await t.request(a,'profile')).json()).profile;assert.equal(p.displayName,'Črt');assert.equal(p.email,null);assert.equal(p.alerts,false);assert.equal(p.news,false);
+ await chosenLogin(t,b,'ordinary');assert.equal((await(await t.request(b,'profile')).json()).profile.displayName,null);
+ const data=(await(await t.request(a,'data')).json());const body={context:data.context,revision:p.revision,preferences:goalPrefs,contact:{alerts:false,news:false},contactPolicy:'2027-01-01-v3'};assert.equal((await t.request(a,'profile',{...body,displayName:'Moj vzdevek'})).status,200);
+ await chosenLogin(t,c,'first',{nameChoice});p=(await(await t.request(c,'profile')).json()).profile;assert.equal(p.displayName,'Moj vzdevek');let cv=(await(await t.request(c,'data')).json());assert.equal((await t.request(c,'profile',{...body,context:cv.context,revision:p.revision,displayName:null})).status,200);
+ await chosenLogin(t,new Map(),'first',{nameChoice});assert.equal((await(await t.request(c,'profile')).json()).profile.displayName,null);
+ for(const name of ['invalid-name','missing-name']){const j=new Map();await chosenLogin(t,j,name,{nameChoice});assert.equal((await(await t.request(j,'profile')).json()).profile.displayName,null);}
+ const both=new Map();await chosenLogin(t,both,'both',{nameChoice,contact:{alerts:true,news:false},contactPolicy:'2027-01-01-v3'});p=(await(await t.request(both,'profile')).json()).profile;assert.equal(p.displayName,'Črt');assert.equal(p.email,'both@example.invalid');assert.equal(p.alerts,true);assert.equal(p.news,false);
+ }finally{t.db.close()}});
+test('season goals are private by edition, validated, CAS protected, survive legacy profile save and export, clear and delete',async()=>{const t=setup(),a=new Map(),b=new Map(),c=new Map();try{
+ t.env.STK_RUNNER_PROFILE_ENABLED='true';await t.login(a);await t.login(b);await t.login(c,'other');
+ const d=(await(await t.request(a,'data')).json());const bd=(await(await t.request(b,'data')).json());const p=(await(await t.request(a,'profile')).json()).profile;assert.deepEqual(p.seasonGoals,{});
+ const body={context:d.context,revision:p.revision,preferences:goalPrefs,contact:{alerts:false,news:false},contactPolicy:'2027-01-01-v3'};
+ for(const goals of [null,[],{'2025':1},{'2028':1},{'2026':0},{'2026':201},{'2027':1.2},{'2027':'5'}])assert.equal((await t.request(a,'profile',{...body,seasonGoals:goals})).status,400);
+ const goals={'2026':12,'2027':24};assert.equal((await t.request(a,'profile',{...body,seasonGoals:goals})).status,200);
+ assert.equal((await t.request(b,'profile',{...body,context:bd.context,seasonGoals:{'2027':99}})).status,409);
+ let newer=(await(await t.request(b,'profile')).json()).profile;assert.deepEqual(newer.seasonGoals,goals);assert.deepEqual((await(await t.request(c,'profile')).json()).profile.seasonGoals,{});
+ assert.equal((await t.request(b,'profile',{...body,context:bd.context,revision:newer.revision,displayName:'Tekač'})).status,200);newer=(await(await t.request(a,'profile')).json()).profile;assert.deepEqual(newer.seasonGoals,goals);assert.equal(newer.displayName,'Tekač');
+ assert.deepEqual((await(await t.request(a,'export')).json()).profile.seasonGoals,goals);
+ assert.equal((await t.request(a,'profile',{...body,revision:newer.revision,seasonGoals:{'2027':24}})).status,200);newer=(await(await t.request(a,'profile')).json()).profile;assert.deepEqual(newer.seasonGoals,{'2027':24});
+ assert.equal((await t.request(a,'profile',{...body,revision:newer.revision,seasonGoals:{}})).status,200);assert.deepEqual((await(await t.request(a,'profile')).json()).profile.seasonGoals,{});
+ assert.equal((await t.request(a,'delete',{context:d.context,confirm:true})).status,200);assert.equal(t.db.prepare('select count(*) n from runner_profiles').get().n,0);
  }finally{t.db.close()}});

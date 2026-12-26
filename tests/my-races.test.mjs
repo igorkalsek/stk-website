@@ -292,7 +292,11 @@ describe('my races page source contract', () => {
       assert.match(page, /<MyRacesHeader language=/);
       assert.match(page, /data-my-races-completion-status role="status"/);
     }
-    assert.match(readFileSync('src/components/MyRacesHeader.astro', 'utf8'), /data-my-races-update-status-mount/);
+    for (const page of [sl, en]) {
+      assert.ok(page.indexOf('data-my-races-update-status-mount') > page.indexOf('data-my-races-tab=\"season\"'));
+      assert.ok(page.indexOf('data-mr-premium-next') > page.indexOf('data-my-races-tab=\"season\"'));
+      assert.match(page, /data-my-races-update-status-mount/);
+    }
     assert.match(client, /data-my-races-update-status[^>]*>\$\{escapeHtml\(labels\.updating\)\}/);
     assert.match(client, /role="status" aria-live="polite" data-my-races-update-status/);
     assert.match(client, /seasonMount\.removeAttribute\('aria-live'\)/);
