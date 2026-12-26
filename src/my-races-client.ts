@@ -1,4 +1,4 @@
-import {accountPreviewEnabled,readyRunnerStorage,getRunnerStorage,isRunnerAccount} from './account/runner-storage.js';
+import {accountPreviewEnabled,readyRunnerStorage,getRunnerStorage,isRunnerAccount,getRunnerAccount,getGuestStorage} from './account/runner-storage.js';
 import { effectiveRaceDayDate, sortByRaceDayDate, hasUpcomingRaceDayAfterFirstDay, raceDayChoices, raceDayEditionMatches, raceDayEligible, renderRaceDayPanel, renderCompletedTimeEditor, parseCompletedTime, selectedRaceDayChoice } from './utils-race-day.js';
 import { renderOfficialResults } from './utils-official-results.js';
 import { openSeasonShareCard } from './season-share-card.js';
@@ -97,10 +97,13 @@ export const getStorage = (): MinimalStorage | null => {
   return getRunnerStorage();
 };
 
+// Guest backups never read or write the signed-in account adapter.
+const guestBackupAllowed = () => !accountPreviewEnabled || getRunnerAccount().mode === 'guest';
+const guestBackupStorage = () => guestBackupAllowed() ? getGuestStorage() : null;
+
 export const initMyRacesBackup = (root = document) => {
   const panel = root.querySelector<HTMLElement>('[data-my-races-backup]');
   if (!panel || panel.dataset.backupReady === 'true') return;
-  if(isRunnerAccount()){panel.hidden=true;return;}
   panel.dataset.backupReady = 'true';
   if (window.location.hash === '#my-races-backup') {
     const disclosure = panel.querySelector<HTMLDetailsElement>('details');
@@ -123,8 +126,16 @@ export const initMyRacesBackup = (root = document) => {
     if (fileInput) fileInput.value = '';
     if (confirm) confirm.disabled = true;
   };
+  const updateBackupVisibility = () => {
+    const selected = root.querySelector<HTMLElement>('[data-my-races-tab][aria-selected="true"]')?.dataset.myRacesTab;
+    panel.hidden = !guestBackupAllowed() || selected === 'planner';
+    if (!guestBackupAllowed()) { reset(); message(''); }
+  };
+  window.addEventListener('stk:account-loaded', updateBackupVisibility);
+  updateBackupVisibility();
   panel.querySelector<HTMLButtonElement>('[data-backup-export]')?.addEventListener('click', () => {
-    const storage = getStorage();
+    if (!guestBackupAllowed()) return;
+    const storage = guestBackupStorage();
     const backup = storage ? createMyRacesBackup(storage) : null;
     if (!backup) { message(en ? 'Unable to read your saved data safely.' : 'Shranjene podatke trenutno ni mogoče varno prebrati.'); return; }
     try {
@@ -140,17 +151,18 @@ export const initMyRacesBackup = (root = document) => {
       message(en ? 'Backup downloaded. Keep this file private.' : 'Varnostna kopija je prenesena. Datoteko hranite zasebno.');
     } catch { message(en ? 'The backup could not be downloaded.' : 'Varnostne kopije ni bilo mogoče prenesti.'); }
   });
-  panel.querySelector<HTMLButtonElement>('[data-backup-import]')?.addEventListener('click', () => fileInput?.click());
+  panel.querySelector<HTMLButtonElement>('[data-backup-import]')?.addEventListener('click', () => { if (guestBackupAllowed()) fileInput?.click(); });
   fileInput?.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
     reset();
-    if (!file) return;
+    if (!file || !guestBackupAllowed()) return;
     if (file.size > MY_RACES_BACKUP_MAX_BYTES) {
       message(en ? 'The selected file is too large.' : 'Izbrana datoteka je prevelika.'); return;
     }
     try {
       const backup = parseMyRacesBackup(await file.text());
-      const storage = getStorage();
+      if (!guestBackupAllowed()) return;
+      const storage = guestBackupStorage();
       const plan = backup && storage ? planMyRacesRestore(storage, backup) : null;
       if (!backup || !plan) throw new Error('Invalid or incompatible backup');
       pending = backup;
@@ -166,7 +178,8 @@ export const initMyRacesBackup = (root = document) => {
   });
   panel.querySelector<HTMLButtonElement>('[data-backup-cancel]')?.addEventListener('click', () => { reset(); message(''); });
   confirm?.addEventListener('click', () => {
-    const storage = getStorage();
+    if (!guestBackupAllowed()) { reset(); return; }
+    const storage = guestBackupStorage();
     const result = pending && storage ? applyMyRacesRestore(storage, pending) : null;
     if (!result) {
       message(en ? 'Restore failed. Check your current saved races before retrying.' : 'Obnovitev ni uspela. Pred ponovnim poskusom preverite obstoječe teke.');
@@ -686,7 +699,7 @@ export const initMyRacesTabs = (root = document) => {
     const feedback = root.querySelector<HTMLElement>('[data-sp-plan-feedback]');
     if (feedback && selected !== 'plan') feedback.hidden = true;
     const backup = root.querySelector<HTMLElement>('[data-my-races-backup]');
-    if (backup) backup.hidden = selected === 'planner';
+    if (backup) backup.hidden = !guestBackupAllowed() || selected === 'planner';
     if (updateUrl) {
       const url = new URL(location.href);
       if (selected === 'planner') url.searchParams.set('view', 'planner');

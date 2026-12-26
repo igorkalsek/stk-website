@@ -9,14 +9,14 @@ const browser=await chromium.launch({headless:true});
 let checks=0;const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
 try{
  for(const [width,language] of [[320,'sl'],[390,'en'],[1440,'sl']]){
-  const context=await browser.newContext({viewport:{width,height:900}});let api=0,challenge=0,startBody=null,errors=[];
+  const context=await browser.newContext({viewport:{width,height:900}});let api=0,challenge=0,startBody=null,errors=[],fakeSignedIn=false,writeCalls=0;
   // Entire test intercepts the canonical host locally; never reaches STK or a real Google/Turnstile service.
   await context.route('**/*',async r=>{
    const u=new URL(r.request().url());
    if(u.hostname==='challenges.cloudflare.com'){challenge++;return r.fulfill({contentType:'application/javascript',body:"window.turnstile={render:(node,options)=>{node.textContent='Synthetic test';setTimeout(()=>options.callback('synthetic-browser-token'),0);return 'test';},remove:()=>{}};"})}
    if(u.hostname==='stk-master-api.igor-kalsek.workers.dev'){const year=u.searchParams.get('year')||'2026';const file=(u.pathname.includes('additional')?'additional-':'master-')+year+'.json';try{return r.fulfill({contentType:'application/json',body:await readFile(resolve(snapshot,file))})}catch{return r.fulfill({status:404})}}
    if(u.origin!==origin)return r.abort();
-   if(u.pathname==='/api/runner-account'){api++;if(u.searchParams.get('action')==='start'){startBody=r.request().postDataJSON();return r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({ok:false,code:'unavailable'})})}return r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({ok:false,code:'unavailable'})});}
+   if(u.pathname==='/api/runner-account'){api++;if(fakeSignedIn){if(r.request().method()==='POST')writeCalls++;const action=u.searchParams.get('action');if(action==='session')return r.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,signedIn:true})});if(action==='data')return r.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,data:{races:[],snapshots:[],deleted:[],revision:0},context:'x'.repeat(43),canDelete:true})});}if(u.searchParams.get('action')==='start'){startBody=r.request().postDataJSON();return r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({ok:false,code:'unavailable'})})}return r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({ok:false,code:'unavailable'})});}
    if(u.pathname.startsWith('/api/'))return r.fulfill({status:404});
    const file=resolve(root,'.'+u.pathname+(u.pathname.endsWith('/')?'index.html':''));if(!file.startsWith(root+'/'))return r.abort();try{return r.fulfill({contentType:mime[extname(file)]||'application/octet-stream',...(file.endsWith('.html')?{headers:{'Content-Security-Policy':csp,'X-Frame-Options':'DENY'}}:{}),body:await readFile(file)})}catch{return r.fulfill({status:404})}
   });
@@ -30,6 +30,20 @@ try{
   await panel.getByRole('checkbox').check();await panel.getByRole('button',{name:en?'Continue':'Nadaljuj',exact:true}).click();
   await panel.getByText(en?'Sign-in is unavailable. Your local races remain accessible.':'Prijava ni na voljo. Vaši lokalni teki ostajajo dostopni.').waitFor();
   assert.equal(challenge,1);assert.equal(api,1);assert.equal(startBody.adultConfirmed,true);assert.equal(startBody.turnstileToken,'synthetic-browser-token');checks++;
+  // Guest controls work in the appropriate tabs before signing in.
+  const backup=page.locator('[data-my-races-backup]');await page.locator('[data-my-races-tab="plan"]').click();assert.equal(await backup.isVisible(),true);checks++;
+  await page.locator('[data-my-races-tab="planner"]').click();assert.equal(await backup.isVisible(),false);checks++;
+  await page.locator('[data-my-races-tab="plan"]').click();
+  // Simulate an existing verified account session in this isolated browser. No real login occurs.
+  fakeSignedIn=true;await context.addCookies([{name:'__Host-stk-runner-hint',value:'1',url:origin,secure:true,sameSite:'Lax'}]);
+  // Simulate another tab signing in while guest handlers were already installed.
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await panel.getByRole('button',{name:en?'Sign out':'Odjava',exact:true}).waitFor();assert.equal(await backup.isVisible(),false);checks++;
+  // Verify a fresh signed-in page, too.
+  await page.goto(origin+path+(staging?'?stk_account_preview=1':''));
+  await panel.getByRole('button',{name:en?'Sign out':'Odjava',exact:true}).waitFor();
+  for(const tab of ['plan','planner','season','plan']){await page.locator('[data-my-races-tab="'+tab+'"]').click();assert.equal(await backup.isVisible(),false);checks++;}
+  await page.locator('[data-backup-export]').evaluate(el=>el.click());await page.locator('[data-backup-confirm]').evaluate(el=>el.click());assert.equal(writeCalls,0);checks++;
   await page.goto(origin+'/o-projektu-in-zasebnost/#moj-stk-zasebnost');assert.equal(await page.locator('#moj-stk-zasebnost').count(),1);assert.match(await page.locator('#moj-stk-zasebnost').innerText(),/My STK: account privacy/);checks++;
   assert.deepEqual(errors,[]);await context.close();
  }
