@@ -346,7 +346,7 @@ describe('my races page source contract', () => {
     assert.match(client, /Saved in this browser\. Saving is not registration\./);
     assert.match(client, /Prihodnji teki/);
     assert.match(client, /Upcoming races/);
-    assert.match(client, /Prikaži v načrtu/);
+    assert.match(client, /Prikažite v načrtu/);
     assert.match(client, /Show in race plan/);
     assert.match(client, /my-race-card-status[\s\S]*renderRaceCardDeadlines\(event, detailPath, labels, language, todayIso\)[\s\S]*my-race-actions/);
   });

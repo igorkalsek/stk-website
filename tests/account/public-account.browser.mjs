@@ -6,6 +6,10 @@ const root=resolve(process.env.STK_TEST_DIST||'dist'),snapshot=resolve(process.e
 const origin='https://tekaski-koledar.si';const growth=process.env.STK_TEST_PROFILE==='1';const staging=process.env.STK_TEST_STAGE==='1';
 const accountHeadersText=await readFile(resolve(root,'_headers'),'utf8');const csp=accountHeadersText.split('\n').find(x=>x.startsWith('  Content-Security-Policy: '))?.split('Content-Security-Policy: ')[1];assert(csp&&csp.includes("frame-ancestors 'none'"));
 const browser=await chromium.launch({headless:true});
+const sampleCatalogue=JSON.parse(await readFile(resolve(snapshot,'master-2027.json'),'utf8'));
+const sampleRace=sampleCatalogue.data.find(r=>String(r.row)==='2');
+assert(sampleRace&&sampleRace.datum==='2027-01-09');
+const sampleSaved={version:2,year:'2027',eventId:'r000002',date:sampleRace.datum,title:sampleRace.naziv_prireditve.replace(/[‐‑‒–—―]/g,'-'),status:'planning',plannedKm:16};
 let checks=0;const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
 try{
  for(const [width,language] of [[320,'sl'],[390,'en'],[1440,'sl']]){
@@ -16,21 +20,21 @@ try{
    if(u.hostname==='challenges.cloudflare.com'){challenge++;return r.fulfill({contentType:'application/javascript',body:"window.turnstile={render:(node,options)=>{node.textContent='Synthetic test';setTimeout(()=>options.callback('synthetic-browser-token'),0);return 'test';},remove:()=>{}};"})}
    if(u.hostname==='stk-master-api.igor-kalsek.workers.dev'){const year=u.searchParams.get('year')||'2026';const file=(u.pathname.includes('additional')?'additional-':'master-')+year+'.json';try{return r.fulfill({contentType:'application/json',body:await readFile(resolve(snapshot,file))})}catch{return r.fulfill({status:404})}}
    if(u.origin!==origin)return r.abort();
-   if(u.pathname==='/api/runner-account'){api++;if(fakeSignedIn){if(r.request().method()==='POST')writeCalls++;const action=u.searchParams.get('action');if(action==='session')return r.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,signedIn:true})});if(action==='profile'&&growth){if(r.request().method()==='POST'){const body=r.request().postDataJSON();if(body.revision!==profile.revision)return r.fulfill({status:409,json:{ok:false,code:'conflict'}});profile={...profile,revision:profile.revision+1,preferences:body.preferences};}return r.fulfill({json:{ok:true,profile}});}if(action==='data')return r.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,data:{races:[],snapshots:[],deleted:[],revision:0},context:'x'.repeat(43),canDelete:true})});}if(u.searchParams.get('action')==='start'){startBody=r.request().postDataJSON();return r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({ok:false,code:'unavailable'})})}return r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({ok:false,code:'unavailable'})});}
+   if(u.pathname==='/api/runner-account'){api++;if(fakeSignedIn){if(r.request().method()==='POST')writeCalls++;const action=u.searchParams.get('action');if(action==='session')return r.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,signedIn:true})});if(action==='profile'&&growth){if(r.request().method()==='POST'){const body=r.request().postDataJSON();if(body.revision!==profile.revision)return r.fulfill({status:409,json:{ok:false,code:'conflict'}});profile={...profile,revision:profile.revision+1,preferences:body.preferences};}return r.fulfill({json:{ok:true,profile}});}if(action==='data')return r.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,data:{races:[sampleSaved],snapshots:[],deleted:[],revision:0},context:'x'.repeat(43),canDelete:true})});}if(u.searchParams.get('action')==='start'){startBody=r.request().postDataJSON();return r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({ok:false,code:'unavailable'})})}return r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({ok:false,code:'unavailable'})});}
    if(u.pathname.startsWith('/api/'))return r.fulfill({status:404});
    const file=resolve(root,'.'+u.pathname+(u.pathname.endsWith('/')?'index.html':''));if(!file.startsWith(root+'/'))return r.abort();try{return r.fulfill({contentType:mime[extname(file)]||'application/octet-stream',...(file.endsWith('.html')?{headers:{'Content-Security-Policy':csp,'X-Frame-Options':'DENY'}}:{}),body:await readFile(file)})}catch{return r.fulfill({status:404})}
   });
-  const page=await context.newPage();page.on('pageerror',e=>errors.push(String(e)));
+  const page=await context.newPage();await page.clock.setFixedTime(new Date('2027-01-02T10:00:00Z'));page.on('pageerror',e=>errors.push(String(e)));
   await page.addInitScript(()=>localStorage.setItem('stkAnalyticsOptOut','true'));
   const en=language==='en',path=en?'/en/my-races/':'/moji-teki/';
   await page.goto(origin+path);const panel=page.locator('[data-runner-account]');if(staging){assert.equal(await panel.isVisible(),false);assert.equal(api,0);assert.equal(challenge,0);checks++;await page.goto(origin+path+'?stk_account_preview=1');}await panel.getByRole('button',{name:en?'Continue with Google':'Nadaljujte z Googlom',exact:true}).waitFor();assert.equal(api,0);assert.equal(challenge,0);checks++;
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);checks++;
   await panel.getByRole('button',{name:en?'Continue with Google':'Nadaljujte z Googlom',exact:true}).click();
-  await panel.getByRole('button',{name:en?'Continue':'Nadaljuj',exact:true}).click();assert.equal(api,0);assert.equal(challenge,0);checks++;
-  const age=panel.getByRole('checkbox',{name:en?/at least 16/:/vsaj 16 let/});assert.match(await age.evaluate(el=>el.parentElement.textContent),en?/at least 16/:/vsaj 16 let/);if(growth){assert.equal(await panel.getByRole('checkbox').count(),3);assert.equal(await panel.getByRole('checkbox',{name:en?/Updates about saved/:/Obvestila o izbranih/}).isChecked(),false);assert.equal(await panel.getByRole('checkbox',{name:en?/STK news/:/Novosti STK/}).isChecked(),false);}await age.check();await panel.getByRole('button',{name:en?'Continue':'Nadaljuj',exact:true}).click();
+  await panel.getByRole('button',{name:en?'Continue':'Nadaljujte',exact:true}).click();assert.equal(api,0);assert.equal(challenge,0);checks++;
+  const age=panel.getByRole('checkbox',{name:en?/at least 16/:/vsaj 16 let/});assert.match(await age.evaluate(el=>el.parentElement.textContent),en?/at least 16/:/vsaj 16 let/);if(growth){assert.equal(await panel.getByRole('checkbox').count(),3);assert.equal(await panel.getByRole('checkbox',{name:en?/Updates about saved/:/Obvestila o izbranih/}).isChecked(),false);assert.equal(await panel.getByRole('checkbox',{name:en?/STK news/:/Novosti STK/}).isChecked(),false);}await age.check();await panel.getByRole('button',{name:en?'Continue':'Nadaljujte',exact:true}).click();
   await panel.getByText(en?'Sign-in is unavailable. Your local races remain accessible.':'Prijava ni na voljo. Vaši lokalni teki ostajajo dostopni.').waitFor();
   assert.equal(challenge,1);assert.equal(api,1);assert.equal(startBody.ageConfirmed,true);assert.equal(startBody.policyVersion,'2027-01-01-v2');assert.equal(startBody.turnstileToken,'synthetic-browser-token');assert.equal(startBody.contact,undefined);checks++;
-  if(growth){await panel.getByRole('checkbox',{name:en?/Updates about saved/:/Obvestila o izbranih/}).check();await Promise.all([page.waitForResponse(r=>r.url().includes('action=start')&&r.request().postDataJSON()?.contact?.alerts===true),panel.getByRole('button',{name:en?'Continue':'Nadaljuj',exact:true}).click()]);await panel.getByRole('button',{name:en?'Continue':'Nadaljuj',exact:true}).waitFor();assert.equal(startBody.contactPolicy,'2027-01-01-v3');assert.deepEqual(startBody.contact,{alerts:true,news:false});checks++;}
+  if(growth){await panel.getByRole('checkbox',{name:en?/Updates about saved/:/Obvestila o izbranih/}).check();await Promise.all([page.waitForResponse(r=>r.url().includes('action=start')&&r.request().postDataJSON()?.contact?.alerts===true),panel.getByRole('button',{name:en?'Continue':'Nadaljujte',exact:true}).click()]);await panel.getByRole('button',{name:en?'Continue':'Nadaljujte',exact:true}).waitFor();assert.equal(startBody.contactPolicy,'2027-01-01-v3');assert.deepEqual(startBody.contact,{alerts:true,news:false});checks++;}
 
   // Guest controls work in the appropriate tabs before signing in.
   const backup=page.locator('[data-my-races-backup]');await page.locator('[data-my-races-tab="plan"]').click();assert.equal(await backup.isVisible(),true);checks++;
@@ -41,26 +45,31 @@ try{
   // Simulate another tab signing in while guest handlers and a planner storage handle were already installed.
   // The account boundary must reload the document, so no captured guest handle remains usable.
   await page.evaluate(()=>{document.documentElement.dataset.guestTestDocument='1';document.dispatchEvent(new Event('visibilitychange'));});
-  await panel.getByRole('button',{name:en?'Sign out':'Odjava',exact:true}).waitFor();assert.equal(await backup.isVisible(),false);assert.equal(await page.locator('html').getAttribute('data-guest-test-document'),null);checks++;
+  await panel.getByRole('button',{name:en?'Profile settings':'Nastavitve profila',exact:true}).waitFor();assert.equal(await panel.locator('[data-account-private]').isVisible(),false);assert.equal(await backup.isVisible(),false);assert.equal(await page.locator('html').getAttribute('data-guest-test-document'),null);checks++;
   // Verify a fresh signed-in page, too.
   await page.goto(origin+path+(staging?'?stk_account_preview=1':''));
-  await panel.getByRole('button',{name:en?'Sign out':'Odjava',exact:true}).waitFor();
+  await panel.getByRole('button',{name:en?'Profile settings':'Nastavitve profila',exact:true}).waitFor();assert.equal(await panel.locator('[data-account-private]').isVisible(),false);
+  const hero=page.locator('[data-mr-premium-next]');await hero.waitFor({state:'visible'});assert.match(await hero.innerText(),/Knap Trail/);assert.equal(await hero.getByRole('link',{name:en?'Race day →':'Dan tekme →'}).getAttribute('href'),'#race-day');await hero.locator('[data-mr-premium-jump]').click();assert.equal(await page.evaluate(()=>document.activeElement?.id),'race-day');checks++;
+  assert.equal(await page.locator('[data-race-day-panel]').count(),1);checks++;
   for(const tab of ['plan','planner','season','plan']){await page.locator('[data-my-races-tab="'+tab+'"]').click();assert.equal(await backup.isVisible(),false);checks++;}
   await page.locator('[data-backup-export]').evaluate(el=>el.click());await page.locator('[data-backup-confirm]').evaluate(el=>el.click());assert.equal(writeCalls,0);checks++;
-  if(growth){await panel.getByText(en?'My preferences and updates':'Moje želje in obvestila',{exact:true}).click();
+  if(growth){await panel.getByRole('button',{name:en?'Profile settings':'Nastavitve profila',exact:true}).click();assert.equal(await panel.getByRole('button',{name:en?'Sign out':'Odjava',exact:true}).isVisible(),true);checks++;await panel.getByText(en?'My preferences and updates':'Moje želje in obvestila',{exact:true}).click();
    await panel.getByText(en?'Terrain':'Podlaga',{exact:true}).click();await panel.getByRole('checkbox',{name:'Trail',exact:true}).check();
-   await panel.getByRole('button',{name:en?'Save preferences':'Shrani nastavitve',exact:true}).click();
+   await panel.getByRole('button',{name:en?'Save preferences':'Shranite nastavitve',exact:true}).click();
    await panel.getByText(en?'Preferences saved.':'Nastavitve so shranjene.',{exact:true}).waitFor();assert.deepEqual(profile.preferences.surfaceCategories,['trail']);
+   const recs=page.locator('[data-mr-recommendations] .mr-recommendations li');await recs.first().waitFor();assert((await recs.count())<=3);assert(!(await recs.allTextContents()).some(t=>t.includes('Knap Trail')));checks++;
+
    // Another device changes the profile while this panel is open. The first save
    // gets a conflict; retry succeeds without requiring a full page reload.
    profile={...profile,revision:profile.revision+1};
-   await panel.getByRole('button',{name:en?'Save preferences':'Shrani nastavitve',exact:true}).click();
+   await panel.getByRole('button',{name:en?'Save preferences':'Shranite nastavitve',exact:true}).click();
    await panel.getByText(en?/Preferences changed on another device/:/Nastavitve so se spremenile na drugi napravi/).waitFor();
-   await panel.getByRole('button',{name:en?'Save preferences':'Shrani nastavitve',exact:true}).click();
+   await panel.getByRole('button',{name:en?'Save preferences':'Shranite nastavitve',exact:true}).click();
    await panel.getByText(en?'Preferences saved.':'Nastavitve so shranjene.',{exact:true}).waitFor();checks++;
-   assert.equal(await panel.getByRole('link',{name:en?'See recommended races':'Pokaži priporočene teke'}).isVisible(),true);checks++;
+   assert.equal(await panel.getByRole('link',{name:en?'See recommended races':'Pokažite priporočene teke'}).isVisible(),true);checks++;
+   const trigger=panel.getByRole('button',{name:en?'Profile settings':'Nastavitve profila',exact:true});await trigger.click();assert.equal(await panel.locator('[data-account-private]').isVisible(),false);await trigger.click();assert.equal(await panel.locator('[data-account-private]').isVisible(),true);checks++;
    assert.equal(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);checks++;
-   await panel.getByRole('link',{name:en?'See recommended races':'Pokaži priporočene teke'}).click();await page.locator('[data-race-preferences-panel][data-preferences-state="active"]').waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem('stkRacePreferencesV1')),null);checks++;
+   await panel.getByRole('link',{name:en?'See recommended races':'Pokažite priporočene teke'}).click();await page.locator('[data-race-preferences-panel][data-preferences-state="active"]').waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem('stkRacePreferencesV1')),null);checks++;
   }
 
   await page.goto(origin+'/o-projektu-in-zasebnost/#moj-stk-zasebnost');assert.equal(await page.locator('#moj-stk-zasebnost').count(),1);assert.match(await page.locator('#moj-stk-zasebnost').innerText(),/My STK: account privacy/);assert.equal((await page.locator('#moj-stk-zasebnost').innerText()).includes('Račun še ni javno odprt'),staging);assert.match(await page.locator('#moj-stk-zasebnost').innerText(),/najmanj 16 let/);assert.match(await page.locator('#moj-stk-zasebnost').innerText(),/aged 16 or older/);checks++;
