@@ -1,12 +1,13 @@
 import {createAccountHandler,type PublicAccountPolicy} from './handler.js';
 import {AccountStore,type Database} from './store.js';
+import {runnerMetricsRoute} from './metrics.js';
 import {googleProvider,type Provider} from './google.js';
 
 import {PUBLIC_ACCOUNT_ORIGIN,PUBLIC_POLICY_VERSION} from '../../account/account-public-config.js';
 export {PUBLIC_ACCOUNT_ORIGIN,PUBLIC_POLICY_VERSION};
 export type PublicAccountEnv={STK_RUNNER_ACCOUNT_ENABLED?:string;STK_RUNNER_REGISTRATION_ENABLED?:string;
  STK_RUNNER_PUBLIC_DB?:Database;STK_RUNNER_GOOGLE_CLIENT_ID?:string;STK_RUNNER_GOOGLE_CLIENT_SECRET?:string;
- STK_RUNNER_SUBJECT_SECRET?:string;STK_RUNNER_RATE_SECRET?:string;STK_RUNNER_ACCESS_MODE?:string;STK_RUNNER_STAGE_IDENTITY_KEY?:string;STK_RUNNER_STAGE_SUBJECT_HASHES?:string;STK_TURNSTILE_SECRET_KEY?:string;STK_RUNNER_POLICY_APPROVED?:string};
+ STK_RUNNER_SUBJECT_SECRET?:string;STK_RUNNER_RATE_SECRET?:string;STK_RUNNER_ACCESS_MODE?:string;STK_RUNNER_STAGE_IDENTITY_KEY?:string;STK_RUNNER_STAGE_SUBJECT_HASHES?:string;STK_TURNSTILE_SECRET_KEY?:string;STK_RUNNER_POLICY_APPROVED?:string;STK_RUNNER_METRICS_SECRET?:string};
 type TurnstileResponse={success?:boolean;hostname?:string;action?:string;challenge_ts?:string;'error-codes'?:string[]};
 type Dependencies={provider?:Provider;verify?: (token:string,secret:string)=>Promise<TurnstileResponse>};
 const invalidTestKeys=new Set(['1x0000000000000000000000000000000AA','2x0000000000000000000000000000000AA','3x0000000000000000000000000000000AA']);
@@ -25,14 +26,14 @@ function policy(db:Database,env:PublicAccountEnv,verify:NonNullable<Dependencies
   const bucket=Math.floor(now/span);
   const x=await q('INSERT INTO runner_public_rate(kind,bucket,rate_key,hits,expires_at) VALUES(?,?,?,1,?) ON CONFLICT(kind,bucket,rate_key) DO UPDATE SET hits=hits+1 WHERE hits<? RETURNING hits',kind,bucket,identity,(bucket+1)*span,cap).first<{hits:number}>();return !!x;
  }
- async function count(kind:string,now:number){try{await q('INSERT INTO runner_public_daily(day,kind,total) VALUES(?,?,1) ON CONFLICT(day,kind) DO UPDATE SET total=total+1',day(now),kind).run();}catch{/* aggregate metrics must never break an otherwise committed change */}}
+ async function count(kind:string,now:number){try{await q('INSERT INTO runner_public_daily(day,kind,total) VALUES(?,?,1) ON CONFLICT(day,kind) DO UPDATE SET total=total+1',day(now),(env.STK_RUNNER_ACCESS_MODE==='public'?'public:':'stage:')+kind).run();}catch{/* aggregate metrics must never break an otherwise committed change */}}
  async function touch(owner:string,now:number){try{await q('UPDATE runner_accounts SET last_active_at=? WHERE account_id=? AND last_active_at<=?',now,owner,now-7*86400).run();}catch{/* no loss of real user state because of advisory activity tracking */}}
  const loginAllowed=()=>env.STK_RUNNER_REGISTRATION_ENABLED==='true';
  return {
   policyVersion:PUBLIC_POLICY_VERSION,loginAllowed,
   async authorizeStart(request,b,now){
    if(!loginAllowed())return 'unavailable';
-   if(Object.keys(b).length!==4||!['returnPath','turnstileToken','adultConfirmed','policyVersion'].every(k=>Object.hasOwn(b,k))||b.adultConfirmed!==true||b.policyVersion!==PUBLIC_POLICY_VERSION||!['/moji-teki/','/en/my-races/'].includes(String(b.returnPath))||typeof b.turnstileToken!=='string'||!b.turnstileToken||b.turnstileToken.length>2048)return 'invalid';
+   if(Object.keys(b).length!==4||!['returnPath','turnstileToken','ageConfirmed','policyVersion'].every(k=>Object.hasOwn(b,k))||b.ageConfirmed!==true||b.policyVersion!==PUBLIC_POLICY_VERSION||!['/moji-teki/','/en/my-races/'].includes(String(b.returnPath))||typeof b.turnstileToken!=='string'||!b.turnstileToken||b.turnstileToken.length>2048)return 'invalid';
    const ip=request.headers.get('CF-Connecting-IP');if(!ip||ip.length>45||!/^[a-fA-F0-9:.]+$/.test(ip))return 'unavailable';
    let proof:TurnstileResponse;try{proof=await verify(b.turnstileToken,env.STK_TURNSTILE_SECRET_KEY!);}catch{return 'unavailable';}
    const age=now*1000-Date.parse(proof.challenge_ts||'');if(proof.success!==true||proof.hostname!=='tekaski-koledar.si'||proof.action!=='runner-account-start'||!Number.isFinite(age)||age < -30000||age > 300000)return 'invalid';
@@ -62,6 +63,7 @@ export function createPublicAccountRoute(deps:Dependencies={}){
   // No pages.dev, alternate domain, workers.dev, unconfigured flags or preview activation.
   const url=new URL(request.url);
   if(url.origin!==PUBLIC_ACCOUNT_ORIGIN||url.pathname!=='/api/runner-account'||env.STK_RUNNER_ACCOUNT_ENABLED!=='true')return reply(404,'disabled');
+  if(url.searchParams.get('action')==='metrics')return runnerMetricsRoute(request,env);
   const db=env.STK_RUNNER_PUBLIC_DB,client=env.STK_RUNNER_GOOGLE_CLIENT_ID,secret=env.STK_RUNNER_GOOGLE_CLIENT_SECRET,key=env.STK_RUNNER_SUBJECT_SECRET,rate=env.STK_RUNNER_RATE_SECRET,turn=env.STK_TURNSTILE_SECRET_KEY;
   if(!db||!client||!secret||!key||key.length<32||!rate||rate.length<32||key===rate||!turn||invalidTestKeys.has(turn)||env.STK_RUNNER_POLICY_APPROVED!==PUBLIC_POLICY_VERSION)return reply(503,'unavailable');
   const mode=env.STK_RUNNER_ACCESS_MODE;
