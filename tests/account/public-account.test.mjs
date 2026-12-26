@@ -90,6 +90,11 @@ test('metrics relay authenticates before reads, reports only public counters and
  for(const row of [[day,'registration',95],[day,'stage:registration',23],[day,'public:registration',2],[day-1,'public:sync',3],[day-7,'public:Sync',99],[day-7,'public:sync',4],[day-8,'public:sync',5],[day-30,'public:sync',6],[day-31,'public:sync',7]])i.run(...row);
  const publicRoute=createPublicAccountRoute();
  assert.equal((await publicRoute(new Request(origin+'/api/runner-account?action=metrics',{method:'POST'}),env)).status,403);
+ // Model Cloudflare's bodyless POST represented by a zero-byte stream.
+ assert.equal((await publicRoute(new Request(origin+'/api/runner-account?action=metrics',{method:'POST',body:''}),env)).status,403);
+ const emptyStream=await publicRoute(new Request(origin+'/api/runner-account?action=metrics',{method:'POST',headers:{...headers,'Content-Length':'0'},body:''}),env);assert.equal(emptyStream.status,200);assert.equal((await emptyStream.json()).today.registration,2);
+ assert.equal((await publicRoute(new Request(origin+'/api/runner-account?action=metrics',{method:'POST',headers,body:'not an input'}),env)).status,400);
+ assert.equal((await publicRoute(new Request(origin+'/api/runner-account?action=metrics',{method:'POST',headers:{...headers,'Content-Length':'4'},body:'data'}),env)).status,400);
  assert.equal((await publicRoute(new Request('https://stk-website.pages.dev/api/runner-account?action=metrics',{method:'POST',headers}),env)).status,404);
  const response=await publicRoute(new Request(origin+'/api/runner-account?action=metrics',{method:'POST',headers}),env);assert.equal(response.status,200);assert.equal(response.headers.get('Cache-Control'),'private, no-store');const result=await response.json();
  assert.equal(result.today.registration,2);assert.equal(result.seven.sync,7);assert.equal(result.thirty.sync,18);assert.equal(result.seven.registration,0);assert.equal(result.today.sync,0);assert(!JSON.stringify(result).includes('stage:'));
