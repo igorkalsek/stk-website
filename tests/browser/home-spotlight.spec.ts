@@ -66,7 +66,7 @@ async function mock(page: Page, current: ReturnType<typeof event>[], next: Retur
 }
 
 for (const home of homes) for (const width of [390, 1440]) {
-  test('hero spotlight editorial event spans nearly the full width under the main heading ' + home.path + ' ' + width, async ({ page }) => {
+  test('hero spotlight editorial event follows calendar statistics above upcoming races ' + home.path + ' ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const closest = [
       event(1, '2026-11-04', 'Nearby one'),
@@ -99,11 +99,16 @@ for (const home of homes) for (const width of [390, 1440]) {
     const bounds = await page.evaluate(() => {
       const left = document.querySelector('.home-hero-copy')?.getBoundingClientRect();
       const right = document.querySelector('[data-home-spotlight]')?.getBoundingClientRect();
+      const stats = document.querySelector('[data-home-year-picker]')?.getBoundingClientRect();
+      const upcoming = document.querySelector('#nearest-title')?.getBoundingClientRect();
       return { left: left ? { bottom: left.bottom, width: left.width } : null, right: right ? { top: right.top, width: right.width } : null,
+        statsBottom: stats?.bottom, cardBottom: right?.bottom, upcomingTop: upcoming?.top,
         scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth };
     });
     expect(bounds.scrollWidth).toBeLessThanOrEqual(bounds.clientWidth);
     expect(bounds.right!.top).toBeGreaterThanOrEqual(bounds.left!.bottom - 2);
+    expect(bounds.right!.top).toBeGreaterThanOrEqual(bounds.statsBottom!);
+    expect(bounds.cardBottom!).toBeLessThan(bounds.upcomingTop!);
     expect(bounds.right!.width).toBeGreaterThanOrEqual(bounds.left!.width - 46);
   });
 }
