@@ -1,3 +1,5 @@
+import {runnerCall, publicAccountEnabled} from '../account/runner-storage.js';
+import {parseProfilePreferences} from '../account/runner-profile-contract.js';
 import { formatEnglishRegion } from '../utils-english';
 import { getOfficialResultLinks, renderOfficialResults } from '../utils-official-results.js';
 import { dispatchFeatureDiscoveryHint } from '../feature-discovery-events.js';
@@ -111,7 +113,8 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const preferenceDistanceInputs = [...document.querySelectorAll<HTMLInputElement>('[data-preference-distance]')];
   const preferenceSurfaceInputs = [...document.querySelectorAll<HTMLInputElement>('[data-preference-surface]')];
   const preferenceFamilyInput = document.querySelector<HTMLInputElement>('[data-preference-family]');
-  const initialPreferenceRead = (() => { try { return readRacePreferences(window.localStorage); } catch { return readRacePreferences(null); } })();
+  const accountPreferenceView=import.meta.env?.PUBLIC_STK_RUNNER_PROFILE_ENABLED==='true'&&publicAccountEnabled&&new URLSearchParams(window.location.search).get('account_preferences')==='1';
+  const initialPreferenceRead = (() => { if(accountPreferenceView)return readRacePreferences(null); try { return readRacePreferences(window.localStorage); } catch { return readRacePreferences(null); } })();
   let racePreferences: RacePreferencesV1 = initialPreferenceRead.preferences;
   let preferencesPersistent = initialPreferenceRead.persistent;
   let preferencesEditing = false;
@@ -905,7 +908,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
 
 
 
-  const getStorage = () => { try { return window.localStorage; } catch { return null; } };
+  const getStorage = () => { if(accountPreferenceView)return null;try { return window.localStorage; } catch { return null; } };
   const preferenceLanguage = locale.language;
   const getPreferenceRegions = () => [...document.querySelectorAll<HTMLInputElement>('[data-preference-region]')].filter((input) => input.checked).map((input) => input.value);
   const collectPreferenceControls = (active = racePreferences.active) => validateRacePreferences({
@@ -1628,6 +1631,6 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   updateDerivedFinderLinks(initialUrlState);
   syncPreferenceControls();
   refreshPreferencePanel();
-  loadEvents();
+  if(accountPreferenceView){void(async()=>{try{const {r,v}=await runnerCall('profile');const profile=r.ok?parseProfilePreferences(v.profile?.preferences):null;if(profile){racePreferences=profile;preferencesPersistent=true;syncPreferenceControls();refreshPreferencePanel();}}catch{}finally{void loadEvents();}})();}else loadEvents();
 
 };

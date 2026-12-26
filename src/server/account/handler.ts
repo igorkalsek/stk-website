@@ -1,3 +1,5 @@
+import {ProfileStore} from './profile.js';
+import {parseContactChoices,validContactEmail,PROFILE_CONSENT_VERSION} from '../../account/runner-profile-contract.js';
 import {AccountStore} from './store.js';
 import type {Provider} from './google.js';
 import {ACCOUNT_MAX_BYTES,parseImport,applyImport,applyAccountSync,changeStatus,removeAccountRace,type AccountData,type AccountView} from '../../account/runner-account-contract.js';
@@ -25,8 +27,9 @@ export type PublicAccountPolicy={
  onLogin(accountId:string,created:boolean,now:number):Promise<void>;
  onActivity(accountId:string,now:number):Promise<void>;
  onOutcome(kind:'import'|'sync'|'status'|'remove'|'delete'|'conflict',now:number):Promise<void>;
+ track?(owner:string,kind:string,now:number):Promise<boolean>;
 };
-export type AccountConfig={origin:string;store:AccountStore;provider:Provider;subjectSecret:string;localOnly?:boolean;publicPolicy?:PublicAccountPolicy};
+export type AccountConfig={origin:string;store:AccountStore;provider:Provider;subjectSecret:string;localOnly?:boolean;publicPolicy?:PublicAccountPolicy;profile?:ProfileStore};
 export function createAccountHandler(cfg:AccountConfig){
  const secure=cfg.origin.startsWith('https://');
  if(!secure&&!(cfg.localOnly&&/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(cfg.origin)))throw Error('unsafe origin');
@@ -46,26 +49,39 @@ export function createAccountHandler(cfg:AccountConfig){
      const pending=await cfg.store.consume(await hash(state),await hash(browser),now);
      if(!pending)return redirect('/moji-teki/?account=login-failed',[]);
      const back=safePath(pending.return_path.split('?')[0]);
-     if(policy&&pending.return_path!==back+'?policy='+policy.policyVersion)return redirect(back+'?account=login-failed',[ck(browserKey,'',0)]);
+     const params=new URL(pending.return_path,cfg.origin).searchParams;
+     if(policy&&params.get('policy')!==policy.policyVersion)return redirect(back+'?account=login-failed',[ck(browserKey,'',0)]);
+     const choice=params.get('contact'),contact=!!cfg.profile&&params.get('consent')===PROFILE_CONSENT_VERSION&&['a','n','an'].includes(choice||'');
+     if(params.has('contact')&&!contact)return redirect(back+'?account=login-failed',[ck(browserKey,'',0)]);
+     const boundOwner=params.get('owner');
      if(!code||code.length>2048||u.searchParams.has('error'))return redirect(back+'?account=login-failed',[ck(browserKey,'',0)]);
      try {
       if(policy&&!policy.loginAllowed())return redirect(back+'?account=login-failed',[ck(browserKey,'',0)]);
-      const sub=await cfg.provider.exchange({code,verifier:pending.verifier,nonce:pending.nonce,redirect:cb});
+      const identity=await cfg.provider.exchange({code,verifier:pending.verifier,nonce:pending.nonce,redirect:cb,contact});
+      const sub=typeof identity==='string'?identity:identity.subject;
       if(typeof sub!=='string'||!sub||sub.length>255)throw Error('provider');
-      const registered=await cfg.store.userWithResult(await hmac(cfg.subjectSecret,'google:'+sub),crypto.randomUUID(),now);const owner=registered.accountId;
+      const subjectHash=await hmac(cfg.subjectSecret,'google:'+sub);
+      if(boundOwner){const active=validToken(rawSession)?await cfg.store.lookup(await hash(rawSession),now):null;if(active?.account_id!==boundOwner||await cfg.store.findUser(subjectHash)!==boundOwner)return redirect(back+'?account=login-failed',[ck(browserKey,'',0)]);}
+      const registered=await cfg.store.userWithResult(subjectHash,crypto.randomUUID(),now);const owner=registered.accountId;
+      let contactUnavailable=false;
+      if(contact&&typeof identity!=='string'&&validContactEmail(identity.email)){
+       // Email is acquired only following explicit choices and verified Google claims.
+       try{await cfg.profile!.setContact(owner,identity.email,{alerts:choice!.includes('a'),news:choice!.includes('n')},now,boundOwner?Number(params.get('revision')):undefined);}catch{contactUnavailable=true;}
+      }else if(contact)contactUnavailable=true;
       if(policy)await policy.onLogin(owner,registered.created,now);
       if(validToken(rawSession))await cfg.store.logout(await hash(rawSession));
       const token=random();await cfg.store.session(await hash(token),owner,now,now+SESSION);
-      return redirect(back+'?account=ready',[ck(browserKey,'',0),ck(sessionKey,token,SESSION),...(policy?[hint('1',SESSION)]:[])]);
+      return redirect(back+'?account='+(contactUnavailable?'contact-unavailable':'ready'),[ck(browserKey,'',0),ck(sessionKey,token,SESSION),...(policy?[hint('1',SESSION)]:[])]);
      }catch{return redirect(back+'?account=login-failed',[ck(browserKey,'',0)]);}
     }
     const session=validToken(rawSession)?await cfg.store.lookup(await hash(rawSession),now):null;
     if(a==='session')return json({ok:true,signedIn:!!session},200,policy&&!session?[hint('',0)]:[]);
     if(!session)return err('sign_in_required',401);
+    if(a==='profile'&&cfg.profile){return json({ok:true,profile:await cfg.profile.read(session.account_id)});}
     if(a!=='data'&&a!=='export')return err('not_found',404);
     const data=await cfg.store.read(session.account_id);if(!data)return err('sign_in_required',401);
     if(policy)await policy.onActivity(session.account_id,now);
-    if(a==='export')return json({ok:true,version:1,races:data.races,snapshots:data.snapshots});
+    if(a==='export')return json({ok:true,version:1,races:data.races,snapshots:data.snapshots,...(cfg.profile?{profile:await cfg.profile.read(session.account_id)}:{})});
     return json({ok:true,data,context:await hmac(cfg.subjectSecret,'write:'+rawSession),canDelete:now-session.created_at<=900});
    }
    if(request.method!=='POST')return err('method',405);
@@ -74,15 +90,22 @@ export function createAccountHandler(cfg:AccountConfig){
    if(a==='start'){
     if(policy){const allowed=await policy.authorizeStart(request,b,now);if(allowed==='invalid')return err('challenge_failed',400);if(allowed==='limited')return err('rate_limited',429);if(allowed!=='ok')return err('unavailable',503);}
     const browser=random(),state=random(),nonce=random(),verifier=random();
-    await cfg.store.pending(await hash(state),{browser_hash:await hash(browser),nonce,verifier,return_path:safePath(b.returnPath)+(policy?'?policy='+policy.policyVersion:''),expires_at:now+PENDING},now);
-    return json({ok:true,url:await cfg.provider.authorize({state,nonce,challenge:await hash(verifier),redirect:cb})},200,[ck(browserKey,browser,PENDING)]);
+    const choices=cfg.profile&&b.contactPolicy===PROFILE_CONSENT_VERSION?parseContactChoices(b.contact):null;
+    const contact=!!choices&&(choices.alerts||choices.news);
+    let path=safePath(b.returnPath)+(policy?'?policy='+policy.policyVersion:'');
+    if(contact){path+='&consent='+PROFILE_CONSENT_VERSION+'&contact='+(choices!.alerts?'a':'')+(choices!.news?'n':'');const active=validToken(rawSession)?await cfg.store.lookup(await hash(rawSession),now):null;if(active){const p=await cfg.profile!.read(active.account_id);path+='&owner='+active.account_id+'&revision='+p.revision;}}
+    await cfg.store.pending(await hash(state),{browser_hash:await hash(browser),nonce,verifier,return_path:path,expires_at:now+PENDING},now);
+    return json({ok:true,url:await cfg.provider.authorize({state,nonce,challenge:await hash(verifier),redirect:cb,contact})},200,[ck(browserKey,browser,PENDING)]);
    }
    if(!validToken(rawSession))return err('sign_in_required',401);
    const sh=await hash(rawSession),session=await cfg.store.lookup(sh,now);if(!session)return err('sign_in_required',401);
+   if(a==='track'&&policy?.track){if(Object.keys(b).length!==1||typeof b.kind!=='string')return err('invalid_request',400);return await policy.track(session.account_id,b.kind,now)?json({ok:true}):err('invalid_or_limited',429);}
    const context=await hmac(cfg.subjectSecret,'write:'+rawSession);
    if(b.context!==context)return err('session_changed',409);
    if(a==='logout'){await cfg.store.logout(sh);return json({ok:true},200,[ck(sessionKey,'',0),...(policy?[hint('',0)]:[])]);}
    if(policy&&a!=='delete'&&!await policy.authorizeWrite(session.account_id,now))return err('rate_limited',429);
+   if(a==='profile'&&cfg.profile){const choices=parseContactChoices(b.contact);if(!choices||b.contactPolicy!==PROFILE_CONSENT_VERSION||!Number.isSafeInteger(b.revision)||Object.keys(b).length!==5)return err('invalid_request',400);
+    const result=await cfg.profile.save(session.account_id,sh,b.revision as number,b.preferences,choices,now);if(result!=='ok')return err(result,result==='conflict'?409:400);return json({ok:true,profile:await cfg.profile.read(session.account_id)});}
    if(a==='delete'){
     if(b.confirm!==true||now-session.created_at>900)return err('recent_confirmation_required',403);
     if(!await cfg.store.delete(session.account_id,sh,now))return err('session_changed',409);if(policy)await policy.onOutcome('delete',now);return json({ok:true},200,[ck(sessionKey,'',0),...(policy?[hint('',0)]:[])]);
