@@ -62,3 +62,13 @@ export function findRepeatRaceComparison(items:SavedRaceResolution[],year:Public
   const matches=a.flatMap(current=>{const candidates=b.filter(old=>old.key===current.key);return candidates.length===1&&a.filter(x=>x.key===current.key).length===1?[{current,previous:candidates[0]}]:[];});
   return matches.sort((x,y)=>y.current.date.localeCompare(x.current.date))[0]??null;
 }
+
+/** Keep the runner's recorded completion; grant regional/surface/month achievements
+ * only when edition identity is verified (or the matching saved snapshot survives). */
+export function trustedSeasonAchievementItems(items:SavedRaceResolution[],year:PublicYear,today:string){
+  return getSeasonSummary(items,year,today).completed.map(item=>{
+    if(getVerifiedCompletedEvent(item,today))return item;
+    if(!item.event&&getVerifiedCompletionDate(item,today)&&item.snapshot)return item;
+    return {...item,event:null,snapshot:null};
+  });
+}

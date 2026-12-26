@@ -4,7 +4,7 @@ import { effectiveRaceDayDate, raceDayDays, sortByRaceDayDate, hasUpcomingRaceDa
 import { rankRacesForPreferences, getRacePreferenceReasonLabels, type RacePreferencesV1 } from './utils-race-preferences.js';
 import { parseProfilePreferences, parseRunnerDisplayName } from './account/runner-profile-contract.js';
 import { getOfficialResultLinks, renderOfficialResults } from './utils-official-results.js';
-import { buildSeasonPlus, completedRaceDistance, findRepeatRaceComparison } from './utils-season-plus.js';
+import { buildSeasonPlus, completedRaceDistance, findRepeatRaceComparison, trustedSeasonAchievementItems } from './utils-season-plus.js';
 import { PROFILE_CONSENT_VERSION, type RunnerProfile } from './account/runner-profile-contract.js';
 import { openSeasonShareCard } from './season-share-card.js';
 import { racePlannerPath } from './feature-discovery-events.js';
@@ -258,7 +258,7 @@ const renderPremiumChallenge = (language:Language, year:PublicYear) => {
 };
 const stateBadge=(host:HTMLElement|null,badge:string|null)=>host?.dispatchEvent(new CustomEvent('stk:runner-display',{detail:{badge}}));
 const dashboardBadge = (items:ReturnType<typeof resolveSavedRaces>,year:PublicYear,todayIso:string,language:Language) => {
- const achievements=getSeasonAchievements(items,year,todayIso);
+ const achievements=getSeasonAchievements(trustedSeasonAchievementItems(items,year,todayIso),year,todayIso);
  const earned=achievements.filter(a=>a.achieved);
  const priority:AchievementKey[]=['ten','five','nomad','all-terrain','phoenix','debut'];
  return priority.map(key=>earned.find(a=>a.key===key)).find(Boolean);
@@ -662,8 +662,9 @@ const seasonChallenge=(finderRegions:ReturnType<typeof getSeasonFinderRegions>,v
 };
 export const renderSeason = (items: ReturnType<typeof resolveSavedRaces>, availableRegions: string[], language: 'sl' | 'en', year: PublicYear = DEFAULT_PUBLIC_YEAR, finderRegions = getSeasonFinderRegions({}, getTodayIsoInLjubljana()), todayIso = getTodayIsoInLjubljana(), plus=false) => {
   const summary = getSeasonSummary(items, year, todayIso);
-  const achievements = getSeasonAchievements(items, year, todayIso);
-  const nextAchievement = getNextAchievement(items, year, todayIso);
+  const achievementItems=plus?trustedSeasonAchievementItems(items,year,todayIso):items;
+  const achievements = getSeasonAchievements(achievementItems, year, todayIso);
+  const nextAchievement = getNextAchievement(achievementItems, year, todayIso);
   const plusData=plus?buildSeasonPlus(items,year,todayIso):null;
   const regionProgress = plusData?[...plusData.regional].map(([key,completedEventCount])=>({key,label:key,visited:true,completedEventCount})):getSeasonRegionProgress(items, availableRegions, year, todayIso);
   const regions = getSloveniaMapRegions(regionProgress, language);
@@ -818,8 +819,13 @@ const bindSeasonPlus = (seasonMount:HTMLElement,items:ReturnType<typeof resolveS
     const count=p.regional.get(key)??0;
     groups.forEach(g=>{const selected=normalizeCanonicalSeasonRegionKey(g.dataset.regionKey??'')===key;g.classList.toggle('ms-selected',selected);g.setAttribute('aria-pressed',String(selected));});
     info.textContent=count?(en?count+' completed '+(count===1?'race':'races'):formatSloveneCount(count,'completed-race')):(en?'Not yet visited':'Še ni obiskana');
-    open.textContent=count?(en?'Show races':'Prikažite teke'):(en?'Explore region':'Raziščite regijo');
-    open.onclick=()=>{if(count){applyFilter('region:'+key);panel.querySelector('[data-ms-history]')?.scrollIntoView({block:'start'});}else{const target=finderRegions.byRegion.get(key),region=target&&target.values.size===1?[...target.values][0]:undefined;location.assign(buildFinderUrlForLanguage({year:target?.year??finderRegions.currentYear,...(region?{region}:{})},language));}};
+    const target=finderRegions.byRegion.get(key),region=target&&target.values.size===1?[...target.values][0]:undefined;
+    open.disabled=false;
+    if(count){open.textContent=en?'Show races':'Prikažite teke';open.onclick=()=>{applyFilter('region:'+key);panel.querySelector('[data-ms-history]')?.scrollIntoView({block:'start'});};}
+    else if(target&&region){open.textContent=en?'Explore region':'Raziščite regijo';open.onclick=()=>location.assign(buildFinderUrlForLanguage({year:target.year,region},language));}
+    else if(target&&target.values.size>1){open.textContent=en?'Choose a region link':'Izberite povezavo';open.onclick=()=>{const details=panel.querySelector<HTMLDetailsElement>('.season-regions-disclosure');if(details){details.open=true;details.querySelector<HTMLElement>('a')?.focus();}};}
+    else{open.textContent=en?'No verified selection':'Izbor še ni preverjen';open.disabled=true;open.onclick=null;}
+
   };
   const map=panel.querySelector('svg[role="img"]');map?.setAttribute('role','group');
   for(const g of groups){g.setAttribute('tabindex','0');g.setAttribute('role','button');g.addEventListener('click',()=>choose(g.dataset.regionKey??''));g.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();choose(g.dataset.regionKey??'');}});}
@@ -875,12 +881,15 @@ const updateSeasonMount = (root: ParentNode, items: ReturnType<typeof resolveSav
     seasonMount.querySelectorAll<HTMLButtonElement>('[data-season-share-card]').forEach(button => button.addEventListener('click', () => {
       const summary = getSeasonSummary(items, year, todayIso);
       if (!summary.completedCount) return;
-      const achieved = getSeasonAchievements(items, year, todayIso).filter(item => item.achieved);
+      const achieved = getSeasonAchievements(plus?trustedSeasonAchievementItems(items,year,todayIso):items, year, todayIso).filter(item => item.achieved);
       const achievement = achieved.find(item => item.key === button.dataset.seasonShareCard);
       if (button.dataset.seasonShareCard !== 'summary' && !achievement) return;
       const completed = summary.completed.map(item => ({...item.savedRace, completedKm:item.savedRace.completedKm ?? getPublishedCompletionKm(item,todayIso)}));
       const distance = summarizeMyRaceDistances(completed,'completedKm');
-      openSeasonShareCard({year, language, runs:summary.completedCount, visitedRegionKeys:[...summary.regions], missingRegions:summary.completed.filter(item => !normalizeCanonicalSeasonRegionKey(item.event?.region ?? item.snapshot?.region ?? '')).length, achievedStamps:achieved.map(item => ACHIEVEMENT_NAMES[language][item.key]), distance:distance.km, missing:distance.missing, achievement:achievement ? ACHIEVEMENT_NAMES[language][achievement.key] : undefined});
+      const verifiedPlus=plus?buildSeasonPlus(items,year,todayIso):null;
+      const visited=verifiedPlus?[...verifiedPlus.regional.keys()]:[...summary.regions];
+      const missingRegions=verifiedPlus?summary.completedCount-[...verifiedPlus.regional.values()].reduce((a,b)=>a+b,0):summary.completed.filter(item => !normalizeCanonicalSeasonRegionKey(item.event?.region ?? item.snapshot?.region ?? '')).length;
+      openSeasonShareCard({year, language, runs:summary.completedCount, visitedRegionKeys:visited, missingRegions, achievedStamps:achieved.map(item => ACHIEVEMENT_NAMES[language][item.key]), distance:distance.km, missing:distance.missing, achievement:achievement ? ACHIEVEMENT_NAMES[language][achievement.key] : undefined});
     }));
 
     const heading = seasonMount.querySelector<HTMLElement>('.my-season-title-group h2');
@@ -1158,7 +1167,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     if (!result.persistent || !verified.persistent || getSavedRaceStatus(verified.state, race) !== status) return false;
     if (status === 'completed') {
       trackCompletionStamp(storage,previousState.races.some(item=>item.status==='completed'),'my_races',language);
-      const previous = new Set(getSeasonAchievements(resolved, year, todayIso).filter(item => item.achieved).map(item => item.key));
+      const previous = new Set(getSeasonAchievements(isRunnerAccount()?trustedSeasonAchievementItems(resolved,year,todayIso):resolved, year, todayIso).filter(item => item.achieved).map(item => item.key));
       // Compare on the same public and snapshot data so loading a race cannot
       // masquerade as an achievement earned by this action.
       const savedRace = verified.state.races.find(item => getSavedRaceKey(item) === key)!;
@@ -1168,7 +1177,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
       const verifiedEvent = getVerifiedCompletedEvent(nowCompleted, todayIso);
       if (verifiedEvent) upsertCompletedRaceSnapshot(storage, verifiedEvent);
       const after = [...resolved.filter(item => item.key !== nowCompleted.key), nowCompleted];
-      const unlocked = getSeasonAchievements(after, year, todayIso).filter(item => item.achieved && !previous.has(item.key)).map(item => item.key);
+      const unlocked = getSeasonAchievements(isRunnerAccount()?trustedSeasonAchievementItems(after,year,todayIso):after, year, todayIso).filter(item => item.achieved && !previous.has(item.key)).map(item => item.key);
       // The confirmation here provides the season action. Other pages can still
       // display FeatureHint after completing a race from their own controls.
       showCompletionFeedback(race, unlocked);

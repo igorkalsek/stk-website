@@ -101,8 +101,14 @@ try{
    assert(Math.abs(await tab.evaluate(e=>e.getBoundingClientRect().top+scrollY)-tabTop)<3);
    await page.locator('[data-ms-filter="missing"]').click();assert.equal(await page.locator('.ms-race:visible').count(),0);
    await page.locator('[data-ms-filter="all"]').click();assert.equal(await page.locator('.ms-race:visible').count(),2);
+   const knownRegion=await page.locator('.ms-race[data-ms-region]:visible').first().getAttribute('data-ms-region');const regionSelect=page.locator('[data-ms-region-select]');
+   await regionSelect.selectOption(knownRegion);await page.locator('[data-ms-region-view]').click();assert((await page.locator('.ms-race:visible').count())>=1);assert((await page.locator('.ms-race:visible').all()).length===await page.locator('.ms-race[data-ms-region="'+knownRegion+'"]:visible').count());await page.locator('[data-ms-filter="all"]').click();
+
    const goals=page.locator('[data-ms-goal-mount]');await goals.locator('summary').waitFor();await goals.locator('summary').click();
    await goals.locator('input[name="goal"]').fill('8');await goals.locator('button[type="submit"]').click();await page.waitForFunction(()=>document.querySelector('[data-ms-goal-mount] strong')?.textContent?.includes('/ 8'));assert.equal(profile.seasonGoals['2026'],8);assert.equal(profile.displayName,'Črt Tekač');
+   await page.reload();await page.waitForFunction(()=>document.querySelector('[data-ms-goal-mount] strong')?.textContent?.includes('/ 8'));await goals.locator('summary').click();await goals.locator('[data-ms-goal-clear]').click();
+   await page.waitForFunction(()=>document.querySelector('[data-ms-goal-mount] strong')?.textContent?.includes(document.documentElement.lang==='en'?'Set your season challenge':'Izberite sezonski cilj'));assert.equal(profile.seasonGoals['2026'],undefined);checks+=4;
+
    await page.locator('[data-my-season-year]').selectOption('2027');await page.locator('.ms-plus .ms-empty').first().waitFor();assert.equal(await page.locator('.ms-race').count(),0);assert.equal(await page.locator('.ms-plus .ms-nudge').isVisible(),true);checks+=8;
    await page.locator('[data-my-races-tab="plan"]').click();
    await panel.getByRole('button',{name:en?'Profile settings':'Nastavitve profila',exact:true}).click();await panel.getByText(en?'My preferences and updates':'Moje želje in obvestila',{exact:true}).click();await panel.locator('[data-runner-display-name]').fill('');await panel.getByRole('button',{name:en?'Save preferences':'Shranite nastavitve',exact:true}).click();await panel.getByText(en?'Preferences saved.':'Nastavitve so shranjene.',{exact:true}).waitFor();assert.equal(profile.displayName,null);assert.equal(await panel.locator('[data-profile-initials]').isVisible(),false);checks++;

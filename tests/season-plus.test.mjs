@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {buildSeasonPlus,findRepeatRaceComparison} from '../.cache/dist-test/utils-season-plus.js';
+import {buildSeasonPlus,findRepeatRaceComparison,trustedSeasonAchievementItems} from '../.cache/dist-test/utils-season-plus.js';
+import {getSeasonAchievements} from '../.cache/dist-test/utils-my-season.js';
 import {renderSeason} from '../.cache/dist-test/my-races-client.js';
 const item=(row,year,date,title,km,seconds,surface='cesta',region='Gorenjska',status='completed')=>({key:year+':r'+String(row).padStart(6,'0'),status:'past-or-unresolved',savedRace:{version:2,eventId:'r'+String(row).padStart(6,'0'),year,date,title,status,completedKm:km,completedTimeSeconds:seconds},event:{id:String(row),row:String(row),year,date,title,naziv_prireditve:title,displayTitle:title,place:'Kraj',region,surface,distances:String(km),dateValue:0}});
 test('counts completed data only, excludes future/unverified metadata from marks and PB, standard road distances only',()=>{
@@ -27,4 +28,13 @@ test('repeat comparison never asserts identical routes; rejects ambiguous editio
  const compare=renderSeason([old,current],[],'sl','2027',undefined,'2027-12-26',true);
  assert.match(compare,/Enakost trase ni potrjena/);
  current.savedRace.completedKm=11;assert.equal(findRepeatRaceComparison([old,current],'2027','2027-12-26'),null);
+});
+
+test('mismatched and ambiguously reused editions do not earn region or terrain achievements',()=>{
+ const a=item(1,'2026','2026-03-20','Tek A',10,3200),b=item(2,'2026','2026-06-20','Tek B',10,3000,'gorski','Pomurska');
+ b.event.title='Replacement';b.ambiguousMasterIdentity=true;
+ const sanitized=trustedSeasonAchievementItems([a,b],'2026','2026-12-26');
+ assert.equal(sanitized.length,2);
+ assert.equal(getSeasonAchievements(sanitized,'2026','2026-12-26').find(x=>x.key==='nomad').current,1);
+ assert.equal(getSeasonAchievements(sanitized,'2026','2026-12-26').find(x=>x.key==='all-terrain').current,1);
 });
