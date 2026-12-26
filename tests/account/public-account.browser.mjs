@@ -27,9 +27,9 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);checks++;
   await panel.getByRole('button',{name:en?'Continue with Google':'Nadaljujte z Googlom',exact:true}).click();
   await panel.getByRole('button',{name:en?'Continue':'Nadaljuj',exact:true}).click();assert.equal(api,0);assert.equal(challenge,0);checks++;
-  await panel.getByRole('checkbox').check();await panel.getByRole('button',{name:en?'Continue':'Nadaljuj',exact:true}).click();
+  assert.match(await panel.getByRole('checkbox').evaluate(el=>el.parentElement.textContent),en?/at least 16/:/vsaj 16 let/);await panel.getByRole('checkbox').check();await panel.getByRole('button',{name:en?'Continue':'Nadaljuj',exact:true}).click();
   await panel.getByText(en?'Sign-in is unavailable. Your local races remain accessible.':'Prijava ni na voljo. Vaši lokalni teki ostajajo dostopni.').waitFor();
-  assert.equal(challenge,1);assert.equal(api,1);assert.equal(startBody.adultConfirmed,true);assert.equal(startBody.turnstileToken,'synthetic-browser-token');checks++;
+  assert.equal(challenge,1);assert.equal(api,1);assert.equal(startBody.ageConfirmed,true);assert.equal(startBody.policyVersion,'2027-01-01-v2');assert.equal(startBody.turnstileToken,'synthetic-browser-token');checks++;
   // Guest controls work in the appropriate tabs before signing in.
   const backup=page.locator('[data-my-races-backup]');await page.locator('[data-my-races-tab="plan"]').click();assert.equal(await backup.isVisible(),true);checks++;
   await page.locator('[data-my-races-tab="planner"]').click();assert.equal(await backup.isVisible(),false);checks++;
@@ -45,8 +45,8 @@ try{
   await panel.getByRole('button',{name:en?'Sign out':'Odjava',exact:true}).waitFor();
   for(const tab of ['plan','planner','season','plan']){await page.locator('[data-my-races-tab="'+tab+'"]').click();assert.equal(await backup.isVisible(),false);checks++;}
   await page.locator('[data-backup-export]').evaluate(el=>el.click());await page.locator('[data-backup-confirm]').evaluate(el=>el.click());assert.equal(writeCalls,0);checks++;
-  await page.goto(origin+'/o-projektu-in-zasebnost/#moj-stk-zasebnost');assert.equal(await page.locator('#moj-stk-zasebnost').count(),1);assert.match(await page.locator('#moj-stk-zasebnost').innerText(),/My STK: account privacy/);assert.equal((await page.locator('#moj-stk-zasebnost').innerText()).includes('Račun še ni javno odprt'),staging);checks++;
-  await page.goto(origin+(en?'/en/terms-of-use/':'/pogoji-uporabe/'));const text=await page.locator('main').innerText();assert.equal(text.includes(en?'When launched, the optional free account':'Ob uvedbi bo neobvezni brezplačni račun'),staging);assert(text.includes(en?'optional free account':'Neobvezni brezplačni račun')||text.includes('neobvezni brezplačni račun'));checks++;
+  await page.goto(origin+'/o-projektu-in-zasebnost/#moj-stk-zasebnost');assert.equal(await page.locator('#moj-stk-zasebnost').count(),1);assert.match(await page.locator('#moj-stk-zasebnost').innerText(),/My STK: account privacy/);assert.equal((await page.locator('#moj-stk-zasebnost').innerText()).includes('Račun še ni javno odprt'),staging);assert.match(await page.locator('#moj-stk-zasebnost').innerText(),/najmanj 16 let/);assert.match(await page.locator('#moj-stk-zasebnost').innerText(),/aged 16 or older/);checks++;
+  await page.goto(origin+(en?'/en/terms-of-use/':'/pogoji-uporabe/'));const text=await page.locator('main').innerText();assert.equal(text.includes(en?'When launched, the optional free account':'Ob uvedbi bo neobvezni brezplačni račun'),staging);assert(text.includes(en?'optional free account':'Neobvezni brezplačni račun')||text.includes('neobvezni brezplačni račun'));assert.match(text,en?/aged 16 or older/:/najmanj 16 let/);checks++;
   assert.deepEqual(errors,[]);await context.close();
  }
  console.log('PASS',checks,'public candidate isolated browser assertions, 320/390/1440 SL/EN; zero guest account requests; challenge only after explicit click.');

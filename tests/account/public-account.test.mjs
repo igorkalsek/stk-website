@@ -15,7 +15,7 @@ function setup(){const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_k
  const env={STK_RUNNER_ACCOUNT_ENABLED:'true',STK_RUNNER_REGISTRATION_ENABLED:'true',STK_RUNNER_ACCESS_MODE:'public',STK_RUNNER_PUBLIC_DB:api,STK_RUNNER_GOOGLE_CLIENT_ID:'synthetic',STK_RUNNER_GOOGLE_CLIENT_SECRET:'fixture',STK_RUNNER_SUBJECT_SECRET:'s'.repeat(48),STK_RUNNER_RATE_SECRET:'r'.repeat(48),STK_TURNSTILE_SECRET_KEY:'synthetic-no-network',STK_RUNNER_POLICY_APPROVED:PUBLIC_POLICY_VERSION};
  const route=createPublicAccountRoute({provider:{authorize({state}){return 'https://accounts.google.com/test?state='+state;},exchange:async p=>p.code},verify:async()=>{verified++;return proof();}});
  const request=async(jar,action,body,options={})=>{const url=(options.origin||origin)+'/api/runner-account?action='+action;const h=new Headers({'CF-Connecting-IP':'192.0.2.10',...(body===undefined?{}:{Origin:origin,'Content-Type':'application/json'}),...options.headers});if(jar.size)h.set('Cookie',[...jar.entries()].map(x=>x.join('=')).join('; '));const r=await route(new Request(url,{method:body===undefined?'GET':'POST',headers:h,...(body===undefined?{}:{body:JSON.stringify(body)})}),options.env||env);for(const c of r.headers.getSetCookie()){const m=/^([^=]+)=([^;]*)/.exec(c);if(m){if(!m[2])jar.delete(m[1]);else jar.set(m[1],m[2]);}}return r;};
- const startBody={returnPath:'/moji-teki/',turnstileToken:'test-token',adultConfirmed:true,policyVersion:PUBLIC_POLICY_VERSION};
+ const startBody={returnPath:'/moji-teki/',turnstileToken:'test-token',ageConfirmed:true,policyVersion:PUBLIC_POLICY_VERSION};
  async function login(jar,who='a'){const r=await request(jar,'start',startBody);assert.equal(r.status,200);const state=new URL((await r.json()).url).searchParams.get('state');const cb=await request(jar,'callback&state='+state+'&code='+who);assert.match(cb.headers.get('Location'),/account=ready/);assert.equal(jar.get('__Host-stk-runner-hint'),'1');return cb;}
  return {db,env,request,startBody,login,setProof:x=>proof=x,verified:()=>verified};
 }
@@ -26,8 +26,10 @@ test('public entry is default-off, precise domain, separate DB, policy approval;
  assert.equal((await (await t.request(j,'session')).json()).signedIn,false);assert.equal(j.has('__Host-stk-runner-hint'),false);
  assert.equal((await t.request(j,'data')).status,401);assert.equal(t.db.prepare('select count(*) n from runner_accounts').get().n,0);
  }finally{t.db.close()}});
-test('Turnstile verification is mandatory, exact host/action/freshness, adult acknowledgement and origin; malformed requests leave DB untouched',async()=>{const t=setup(),j=new Map();try{
- assert.equal((await t.request(j,'start',{...t.startBody,adultConfirmed:false})).status,400);
+test('Turnstile verification is mandatory, exact host/action/freshness, 16+ acknowledgement and origin; malformed requests leave DB untouched',async()=>{const t=setup(),j=new Map();try{
+ assert.equal((await t.request(j,'start',{...t.startBody,ageConfirmed:false})).status,400);
+ const {ageConfirmed,...oldForm}=t.startBody;assert.equal((await t.request(j,'start',{...oldForm,adultConfirmed:true,policyVersion:'2027-01-01-v1'})).status,400);
+ assert.equal((await t.request(j,'start',{...t.startBody,policyVersion:'2027-01-01-v1'})).status,400);
  assert.equal((await t.request(j,'start',{...t.startBody,policyVersion:'wrong'})).status,400);
  assert.equal((await t.request(j,'start',t.startBody,{headers:{Origin:'https://evil.invalid'}})).status,403);
  assert.equal((await t.request(j,'start',t.startBody,{env:{...t.env,STK_RUNNER_REGISTRATION_ENABLED:'false'}})).status,503);

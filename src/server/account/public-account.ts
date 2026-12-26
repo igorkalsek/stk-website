@@ -33,7 +33,7 @@ function policy(db:Database,env:PublicAccountEnv,verify:NonNullable<Dependencies
   policyVersion:PUBLIC_POLICY_VERSION,loginAllowed,
   async authorizeStart(request,b,now){
    if(!loginAllowed())return 'unavailable';
-   if(Object.keys(b).length!==4||!['returnPath','turnstileToken','adultConfirmed','policyVersion'].every(k=>Object.hasOwn(b,k))||b.adultConfirmed!==true||b.policyVersion!==PUBLIC_POLICY_VERSION||!['/moji-teki/','/en/my-races/'].includes(String(b.returnPath))||typeof b.turnstileToken!=='string'||!b.turnstileToken||b.turnstileToken.length>2048)return 'invalid';
+   if(Object.keys(b).length!==4||!['returnPath','turnstileToken','ageConfirmed','policyVersion'].every(k=>Object.hasOwn(b,k))||b.ageConfirmed!==true||b.policyVersion!==PUBLIC_POLICY_VERSION||!['/moji-teki/','/en/my-races/'].includes(String(b.returnPath))||typeof b.turnstileToken!=='string'||!b.turnstileToken||b.turnstileToken.length>2048)return 'invalid';
    const ip=request.headers.get('CF-Connecting-IP');if(!ip||ip.length>45||!/^[a-fA-F0-9:.]+$/.test(ip))return 'unavailable';
    let proof:TurnstileResponse;try{proof=await verify(b.turnstileToken,env.STK_TURNSTILE_SECRET_KEY!);}catch{return 'unavailable';}
    const age=now*1000-Date.parse(proof.challenge_ts||'');if(proof.success!==true||proof.hostname!=='tekaski-koledar.si'||proof.action!=='runner-account-start'||!Number.isFinite(age)||age < -30000||age > 300000)return 'invalid';
