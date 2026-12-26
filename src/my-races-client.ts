@@ -242,7 +242,7 @@ const renderPremiumNext = (items: PlanItem[], language: Language, todayIso: stri
   const status = SAVED_RACE_STATUS_LABELS[language][item.savedRace.status];
   const when = choices.length > 1 && !choice ? (en?'Event begins: ':'Začetek prireditve: ')+formatDate(event.date,language) : choice && !choice.day ? (en?'Discipline date not confirmed':'Datum discipline ni potrjen') : formatDate(date,language);
   const target = raceDayEligible(item,todayIso) ? '#race-day' : '#'+getRaceCardId(item.key);
-  return `<section class="mr-premium-next" aria-label="${en?'Your next race':'Vaš naslednji tek'}">${renderRacePlaceThumbnail(event,language,escapeHtml)}<div class="mr-premium-next-top"><span>${en?'Your next race':'Vaš naslednji tek'}</span>${count?`<strong>${escapeHtml(count)}</strong>`:''}</div><h2>${escapeHtml(event.title)}</h2><p>${escapeHtml([when,event.place,event.region].filter(Boolean).join(' · '))}</p><p class="mr-premium-next-meta">${escapeHtml([distance,status].filter(Boolean).join(' · '))}</p><div class="mr-premium-next-actions"><a class="button mr-premium-primary" href="${escapeHtml(target)}" data-mr-premium-jump>${raceDayEligible(item,todayIso)?(en?'Race day':'Dan tekme'):(en?'View in plan':'Prikažite v načrtu')} →</a><a class="button mr-premium-secondary" href="${escapeHtml(getSavedRaceDetailPath(event,language))}">${en?'Race details':'Podrobnosti'}</a></div></section>`;
+  return `<section class="mr-premium-next" aria-label="${en?'Your next race':'Vaš naslednji tek'}">${renderRacePlaceThumbnail(event,language,escapeHtml)}<div class="mr-premium-next-top"><span>${en?'Your next race':'Vaš naslednji tek'}</span>${count?`<strong>${escapeHtml(count)}</strong>`:''}</div><h2>${escapeHtml(event.title)}</h2><p>${escapeHtml([when,event.place,event.region].filter(Boolean).join(' · '))}</p><p class="mr-premium-next-meta">${escapeHtml([distance,status].filter(Boolean).join(' · '))}</p><div class="mr-premium-next-actions"><a class="button mr-premium-primary" href="${escapeHtml(target)}" data-mr-premium-jump data-mr-card-id="${escapeHtml(getRaceCardId(item.key))}">${raceDayEligible(item,todayIso)?(en?'Race day':'Dan tekme'):(en?'View in plan':'Prikažite v načrtu')} →</a><a class="button mr-premium-secondary" href="${escapeHtml(getSavedRaceDetailPath(event,language))}">${en?'Race details':'Podrobnosti'}</a></div></section>`;
 };
 
 const premiumDiscoveryYear=(todayIso:string):PublicYear=>{
@@ -251,7 +251,7 @@ const premiumDiscoveryYear=(todayIso:string):PublicYear=>{
 };
 const renderPremiumChallenge = (language:Language, year:PublicYear) => {
  const en=language==='en';
- return `<section class="mr-premium-next mr-premium-challenge" aria-label="${en?'Your next challenge':'Vaš naslednji izziv'}"><div class="mr-premium-next-top"><span>${en?'Your next challenge':'Vaš naslednji izziv'}</span></div><h2>${en?'A new season starts with one race.':'Nova sezona se začne z enim tekom.'}</h2><p>${en?'Choose a goal and build your own race plan.':'Izberite cilj in sestavite načrt po svojih željah.'}</p><div class="mr-premium-next-actions"><a class="button mr-premium-primary" href="?view=planner&year=${year}">${en?'Plan your next race':'Načrtujte naslednji tek'} →</a></div><a class="mr-challenge-credit" href="/o-projektu-in-zasebnost/#viri-in-nastanek-podob">${en?'Image credits':'Viri podob'}</a></section>`;
+ return `<section class="mr-premium-next mr-premium-challenge" aria-label="${en?'Your next challenge':'Vaš naslednji izziv'}"><div class="mr-premium-next-top"><span>${en?'Your next challenge':'Vaš naslednji izziv'}</span></div><h2>${en?'A new season starts with one race.':'Nova sezona se začne z enim tekom.'}</h2><p>${en?'Choose a goal and build your own race plan.':'Izberite cilj in sestavite načrt po svojih željah.'}</p><div class="mr-premium-next-actions"><a class="button mr-premium-primary" href="?view=planner&year=${year}">${en?'Plan your next race':'Načrtujte naslednji tek'} →</a></div><a class="mr-challenge-credit" href="/o-projektu-in-zasebnost/#viri-in-nastanek-podob">${en?'AI illustration · Image credits':'AI-upodobitev · Viri podob'}</a></section>`;
 };
 const stateBadge=(host:HTMLElement|null,badge:string|null)=>host?.dispatchEvent(new CustomEvent('stk:runner-display',{detail:{badge}}));
 const dashboardBadge = (items:ReturnType<typeof resolveSavedRaces>,year:PublicYear,todayIso:string,language:Language) => {
@@ -1215,7 +1215,18 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
       premiumNext.hidden=!markup||root.querySelector('[data-my-races-tab="plan"]')?.getAttribute('aria-selected')!=='true';
       observeRacePlaceThumbnails(premiumNext);
       const jump=premiumNext.querySelector<HTMLAnchorElement>('[data-mr-premium-jump]');
-      if(jump)jump.onclick=async e=>{e.preventDefault();let target=mount.querySelector<HTMLElement>(jump.hash);if(!target&&mount.dataset.activeStatusFilter!=='all'){mount.dataset.activeStatusFilter='all';await initMyRacesPage(root);target=mount.querySelector<HTMLElement>(jump.hash);}if(target){target.tabIndex=-1;target.scrollIntoView({block:'start'});target.focus({preventScroll:true});}};
+      if(jump)jump.onclick=e=>{
+        e.preventDefault();
+        const findTarget=()=>{
+          const candidate=mount.querySelector<HTMLElement>(jump.hash);
+          return candidate?.closest<HTMLElement>('article.my-race-card')?.id===jump.dataset.mrCardId?candidate:null;
+        };
+        let target=findTarget();
+        if(!target&&mount.dataset.activeStatusFilter!=='all'){
+          mount.dataset.activeStatusFilter='all';render();target=findTarget();
+        }
+        if(target){target.tabIndex=-1;target.scrollIntoView({block:'start'});target.focus({preventScroll:true});}
+      };
     }
     if(seasonOverview){
       const markup=isRunnerAccount()?renderSeasonOverview(resolved,selectedYear,todayIso,language):'';
@@ -1346,6 +1357,10 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
       const activeDistanceMount = activeCard ? mount : seasonMount;
       replacement = [...activeDistanceMount?.querySelectorAll<HTMLFormElement>('[data-completed-distance]') ?? []]
         .find(form => form.dataset.distanceKey === activeDistance)?.parentElement?.querySelector('summary');
+    } else if (activeCard && active?.id === 'race-day') {
+      const sameCard = [...mount.querySelectorAll<HTMLElement>('article.my-race-card')].find(card => card.id === activeCard.id);
+      replacement = sameCard?.querySelector<HTMLElement>('#race-day') ?? sameCard;
+      if(replacement)replacement.tabIndex=-1;
     } else if (activeCard) {
       replacement = [...mount.querySelectorAll<HTMLElement>('[data-key]')]
         .find(card => card.dataset.key === activeCard.dataset.key)?.querySelector('[data-my-race-status-select]');

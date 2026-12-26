@@ -10,6 +10,8 @@ const sampleCatalogue=JSON.parse(await readFile(resolve(snapshot,'master-2027.js
 const sampleRace=sampleCatalogue.data.find(r=>String(r.row)==='2');
 assert(sampleRace&&sampleRace.datum==='2027-01-09');
 const sampleSaved={version:2,year:'2027',eventId:'r000002',date:sampleRace.datum,title:sampleRace.naziv_prireditve.replace(/[‐‑‒–—―]/g,'-'),status:'planning',plannedKm:16};
+const secondRace=sampleCatalogue.data.find(r=>String(r.row)==='61');assert(secondRace&&secondRace.datum==='2027-01-10');
+const secondSaved={version:2,year:'2027',eventId:'r000061',date:secondRace.datum,title:secondRace.naziv_prireditve.replace(/[‐‑‒–—―]/g,'-').replace(/\s+/g,' ').trim(),status:'registered'};
 const historyCatalogue=JSON.parse(await readFile(resolve(snapshot,'master-2026.json'),'utf8'));
 const historyRecords=['2026-10','2026-11'].map(month=>historyCatalogue.data.find(r=>r.datum.startsWith(month)&&r.status_dogodka.toLowerCase()==='potrjeno'&&r.vidno_v_javnem_koledarju==='DA'));
 assert(historyRecords.every(Boolean));
@@ -75,9 +77,15 @@ try{
    const trigger=panel.getByRole('button',{name:en?'Profile settings':'Nastavitve profila',exact:true});await trigger.click();assert.equal(await panel.locator('[data-account-private]').isVisible(),false);await trigger.click();assert.equal(await panel.locator('[data-account-private]').isVisible(),true);checks++;
    assert.equal(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);checks++;
    await panel.getByRole('link',{name:en?'See recommended races':'Pokažite priporočene teke'}).click();await page.locator('[data-race-preferences-panel][data-preferences-state="active"]').waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem('stkRacePreferencesV1')),null);checks++;
+   // The next-race hero must not jump to a different race-day panel when a filter hides its race.
+   accountRaces=[sampleSaved,secondSaved];await page.goto(origin+path);
+   await hero.waitFor();assert.match(await hero.innerText(),/Knap Trail/);
+   await page.locator('[data-my-races-status-filter="registered"]').click();
+   assert.equal(await page.locator('#race-day').count(),1);assert.match(await page.locator('#race-day').innerText(),/Mohor/);
+   await hero.locator('[data-mr-premium-jump]').click();await page.waitForFunction(()=>document.activeElement?.id==='race-day'&&document.activeElement?.closest('article')?.id==='my-race-2027-r000002');checks++;
    // Empty upcoming season with two real fixture editions and confirmed personal history.
    accountRaces=historyRaces;accountSnapshots=historySnapshots;await page.clock.setFixedTime(new Date('2026-12-26T10:00:00Z'));await page.goto(origin+path+'?year=2026');
-   await page.locator('.mr-premium-challenge').waitFor();assert.equal(await page.locator('[data-my-plan-summary]').count(),0);
+   await page.locator('.mr-premium-challenge').waitFor();assert.match(await page.locator('.mr-challenge-credit').innerText(),en?/AI illustration/:/AI-upodobitev/);assert.equal(await page.locator('[data-my-plan-summary]').count(),0);
    await page.locator('.mr-season-chart [data-month-count="1"]').first().waitFor();assert.equal(await page.locator('.mr-season-chart [data-month-count="1"]').count(),2);assert.equal(await panel.locator('[data-profile-avatar].has-achievement').isVisible(),true);checks+=2;
    await page.locator('[data-my-races-status-filter="completed"]').click();assert.equal(await page.locator('.mr-personal-race-card.is-completed').count(),2);assert.equal(await page.locator('.mr-card-personal-metrics').count(),2);assert.equal(await page.locator('.mr-card-visual').count(),2);checks++;
    await page.locator('[data-my-races-status-filter="planning"]').click();assert.equal(await page.locator('.mr-personal-race-card').count(),0);assert.equal(await page.locator('.mr-premium-challenge').isVisible(),true);checks++;
