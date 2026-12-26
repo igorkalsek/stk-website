@@ -8,6 +8,7 @@ interface Props {
 
 const { lang = 'sl' } = Astro.props;
 const isEnglish = lang === 'en';
+const showAccountPolicy=true;
 const slPath = '/pogoji-uporabe/';
 const enPath = '/en/terms-of-use/';
 const title = isEnglish ? 'Terms of data use' : 'Pogoji uporabe podatkov';
@@ -59,6 +60,7 @@ const description = isEnglish
           <p>Posamezni podatki o prireditvah lahko izvirajo od organizatorjev in drugih navedenih javnih virov. Ti pogoji ne posegajo v pravice tretjih oseb na njihovih vsebinah.</p>
         </>
       )}
+      {showAccountPolicy && <section><h2>{isEnglish?'My STK account':'Račun Moj STK'}</h2><p>{isEnglish?'When launched, the optional free account will be for adults and will not constitute registration for any race, a paid subscription or a public profile. You can continue to use the calendar and guest list without an account. Do not enter other people’s personal information. You can export or delete your account in Manage account.':'Ob uvedbi bo neobvezni brezplačni račun namenjen polnoletnim uporabnikom in ne bo pomenil prijave na tek, plačljive naročnine ali javnega profila. Koledar in lokalni seznam lahko še naprej uporabljate brez računa. Ne vpisujte osebnih podatkov drugih oseb. Račun lahko izvozite ali izbrišete v Upravljanju računa.'} <a href="/o-projektu-in-zasebnost/#moj-stk-zasebnost">{isEnglish?'Account privacy':'Zasebnost računa'}</a></p></section>}
       <p><a href="mailto:tekaski.koledar@gmail.com">tekaski.koledar@gmail.com</a></p>
     </article>
   </main>
