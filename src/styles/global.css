@@ -6997,6 +6997,8 @@ main {
   }
 }
 @media (max-width: 520px) {
+  /* Keep the pre-existing vertical budget after moving the card below statistics. */
+  .home-spotlight-card { margin-block: 4px 6px; }
   .home-spotlight-card h3 { font-size: 1.19rem; }
 }
 
