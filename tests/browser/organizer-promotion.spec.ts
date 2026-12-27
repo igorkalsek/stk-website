@@ -47,16 +47,16 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       expect(dimensions[2]).toEqual(dimensions[1]);
 
       await page.goto(routes[0] + '#promotion');
-      const profile = page.locator('[aria-labelledby="race-title"]');
+      const profile = page.locator('.organizer-hero-benefits');
       await expect(profile.getByRole('link')).toHaveCount(0);
-      await expect(profile.locator('.organizer-benefits li svg')).toHaveCount(3);
+      await expect(profile.locator('li svg')).toHaveCount(3);
       const hero = page.locator('.organizer-hero-actions');
       const primary = hero.getByRole('link', { name: lang === 'en' ? 'Add a new race' : 'Dodajte nov tek' });
       await expect(primary).toHaveAttribute('href', `${routes[2]}?mode=new`);
       await expect(primary).toHaveAttribute('data-organizer-action', 'add_race');
       await expect(primary).toHaveAttribute('data-organizer-placement', 'hero');
-      await expect(hero.locator('a').last()).toHaveAttribute('href', finder);
-      for (const link of await hero.locator('a').all()) {
+      await expect(hero.locator(`a[href="${finder}"]`)).toHaveCount(1);
+      for (const link of await hero.locator('a:visible').all()) {
         const height = await link.evaluate(node => node.getBoundingClientRect().height);
         expect(height).toBeGreaterThanOrEqual(44);
       }
@@ -69,8 +69,16 @@ for (const [lang, { routes, finder, labels }] of Object.entries(locales)) {
       expect(new URL((await canonical.getAttribute('href'))!).pathname).toBe(routes[0]);
       expect(new URL((await alternate.getAttribute('href'))!).pathname).toBe(locales[lang === 'sl' ? 'en' : 'sl'].routes[0]);
       const confirmation = page.locator('[aria-labelledby="organizer-confirmation-title"]');
-      await expect(page.locator('#organizer-interest').getByRole('link')).toHaveAttribute('href', /^mailto:/);
-      const confirmationLink = confirmation.getByRole('link', { name: lang === 'en' ? 'Review your race details' : 'Preverite svoj tek' });
+      const interest = confirmation.locator('#organizer-interest');
+      await expect(interest).not.toHaveAttribute('open');
+      await expect(interest.locator('a')).toHaveAttribute('href', /^mailto:/);
+      await interest.locator('summary').click();
+      await expect(interest.locator('a')).toBeVisible();
+      await expect(interest).toContainText(lang === 'en' ? '30-day overview' : '30-dnevni pregled');
+      await interest.locator('summary').click();
+      await expect(interest).not.toHaveAttribute('open');
+      await expect(page.locator('.organizer-image-credit a')).toHaveAttribute('href', /viri-in-nastanek-podob/);
+      const confirmationLink = confirmation.getByRole('link', { name: lang === 'en' ? 'Find your race' : 'Poiščite svoj tek' });
       await expect(confirmationLink).toHaveAttribute('href', finder);
       const section = page.locator('#promotion');
       const details = page.locator('.organizer-promo-details');
