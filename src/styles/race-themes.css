@@ -12,3 +12,31 @@
 @media(max-width:360px){.theme-card.event-card{grid-template-columns:minmax(68px,26%) minmax(0,1fr)}.theme-pill{padding:6px 8px}.theme-card-actions .button{flex:1 1 auto}.theme-card h4{font-size:15px}.theme-section-head>.button{font-size:.65rem}}
 /* The global narrow-screen button rule is intentionally full width elsewhere. Theme headers and inline actions stay compact. */
 .theme-section-head>div{flex:1;min-width:0}.theme-section-head>.button{width:auto;max-width:45%;flex:0 0 auto;white-space:normal;text-align:center}.theme-card-actions>.button{width:auto;flex:0 1 auto}.theme-bottom>.button{width:auto}
+/* UX-01/02: one-line navigation and month strip, so useful race cards start sooner. */
+.theme-matching-distance{display:inline-flex!important;align-items:center;background:#e6f4ec;border:1px solid #cce4d8;border-radius:6px;padding:3px 7px;font-size:.81rem;font-weight:850;color:#12534a}
+.theme-page>.theme-explore,.theme-months{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;padding-bottom:3px}
+.theme-page>.theme-explore .theme-explore-links{flex:0 0 auto;flex-wrap:nowrap}
+.theme-months a{white-space:nowrap;flex-shrink:0}
+.theme-months a:focus-visible,.theme-pill:focus-visible{outline:2px solid #146763;outline-offset:-2px}
+@media(max-width:600px){
+  .theme-page{padding-top:6px}.theme-return{min-height:26px;margin-bottom:3px}
+  .theme-hero{min-height:165px;padding:15px 15px;align-items:center}.theme-hero h1{font-size:clamp(23px,6.1vw,30px);margin-bottom:6px}
+  .theme-hero .theme-kicker{font-size:.6rem;margin-bottom:4px}.theme-hero p{font-size:.78rem;line-height:1.35;margin-bottom:0}
+  .theme-hero .button{display:none}
+  .theme-stat-strip{margin:8px 0 7px}.theme-stat-strip>div{padding:7px 4px;gap:2px}.theme-stat-strip strong{font-size:24px}.theme-stat-strip span{font-size:.62rem}
+  .theme-page>.theme-explore{margin-bottom:4px}.theme-page .theme-pill{min-height:32px}
+  .theme-section-head{margin:7px 0 4px}.theme-section-head .theme-kicker{display:none}.theme-section-head h2{margin-top:0;font-size:21px}
+  .theme-months{margin:6px 0 5px}.theme-months a{padding:6px 8px;min-height:30px}
+  .theme-month h3{margin:8px 0 5px}
+  .theme-card-facts .theme-matching-distance{font-size:.74rem}
+}
+/* Keep all six primary topics visible without a hidden horizontal swipe. Only the month strip scrolls. */
+@media(max-width:600px){
+ .theme-page>.theme-explore{display:block;overflow:visible;padding-bottom:0}
+ .theme-page>.theme-explore .theme-explore-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .theme-page>.theme-explore .theme-pill{min-height:44px;padding:4px;white-space:normal;text-align:center;gap:3px;line-height:1.15;overflow-wrap:anywhere}
+ .theme-page .theme-months a{min-height:44px;display:inline-flex;align-items:center}
+ .theme-page .theme-return{min-height:44px}
+ .theme-page .theme-section-head>.button,.theme-page .theme-card-actions .button{min-height:44px}
+ .theme-page .theme-card-top .race-card-bookmark{width:44px;height:44px;flex-basis:44px}
+}

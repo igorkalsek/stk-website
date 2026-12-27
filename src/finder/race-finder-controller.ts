@@ -1,3 +1,4 @@
+import { findRaceTheme, matchesRaceTheme, themePath, themeMatchingDistances } from '../utils-race-themes.js';
 import {runnerCall, publicAccountEnabled} from '../account/runner-storage.js';
 import {parseProfilePreferences} from '../account/runner-profile-contract.js';
 import { formatEnglishRegion } from '../utils-english';
@@ -488,6 +489,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   };
 
   const getFilters = () => ({
+    theme: directFinderState.theme ?? '',
     search: normalize(searchInput?.value ?? ''),
     month: monthSelect?.value ?? '',
     region: regionSelect?.value ?? '',
@@ -554,6 +556,15 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   };
 
   const updateDerivedFinderLinks = (finderState = getFinderUrlStateForUrl()) => {
+    const theme = findRaceTheme(finderState.theme);
+    const returnTheme = document.querySelector<HTMLAnchorElement>('[data-finder-return-theme]');
+    if (returnTheme) {
+      returnTheme.hidden = !theme;
+      if (theme) {
+        returnTheme.href = themePath(theme,locale.language);
+        returnTheme.textContent = locale.language === 'en' ? `← Back to ${theme.labelEn}` : `← Nazaj na ${theme.labelSl}`;
+      }
+    }
     if (seasonPlannerLink) {
       const params = new URLSearchParams({ view: 'planner', plannerFrom: 'finder', year: activeYear });
       for (const key of ['q', 'month', 'region', 'surface', 'distance'] as const) {
@@ -776,6 +787,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const getFiltersForFinderState = (finderState: FinderUrlState): ReturnType<typeof getFilters> => {
     const resolved = resolveFinderStateWithQuickPicks(stateForYear(finderState, activeYear));
     return {
+      theme: resolved.theme ?? '',
       search: normalize(resolved.q),
       month: resolved.month,
       region: resolved.region,
@@ -795,6 +807,8 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   };
 
   const matchesFinderEvent = (event: RaceEvent, filters: ReturnType<typeof getFilters>, deferAdditionalSelection: boolean) => {
+    const theme = findRaceTheme(filters.theme);
+    if (theme && (!matchesRaceTheme(event,theme) || (!filters.past && event.date < todayIsoDateInLjubljana()))) return false;
     if (filters.results && !hasOfficialResults(event)) return false;
     if (event.isPast && (!filters.past || filters.deadlineFilter || filters.dayOfRegistration)) return false;
     if (filters.search && !event.searchText.some((text) => text.includes(normalizeFinderSearchText(filters.search)))) return false;
@@ -1077,9 +1091,13 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     const nearbyFact = nearby
       ? `<span data-nearby-distance>${nearby.approximate ? '≈ ' : ''}${escapeHtml(new Intl.NumberFormat(locale.dateLocale, { maximumFractionDigits: 1 }).format(nearby.distanceKm))} km ${locale.language === 'en' ? 'straight-line' : 'zračno'} · <span data-nearby-precision>${nearby.approximate ? (locale.language === 'en' ? 'Approximate location' : 'Približna lokacija') : (locale.language === 'en' ? 'Verified start' : 'Potrjen štart')}</span></span>`
       : '';
+    const theme = findRaceTheme(directFinderState.theme);
+    const matchKm = theme ? themeMatchingDistances(event.distances,theme) : [];
+    const matchLabel = matchKm.length ? formatRaceDistances(matchKm.join(';'),locale.language) : '';
     const metaItems = [
+      matchLabel && `<span class="theme-matching-distance" data-theme-matching-distance>${escapeHtml(matchLabel)}</span>`,
       formattedSurface && `<span>${escapeHtml(formattedSurface)}</span>`,
-      event.distances && `<span>${escapeHtml(formatRaceDistances(event.distances, locale.language))}</span>`,
+      event.distances && formatRaceDistances(event.distances, locale.language) !== matchLabel && `<span>${escapeHtml(formatRaceDistances(event.distances, locale.language))}</span>`,
       event.startTime && `<span>${locale.startLabel} ${escapeHtml(formatStartTime(event.startTime))}</span>`,
       nearbyFact
     ].filter(Boolean).join('');
@@ -1347,7 +1365,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     const generation = ++loadGeneration;
     state.additionalStatus = additionalDataEnabled ? 'loading' : 'disabled';
     resultsElement?.querySelectorAll<HTMLElement>('[data-finder-snapshot-year]').forEach((snapshot) => {
-      snapshot.hidden = initialUrlState.results || snapshot.dataset.finderSnapshotYear !== activeYear;
+      snapshot.hidden = Boolean(initialUrlState.theme) || initialUrlState.results || snapshot.dataset.finderSnapshotYear !== activeYear;
     });
     setStatus(String(locale.messages.loading));
 

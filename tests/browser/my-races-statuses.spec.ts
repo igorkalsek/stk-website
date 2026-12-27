@@ -1583,6 +1583,20 @@ test.describe('season planner', () => {
     const save=page.getByRole('button',{name:three,exact:true});
     await expect(save).toBeVisible();
     await expect(save).toHaveAccessibleDescription(hint);
+    const planner=page.locator('.sp-surface');
+    const first=planner.locator('.sp-race').first();
+    const actions=first.locator('.sp-row-actions');
+    await expect(planner.locator('[data-planner-action="save"]')).toHaveCount(1);
+    await expect(actions.locator('button:visible')).toHaveCount(1); // Replace; rare actions stay in the disclosure.
+    for (const control of [actions.locator('.sp-select-race'),actions.locator('.sp-replace'),actions.locator('.sp-more summary')]) {
+      expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    if(width===390) {
+      // Compact controls and a single action row, not several full-width buttons.
+      expect((await first.boundingBox())!.y-(await planner.boundingBox())!.y).toBeLessThanOrEqual(265);
+      expect((await first.boundingBox())!.height).toBeLessThanOrEqual(250);
+    }
+    if(width<570)expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const button=(await save.boundingBox())!;
     const container=(await page.locator('.sp-save').boundingBox())!;
     const note=(await page.locator('#sp-save-note').boundingBox())!;
@@ -1771,10 +1785,16 @@ test.describe('season planner', () => {
     await expect(planner.locator('.sp-mode-button')).toHaveCount(2);await expect(planner.locator('.sp-photo')).toHaveCount(3);
     await expect(page.getByRole('link',{name:lang==='sl'?'Nazaj na moje teke':'Back to My races',exact:true})).toHaveCount(0);
     const links=()=>planner.locator('.sp-race h3 a').allTextContents();const before=await links();
-    await planner.locator('.sp-race').first().getByRole('button',{name:lang==='sl'?'Sprejmite':'Accept',exact:true}).click();
+    const first=planner.locator('.sp-race').first();
+    await expect(first.getByRole('button',{name:lang==='sl'?'Dodajte samo ta tek':'Add only this race',exact:true})).toBeHidden();
+    await first.locator('.sp-more summary').click();
+    await first.getByRole('button',{name:lang==='sl'?'Dodajte samo ta tek':'Add only this race',exact:true}).click();
     await expect(planner.locator('.sp-accepted')).toHaveCount(1);expect(await links()).toEqual(before);
     expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races.length)).toBe(1);
-    await planner.locator('.sp-race').nth(1).getByRole('button',{name:lang==='sl'?'Odstranite predlog':'Remove suggestion',exact:true}).click();
+    const second=planner.locator('.sp-race').nth(1);
+    await expect(second.getByRole('button',{name:lang==='sl'?'Odstranite predlog':'Remove suggestion',exact:true})).toBeHidden();
+    await second.locator('.sp-more summary').click();
+    await second.getByRole('button',{name:lang==='sl'?'Odstranite predlog':'Remove suggestion',exact:true}).click();
     await expect(planner.locator('.sp-race')).toHaveCount(2);expect(await links()).toEqual([before[0],before[2]]);
     const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races);expect(saved).toHaveLength(1);expect(saved[0].status).toBe('planning');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

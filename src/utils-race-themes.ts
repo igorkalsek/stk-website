@@ -14,16 +14,23 @@ export const RACE_THEMES = [
 export type RaceTheme = typeof RACE_THEMES[number];
 export type ThemeLanguage = 'sl' | 'en';
 export const themePath = (theme: RaceTheme, lang: ThemeLanguage) => lang === 'sl' ? `/teki/${theme.sl}/` : `/en/running-races/${theme.en}/`;
+export const findRaceTheme = (key: string | null | undefined) => RACE_THEMES.find(theme => theme.key === key);
+export const themeForPath = (path: string, lang: ThemeLanguage) => RACE_THEMES.find(theme => themePath(theme,lang) === path);
+export const themeFinderPath = (theme: RaceTheme, lang: ThemeLanguage) => `${lang === 'en' ? '/en/find-races/' : '/iskalnik-tekov/'}?year=${THEME_YEAR}&theme=${theme.key}`;
+export function themeMatchingDistances(value: string, theme: RaceTheme): number[] {
+  const distances = parseRaceDistancesKm(value);
+  return [...new Set(theme.key === '10k' ? distances.filter(km => km === 10) : theme.key === 'half' ? distances.filter(km => km >= 21 && km <= 21.1) : [])];
+}
 export const themeSitemapPaths = () => RACE_THEMES.flatMap(theme => [themePath(theme,'sl'),themePath(theme,'en')]);
 export function matchesRaceTheme(event: Pick<PublicRaceEvent,'year'|'surface'|'distances'>, theme: RaceTheme) {
   if (event.year !== THEME_YEAR) return false;
   if (theme.key === 'calendar') return true;
   const surfaces = getRaceSurfaceCategories(event.surface);
   if (theme.key === 'trail' || theme.key === 'mountain' || theme.key === 'road') return surfaces.includes(theme.key);
-  const distances = parseRaceDistancesKm(event.distances);
-  if (theme.key === '10k') return distances.includes(10);
+  const distances = themeMatchingDistances(event.distances,theme);
+  if (theme.key === '10k') return distances.length > 0;
   // The Master can round a road half marathon to 21 or 21.1 km. Trail 21 km is not presumed a half marathon.
-  return surfaces.includes('road') && distances.some(km => km >= 21 && km <= 21.1);
+  return surfaces.includes('road') && distances.length > 0;
 }
 export function selectRaceTheme<T extends Pick<PublicRaceEvent,'year'|'surface'|'distances'|'date'|'title'>>(events: readonly T[], theme: RaceTheme, today: string): T[] {
   return events.filter(event=>event.date >= today && matchesRaceTheme(event,theme)).sort((a,b)=>a.date.localeCompare(b.date)||a.title.localeCompare(b.title,'sl-SI'));

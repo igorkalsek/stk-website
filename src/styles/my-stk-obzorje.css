@@ -181,3 +181,36 @@
 .mr-dashboard-overview:not(:has(>[data-mr-premium-next]:not([hidden]),>[data-mr-season-overview]:not([hidden]))) {
   display:none;
 }
+
+/* Compact plan overview: keep the premium next-race card and only a glance at the season. */
+.my-races-page .mr-season-open{color:#145e52;font-size:.82rem;font-weight:800;display:inline-flex;align-items:center;min-height:44px;white-space:nowrap}
+.my-races-page .mr-plan-inline{display:flex;flex-wrap:wrap;gap:3px 8px;align-items:center;padding:0 3px;margin:0 0 8px;background:transparent;border:0;font-size:.78rem;color:#526960}
+.my-races-page .mr-plan-inline strong{font-size:.78rem;color:#15333b}
+.my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-season-overview{padding:10px 13px}
+.my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-season-heading h2{font-size:1rem}
+.my-races-page .mr-season-caption{margin:0;font-size:.7rem}
+.my-races-page .mr-overview-badge .mr-badge-medal{width:29px;height:29px}
+@media(max-width:699px){
+ .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-dashboard-overview{gap:8px}
+ .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-premium-next{padding:11px 12px}
+ .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-premium-next h2{font-size:1.23rem;line-height:1.12}
+ .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-premium-next-actions{margin-top:.45rem}
+ .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-premium-next-top{margin-bottom:.2rem}
+ .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-season-overview{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);column-gap:9px;row-gap:2px;padding:5px 10px 9px;height:auto;align-items:center}
+ .my-races-page .mr-season-heading{grid-column:1/-1;gap:5px}
+ .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-season-chart{grid-column:1;grid-row:2;margin:0;gap:2px}
+ .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-month{height:32px}
+ .my-races-page .mr-month-bar{max-height:24px}
+ .my-races-page .mr-season-caption{grid-column:1;grid-row:3;line-height:1.2;margin:0!important}
+ .my-races-page:has(.runner-account-preview[data-account-state="member"]) .mr-overview-badge{grid-column:2;grid-row:2/4;padding:0 0 0 7px;border-top:0;border-left:1px solid #e0ebe5;gap:6px;align-items:center}
+ .my-races-page .mr-overview-badge>div{min-width:0}
+ .my-races-page .mr-overview-badge strong,.my-races-page .mr-overview-badge small{overflow-wrap:anywhere;line-height:1.2}
+}
+@media(max-width:699px){.my-races-page .mr-season-overview .mr-month-bar:not([data-month-count="0"]){height:calc(var(--mr-month-height)*.55);min-height:4px}}
+@media(max-width:699px){
+ .my-races-page:has(.runner-account-preview[data-account-state="member"]) .my-races-overview .next-registration-deadline{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:2px;padding:7px 9px;margin:0}
+ .my-races-page:has(.runner-account-preview[data-account-state="member"]) .next-registration-deadline p{grid-column:1/-1;margin:0;line-height:1.25}
+ .my-races-page:has(.runner-account-preview[data-account-state="member"]) .next-registration-deadline-title{font-size:.77rem}
+ .my-races-page:has(.runner-account-preview[data-account-state="member"]) .next-registration-deadline-race,.my-races-page:has(.runner-account-preview[data-account-state="member"]) .next-registration-deadline-copy{grid-column:1}
+ .my-races-page:has(.runner-account-preview[data-account-state="member"]) .next-registration-deadline-jump{grid-column:2;grid-row:2/4;display:flex;align-items:center;min-height:44px;max-width:94px;text-align:right;font-size:.73rem;line-height:1.2}
+}

@@ -208,3 +208,24 @@ describe('finder pages share URL state wiring', () => {
     }
   });
 });
+describe('theme-aware finder state',()=>{
+  it('preserves exact theme in a valid 2027 context, language and profile return',()=>{
+    const state=parseFinderUrlState(new URLSearchParams('year=2027&theme=half&month=04'));
+    assert.equal(state.theme,'half');
+    assert.equal(qs(state),'year=2027&theme=half&month=04');
+    assert.equal(buildFinderUrlForLanguage(state,'en'),'/en/find-races/?year=2027&theme=half&month=04');
+    const detail=buildDetailUrlWithFinderReturn('/en/races/2027/example/','/en/find-races/',state);
+    assert.equal(resolveFinderReturnUrl(new URL(detail,'https://tekaski-koledar.si').searchParams,'en','2027').href,'/en/find-races/?year=2027&theme=half&month=04');
+    assert.equal(stateForYear(state,'2026').theme,undefined);
+    assert.equal(parseFinderUrlState(new URLSearchParams('year=2027&theme=invalid')).theme,undefined);
+  });
+  it('returns to an exact allowlisted same-language theme page only for 2027',()=>{
+    const ok=resolveFinderReturnUrl(new URLSearchParams({from:'/teki/polmaratoni/'}),'sl','2027');
+    assert.equal(ok.href,'/teki/polmaratoni/');
+    assert.equal(ok.themePage,'half');
+    for(const from of ['/en/running-races/half-marathons/','/teki/unknown/','/teki/polmaratoni/?foo=1','https://evil.example/teki/polmaratoni/']){
+      assert.equal(resolveFinderReturnUrl(new URLSearchParams({from}),'sl','2027').hasContext,false);
+    }
+    assert.equal(resolveFinderReturnUrl(new URLSearchParams({from:'/teki/polmaratoni/'}),'sl','2026').hasContext,false);
+  });
+});

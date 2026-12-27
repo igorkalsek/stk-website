@@ -4,7 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import RaceThemeLinks from './RaceThemeLinks.astro';
 import { getPublicYearData, attachAdditionalDataCached } from '../utils-build-data';
 import { getTodayIsoInLjubljana, formatRaceDateBadge } from '../utils-date';
-import { selectRaceTheme, themePath, THEME_YEAR, type RaceTheme, type ThemeLanguage } from '../utils-race-themes';
+import { selectRaceTheme, themePath, themeFinderPath, themeMatchingDistances, THEME_YEAR, type RaceTheme, type ThemeLanguage } from '../utils-race-themes';
 import { buildEnglishEventDetailPath, buildEventDetailPath, getStableEventId } from '../utils-event-detail';
 import { formatRaceDistances } from '../utils-distance-format';
 import { formatEnglishRegion, formatEnglishSurface } from '../utils-english';
@@ -27,8 +27,9 @@ const events=await attachAdditionalDataCached(raw,THEME_YEAR).catch(()=>raw);
 const hero=selectApprovedPlaceAi(theme.heroPlace,placeAiPilot.entries,lang,'edition');
 const title=en?theme.titleEn:theme.titleSl;
 const intro=en?theme.introEn:theme.introSl;
-const finder=en?'/en/find-races/?year=2027':'/iskalnik-tekov/?year=2027';
+const finder=themeFinderPath(theme,lang);
 const detailPath=en?buildEnglishEventDetailPath:buildEventDetailPath;
+const detailWithTheme=(event: Parameters<typeof detailPath>[0])=>`${detailPath(event)}?from=${encodeURIComponent(themePath(theme,lang))}`;
 const regions=new Set(events.map(r=>r.region).filter(Boolean));
 const monthName=(month:string)=>new Intl.DateTimeFormat(en?'en-GB':'sl-SI',{month:'long'}).format(new Date(2027,Number(month)-1,1));
 const months=[...new Set(events.map(r=>r.date.slice(5,7)))];
@@ -53,7 +54,7 @@ const guideLabels={ 'alps-soca':'Alps & Soča Valley', 'city-road':'City & road 
     </section>
     <RaceThemeLinks lang={lang} active={theme.key}/>
     <section id="theme-races" class="theme-race-section" aria-labelledby="theme-race-heading">
-      <div class="theme-section-head"><div><span class="theme-kicker">{en?'RACE DISCOVERY':'IZBOR TEKOV'}</span><h2 id="theme-race-heading">{en?'Upcoming races':'Prihodnji teki'}</h2><p>{en?'Confirmed public calendar · snapshot from':'Potrjen javni koledar · posnetek z dne'} <time datetime={today}>{displayDate}</time></p></div><a class="button button-secondary-light button-small" href={finder}>{en?'All filters':'Vsi filtri'} →</a></div>
+      <div class="theme-section-head"><div><span class="theme-kicker">{en?'RACE DISCOVERY':'IZBOR TEKOV'}</span><h2 id="theme-race-heading">{en?'Upcoming races':'Prihodnji teki'}</h2><p>{en?'Confirmed public calendar · snapshot from':'Potrjen javni koledar · posnetek z dne'} <time datetime={today}>{displayDate}</time></p></div><a class="button button-secondary-light button-small" href={finder}>{en?'Refine selection':'Prilagodite izbor'} →</a></div>
       {months.length>0 && <nav class="theme-months" aria-label={en?'Jump to month':'Skok na mesec'}>{months.map(month=><a href={`#month-${month}`}>{monthName(month)}</a>)}</nav>}
       {events.length===0 && <p class="theme-empty">{en?'No confirmed upcoming races match this theme yet. You can explore the full calendar.':'Za to temo trenutno še ni potrjenih prihajajočih tekov. Vabljeni v celotni koledar.'}</p>}
       {months.map(month=><section class="theme-month" aria-labelledby={`month-${month}`}><h3 id={`month-${month}`}>{monthName(month)} <span>{events.filter(r=>r.date.slice(5,7)===month).length}</span></h3><div class="theme-cards">
@@ -64,13 +65,14 @@ const guideLabels={ 'alps-soca':'Alps & Soča Valley', 'city-road':'City & road 
         const primary=actions.find(a=>a.kind==='registration');
         const facts=renderAdditionalDataChips(event.additionalData,escapeHtml,{language:lang,eventDate:event.date,includeRoute:false,includeRegistrationTiming:false,finderFacts:true});
         const distance=formatRaceDistances(event.distances,lang);
+        const matchingDistance=formatRaceDistances(themeMatchingDistances(event.distances,theme).join(';'),lang);
         return <article class="theme-card event-card" data-theme-event={id} data-analytics-event-id={id} data-analytics-event-name={event.title} data-analytics-event-date={event.date} data-analytics-event-year={event.year}>
-          <a class="theme-card-image" href={detailPath(event)} tabindex="-1" aria-hidden="true">{image?<img src={image.src} alt="" width="320" height="180" loading="lazy" decoding="async"/>:<Fragment set:html={renderCardRaceMark('theme-card-mark')}/>}</a>
+          <a class="theme-card-image" href={detailWithTheme(event)} tabindex="-1" aria-hidden="true">{image?<img src={image.src} alt="" width="320" height="180" loading="lazy" decoding="async"/>:<Fragment set:html={renderCardRaceMark('theme-card-mark')}/>}</a>
           <div class="theme-card-core"><div class="theme-card-top"><time datetime={event.date}>{formatRaceDateBadge(event.date,lang)}</time><Fragment set:html={renderCardBookmark({eventId:id,year:event.year,date:event.date,title:event.title,language:lang})}/></div>
-            <h4><a href={detailPath(event)}>{event.displayTitle}</a></h4>
+            <h4><a href={detailWithTheme(event)}>{event.displayTitle}</a></h4>
             <p class="theme-card-location">{[event.place,en?formatEnglishRegion(event.region):event.region].filter(Boolean).join(' · ')}</p>
-            <div class="theme-card-facts">{distance&&<span class="theme-distance">{distance}</span>}{event.surface&&<span>{en?formatEnglishSurface(event.surface):event.surface}</span>}{event.startTime&&<span>{en?'Start':'Start'} {event.startTime}</span>}<Fragment set:html={facts}/></div>
-            <div class="theme-card-actions"><a class="button button-small button-secondary-light" href={detailPath(event)}>{en?'Race details':'Podrobnosti'}</a>{primary&&<a class="button button-small button-primary" href={primary.url} target="_blank" rel="noopener noreferrer" data-analytics-link-type={primary.analyticsType}>{primary.label}</a>}</div>
+            <div class="theme-card-facts">{matchingDistance&&<strong class="theme-matching-distance" data-theme-matching-distance>{matchingDistance}</strong>}{distance&&distance!==matchingDistance&&<span class="theme-distance">{distance}</span>}{event.surface&&<span>{en?formatEnglishSurface(event.surface):event.surface}</span>}{event.startTime&&<span>{en?'Start':'Start'} {event.startTime}</span>}<Fragment set:html={facts}/></div>
+            <div class="theme-card-actions"><a class="button button-small button-secondary-light" href={detailWithTheme(event)}>{en?'Race details':'Podrobnosti'}</a>{primary&&<a class="button button-small button-primary" href={primary.url} target="_blank" rel="noopener noreferrer" data-analytics-link-type={primary.analyticsType}>{primary.label}</a>}</div>
           </div>
         </article>
       })}</div></section>)}

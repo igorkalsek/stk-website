@@ -1,3 +1,4 @@
+import { themeForPath } from './utils-race-themes.js';
 /** Context-aware in-tab navigation. The only persisted data is a short-lived,
  * tab-local pending click and the browser's own history entry. No analytics,
  * account, URL tracking parameter, or network request is introduced here. */
@@ -34,7 +35,7 @@ export const parseContextPage = (raw: string, origin: string): URL | null => {
     if (!raw || raw.startsWith('//') || raw.includes('\\')) return null;
     const url = new URL(raw, origin);
     if (url.origin !== origin || url.username || url.password) return null;
-    if (!routes.has(url.pathname) && !guides[url.pathname] && !detailRoute.test(url.pathname)) return null;
+    if (!themeForPath(url.pathname,url.pathname.startsWith('/en/')?'en':'sl') && !routes.has(url.pathname) && !guides[url.pathname] && !detailRoute.test(url.pathname)) return null;
     return url;
   } catch { return null; }
 };
@@ -42,6 +43,8 @@ export const parseContextPage = (raw: string, origin: string): URL | null => {
 export const contextBackLabel = (source: URL, target: URL, lang: Lang): string => {
   const en = lang === 'en';
   const path = source.pathname;
+  const theme=themeForPath(path,lang);
+  if(theme) return en ? `Back to ${theme.labelEn}` : `Nazaj na ${theme.labelSl}`;
   if (guides[path]) return `${en ? 'Back to' : 'Nazaj na'} ${guides[path]}`;
   if (finderRoute.test(path)) return en ? 'Back to results' : 'Nazaj na rezultate';
   if (myRacesRoute.test(path)) {
