@@ -51,6 +51,11 @@ type NewsItem = {
 
 const news = [
   {
+    id: 'race-themes', date: '2026-12-27', icon: 'compass', href: en ? '/en/running-races/calendar-2027/' : '/teki/koledar-2027/',
+    sl: { title: 'Raziščite teke po temah', description: 'Odkrijte trail, gorske in cestne teke, desetke ter polmaratone s potrjenimi dogodki iz koledarja 2027.', cta: 'Raziščite teke' },
+    en: { title: 'Explore races by theme', description: 'Discover trail, mountain and road races, 10Ks and half marathons from the confirmed 2027 calendar.', cta: 'Explore races' }
+  },
+  {
     id: 'data-partnership', date: '2026-12-24', icon: 'organizer', href: en ? '/en/for-organizers/#data-partnership' : '/za-organizatorje/#data-partnership',
     sl: { title: 'STK Data: tekaški koledar na vaši strani', description: 'Turističnim destinacijam in partnerjem ponujamo koledar s posodobljenimi podatki STK v njihovi podobi.', cta: 'Oglejte si primer' },
     en: { title: 'STK Data: a race calendar for your website', description: 'For destinations and partners: an up-to-date race calendar tailored to your website’s identity.', cta: 'See the example' }
@@ -166,7 +171,9 @@ const sortedNews = entries
 // keep STK Data as the editorial lead and the other featured news in place.
 const dataLead=sortedNews.find(item=>item.id==='data-partnership');
 const myStkLead=sortedNews.find(item=>item.id==='moj-stk-premium');
-const featuredNews=[...(dataLead?[dataLead]:[]),...(myStkLead?[myStkLead]:[]),...sortedNews.filter(item=>item.id!=='data-partnership'&&item.id!=='race-day'&&item.id!=='moj-stk-premium')].slice(0,myStkLead?4:3);
+// The separately accessible, compact launch link preserves the approved STK Data lead and existing secondary cards.
+const themeNews=sortedNews.find(item=>item.id==='race-themes');
+const featuredNews=[...(dataLead?[dataLead]:[]),...(myStkLead?[myStkLead]:[]),...sortedNews.filter(item=>item.id!=='data-partnership'&&item.id!=='race-day'&&item.id!=='moj-stk-premium'&&item.id!=='race-themes')].slice(0,myStkLead?4:3);
 const groups = [
   { archive: false, items: featuredNews },
   { archive: true, items: sortedNews.filter(item=>!featuredNews.includes(item)) }
@@ -234,6 +241,7 @@ const expiresOn = (date: string) =>
           })}
         </ul>
       </Group>
+      {!archive && themeNews && today < expiresOn(themeNews.date) && <a class="news-theme-link" href={themeNews.href}><span>{en ? 'NEW' : 'NOVO'}</span><strong>{themeNews[lang].title}</strong><span aria-hidden="true">→</span></a>}
       </Fragment>
     );
   })}
@@ -292,6 +300,8 @@ const expiresOn = (date: string) =>
 
 <style>
   .home-news { margin-top: 1.65rem; color: var(--ink); }
+  .news-theme-link {display:flex;align-items:center;gap:.55rem;margin:.75rem 0 0;padding:.6rem .8rem;border:1px solid #d6e5e8;border-radius:10px;background:#edf5f1;color:#154e58;text-decoration:none!important;font-size:.86rem;min-height:44px}
+  .news-theme-link>span:first-child{font-size:.68rem;font-weight:850;padding:.23rem .4rem;background:#d8efea;color:#0d5d53;border-radius:99px;flex-shrink:0}.news-theme-link>span:last-child{margin-left:auto}.news-theme-link:hover{border-color:#0f716a}
   .home-news h2 { font-size: clamp(1.25rem, 3vw, 1.6rem); margin: 0 0 .65rem; }
   .news-grid { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; }
   .news-grid .news-card {

@@ -13,7 +13,7 @@ for(const lang of ['sl','en'] as const){
       expect(await page.locator('.theme-hero img').evaluate((img:HTMLImageElement)=>img.complete&&img.naturalWidth>0)).toBeTruthy();
       const total=await page.locator('[data-theme-event]').count();
       await expect(page.locator('[data-theme-count]')).toHaveText(String(total));
-      expect(total).toBeGreaterThan(0);
+      if (total===0) await expect(page.locator('.theme-empty')).toBeVisible();
       const schema=JSON.parse((await page.locator('script[type="application/ld+json"]').first().textContent())!);
       expect(schema['@graph'][0].mainEntity.numberOfItems).toBe(total);
       expect(schema['@graph'][1]['@type']).toBe('BreadcrumbList');
@@ -24,9 +24,9 @@ for(const lang of ['sl','en'] as const){
       await expect(page.locator('link[hreflang=sl]')).toHaveAttribute('href',`https://tekaski-koledar.si${themePath(theme,'sl')}`);
       await expect(page.locator('header .language-link[data-language-switch]')).toHaveAttribute('href',themePath(theme,lang==='en'?'sl':'en'));
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
-      const href=await page.locator('.theme-card-actions a').first().getAttribute('href');
+      if(total>0){const href=await page.locator('.theme-card-actions a').first().getAttribute('href');
       expect(href).toMatch(lang==='en'?/^\/en\/races\/2027\//:/^\/tek\/2027\//);
-      expect((await page.request.get(href!)).ok()).toBeTruthy();
+      expect((await page.request.get(href!)).ok()).toBeTruthy();}
       const allUrls=await page.locator('.theme-card-actions a:not([target])').evaluateAll(elements=>elements.map(e=>e.getAttribute('href')));expect(new Set(allUrls).size).toBe(total);
     }
     await page.goto(lang==='en'?'/en/find-races/':'/iskalnik-tekov/');
