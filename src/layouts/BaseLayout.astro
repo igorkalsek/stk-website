@@ -7,6 +7,7 @@ import FeatureHint from '../components/FeatureHint.astro';
 import '../styles/global.css';
 import { SOCIAL_PREVIEW_WIDTH, SOCIAL_PREVIEW_HEIGHT } from '../render-race-social-preview.mjs';
 import { getNavItems, type NavItem } from '../navigation';
+import { STK_SOCIAL_LINKS } from '../social-links';
 
 interface AlternateLink {
   lang: string;
@@ -48,6 +49,30 @@ const pageTitle = title === 'Slovenski Tekaški Koledar' || title.includes('|') 
 const canonicalUrl = canonicalUrlOverride ?? new URL(canonicalPath ?? Astro.url.pathname, Astro.site).href;
 const resolvedNavItems = navItems ?? getNavItems(lang);
 const path = Astro.url.pathname;
+// One identity for the domain; the two language homepages are not separate sites.
+const siteHome = new URL('/', Astro.site).href;
+const siteIdentity = path === '/' || path === '/en/' ? {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${siteHome}#website`,
+      url: siteHome,
+      name: 'Slovenski Tekaški Koledar',
+      alternateName: 'STK',
+      publisher: { '@id': `${siteHome}#organization` }
+    },
+    {
+      '@type': 'Organization',
+      '@id': `${siteHome}#organization`,
+      url: siteHome,
+      name: 'Slovenski Tekaški Koledar',
+      alternateName: 'STK',
+      logo: new URL('/stk-logo.jpeg', siteHome).href,
+      sameAs: Object.values(STK_SOCIAL_LINKS)
+    }
+  ]
+} : null;
 const english = lang === 'en';
 const home = english ? '/en/' : '/';
 const finder = english ? '/en/find-races/' : '/iskalnik-tekov/';
@@ -102,6 +127,7 @@ const openGraphImageAlt = socialPreview?.alt ?? (lang === 'en' ? 'Slovenski Teka
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
     <title>{pageTitle}</title>
+    {siteIdentity && <script is:inline type="application/ld+json" set:html={JSON.stringify(siteIdentity)} />}
   </head>
   <body>
     <Header navItems={resolvedNavItems} brandHref={brandHref} brandLabel={brandLabel} navLabel={navLabel} menuLabel={menuLabel} languageSwitchHref={languageSwitchHref} />

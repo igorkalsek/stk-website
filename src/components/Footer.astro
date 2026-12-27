@@ -41,10 +41,11 @@ const organizerLinks = isEnglish ? [
     <div class="footer-column footer-identity">
       <div class="footer-brand">
         <img class="footer-logo" src="/stk-logo.jpeg" alt="" />
-        <p class="footer-title">Slovenski Tekaški Koledar</p>
+        <p class="footer-title">Slovenski Tekaški Koledar (STK)</p>
       </div>
       <p>{isEnglish ? 'An independent overview of running events in Slovenia.' : 'Neodvisen pregled tekaških prireditev po Sloveniji.'}</p>
       <p class="footer-note">{isEnglish ? 'Information is for guidance. Please check the official race information before entering.' : 'Podatki so informativni. Pred prijavo preverite uradni razpis.'}</p>
+      <p class="footer-note footer-official-address">{isEnglish ? 'The official website of the Slovenski Tekaški Koledar (STK) project is' : 'Uradni spletni naslov projekta Slovenski Tekaški Koledar (STK) je'} <strong>tekaski-koledar.si</strong>.</p>
     </div>
 
     <nav class="footer-column footer-links" aria-labelledby="footer-runners-title">
@@ -65,7 +66,7 @@ const organizerLinks = isEnglish ? [
     </nav>
   </div>
   <div class="container footer-bottom">
-    <span>{isEnglish ? '© 2026 Slovenian Running Calendar · STK database' : '© 2026 Slovenski tekaški koledar · Podatkovna zbirka STK'}</span>
+    <span>{isEnglish ? '© 2026 Slovenski Tekaški Koledar · STK database' : '© 2026 Slovenski Tekaški Koledar · Podatkovna zbirka STK'}</span>
     <div class="footer-meta-links">
       <a href={privacyLink.href}>{privacyLink.label}</a>
       <a href={isEnglish ? '/en/terms-of-use/' : '/pogoji-uporabe/'}>{isEnglish ? 'Terms of data use' : 'Pogoji uporabe'}</a>
