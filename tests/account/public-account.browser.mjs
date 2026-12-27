@@ -103,6 +103,29 @@ try{
    await page.locator('[data-ms-filter="all"]').click();assert.equal(await page.locator('.ms-race:visible').count(),2);
    const knownRegion=await page.locator('.ms-race[data-ms-region]:visible').first().getAttribute('data-ms-region');const regionSelect=page.locator('[data-ms-region-select]');
    await regionSelect.selectOption(knownRegion);await page.locator('[data-ms-region-view]').click();assert((await page.locator('.ms-race:visible').count())>=1);assert((await page.locator('.ms-race:visible').all()).length===await page.locator('.ms-race[data-ms-region="'+knownRegion+'"]:visible').count());await page.locator('[data-ms-filter="all"]').click();
+   // Quick jumps stay in the same seasonal view and focus the destination. Each is a full touch target.
+   const jumpButtons=page.locator('.ms-quick-jumps button');
+   assert.equal(await jumpButtons.count(),3);
+   for(const key of ['achievements','milestones','results']){
+     const button=page.locator('[data-ms-section="'+key+'"]');
+     assert((await button.boundingBox()).height>=44);
+     await button.click();
+     assert.equal(await page.locator('[data-ms-section-target="'+key+'"] h3').evaluate(e=>e===document.activeElement),true);
+   }
+   assert.equal(await page.locator('button[data-ms-filter="all"]').getAttribute('aria-pressed'),'true');
+   // The lead challenge is immediately accessible; secondary suggestions retain their buttons,
+   // but avoid stacking multiple cards by default. Suggestions must be strictly after today's date.
+   const futureChallenges=page.locator('[data-ms-challenge-races] [data-ms-challenge-date]');
+   if(await futureChallenges.count()){
+     assert.equal(await page.locator('[data-ms-challenge-races] [data-ms-challenge-date]:visible').count(),1);
+     assert((await futureChallenges.evaluateAll(es=>es.map(e=>e.dataset.msChallengeDate))).every(date=>date>'2027-01-02'));
+     if(await futureChallenges.count()>1){
+       await page.locator('[data-ms-challenge-races] .ms-challenge-more summary').click();
+       assert.equal(await page.locator('[data-ms-challenge-races] [data-ms-challenge-date]:visible').count(),await futureChallenges.count());
+       await page.locator('[data-ms-challenge-races] .ms-challenge-more summary').click();
+     }
+   }
+   checks+=6;
    assert.equal(await page.locator('.ms-achievement-gallery [data-achievement]').count(),6);assert.equal(await page.locator('.ms-plus-pill').count(),0);assert.equal(await page.locator('.ms-surface-ring').count(),1);
    const firstResult=page.locator('.ms-race').first();await firstResult.locator('summary').click();await firstResult.locator('input[name="km"]').fill('21.0975');assert.equal(await firstResult.locator('input[name="km"]').evaluate(el=>el.checkValidity()),true);await firstResult.locator('input[name="time"]').fill('00:42:00');await firstResult.locator('button[type="submit"]').click();await page.waitForFunction(()=>[...document.querySelectorAll('.ms-race-result strong')].some(e=>e.textContent==='00:42:00'));assert(accountRaces.some(r=>r.completedTimeSeconds===2520&&r.completedKm===21.0975));assert.equal(tracked.length,0); // opt-out respected
    await page.evaluate(()=>localStorage.removeItem('stkAnalyticsOptOut'));

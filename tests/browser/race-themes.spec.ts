@@ -35,3 +35,31 @@ for(const lang of ['sl','en'] as const){
     await expect(page.locator('[data-race-theme=trail]')).toBeVisible();
   });
 }
+for(const lang of ['sl','en'] as const) test(`theme refinement retains exact results and context ${lang}`,async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.route('**/api/**',route=>route.request().method()==='GET'?route.continue():route.abort());
+  await page.route('**/stk-master-api.igor-kalsek.workers.dev/**',route=>route.request().method()==='GET'?route.continue():route.abort());
+  for(const theme of RACE_THEMES){
+    await page.goto(themePath(theme,lang));
+    const cards=page.locator('[data-theme-event]');
+    const count=await cards.count();
+    if(count){
+      expect((await cards.first().boundingBox())!.y).toBeLessThanOrEqual(650);
+      const urls=await page.locator('.theme-card-actions a:not([target])').evaluateAll(elements=>elements.map(e=>new URL((e as HTMLAnchorElement).href).pathname).sort());
+      if(theme.key==='10k'||theme.key==='half') await expect(cards.first().locator('[data-theme-matching-distance]')).toBeVisible();
+      await page.locator('.theme-section-head>a').click();
+      await expect(page).toHaveURL(new RegExp(`year=2027&theme=${theme.key}`));
+      await expect(page.locator('[data-finder-return-theme]')).toBeVisible();
+      await expect(page.locator('.search-detail-cta').first()).toBeVisible({timeout:20000});
+      while(await page.locator('[data-show-more]').isVisible()) await page.locator('[data-show-more]').click();
+      const finderUrls=await page.locator('.search-detail-cta').evaluateAll(elements=>elements.map(e=>new URL((e as HTMLAnchorElement).href).pathname).sort());
+      expect(finderUrls).toEqual(urls);
+      await page.locator('[data-finder-return-theme]').click();
+      await expect(page.locator('[data-race-theme]')).toHaveAttribute('data-race-theme',theme.key);
+      await page.locator('.theme-card-actions a:not([target])').first().click();
+      await expect(page.locator('[data-finder-return-link]').first()).toHaveAttribute('href',themePath(theme,lang));
+      await page.locator('[data-finder-return-link]').first().click();
+      await expect(page.locator('[data-race-theme]')).toHaveAttribute('data-race-theme',theme.key);
+    }
+  }
+});

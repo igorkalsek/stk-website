@@ -1,8 +1,9 @@
+import { findRaceTheme } from './utils-race-themes.js';
 import { FINDER_QUICK_ORDER, sanitizeFinderUrlState, type FinderUrlState } from './utils-finder-url-state.js';
 import { DISTANCE_FILTER_VALUES } from './utils-distance-filter.js';
 
 export type FinderLanguage = 'sl' | 'en';
-export const ACTIVE_FILTER_KINDS = ['q', 'month', 'region', 'surface', 'distance', 'fee', 'deadline', 'family', 'raceDay', 'route', 'elevation', 'sort', 'quick'] as const;
+export const ACTIVE_FILTER_KINDS = ['theme', 'q', 'month', 'region', 'surface', 'distance', 'fee', 'deadline', 'family', 'raceDay', 'route', 'elevation', 'sort', 'quick'] as const;
 export type ActiveFilterKind = typeof ACTIVE_FILTER_KINDS[number];
 export const isActiveFilterKind = (value: string): value is ActiveFilterKind => (ACTIVE_FILTER_KINDS as readonly string[]).includes(value);
 
@@ -29,8 +30,8 @@ const BOOLEAN_LABELS = {
   en: { family: 'Family-friendly', raceDay: 'Race-day registration', route: 'Has route / map' }
 } as const;
 const KIND_LABELS = {
-  sl: { q: 'Iskanje', month: 'Mesec', region: 'Regija', surface: 'Podlaga', distance: 'Razdalja', fee: 'Startnina', deadline: 'Rok prijave', family: 'Družinam prijazno', raceDay: 'Prijava na dan dogodka', route: 'Trasa', elevation: 'Višinski metri', sort: 'Razvrščanje', quick: 'Hitri izbor' },
-  en: { q: 'Search', month: 'Month', region: 'Region', surface: 'Surface', distance: 'Distance', fee: 'Entry fee', deadline: 'Registration deadline', family: 'Family-friendly', raceDay: 'Race-day registration', route: 'Route', elevation: 'Elevation gain', sort: 'Sort', quick: 'Quick pick' }
+  sl: { theme: 'Tema', q: 'Iskanje', month: 'Mesec', region: 'Regija', surface: 'Podlaga', distance: 'Razdalja', fee: 'Startnina', deadline: 'Rok prijave', family: 'Družinam prijazno', raceDay: 'Prijava na dan dogodka', route: 'Trasa', elevation: 'Višinski metri', sort: 'Razvrščanje', quick: 'Hitri izbor' },
+  en: { theme: 'Theme', q: 'Search', month: 'Month', region: 'Region', surface: 'Surface', distance: 'Distance', fee: 'Entry fee', deadline: 'Registration deadline', family: 'Family-friendly', raceDay: 'Race-day registration', route: 'Route', elevation: 'Elevation gain', sort: 'Sort', quick: 'Quick pick' }
 } as const;
 const QUICK_LABELS = {
   sl: { 'deadlines-soon': 'Roki se iztekajo', budget: 'Startnina do 20 €', 'first-race': 'Za prvi tek', trail: 'Trail izzivi', kids: 'Z otroki', route: 'S traso' },
@@ -58,6 +59,8 @@ const chip = (language: FinderLanguage, kind: ActiveFilterKind, value: string, l
 export const getActiveFinderFilters = (input: Partial<FinderUrlState>, language: FinderLanguage, lookup: ActiveFilterLabelLookup = {}): ActiveFilterChip[] => {
   const state = sanitizeFinderUrlState(input);
   const chips: ActiveFilterChip[] = [];
+  const theme = findRaceTheme(state.theme);
+  if (theme) chips.push(chip(language,'theme',theme.key,language === 'en' ? theme.labelEn : theme.labelSl));
   if (state.q) chips.push(chip(language, 'q', state.q, `${SEARCH_LABELS[language]}: ${state.q}`));
   for (const kind of ['month', 'region', 'surface', 'distance', 'fee', 'deadline'] as const) {
     const value = state[kind];
@@ -74,7 +77,8 @@ export const getActiveFinderFilters = (input: Partial<FinderUrlState>, language:
 
 export const removeActiveFinderFilter = (input: Partial<FinderUrlState>, kind: ActiveFilterKind, value = ''): FinderUrlState => {
   const state = sanitizeFinderUrlState(input);
-  if (kind === 'q') state.q = '';
+  if (kind === 'theme') delete state.theme;
+  else if (kind === 'q') state.q = '';
   else if (kind === 'distance') state.distance = 'all';
   else if (kind === 'family' || kind === 'raceDay' || kind === 'route') state[kind] = false;
   else if (kind === 'sort') state.sort = 'date';

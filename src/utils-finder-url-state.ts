@@ -1,3 +1,4 @@
+import { findRaceTheme, themeForPath, themePath, type RaceTheme } from './utils-race-themes.js';
 import { getCurrentPublicYear, isSupportedPublicYear, normalizePublicYear } from './utils-public-year.js';
 
 export type PublicFinderYear = '2026' | '2027';
@@ -5,6 +6,7 @@ export type FinderSort = 'date' | 'registration-deadline' | 'registration-min' |
 
 export interface FinderUrlState {
   year: PublicFinderYear;
+  theme?: RaceTheme['key'];
   q: string;
   month: string;
   region: string;
@@ -31,7 +33,7 @@ const ELEVATIONS = new Set(['max-300', 'max-800', 'max-1500', 'over-1500']);
 export const FINDER_QUICK_ORDER = ['deadlines-soon', 'budget', 'first-race', 'trail', 'kids', 'route'] as const;
 export const FINDER_RETURN_PARAM = 'from';
 const QUICK = new Set<string>(FINDER_QUICK_ORDER);
-const PARAM_ORDER = ['year', 'q', 'month', 'region', 'surface', 'distance', 'fee', 'deadline', 'sort', 'past', 'results', 'family', 'raceDay', 'route', 'elevation', 'quick'] as const;
+const PARAM_ORDER = ['year', 'theme', 'q', 'month', 'region', 'surface', 'distance', 'fee', 'deadline', 'sort', 'past', 'results', 'family', 'raceDay', 'route', 'elevation', 'quick'] as const;
 const FINDER_PATHS = { sl: '/iskalnik-tekov/', en: '/en/find-races/' } as const;
 
 export const defaultFinderUrlState = (todayIso?: string): FinderUrlState => ({
@@ -56,6 +58,10 @@ export const defaultFinderUrlState = (todayIso?: string): FinderUrlState => ({
 const first = (params: URLSearchParams, key: string) => params.get(key) ?? '';
 const cleanText = (value: string) => value.trim().slice(0, 120);
 const oneOf = (value: string, values: Set<string>, fallback = '') => values.has(value) ? value : fallback;
+const themeState = (year: string, key: string | null | undefined): Pick<FinderUrlState,'theme'> => {
+  const theme = year === '2027' ? findRaceTheme(key) : undefined;
+  return theme ? { theme: theme.key } : {};
+};
 const boolParam = (params: URLSearchParams, key: string) => params.get(key) === '1';
 
 export const normalizeQuickPicks = (values: readonly string[] | string): string[] => {
@@ -66,6 +72,7 @@ export const normalizeQuickPicks = (values: readonly string[] | string): string[
 
 export const parseFinderUrlState = (params: URLSearchParams, todayIso?: string): FinderUrlState => ({
   year: normalizePublicYear(params.get('year'), todayIso),
+  ...themeState(normalizePublicYear(params.get('year'), todayIso),params.get('theme')),
   q: cleanText(first(params, 'q')),
   month: oneOf(first(params, 'month'), MONTHS),
   region: cleanText(first(params, 'region')),
@@ -87,6 +94,7 @@ export const sanitizeFinderUrlState = (state: Partial<FinderUrlState>): FinderUr
   const base = { ...defaultFinderUrlState(), ...state };
   return {
     year: base.year === '2027' ? '2027' : '2026',
+    ...themeState(base.year,base.theme),
     q: cleanText(base.q ?? ''),
     month: oneOf(base.month ?? '', MONTHS),
     region: cleanText(base.region ?? ''),
@@ -115,6 +123,7 @@ export const serializeFinderUrlState = (input: Partial<FinderUrlState>): URLSear
   const state = sanitizeFinderUrlState(input);
   const values: Record<string, string> = {};
   if (isSupportedPublicYear(input.year)) values.year = input.year;
+  if (state.theme && input.year === '2027') values.theme = state.theme;
   if (state.q) values.q = state.q;
   if (state.month) values.month = state.month;
   if (state.region) values.region = state.region;
@@ -167,6 +176,7 @@ export type ResolvedFinderReturn = {
   href: string;
   hasContext: boolean;
   state: FinderUrlState;
+  themePage?: RaceTheme['key'];
 };
 
 export const resolveFinderReturnUrl = (
@@ -187,7 +197,10 @@ export const resolveFinderReturnUrl = (
 
   try {
     const candidate = new URL(rawReturn, origin);
-    if (candidate.origin !== origin || candidate.pathname !== pathname) return fallback;
+    if (candidate.origin !== origin) return fallback;
+    const themePage = detailYear === '2027' && themeForPath(candidate.pathname,language);
+    if (themePage && !candidate.search && !candidate.hash) return {href:themePath(themePage,language),hasContext:true,state:sanitizeFinderUrlState({year:detailYear,theme:themePage.key}),themePage:themePage.key};
+    if (candidate.pathname !== pathname) return fallback;
     const explicitYear = candidate.searchParams.get('year');
     if (explicitYear !== null && (!isSupportedPublicYear(explicitYear) || explicitYear !== detailYear)) return fallback;
     candidate.searchParams.set('year', detailYear);
@@ -213,7 +226,8 @@ export const initializeFinderReturnLinks = () => {
     link.href = resolved.href;
     if (resolved.hasContext && link.dataset.finderReturnContextLabel) {
       const label = link.querySelector('[data-finder-return-label]') ?? link;
-      label.textContent = link.dataset.finderReturnContextLabel;
+      const theme = findRaceTheme(resolved.themePage);
+      label.textContent = theme ? (language === 'en' ? `Back to ${theme.labelEn}` : `Nazaj na ${theme.labelSl}`) : link.dataset.finderReturnContextLabel;
       link.dataset.finderReturnActive = 'true';
     }
   });
@@ -223,7 +237,8 @@ export const initializeFinderReturnLinks = () => {
   const targetDetailPath = root?.dataset.finderLanguageDetailPath;
   if (!targetDetailPath) return;
   const targetFinderPath = FINDER_PATHS[targetLanguage];
-  const targetFinderReturn = buildFinderUrl(targetFinderPath, resolved.state);
+  const themePage = findRaceTheme(resolved.themePage);
+  const targetFinderReturn = themePage ? themePath(themePage,targetLanguage) : buildFinderUrl(targetFinderPath, resolved.state);
   document.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((link) => {
     const target = new URL(link.href, window.location.origin);
     if (target.origin !== window.location.origin || target.pathname !== targetDetailPath) return;
