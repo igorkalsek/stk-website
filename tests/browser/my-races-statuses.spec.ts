@@ -1779,6 +1779,30 @@ test.describe('season planner', () => {
     const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races);expect(saved).toHaveLength(1);expect(saved[0].status).toBe('planning');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
+  for(const [path,width,lang] of [['/moji-teki/',390,'sl'],['/en/my-races/',1440,'en']] as const)test(`planner reuses approved profile thumbnails and keeps fallback ${lang}`,async({page})=>{
+    await page.clock.setFixedTime(new Date('2026-12-27T08:30:00+01:00'));
+    await page.setViewportSize({width,height:900});
+    const entries=[
+      {...races2026[1],row:'11',datum:'2027-05-15',naziv_prireditve:'45. Maraton treh src',kraj:'Radenci',regija:'Pomurska',tip_podlage:'cesta',razdalje_km:'5.316;10;21.098;42.195'},
+      {...races2026[1],row:'13',datum:'2027-06-06',naziv_prireditve:'Tek štirih srčnih mož 2027',kraj:'Bohinj – Ribčev Laz',regija:'Gorenjska',tip_podlage:'cesta/trail',razdalje_km:'5;10;20'},
+      {...races2026[1],row:'50',datum:'2027-07-03',naziv_prireditve:'Gas na Gače trail 2027',kraj:'Smučišče Gače',regija:'Jugovzhodna',razdalje_km:'15'},
+      {...races2026[1],row:'999',datum:'2027-08-21',naziv_prireditve:'Unmapped race',kraj:'Unknown place',regija:'Podravska',razdalje_km:'10'}
+    ];
+    await page.route(API_HOST+'/**',r=>r.fulfill({json:{data:new URL(r.request().url()).pathname==='/'&&new URL(r.request().url()).searchParams.get('year')==='2027'?entries:[]}}));
+    await page.route(ANALYTICS_HOST+'/**',r=>r.fulfill({status:204,body:''}));
+    await page.goto(path+'?view=planner');const planner=page.locator('#my-races-planner-panel');
+    await planner.getByRole('button',{name:lang==='sl'?'Tek vsak mesec':'A race every month',exact:true}).click();
+    await expect(planner.locator('.sp-race')).toHaveCount(4);
+    for(const [title,slug] of [['45. Maraton treh src','radenci'],['Tek štirih srčnih mož 2027','bohinj-ribcev-laz'],['Gas na Gače trail 2027','gace']]){
+      const img=planner.locator('.sp-race').filter({hasText:title}).locator('.sp-photo img');
+      await expect(img).toHaveAttribute('src',`/images/places/ai/${slug}-aerial-thumb.webp`);
+      await expect(img).toHaveAttribute('alt',lang==='sl'?/AI/:/AI-generated/);
+      await img.scrollIntoViewIfNeeded();
+      await expect.poll(()=>img.evaluate((el:HTMLImageElement)=>el.complete&&el.naturalWidth===320)).toBe(true);
+    }
+    await expect(planner.locator('.sp-race').filter({hasText:'Unmapped race'}).locator('.sp-photo-fallback img')).toHaveAttribute('src','/stk-icon-192.png');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
   test('monthly mode never substitutes another race for a saved goal on a reused calendar row',async({page})=>{
     await setupPlanner(page);
     await page.addInitScript(()=>localStorage.setItem('stkSeasonPlannerV1',JSON.stringify({v:1,pref:{
