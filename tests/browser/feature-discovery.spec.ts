@@ -98,10 +98,11 @@ for (const version of versions) for (const width of [320, 390, 768, 1440]) {
       await page.keyboard.press('Enter');
       await expect(archive).toHaveAttribute('open', '');
       await expect(archive.locator('[data-news-entry="family-refresh"]').getByRole('link')).toHaveAttribute('href', version.familyHref);
+      await expect(archive.locator('[data-news-entry="race-themes"]').getByRole('link')).toHaveAttribute('href', version.lang==='sl' ? '/teki/koledar-2027/' : '/en/running-races/calendar-2027/');
       const dates = await archive.locator('time').evaluateAll((items) => items.map((item) => item.getAttribute('datetime')));
-      expect(dates.slice(0, 15)).toEqual(['2026-12-25', '2026-12-19', '2026-12-19', '2026-12-16', '2026-12-16', '2026-12-16', '2026-12-03', '2026-12-02', '2026-12-02', '2026-12-01', '2026-11-30', '2026-11-29', '2026-11-29', '2026-11-27', '2026-11-21']);
+      expect(dates.slice(0, 16)).toEqual(['2026-12-27', '2026-12-25', '2026-12-19', '2026-12-19', '2026-12-16', '2026-12-16', '2026-12-16', '2026-12-03', '2026-12-02', '2026-12-02', '2026-12-01', '2026-11-30', '2026-11-29', '2026-11-29', '2026-11-27', '2026-11-21']);
       const nearby = await page.locator('.feature-discovery-link[href$="#finder-nearby"]').count();
-      expect(dates.slice(15)).toEqual(nearby ? ['2026-11-13'] : []);
+      expect(dates.slice(16)).toEqual(nearby ? ['2026-11-13'] : []);
       await expect(summary).toBeFocused();
       expect(await summary.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('solid');
       const urls = await news.getByRole('link').evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));
@@ -170,7 +171,7 @@ test.describe('news freshness in a different browser time zone', () => {
     await cards.first().getByRole('link').focus();
     await page.clock.runFor(1_000);
     expect(await keys(cards)).toEqual(['data-partnership', 'group-runs-refresh', 'official-results']);
-    await expect(archive.first()).toHaveAttribute('data-news-entry', 'race-day');
+    await expect(archive.first()).toHaveAttribute('data-news-entry', 'race-themes');
     await expect(page.locator('.feature-discovery-news summary')).toBeFocused();
   });
 });

@@ -1,5 +1,6 @@
 ---
 import '../styles/obzorje-race-pages.css';
+import RaceThemeLinks from '../components/RaceThemeLinks.astro';
 import FinderRaceSnapshot from '../components/FinderRaceSnapshot.astro';
 import RacePlaceThumbnails from '../components/RacePlaceThumbnails.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -19,6 +20,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     </section>
 
 
+    <RaceThemeLinks lang="sl" finder />
     <form class="finder-workspace container" data-search-form>
       <aside class="finder-sidebar" data-finder-controls aria-labelledby="filters-title" inert>
         <h2 class="finder-sidebar-title" id="filters-title">Filtri</h2>
