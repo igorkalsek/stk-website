@@ -14,6 +14,7 @@ export const slovenianNavItems: NavItem[] = [
     label: 'Več',
     variant: 'secondary',
     children: [
+      { href: '/teki/koledar-2027/', label: 'Teki po temah' },
       { href: '/druzinam-prijazni-teki/', label: 'Družinam prijazni teki' },
       { href: '/skupinski-teki/', label: 'Skupinski teki' },
       { href: '/osebni-koledar/', label: 'Osebni koledar' }
@@ -30,6 +31,7 @@ export const englishNavItems: NavItem[] = [
     label: 'More',
     variant: 'secondary',
     children: [
+      { href: '/en/running-races/calendar-2027/', label: 'Races by theme' },
       { href: '/en/family-friendly-races/', label: 'Family-friendly races' },
       { href: '/en/group-runs/', label: 'Group runs' },
       { href: '/en/personal-calendar/', label: 'Personal calendar' }

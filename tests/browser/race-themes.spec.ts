@@ -63,3 +63,44 @@ for(const lang of ['sl','en'] as const) test(`theme refinement retains exact res
     }
   }
 });
+
+for(const lang of ['sl','en'] as const) for(const width of [320,390,1440]) test(`theme discovery is prominent without new primary nav or news cards ${lang} ${width}`,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await page.route('**/api/**',route=>route.request().method()==='GET'?route.continue():route.abort());
+  await page.route('**/script.google.com/**',route=>route.abort());
+  await page.clock.setFixedTime(new Date('2026-12-27T12:00:00Z'));
+  const home=lang==='en'?'/en/':'/', calendar=themePath(RACE_THEMES[0],lang), trail=themePath(RACE_THEMES[1],lang);
+  await page.goto(home);
+  const card=page.locator('.news-theme-link');
+  await expect(card).toHaveCount(1);
+  await expect(card).toHaveAttribute('href',calendar);
+  await expect(card).toContainText(lang==='en'?'Races by theme':'Teki po temah');
+  expect((await card.boundingBox())!.height).toBeGreaterThanOrEqual(72);
+  await expect(card.locator('[data-race-themes-new]')).toBeVisible();
+  await expect(page.locator('.news-grid > li').first()).toHaveAttribute('data-news-entry','data-partnership');
+  await expect(page.locator('.news-grid [data-news-entry="race-themes"]')).toHaveCount(0);
+  const nav=page.locator('.site-nav');
+  await expect(nav.locator(':scope > a')).toHaveCount(3);
+  if(width<920) await page.locator('.nav-toggle').click();
+  await nav.locator('.nav-more summary').click();
+  const menuLink=nav.locator(`.nav-more-menu a[href="${calendar}"]`);
+  await expect(menuLink).toBeVisible();
+  await expect(menuLink.locator('[data-race-themes-new]')).toBeVisible();
+  await menuLink.click();
+  await expect(page).toHaveURL(new RegExp(calendar+'$'));
+  await expect(page.locator('[data-race-theme="calendar"]')).toBeVisible();
+  await expect(nav.locator('.nav-more')).toHaveClass(/is-active/);
+  await expect(nav.locator(`.nav-more-menu a[href="${calendar}"]`)).toHaveAttribute('aria-current','page');
+  await page.goto(trail);
+  await expect(nav.locator('.nav-more')).toHaveClass(/is-active/);
+  await expect(nav.locator(`.nav-more-menu a[href="${calendar}"]`)).toHaveAttribute('aria-current','location');
+  await page.clock.setFixedTime(new Date('2027-01-11T12:00:00Z'));
+  await page.goto(home);
+  await expect(card).toBeVisible();
+  await expect(card.locator('[data-race-themes-new]')).toBeHidden();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+  await card.click();
+  await expect(page).toHaveURL(new RegExp(calendar+'$'));
+  await expect(page.locator('[data-race-theme=calendar]')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});

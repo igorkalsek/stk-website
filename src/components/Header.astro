@@ -1,5 +1,7 @@
 ---
 import GroupRunsNewBadge from './GroupRunsNewBadge.astro';
+import RaceThemesNewBadge from './RaceThemesNewBadge.astro';
+import { themeForPath } from '../utils-race-themes';
 import { slovenianNavItems, type NavItem } from '../navigation';
 import '../styles/obzorje-navigation.css';
 
@@ -47,8 +49,11 @@ const slovenianHref = isEnglishPage && languageSwitchHref
   ? languageSwitchHref
   : currentSlovenianPath && languagePairs.has(currentSlovenianPath) ? currentSlovenianPath : '/';
 const englishHref = !isEnglishPage && languageSwitchHref ? languageSwitchHref : currentEnglishPath ?? '/en/';
+const isRaceThemesLink = (item: NavItem) => ['/teki/koledar-2027/', '/en/running-races/calendar-2027/'].includes(item.href);
+const currentTheme = themeForPath(currentPath, isEnglishPage ? 'en' : 'sl');
 const isItemActive = (item: NavItem) => currentPath === normalizePath(item.href);
-const isGroupActive = (item: NavItem) => item.children?.some((child) => isItemActive(child)) ?? false;
+const isItemSectionActive = (item: NavItem) => isItemActive(item) || Boolean(isRaceThemesLink(item) && currentTheme);
+const isGroupActive = (item: NavItem) => item.children?.some((child) => isItemSectionActive(child)) ?? false;
 const isGroupRunsLink = (item: NavItem) => ['/skupinski-teki/', '/en/group-runs/'].includes(item.href);
 const groupActiveLabel = isEnglishPage ? 'current section' : 'trenutno izbrana skupina';
 ---
@@ -70,8 +75,8 @@ const groupActiveLabel = isEnglishPage ? 'current section' : 'trenutno izbrana s
           </summary>
           <div class="nav-more-menu">
             {item.children.map((child) => (
-              <a href={child.href} aria-current={isItemActive(child) ? 'page' : undefined}>
-                {child.label}{isGroupRunsLink(child) && <GroupRunsNewBadge en={isEnglishPage} />}
+              <a href={child.href} aria-current={isItemActive(child) ? 'page' : isItemSectionActive(child) ? 'location' : undefined}>
+                {child.label}{isGroupRunsLink(child) && <GroupRunsNewBadge en={isEnglishPage} />}{isRaceThemesLink(child) && <RaceThemesNewBadge en={isEnglishPage} />}
               </a>
             ))}
           </div>

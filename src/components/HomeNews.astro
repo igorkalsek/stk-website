@@ -1,4 +1,5 @@
 ---
+import RaceThemesNewBadge from './RaceThemesNewBadge.astro';
 import { getRaceSocialPreviewPath } from '../race-social-previews';
 import { GROUP_RUNS_PROMO_START, GROUP_RUNS_PROMO_END } from '../group-runs-promotion';
 import { getTodayIsoInLjubljana } from '../utils-date';
@@ -171,7 +172,7 @@ const sortedNews = entries
 // keep STK Data as the editorial lead and the other featured news in place.
 const dataLead=sortedNews.find(item=>item.id==='data-partnership');
 const myStkLead=sortedNews.find(item=>item.id==='moj-stk-premium');
-// The separately accessible, compact launch link preserves the approved STK Data lead and existing secondary cards.
+// A permanent compact discovery entry replaces the launch link without adding a featured news card.
 const themeNews=sortedNews.find(item=>item.id==='race-themes');
 const featuredNews=[...(dataLead?[dataLead]:[]),...(myStkLead?[myStkLead]:[]),...sortedNews.filter(item=>item.id!=='data-partnership'&&item.id!=='race-day'&&item.id!=='moj-stk-premium'&&item.id!=='race-themes')].slice(0,myStkLead?4:3);
 const groups = [
@@ -241,7 +242,11 @@ const expiresOn = (date: string) =>
           })}
         </ul>
       </Group>
-      {!archive && themeNews && today < expiresOn(themeNews.date) && <a class="news-theme-link" href={themeNews.href}><span>{en ? 'NEW' : 'NOVO'}</span><strong>{themeNews[lang].title}</strong><span aria-hidden="true">→</span></a>}
+      {!archive && themeNews && <a class="news-theme-link" href={themeNews.href}>
+        <span class="news-theme-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={icons.compass} /></svg></span>
+        <span class="news-theme-copy"><strong>{en ? 'Races by theme' : 'Teki po temah'}<RaceThemesNewBadge en={en} /></strong><small>{en ? 'Trail, mountain and road races · 10K · half marathons' : 'Trail, gorski in cestni teki · 10 km · polmaratoni'}</small></span>
+        <span class="news-theme-cta" aria-hidden="true"><span>{en ? 'Explore' : 'Raziščite'}</span> →</span>
+      </a>}
       </Fragment>
     );
   })}
@@ -300,8 +305,15 @@ const expiresOn = (date: string) =>
 
 <style>
   .home-news { margin-top: 1.65rem; color: var(--ink); }
-  .news-theme-link {display:flex;align-items:center;gap:.55rem;margin:.75rem 0 0;padding:.6rem .8rem;border:1px solid #d6e5e8;border-radius:10px;background:#edf5f1;color:#154e58;text-decoration:none!important;font-size:.86rem;min-height:44px}
-  .news-theme-link>span:first-child{font-size:.68rem;font-weight:850;padding:.23rem .4rem;background:#d8efea;color:#0d5d53;border-radius:99px;flex-shrink:0}.news-theme-link>span:last-child{margin-left:auto}.news-theme-link:hover{border-color:#0f716a}
+  .news-theme-link { display:flex; align-items:center; gap:.8rem; margin:.75rem 0 0; min-height:72px; padding:.75rem .9rem; border:1px solid #bfd8cf; border-radius:14px; background:linear-gradient(112deg,#eef7f1,#f8fbf8); color:#154e58; text-decoration:none!important; }
+  .news-theme-icon { flex:0 0 42px; height:42px; display:grid; place-items:center; color:#f7dfa9; background:#19464d; border-radius:11px; }
+  .news-theme-link .news-theme-icon svg { width:27px; height:27px; }
+  .news-theme-copy { flex:1 1 auto; min-width:0; }
+  .news-theme-copy strong { display:block; font-size:clamp(1.02rem,2vw,1.15rem); line-height:1.25; }
+  .news-theme-copy small { display:block; margin-top:.22rem; color:#37565e; font-size:.82rem; line-height:1.4; }
+  .news-theme-cta { flex:0 0 auto; color:#0d6259; font-size:.9rem; font-weight:750; white-space:nowrap; }
+  .news-theme-link:hover { border-color:#0f716a; background:#e5f3ed; }
+  @media(max-width:480px) { .news-theme-link { gap:.6rem; padding:.65rem .7rem; } .news-theme-icon { flex-basis:36px; height:36px; } .news-theme-link .news-theme-icon svg { width:23px; height:23px; } .news-theme-cta span { display:none; } .news-theme-cta { font-size:1.1rem; } }
   .home-news h2 { font-size: clamp(1.25rem, 3vw, 1.6rem); margin: 0 0 .65rem; }
   .news-grid { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; }
   .news-grid .news-card {
