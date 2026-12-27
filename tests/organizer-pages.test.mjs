@@ -97,7 +97,7 @@ test('organizer journey keeps existing routes and honestly dated promotional met
 test('promotion offers separate mailto CTAs and retains the future paid label', () => {
   for (const copy of ['Skupaj za več teka', 'Let’s get more people running', 'Pošljite povezavo', 'Send your link', 'Poglejte primer', 'See an example',
     'Sponzorirana izpostavitev', 'Sponsored feature', 'V PRIPRAVI', 'IN THE WORKS',
-    'Povprašajte o možnostih', 'Enquire about options', 'Do 7 dni v razdelku V ospredju', 'Up to 7 days in the homepage spotlight', 'subject to availability', 'če je na voljo termin', 'nezavezujoče obrnete', 'non-binding']) {
+    'Izrazite zanimanje', 'Express interest', 'Do 7 dni v razdelku V ospredju', 'Up to 7 days in the homepage spotlight', 'subject to availability', 'če je na voljo termin', 'Nezavezujoče povpraševanje', 'Non-binding enquiry']) {
     assert.ok(component.includes(copy), copy);
   }
   assert.match(component, /const collaborationSubject = 'STK – Skupaj za več teka'/);
@@ -112,22 +112,22 @@ test('promotion keeps metrics readable and stacks options on small screens', () 
   assert.match(component, /organizer-promo-metrics/);
   assert.match(styles, /\.organizer-promo-options\s*\{\s*display:\s*grid;/);
   assert.match(styles, /@media \(max-width: 700px\)\s*\{\s*\.organizer-promo-options\s*\{\s*grid-template-columns:\s*1fr;/);
-  assert.match(overviewStyles, /\.obzorje-organizer \.organizer-promo-metrics strong\s*\{[^}]*font-size:\s*clamp\(1\.02rem, 3\.8vw, 1\.48rem\)/);
+  assert.match(overviewStyles, /\.obzorje-organizer \.organizer-promo-metrics strong\s*\{[^}]*font-size:\s*clamp\(1\.02rem,3\.4vw,1\.9rem\)/);
   assert.match(styles, /\.organizer-promo-option \.button\s*\{[^}]*min-height:\s*44px;/);
-  assert.match(overviewStyles, /\.obzorje-organizer \.organizer-profile-inset \.organizer-benefits\s*\{[^}]*display:\s*grid;/);
+  assert.match(overviewStyles, /\.obzorje-organizer \.organizer-hero-benefits\s*\{[^}]*display:flex;/);
 });
 
 test('organizer confirmation remains an active bilingual finder CTA with truthful reporting', () => {
   assert.match(component, /BREZPLAČNO/);
-  assert.match(component, /FREE TO LIST/);
-  assert.match(component, /Potrdite podatke svojega teka/);
-  assert.match(component, /Preverite svoj tek/);
-  assert.match(component, /Confirm your race details/);
+  assert.match(component, /ORGANISERS · FREE/);
+  assert.match(component, /Obstoječi tek/);
+  assert.match(component, /Poiščite svoj tek/);
+  assert.match(component, /Existing race/);
   assert.match(component, /značko organizatorske potrditve po preverjanju STK/);
   assert.match(component, /organiser confirmation badge once STK verifies them/);
-  assert.match(component, /Review your race details/);
-  assert.match(component, /brezplačen 30-dnevni pregled zanimanja za njihov tek/);
-  assert.match(component, /free 30-day overview of interest in their race when enough data is available/);
+  assert.match(component, /Find your race/);
+  assert.match(component, /30-dnevni pregled za potrjene organizatorje ob zadostnih podatkih/);
+  assert.match(component, /A 30-day overview for verified organisers, when enough data is available/);
   assert.match(component, /const finderHref = en \? '\/en\/find-races\/' : '\/iskalnik-tekov\/'/);
   assert.match(component, /data-organizer-placement="confirmation"/);
 });
@@ -157,19 +157,19 @@ test('proposal routes render the bilingual step-two workflow and retain language
 
 test('promotion follows confirmation without a public verified-race list', () => {
   const introIndex = component.indexOf('id="steps-title"');
-  const profileIndex = component.indexOf('id="race-title"');
+  const profileIndex = component.indexOf('class="organizer-hero-benefits"');
   const confirmationIndex = component.indexOf('id="organizer-confirmation-title"');
   const promotionIndex = component.indexOf('id="promotion"');
   assert.ok(profileIndex < introIndex && introIndex < confirmationIndex);
   assert.ok(confirmationIndex < promotionIndex);
   assert.doesNotMatch(component, /OrganizerConfirmedRaces|data-confirmed-races/);
-  assert.match(component, /href=\{finderHref\} data-organizer-action="find_race" data-organizer-placement="hero"/);
+  assert.match(component, /href=\{finderHref\} data-organizer-action="find_race" data-organizer-placement="confirmation"/);
   assert.match(component, /href=\{formHref\} data-organizer-action="add_race" data-organizer-placement="hero"/);
   assert.match(component, /href=\{datesHref\}/);
   assert.match(component, /Dodajte nov tek/);
   assert.match(component, /Add a new race/);
   assert.ok(component.indexOf('href={formHref} data-organizer-action="add_race"') < component.indexOf('href={finderHref} data-organizer-action="find_race"'));
-  for (const copy of ['BREZPLAČNO', 'FREE TO LIST', 'Slovenska in angleška predstavitev', 'Neposredne napotitve na prijavo, brez provizije STK', 'Ena povezava za deljenje s tekači', 'Slovenian and English presentation', 'Direct registration referrals, no STK commission', 'One link to share with runners']) assert.ok(component.includes(copy), copy);
+  for (const copy of ['BREZPLAČNO', 'ORGANISERS · FREE', 'SL / EN', 'Brez provizije STK', 'Deljiv profil', 'No STK commission', 'Shareable profile']) assert.ok(component.includes(copy), copy);
   assert.doesNotMatch(component, /Nimate spletne strani za svoj tek|No website for your race/);
   assert.equal((component.match(/class="organizer-task"/g) ?? []).length, 3);
   assert.match(workflow, /Promovirajte svoj tek/);
@@ -199,4 +199,19 @@ test('compact planner legend retains all three status meanings', () => {
 test('planner overview heading avoids repeating the year from the page title', () => {
   assert.match(datesComponent, /en\?'Race date overview':'Pregled terminov'/);
   assert.doesNotMatch(datesComponent, /2027 year overview|Pregled leta 2027/);
+});
+
+
+test('premium hierarchy contains a single finder CTA and report only within existing-race card', () => {
+  const confirmation = component.indexOf('aria-labelledby="organizer-confirmation-title"');
+  const report = component.indexOf('<details id="organizer-interest"');
+  const promotion = component.indexOf('id="promotion"');
+  const data = component.indexOf('id="data-partnership"');
+  assert.ok(confirmation < report && report < promotion && promotion < data);
+  assert.equal((component.match(/data-organizer-action="find_race"/g) ?? []).length, 1);
+  assert.match(component, /href=\{reportEmail\}/);
+  assert.match(component, /Napotitve so kliki, ne zaključene prijave/);
+  assert.match(component, /AI-upodobitev · Viri podob/);
+  assert.match(overviewStyles, /C1650\.webp/);
+  assert.match(overviewStyles, /C900\.webp/);
 });
