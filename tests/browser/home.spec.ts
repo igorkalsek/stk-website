@@ -563,6 +563,35 @@ for (const home of homes) for (const width of [320, 390, 768, 1363]) {
     await mockHomepageApis(page);
     await page.goto(home.path);
     const footer = page.locator('footer');
+    const origin = 'https://tekaski-koledar.si/';
+    const identity = page.locator('head script[type="application/ld+json"]');
+    await expect(identity).toHaveCount(1);
+    expect(JSON.parse((await identity.textContent())!)).toEqual({
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebSite', '@id': `${origin}#website`, url: origin,
+          name: 'Slovenski Tekaški Koledar', alternateName: 'STK',
+          publisher: { '@id': `${origin}#organization` }
+        },
+        {
+          '@type': 'Organization', '@id': `${origin}#organization`, url: origin,
+          name: 'Slovenski Tekaški Koledar', alternateName: 'STK',
+          logo: `${origin}stk-logo.jpeg`,
+          sameAs: ['https://www.facebook.com/SlovenskiTekaskiKoledar', 'https://www.instagram.com/slovenskitekaskikoledar/']
+        }
+      ]
+    });
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', sl ? origin : `${origin}en/`);
+    await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', 'Slovenski Tekaški Koledar');
+    await expect(footer.locator('.footer-title')).toHaveText('Slovenski Tekaški Koledar (STK)');
+    await expect(footer.locator('.footer-logo')).toHaveAttribute('src', '/stk-logo.jpeg');
+    const officialAddress = footer.locator('.footer-official-address');
+    await expect(officialAddress).toBeVisible();
+    await expect(officialAddress).toHaveText(sl
+      ? 'Uradni spletni naslov projekta Slovenski Tekaški Koledar (STK) je tekaski-koledar.si.'
+      : 'The official website of the Slovenski Tekaški Koledar (STK) project is tekaski-koledar.si.');
+    await expect(page.locator('.home-trust-panel p')).toContainText(sl ? 'Pričakovani termini so v pregledu za organizatorje označeni ločeno.' : 'Expected dates are labelled separately');
     const runners = footer.getByRole('navigation', { name: sl ? 'Za tekače' : 'For runners' });
     const organisers = footer.getByRole('navigation', { name: sl ? 'Organizatorji in kontakt' : 'Organisers and contact' });
     await expect(runners.locator('a')).toHaveCount(6);
