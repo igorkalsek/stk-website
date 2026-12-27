@@ -1,3 +1,4 @@
+import { themeSitemapPaths } from './utils-race-themes.js';
 export const STATIC_SITEMAP_PATHS = [
   '/',
   '/iskalnik-tekov/',
@@ -22,6 +23,7 @@ export const STATIC_SITEMAP_PATHS = [
   '/en/terms-of-use/',
   '/en/for-organizers/',
   '/en/for-organizers/2027-race-dates/',
+  ...themeSitemapPaths(),
 ];
 
 type DetailStaticPath = { params: { year: string; slug: string } };

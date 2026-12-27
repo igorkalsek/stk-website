@@ -1,0 +1,7 @@
+---
+import RaceThemePage from '../../../components/RaceThemePage.astro';
+import { RACE_THEMES, type RaceTheme } from '../../../utils-race-themes';
+export function getStaticPaths(){ return RACE_THEMES.map(theme=>({params:{theme:theme.en}, props:{theme}})); }
+const {theme}=Astro.props as {theme:RaceTheme};
+---
+<RaceThemePage theme={theme} lang="en" />

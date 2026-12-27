@@ -1,0 +1,14 @@
+---
+import '../styles/race-themes.css';
+import { RACE_THEMES, themePath, type RaceTheme, type ThemeLanguage } from '../utils-race-themes';
+interface Props { lang: ThemeLanguage; active?: RaceTheme['key']; finder?: boolean }
+const {lang, active, finder=false} = Astro.props;
+const en = lang==='en';
+---
+<nav class:list={['theme-explore',finder && 'theme-explore-finder',finder && 'container']} aria-label={en?'Explore races by theme':'Raziščite teke po temah'}>
+  {finder && <div class="theme-explore-copy"><span class="theme-kicker">STK · 2027</span><h2>{en?'Explore races':'Raziščite teke'}</h2></div>}
+  <div class="theme-explore-links">
+    {RACE_THEMES.map(theme=><a href={themePath(theme,lang)} aria-current={theme.key===active?'page':undefined} class:list={['theme-pill',theme.key===active && 'theme-pill-active']}>
+      <span class="theme-pill-icon" aria-hidden="true">{theme.icon==='calendar'?'▦':theme.icon==='trail'?'⌁':theme.icon==='mountain'?'△':theme.icon==='road'?'↗':theme.icon}</span><span>{en?theme.labelEn:theme.labelSl}</span></a>)}
+  </div>
+</nav>

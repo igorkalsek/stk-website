@@ -1,0 +1,85 @@
+---
+import '../styles/race-themes.css';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import RaceThemeLinks from './RaceThemeLinks.astro';
+import { getPublicYearData, attachAdditionalDataCached } from '../utils-build-data';
+import { getTodayIsoInLjubljana, formatRaceDateBadge } from '../utils-date';
+import { selectRaceTheme, themePath, THEME_YEAR, type RaceTheme, type ThemeLanguage } from '../utils-race-themes';
+import { buildEnglishEventDetailPath, buildEventDetailPath, getStableEventId } from '../utils-event-detail';
+import { formatRaceDistances } from '../utils-distance-format';
+import { formatEnglishRegion, formatEnglishSurface } from '../utils-english';
+import { renderAdditionalDataChips, type AdditionalEventData } from '../utils-additional';
+import { renderCardBookmark } from '../utils-card-bookmark';
+import { buildPrimaryActions } from '../utils-race-detail-view';
+import { getRacePlaceThumbnail } from '../race-place-thumbnails';
+import { selectApprovedPlaceAi } from '../utils-place-photo';
+import placeAiPilot from '../data/place-ai-pilot.json';
+import { renderCardRaceMark } from '../utils-card-race-mark';
+interface Props { theme: RaceTheme; lang: ThemeLanguage }
+const {theme,lang}=Astro.props;
+const en=lang==='en';
+const today=getTodayIsoInLjubljana();
+const yearData=await getPublicYearData(THEME_YEAR);
+const matching=selectRaceTheme(yearData.upcomingEvents,theme,today);
+// Use the very same high-reliability, year + row + event identity join as the public race profiles.
+const raw=matching.map(event=>({...event, additionalData:null as AdditionalEventData|null}));
+const events=await attachAdditionalDataCached(raw,THEME_YEAR).catch(()=>raw);
+const hero=selectApprovedPlaceAi(theme.heroPlace,placeAiPilot.entries,lang,'edition');
+const title=en?theme.titleEn:theme.titleSl;
+const intro=en?theme.introEn:theme.introSl;
+const finder=en?'/en/find-races/?year=2027':'/iskalnik-tekov/?year=2027';
+const detailPath=en?buildEnglishEventDetailPath:buildEventDetailPath;
+const regions=new Set(events.map(r=>r.region).filter(Boolean));
+const monthName=(month:string)=>new Intl.DateTimeFormat(en?'en-GB':'sl-SI',{month:'long'}).format(new Date(2027,Number(month)-1,1));
+const months=[...new Set(events.map(r=>r.date.slice(5,7)))];
+const displayDate=new Intl.DateTimeFormat(en?'en-GB':'sl-SI',{day:'numeric',month:'long',year:'numeric'}).format(new Date(`${today}T00:00:00`));
+const escapeHtml=(value:string|number)=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]??c));
+const canonicalUrl=new URL(themePath(theme,lang),Astro.site).href;
+const structuredData={'@context':'https://schema.org','@graph':[{ '@type':'CollectionPage','@id':canonicalUrl+'#page',url:canonicalUrl,name:title,description:intro,inLanguage:lang,isPartOf:{'@id':new URL('/',Astro.site).href+'#website'},mainEntity:{'@type':'ItemList',numberOfItems:events.length,itemListElement:events.map((event,index)=>({'@type':'ListItem',position:index+1,url:new URL(detailPath(event),Astro.site).href}))}},{'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:en?'Home':'Domov',item:new URL(en?'/en/':'/',Astro.site).href},{'@type':'ListItem',position:2,name:en?'Find races':'Iskalnik tekov',item:new URL(en?'/en/find-races/':'/iskalnik-tekov/',Astro.site).href},{'@type':'ListItem',position:3,name:title,item:canonicalUrl}]}]};
+const guideLabels={ 'alps-soca':'Alps & Soča Valley', 'city-road':'City & road running', 'coast-karst-vipava':'Coast, Karst & Vipava' };
+---
+<BaseLayout title={`${title} | STK`} description={intro} lang={lang} canonicalPath={themePath(theme,lang)} alternateLinks={[{lang:'sl',href:themePath(theme,'sl')},{lang:'en',href:themePath(theme,'en')}]} languageSwitchHref={themePath(theme,en?'sl':'en')} brandHref={en?'/en/':'/'} brandLabel={en?'Slovenski Tekaški Koledar – home':'Slovenski Tekaški Koledar – domov'} navLabel={en?'Main navigation':'Glavna navigacija'} menuLabel={en?'Menu':'Meni'}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData).replace(/</g,'\\u003c')} />
+  <main class="container theme-page" data-race-theme={theme.key}>
+    <a class="theme-return" href={finder}>← {en?'Race finder':'Iskalnik tekov'}</a>
+    <header class="theme-hero">
+      {hero && <img class="theme-hero-image" src={hero.src} alt={hero.alt} width="960" height="540" loading="eager" fetchpriority="high" decoding="async" />}
+      <div class="theme-hero-copy"><span class="theme-kicker">{en?'RUN SLOVENIA':'SLOVENSKI TEKAŠKI KOLEDAR'} · 2027</span><h1>{title}</h1><p>{intro}</p><a class="button button-primary" href="#theme-races">{en?'Explore races':'Raziščite teke'} <span aria-hidden="true">↓</span></a></div>
+    </header>
+    <section class="theme-stat-strip" aria-label={en?'Calendar overview':'Pregled koledarja'}>
+      <div><strong data-theme-count>{events.length}</strong><span>{en?'Confirmed upcoming races':'Potrjeni prihodnji teki'}</span></div>
+      <div><strong>{regions.size}</strong><span>{en?'Regions':'Regij'}</span></div>
+      <div><strong>{months.length}</strong><span>{en?'Months with races':'Mesecev s teki'}</span></div>
+    </section>
+    <RaceThemeLinks lang={lang} active={theme.key}/>
+    <section id="theme-races" class="theme-race-section" aria-labelledby="theme-race-heading">
+      <div class="theme-section-head"><div><span class="theme-kicker">{en?'RACE DISCOVERY':'IZBOR TEKOV'}</span><h2 id="theme-race-heading">{en?'Upcoming races':'Prihodnji teki'}</h2><p>{en?'Confirmed public calendar · snapshot from':'Potrjen javni koledar · posnetek z dne'} <time datetime={today}>{displayDate}</time></p></div><a class="button button-secondary-light button-small" href={finder}>{en?'All filters':'Vsi filtri'} →</a></div>
+      {months.length>0 && <nav class="theme-months" aria-label={en?'Jump to month':'Skok na mesec'}>{months.map(month=><a href={`#month-${month}`}>{monthName(month)}</a>)}</nav>}
+      {events.length===0 && <p class="theme-empty">{en?'No confirmed upcoming races match this theme yet. You can explore the full calendar.':'Za to temo trenutno še ni potrjenih prihajajočih tekov. Vabljeni v celotni koledar.'}</p>}
+      {months.map(month=><section class="theme-month" aria-labelledby={`month-${month}`}><h3 id={`month-${month}`}>{monthName(month)} <span>{events.filter(r=>r.date.slice(5,7)===month).length}</span></h3><div class="theme-cards">
+      {events.filter(r=>r.date.slice(5,7)===month).map(event=>{
+        const image=getRacePlaceThumbnail(event,lang);
+        const id=getStableEventId(event);
+        const actions=buildPrimaryActions(event,lang);
+        const primary=actions.find(a=>a.kind==='registration');
+        const facts=renderAdditionalDataChips(event.additionalData,escapeHtml,{language:lang,eventDate:event.date,includeRoute:false,includeRegistrationTiming:false,finderFacts:true});
+        const distance=formatRaceDistances(event.distances,lang);
+        return <article class="theme-card event-card" data-theme-event={id} data-analytics-event-id={id} data-analytics-event-name={event.title} data-analytics-event-date={event.date} data-analytics-event-year={event.year}>
+          <a class="theme-card-image" href={detailPath(event)} tabindex="-1" aria-hidden="true">{image?<img src={image.src} alt="" width="320" height="180" loading="lazy" decoding="async"/>:<Fragment set:html={renderCardRaceMark('theme-card-mark')}/>}</a>
+          <div class="theme-card-core"><div class="theme-card-top"><time datetime={event.date}>{formatRaceDateBadge(event.date,lang)}</time><Fragment set:html={renderCardBookmark({eventId:id,year:event.year,date:event.date,title:event.title,language:lang})}/></div>
+            <h4><a href={detailPath(event)}>{event.displayTitle}</a></h4>
+            <p class="theme-card-location">{[event.place,en?formatEnglishRegion(event.region):event.region].filter(Boolean).join(' · ')}</p>
+            <div class="theme-card-facts">{distance&&<span class="theme-distance">{distance}</span>}{event.surface&&<span>{en?formatEnglishSurface(event.surface):event.surface}</span>}{event.startTime&&<span>{en?'Start':'Start'} {event.startTime}</span>}<Fragment set:html={facts}/></div>
+            <div class="theme-card-actions"><a class="button button-small button-secondary-light" href={detailPath(event)}>{en?'Race details':'Podrobnosti'}</a>{primary&&<a class="button button-small button-primary" href={primary.url} target="_blank" rel="noopener noreferrer" data-analytics-link-type={primary.analyticsType}>{primary.label}</a>}</div>
+          </div>
+        </article>
+      })}</div></section>)}
+    </section>
+    <aside class="theme-bottom" aria-label={en?'Explore more':'Raziščite več'}><div><h2>{en?'Make it your race season':'Sestavite svojo tekaško sezono'}</h2><p>{en?'Save races to your personal plan and explore more events in the race finder.':'Shranite izbrane teke v Moj STK in raziščite še več dogodkov v iskalniku.'}</p></div><a class="button button-primary" href={en?'/en/my-races/':'/moji-teki/'}>{en?'My races':'Moj STK'}</a>{en&&<a class="button button-secondary-light" href={`/en/run-slovenia/${theme.guide}/`}>{guideLabels[theme.guide]} →</a>}</aside>
+    <section class="theme-sources" aria-labelledby="theme-source-title"><h2 id="theme-source-title">{en?'Sources and imagery':'Viri in nastanek podob'}</h2><p>{en?'Events are selected from the verified STK public calendar using the dates, surfaces and distances currently published. Confirm final details and possible course changes with the organisers linked in each race profile.':'Dogodki so izbrani iz preverjenega javnega koledarja STK na podlagi trenutno objavljenih datumov, podlag in razdalj. Končne podatke in morebitne spremembe tras preverite pri organizatorju v profilu teka.'}</p><p>{en?'The approved AI-generated depictions illustrate real locations, not photographs of the race itself or exact courses.':'Odobrene AI-upodobitve prikazujejo resnične kraje, ne fotografij samih prireditev ali natančnih tras.'} <a href="/o-projektu-in-zasebnost/#viri-in-nastanek-podob">{en?'Image credits':'Viri podob'}</a></p></section>
+  </main>
+</BaseLayout>
+<script>
+import { initSavedRaceButtons } from '../saved-races-client';
+initSavedRaceButtons();
+</script>
