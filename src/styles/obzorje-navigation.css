@@ -116,7 +116,7 @@ header.site-header {
 
 .site-header .nav-more-menu a { font-weight: 650; }
 
-.site-header .site-nav a[aria-current="page"] {
+.site-header .site-nav a:is([aria-current="page"], [aria-current="location"]) {
   color: var(--nav-ink);
   background: var(--nav-accent);
   box-shadow: none;
@@ -195,7 +195,7 @@ header.site-header {
   }
 
   .site-header .site-nav :is(a, summary):focus-visible { outline-offset: -2px; }
-  .site-header .site-nav a[aria-current="page"]:focus-visible { outline-color: var(--nav-ink); }
+  .site-header .site-nav a:is([aria-current="page"], [aria-current="location"]):focus-visible { outline-color: var(--nav-ink); }
 }
 
 @media (min-width: 920px) {

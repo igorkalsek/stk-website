@@ -1,0 +1,25 @@
+---
+interface Props { en: boolean }
+const { en } = Astro.props;
+---
+<span class="race-themes-new-badge" data-race-themes-new aria-hidden="true" hidden>{en ? 'New' : 'Novo'}</span>
+<script>
+  import { getTodayIsoInLjubljana } from '../utils-date';
+  const start = '2026-12-27';
+  const end = '2027-01-10';
+  const badges = document.querySelectorAll<HTMLElement>('[data-race-themes-new]');
+  let timer: number | undefined;
+  function refreshBadges() {
+    window.clearTimeout(timer);
+    const today = getTodayIsoInLjubljana();
+    for (const badge of badges) badge.hidden = today < start || today >= end;
+    if (today < end) timer = window.setTimeout(refreshBadges, 60_000 - (Date.now() % 60_000));
+  }
+  refreshBadges();
+  window.addEventListener('pageshow', refreshBadges);
+  document.addEventListener('visibilitychange', refreshBadges);
+</script>
+<style>
+  .race-themes-new-badge { display:inline-block; vertical-align:middle; margin-inline-start:.35rem; padding:2px 6px; border-radius:6px; background:#f7dfa9; color:#233437; font-size:.65rem; font-weight:750; line-height:1.3; white-space:nowrap; }
+  .race-themes-new-badge[hidden] { display:none; }
+</style>
