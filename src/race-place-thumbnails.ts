@@ -7,13 +7,17 @@ import placeAiEditionBindings from './data/place-ai-edition-bindings.json' with 
 
 export { findAmbiguousRaceRows } from './utils-event-detail.js';
 
+export function getRacePlaceThumbnail(event: PublicRaceEvent, lang: 'sl' | 'en') {
+  return selectHomePlaceAiThumbnail({ ...event, rawTitle: event.naziv_prireditve },
+    NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS, placeAiPilot.entries, lang, placeAiEditionBindings.entries);
+}
+
 export function renderRacePlaceThumbnail(
   event: PublicRaceEvent,
   lang: 'sl' | 'en',
   escapeHtml: (value: string) => string
 ): string {
-  const image = selectHomePlaceAiThumbnail({ ...event, rawTitle: event.naziv_prireditve },
-    NEARBY_EDITION_BINDINGS, NEARBY_EDITION_LOCATIONS, placeAiPilot.entries, lang, placeAiEditionBindings.entries);
+  const image = getRacePlaceThumbnail(event, lang);
   if (!image) return '';
   return `<img class="race-place-thumbnail" data-place-thumbnail-src="${escapeHtml(image.src)}" alt="${escapeHtml(image.alt)}" width="320" height="180" loading="lazy" decoding="async">`;
 }

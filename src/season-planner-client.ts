@@ -16,6 +16,7 @@ import { trackStkEvent,trackRunnerFeature } from './lib/stkAnalytics.js';
 import {getRacePreferenceReasonLabels,readRacePreferences,validateRacePreferences,type RacePreferencesV1} from './utils-race-preferences.js';
 import {renderCardRaceMark} from './utils-card-race-mark.js';
 import {selectPublicPlacePhoto} from './utils-place-photo.js';
+import {getRacePlaceThumbnail} from './race-place-thumbnails.js';
 import {resolveNearbyEditionLocation} from './utils-nearby-races.js';
 import {NEARBY_EDITION_BINDINGS} from './data/nearby-geography.js';
 import {NEARBY_EDITION_LOCATIONS} from './finder/nearby-production-index.js';
@@ -134,7 +135,11 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
  const generated=()=>{if(plan.length&&!stale)trackRunnerFeature('planner_preview_generated');};
  const markAccepted=()=>{if(accepted.size)for(const p of plan)if(accepted.has(p.key))excluded.add(p.key);};
  const photo=(p:PlannerPick)=>{
-  const e=p.event, binding=resolveNearbyEditionLocation(e,NEARBY_EDITION_LOCATIONS)?NEARBY_EDITION_BINDINGS.find(b=>b.year===e.year&&b.masterRow===Number(e.row)&&b.expectedDate===e.date&&b.expectedTitle===e.naziv_prireditve&&b.expectedPlace===e.place&&b.expectedRegion===e.region):null;
+  const e=p.event;
+  // Match the profile's approved illustration first, using the same fail-closed thumbnail selector as Finder and My races.
+  const thumbnail=getRacePlaceThumbnail(e,language);
+  if(thumbnail)return '<figure class="sp-photo"><img src="'+text(thumbnail.src)+'" alt="'+text(thumbnail.alt)+'" width="320" height="180" loading="lazy" decoding="async"></figure>';
+  const binding=resolveNearbyEditionLocation(e,NEARBY_EDITION_LOCATIONS)?NEARBY_EDITION_BINDINGS.find(b=>b.year===e.year&&b.masterRow===Number(e.row)&&b.expectedDate===e.date&&b.expectedTitle===e.naziv_prireditve&&b.expectedPlace===e.place&&b.expectedRegion===e.region):null;
   const img=selectPublicPlacePhoto(binding?.placeId,photoCatalogue.entries,language);
   return img?'<figure class="sp-photo"><img src="'+text(img.src)+'" alt="'+text(img.alt)+'" width="100" height="76" loading="lazy" decoding="async"><figcaption>'+(language==='sl'?'Kraj':'Place')+' · <a href="'+text(img.source)+'" target="_blank" rel="noopener noreferrer">'+text(img.author)+'</a> · <a href="'+text(img.licenseUrl)+'" target="_blank" rel="noopener noreferrer">'+text(img.license)+'</a> · '+(language==='sl'?'izrez':'crop')+'</figcaption></figure>':renderCardRaceMark('sp-photo sp-photo-fallback');
  };
