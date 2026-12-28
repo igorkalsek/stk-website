@@ -11,7 +11,7 @@ test('pilot binds exactly the four checked editions; wrong year, row, name or da
     for (const mismatch of [{year:'2026'},{row:'99'},{title:'Other race'},{date:'2027-01-01'}])
       assert.deepEqual(getRaceStories({...e,...mismatch}), []);
     assert.ok(story.sourceUrl.startsWith('https://podcasti.si/zagret-za-tek/ep/'));
-    assert.ok(story.title.sl && story.title.en && story.summary.sl && story.summary.en);
+    assert.ok(story.title.sl && story.title.en && story.summary.sl && story.summary.en && story.show);
   }
   assert.deepEqual(getRaceStories(null), []);
 });
@@ -29,14 +29,19 @@ test('shared episode 300 has independent chapter offsets; provider URLs contain 
   assert.throws(()=>storySpotifyUrls({...knap,startSeconds:-1}));
   assert.throws(()=>storySpotifyUrls({...knap,startSeconds:99999}));
 });
-test('both language profiles render stories between personal tools and registration details; playback is user-initiated', () => {
+test('both language profiles render stories after course and before notes; playback is user-initiated', () => {
   for (const [file,lang] of [['src/pages/tek/[year]/[slug].astro','sl'],['src/pages/en/races/[year]/[slug].astro','en']]) {
     const html = readFileSync(file,'utf8');
     const card = html.indexOf('<RaceStories event={event} language="'+lang+'"');
-    assert.ok(card > html.indexOf('event-detail-my-race-panel'));
-    assert.ok(card < html.indexOf('event-detail-info-card-grid'));
+    assert.ok(card > html.indexOf('<RaceCourse'));
+    assert.ok(card < html.indexOf('<RaceProfileNotes'));
   }
   const component = readFileSync('src/components/RaceStories.astro','utf8');
+  assert.match(component,/Zgodba teka/);
+  assert.match(component,/Podcast ·/);
+  assert.match(component,/Poslušajte zgodbo/);
+  assert.match(component,/story\.show/);
+  assert.doesNotMatch(component,/Zagret<br/);
   assert.match(component,/data-analytics-link-type="podcast_player_open"/);
   assert.match(component,/data-analytics-link-type="podcast_click"/);
   assert.match(component,/data-stk-event-year/);

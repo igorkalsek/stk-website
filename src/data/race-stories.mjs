@@ -11,6 +11,7 @@ export const RACE_STORIES = [
     "episode": 323,
     "published": "2026-09-24",
     "durationMinutes": 78,
+    "show": "Zagret za tek",
     "author": "Marko Roblek",
     "guest": "Leon Cestnik",
     "spotifyId": "47CUaMsgPvIma5cmwazYSC",
@@ -25,8 +26,8 @@ export const RACE_STORIES = [
       "en": "Leon Cestnik: from the Knapovska route to Knap Trail"
     },
     "summary": {
-      "sl": "Zasavski ultramaratonec in soustvarjalec teka pripoveduje o začetkih prireditve ter njeni povezavi z lokalno tradicijo.",
-      "en": "A local ultrarunner and race co-creator explores the origins of the event and its links to the Zasavje region."
+      "sl": "Kako je nastal Knap Trail in zakaj je povezan z zasavsko tradicijo.",
+      "en": "How Knap Trail began and why it is connected to Zasavje’s local traditions."
     }
   },
   {
@@ -39,6 +40,7 @@ export const RACE_STORIES = [
     "episode": 300,
     "published": "2026-04-15",
     "durationMinutes": 63,
+    "show": "Zagret za tek",
     "author": "Marko Roblek",
     "guest": "Julia Možina",
     "spotifyId": "7blpIRcQG1svNkjmwYcgkW",
@@ -67,6 +69,7 @@ export const RACE_STORIES = [
     "episode": 300,
     "published": "2026-04-15",
     "durationMinutes": 63,
+    "show": "Zagret za tek",
     "author": "Marko Roblek",
     "guest": "Matija Špacapan",
     "spotifyId": "7blpIRcQG1svNkjmwYcgkW",
@@ -95,6 +98,7 @@ export const RACE_STORIES = [
     "episode": 321,
     "published": "2026-09-07",
     "durationMinutes": 70,
+    "show": "Zagret za tek",
     "author": "Marko Roblek",
     "guest": "Andrej Razdrih, Branko Gradišnik, Francka Trobec, Gojko Zalokar",
     "spotifyId": "5k69podqahOGgQ54hOv95p",
