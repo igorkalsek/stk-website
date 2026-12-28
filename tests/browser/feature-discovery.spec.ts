@@ -8,6 +8,9 @@ const versions = [
 ];
 
 const mockApi = async (page: Page, deferMain?: Promise<void>) => {
+  await page.route(/\/api\/site-event(?:\?|$)|\/site-event(?:\?|$)|\/site-events(?:\?|$)/, route => route.fulfill({status:200,body:"{}"}));
+  // Feature fixtures must never submit real anonymous analytics.
+  await page.route(/script\.google(?:usercontent)?\.com/, route => route.abort());
   await page.route(`${API_HOST}/**`, async route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/stats') return route.fulfill({ json: { confirmed_public_events_total: 1 } });
