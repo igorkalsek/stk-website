@@ -1,0 +1,140 @@
+---
+import { getRaceStories, formatStoryTime, storySpotifyUrls } from '../data/race-stories.mjs';
+import { getStableEventId, type PublicRaceEvent } from '../utils-event-detail';
+
+interface Props { event: PublicRaceEvent; language: 'sl' | 'en' }
+const {event, language} = Astro.props;
+const en = language === 'en';
+const stories = getRaceStories(event);
+const dateLabel = (iso: string) => new Intl.DateTimeFormat(en ? 'en-GB' : 'sl-SI', {
+  day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
+}).format(new Date(iso + 'T12:00:00Z'));
+const analytics = {
+  'data-stk-event-id': getStableEventId(event).toUpperCase(),
+  'data-stk-event-date': event.date,
+  'data-stk-event-name': event.title,
+  'data-stk-event-year': event.year,
+  'data-analytics-placement': 'race_detail'
+};
+---
+{stories.length > 0 && (
+  <section class="info-card event-detail-panel race-stories" aria-labelledby="race-stories-title" data-race-stories>
+    <h2 id="race-stories-title">
+      <span class="action-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-3a9 9 0 0 1 18 0v3M3 13h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm18 0h-3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-5Z"/></svg></span>
+      {en ? 'Stories and race features' : 'Zgodbe in predstavitve'}
+    </h2>
+    {stories.map(story => {
+      const urls = storySpotifyUrls(story);
+      const time = formatStoryTime(story.startSeconds);
+      return (
+        <article class="race-story" data-race-story data-story-episode={story.episode}>
+          <div class="race-story-identity" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></svg>
+            <strong>Zagret<br/>za tek</strong><small>#{story.episode}</small>
+          </div>
+          <div class="race-story-copy">
+            <p class="race-story-meta">{en ? 'Podcast' : 'Podkast'} · {dateLabel(story.published)} · {story.durationMinutes} min{en ? ' · in Slovenian' : ''}</p>
+            <h3>{story.title[language]}</h3>
+            <p>{story.summary[language]}</p>
+            <p class="race-story-credit">Zagret za tek · {story.author} · {en ? 'Guest:' : 'Sogovornik:'} {story.guest}</p>
+            {story.chapter && <p class="race-story-chapter"><strong>{time}</strong> · {story.chapter[language]} <span>({en ? 'suggested starting point' : 'predlagani začetek poslušanja'})</span></p>}
+            <a class="button button-secondary-light button-small race-story-open" href={urls.episode}
+              target="_blank" rel="noopener noreferrer" data-race-story-play data-race-story-embed={urls.embed}
+              data-story-player-title={en ? 'Spotify player: ' + story.title.en : 'Spotify predvajalnik: ' + story.title.sl}
+              aria-expanded="false" data-analytics-link-type="podcast_player_open" {...analytics}>
+              <span aria-hidden="true">▶</span>{en ? 'Open player' : 'Odprite predvajalnik'}
+            </a>
+            <div class="race-story-player" data-race-story-player hidden></div>
+            <button type="button" class="race-story-close" data-race-story-close hidden>{en ? 'Close player' : 'Zaprite predvajalnik'}</button>
+            <div class="race-story-links">
+              <a href={urls.episode} rel="noopener noreferrer" target="_blank" data-analytics-link-type="podcast_click" {...analytics}>{en ? 'Full episode on Spotify' : 'Celotna epizoda na Spotifyju'}</a>
+              <a href={story.sourceUrl} rel="noopener noreferrer" target="_blank" data-analytics-link-type="podcast_click" {...analytics}>{en ? 'Original episode & chapters' : 'Izvirna epizoda in poglavja'}</a>
+            </div>
+            <p class="race-story-note">{en ? 'The story is from 2026. For current course and participation information, check the race organizer’s notice.' : 'Zgodba je iz leta 2026. Za aktualne podatke o trasi in udeležbi preverite uradni razpis.'}</p>
+          </div>
+        </article>
+      );
+    })}
+  </section>
+)}
+<script>
+  // No third-party requests until a user explicitly opens the player. A normal
+  // link remains available when JS, embeds or Spotify playback are blocked.
+  document.addEventListener('click', event => {
+    if (!(event.target instanceof Element)) return;
+    const link = event.target.closest<HTMLAnchorElement>('a[data-race-story-play]');
+    if (link) {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+      const article = link.closest('[data-race-story]');
+      const player = article?.querySelector<HTMLElement>('[data-race-story-player]');
+      const close = article?.querySelector<HTMLButtonElement>('[data-race-story-close]');
+      const src = link.dataset.raceStoryEmbed;
+      if (!player || !close || !src || !/^https:\/\/open\.spotify\.com\/embed\/episode\/[A-Za-z0-9]{22}\?t=\d+$/.test(src)) return;
+      event.preventDefault();
+      if (player.querySelector('iframe')) return;
+      const iframe = document.createElement('iframe');
+      iframe.title = link.dataset.storyPlayerTitle || 'Spotify';
+      iframe.src = src;
+      iframe.height = '152';
+      iframe.width = '100%';
+      iframe.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+      iframe.allowFullscreen = true;
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      player.replaceChildren(iframe);
+      player.hidden = false;
+      close.hidden = false;
+      link.setAttribute('aria-expanded', 'true');
+      link.hidden = true;
+      close.focus();
+      return;
+    }
+    const close = event.target.closest<HTMLButtonElement>('[data-race-story-close]');
+    if (!close) return;
+    const article = close.closest('[data-race-story]');
+    const player = article?.querySelector<HTMLElement>('[data-race-story-player]');
+    const opener = article?.querySelector<HTMLAnchorElement>('[data-race-story-play]');
+    if (!player || !opener) return;
+    player.replaceChildren();
+    player.hidden = true;
+    close.hidden = true;
+    opener.hidden = false;
+    opener.setAttribute('aria-expanded', 'false');
+    opener.focus();
+  });
+</script>
+<style>
+  .race-stories { display: grid; gap: .85rem; }
+  .race-story { display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: start; gap: 1rem; }
+  .race-story + .race-story { padding-top: .9rem; border-top: 1px solid var(--line); }
+  .race-story-identity { display: grid; place-items: center; align-content: center; gap: .25rem;
+    min-height: 108px; padding: .5rem; border-radius: 12px; text-align:center;
+    background: var(--deep-teal, #104050); color: #fff; }
+  .race-story-identity strong { font-size: .86rem; line-height: 1.15; }
+  .race-story-identity small { font-size: .72rem; color: #f0d4a0; }
+  .race-story-copy { display: grid; min-width: 0; gap: .38rem; }
+  .race-story-copy h3 { margin: 0; color: var(--deep-teal); font-size: 1.12rem; line-height: 1.25; overflow-wrap: anywhere; }
+  .race-story-copy p { margin: 0; font-size: .9rem; line-height: 1.45; }
+  .race-story-copy .race-story-meta { font-size: .75rem; font-weight: 650; color: var(--muted); }
+  .race-story-copy .race-story-credit, .race-story-copy .race-story-note { font-size: .79rem; }
+  .race-story-chapter { padding: .38rem .55rem; background: #f2f8f6; border-radius: 8px; color: var(--deep-teal); }
+  .race-story-chapter span { font-size: .75rem; }
+  .race-story-open { justify-self: start; min-height: 44px; white-space: normal; margin-top: .2rem; }
+  .race-story-links { display: flex; flex-wrap: wrap; gap: .35rem .75rem; }
+  .race-story-links a, .race-story-close { text-decoration: underline; text-underline-offset: .15em; font-size: .83rem; color: var(--deep-teal); }
+  .race-story-close { justify-self: start; border: 0; background: transparent; padding: .3rem 0; min-height: 44px; cursor: pointer; }
+  .race-story-player { min-width: 0; width: 100%; }
+  .race-story-player :global(iframe) { border: 0; width: 100%; border-radius: 12px; }
+  .race-story [hidden] { display: none !important; }
+  @media (max-width: 550px) {
+    .race-story { grid-template-columns: 70px minmax(0, 1fr); gap: .65rem; }
+    .race-story-identity { min-height: 76px; padding: .3rem; }
+    .race-story-identity svg { width: 20px; height: 20px; }
+    .race-story-identity strong { font-size: .72rem; }
+    .race-story-identity small { font-size: .65rem; }
+    .race-story-copy h3 { font-size: 1rem; }
+    .race-story-open { justify-self: stretch; }
+    .race-story-copy .race-story-meta { font-size: .72rem; }
+    .race-story-links { gap: .25rem .5rem; }
+  }
+  @media (max-width: 370px) { .race-story { grid-template-columns: 1fr; } .race-story-identity { display: none; } }
+</style>
