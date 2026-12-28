@@ -1,4 +1,4 @@
-import {accountPreviewEnabled,readyRunnerStorage,getRunnerStorage} from './account/runner-storage.js';
+import {accountPreviewEnabled,readyRunnerStorage,getRunnerStorage,getRunnerAccount} from './account/runner-storage.js';
 import { trackCompletionStamp } from './stamp-analytics.js';
 import { trackStkEvent } from './lib/stkAnalytics.js';
 import { getSavedRaceStatus, isRaceSaved, isSavedRaceStatus, readSavedRaces, removeSavedRaceFromStorage, SAVED_RACE_STATUS_COPY, SAVED_RACE_STATUS_LABELS, setSavedRaceStatusInStorage, toggleSavedRaceInStorage, type MinimalStorage, type SavedRaceInput } from './utils-saved-races.js';
@@ -82,7 +82,28 @@ const ensureCompletedSnapshotForControl = (control: HTMLSelectElement, race: Sav
   else ensureCompletedRaceSnapshot(getStorage(), event, race.eventId);
 };
 
+// This profile note must follow the actual storage mode, not the presence of a
+// sign-in hint. A server-confirmed account revision is required for synced copy.
+const updateRaceStorageHelper = (root: ParentNode = document) => {
+  const helper = root.querySelector<HTMLElement>('#race-detail-status-helper');
+  if (!helper) return;
+  const en = document.documentElement.lang === 'en';
+  const state = getRunnerAccount();
+  let copy: string;
+  if (state.mode === 'loading') copy = en ? 'Checking how your data is stored …' : 'Preverjanje načina shranjevanja …';
+  else if (state.mode === 'unavailable') copy = en ? 'My STK is unavailable. Account data cannot be confirmed.' : 'Moj STK trenutno ni dosegljiv. Podatkov računa ni mogoče potrditi.';
+  else if (state.mode === 'account' && state.view) {
+    if (state.blocked) copy = en ? 'Change not confirmed. Reload My STK before retrying.' : 'Sprememba ni potrjena. Pred ponovnim poskusom osvežite Moj STK.';
+    else if (state.dirty) copy = en ? 'Syncing to My STK … change not yet confirmed.' : 'Sinhronizacija z Mojim STK … sprememba še ni potrjena.';
+    else if (navigator.onLine === false) copy = en ? 'Offline. Showing the last confirmed My STK data.' : 'Brez povezave. Prikazani so zadnji potrjeni podatki Mojega STK.';
+    else copy = en ? 'Data is stored in My STK and available across your devices.' : 'Podatki so shranjeni v Mojem STK in dostopni na vaših napravah.';
+  } else copy = getStorage()
+    ? (en ? 'Data is stored only in this browser.' : 'Podatki se hranijo samo v tem brskalniku.')
+    : (en ? 'Browser storage is currently unavailable.' : 'Shranjevanje v brskalniku trenutno ni na voljo.');
+  if (helper.textContent !== copy) helper.textContent = copy;
+};
 export const initSavedRaceButtons = (root: ParentNode = document) => {
+  updateRaceStorageHelper(root);
   if(accountPreviewEnabled&&getStorage()===null){void readyRunnerStorage().then(()=>{if(getStorage()!==null)initSavedRaceButtons(root);});return;}
   const storage = getStorage();
   const state = readSavedRaces(storage).state;
@@ -220,7 +241,12 @@ export function initRegistrationReturnHint() {
   window.addEventListener('pageshow', returning);
 }
 if (typeof document !== 'undefined') {
-  if(accountPreviewEnabled)window.addEventListener('stk:account-loaded',()=>initSavedRaceButtons());
+  if(accountPreviewEnabled){
+    window.addEventListener('stk:account-loaded',()=>initSavedRaceButtons());
+    window.addEventListener('stk:account-sync-changed',()=>updateRaceStorageHelper());
+    window.addEventListener('online',()=>updateRaceStorageHelper());
+    window.addEventListener('offline',()=>updateRaceStorageHelper());
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { initSavedRaceButtons(); initRegistrationReturnHint(); });
   else { initSavedRaceButtons(); initRegistrationReturnHint(); }
 }

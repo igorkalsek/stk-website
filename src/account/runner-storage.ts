@@ -23,7 +23,7 @@ let message='';let timer:ReturnType<typeof setTimeout>|undefined;
 const extra=new Map<string,string>(); // planner draft and local-only auxiliary flags never contaminate guest storage
 const lang=()=>document.documentElement.lang==='en';
 const t=(sl:string,en:string)=>lang()?en:sl;
-function report(text:string){message=text;if(typeof document==='undefined'||!accountPreviewEnabled)return;let box=document.querySelector<HTMLElement>('[data-account-sync-status]');
+function report(text:string){message=text;if(typeof document==='undefined'||!accountPreviewEnabled)return;queueMicrotask(()=>window.dispatchEvent(new Event('stk:account-sync-changed')));let box=document.querySelector<HTMLElement>('[data-account-sync-status]');
  if(!box){box=document.createElement('aside');box.dataset.accountSyncStatus='true';box.setAttribute('role','status');box.setAttribute('aria-live','polite');box.style.cssText='position:fixed;bottom:12px;left:12px;right:12px;max-width:680px;margin:auto;padding:10px 14px;border:1px solid #9db8a8;background:#f4faf5;color:#174e48;border-radius:12px;z-index:10000;box-shadow:0 2px 12px #0002;font:inherit';document.body.append(box);}
  box.replaceChildren();box.hidden=!text;if(!text)return;box.append(document.createTextNode(text));
  if(blocked&&working){const exp=document.createElement('button');exp.type='button';exp.textContent=t('Izvozi osnutek','Export draft');exp.style.marginLeft='10px';exp.addEventListener('click',()=>{const draft=cleanWorking();if(!draft)return;const url=URL.createObjectURL(new Blob([JSON.stringify({kind:'stk-my-races-backup',version:1,exportedAt:new Date().toISOString(),savedRaces:{version:2,races:draft.races},completedSnapshots:{version:1,snapshots:draft.snapshots}})],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='stk-neshranjeni-osnutek.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);});box.append(exp);}
@@ -57,7 +57,7 @@ export function flushRunnerStorage():Promise<boolean>{
   if(!r.ok||!v.data||v.context!==sentContext)throw Error(r.status===409?'conflict':'error');
   const saved=view&&working;const newest=working;accept(v);if(gen!==revisionGeneration&&saved&&newest){working=newest;dirty=true;}else{dirty=false;report(t('Sinhronizirano v Moj STK.','Synced to My STK.'));setTimeout(()=>{if(!dirty&&!blocked)report('');},2400);}return true;
  }catch(e){blocked=true;report(t('Sprememba ni potrjena. Druga naprava ali povezava je morda spremenila stanje. Osvežite račun pred novim poskusom.','Change not confirmed. Another device or connection may have changed state. Reload before trying again.'));return false;}
- finally{flight=null;if(dirty&&!blocked)setTimeout(()=>void flushRunnerStorage(),0);}})();return flight;
+ finally{flight=null;window.dispatchEvent(new Event('stk:account-sync-changed'));if(dirty&&!blocked)setTimeout(()=>void flushRunnerStorage(),0);}})();return flight;
 }
 export async function settleRunnerStorage(){for(let i=0;i<10&&(dirty||flight);i++){if(!await flushRunnerStorage())return false;}return !dirty&&!flight&&!blocked;}
 // All account storage is tab memory. Only the authenticated server persists it.

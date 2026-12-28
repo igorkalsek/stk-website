@@ -261,10 +261,8 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                   <a class="button button-small button-secondary-light" data-completion-plan-next hidden href="/moji-teki/?view=planner">Načrtujte naslednji tek</a>
                   </div>
                 </div>
-                <p id="race-detail-status-helper" class="muted-note">Podatki se hranijo samo v tem brskalniku.</p>
+                <p id="race-detail-status-helper" class="muted-note">Preverjanje načina shranjevanja …</p>
               </section>
-
-              <RaceStories event={event} language="sl" />
 
               {detailItems.length > 0 && (
                 <article class="info-card event-detail-panel">
@@ -320,6 +318,8 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                   <RaceCourse event={event} rows={routeItems} links={gpxLinks} language="sl" />
                 </div>
               )}
+
+              <RaceStories event={event} language="sl" />
 
               <RaceProfileNotes familyInfo={familyInfo} publicNotes={registrationClosure?.remainingNotes ?? publicNotes} language="sl" />
 

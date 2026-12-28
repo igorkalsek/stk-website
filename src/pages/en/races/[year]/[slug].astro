@@ -278,10 +278,8 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                   <a class="button button-small button-secondary-light" data-completion-plan-next hidden href="/en/my-races/?view=planner">Plan your next race</a>
                   </div>
                 </div>
-                <p id="race-detail-status-helper" class="muted-note">Data is stored only in this browser.</p>
+                <p id="race-detail-status-helper" class="muted-note">Checking how your data is stored …</p>
               </section>
-
-              <RaceStories event={event} language="en" />
 
               {detailItems.length > 0 && (
                 <article class="info-card event-detail-panel">
@@ -337,6 +335,8 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                   <RaceCourse event={event} rows={routeItems} links={gpxLinks} language="en" />
                 </div>
               )}
+
+              <RaceStories event={event} language="en" />
 
               <RaceProfileNotes familyInfo={shownFamilyInfo} publicNotes={shownPublicNotes} language="en" sourceLanguage={sourceNotesLanguage} />
 
