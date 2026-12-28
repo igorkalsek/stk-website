@@ -1,0 +1,41 @@
+name: Runner account privacy and signup
+on:
+  pull_request:
+    paths:
+      - 'src/account/**'
+      - 'src/server/account/**'
+      - 'src/components/RunnerAccountPreview.astro'
+      - 'src/components/MyRacesNewBadge.astro'
+      - 'tests/account/**'
+      - '.github/workflows/runner-account-regression.yml'
+permissions:
+  contents: read
+jobs:
+  runner-account:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PUBLIC_STK_RUNNER_ACCOUNT_ENABLED: 'true'
+      PUBLIC_STK_RUNNER_PROFILE_ENABLED: 'true'
+      PUBLIC_STK_TURNSTILE_SITE_KEY: '1x00000000000000000000AA'
+      STK_TEST_PROFILE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:account-public
+      - run: npx playwright install --with-deps chromium
+      - name: Fetch public catalogue fixtures only (no account access)
+        run: |
+          mkdir -p "$RUNNER_TEMP/stk-catalogue"
+          for year in 2026 2027; do
+            curl --fail --retry 3 --max-time 30 "https://stk-master-api.igor-kalsek.workers.dev/?year=$year" -o "$RUNNER_TEMP/stk-catalogue/master-$year.json"
+            curl --fail --retry 3 --max-time 30 "https://stk-master-api.igor-kalsek.workers.dev/additional?year=$year" -o "$RUNNER_TEMP/stk-catalogue/additional-$year.json"
+          done
+          echo "STK_TEST_CATALOGUE=$RUNNER_TEMP/stk-catalogue" >> "$GITHUB_ENV"
+      - run: npm run build
+      - name: Isolated synthetic browser signup and account (SL/EN, three widths)
+        run: npm run test:account-public:browser

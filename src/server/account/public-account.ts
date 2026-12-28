@@ -36,10 +36,10 @@ function policy(db:Database,env:PublicAccountEnv,verify:NonNullable<Dependencies
   policyVersion:PUBLIC_POLICY_VERSION,loginAllowed,
   async authorizeStart(request,b,now){
    if(!loginAllowed())return 'unavailable';
-   const required=['returnPath','turnstileToken','ageConfirmed','policyVersion'];
+   const required=['returnPath','turnstileToken','ageConfirmed','termsAccepted','policyVersion'];
    const contact=Object.hasOwn(b,'contact')||Object.hasOwn(b,'contactPolicy'),name=Object.hasOwn(b,'nameChoice');
    const optionalAllowed=env.STK_RUNNER_PROFILE_ENABLED==='true'&&(!contact||b.contactPolicy===PROFILE_CONSENT_VERSION&&!!parseContactChoices(b.contact))&&(!name||b.nameChoice===PROFILE_NAME_CHOICE_VERSION);
-   if(((contact||name)&&!optionalAllowed)||Object.keys(b).some(k=>![...required,'contact','contactPolicy','nameChoice'].includes(k))||!required.every(k=>Object.hasOwn(b,k))||b.ageConfirmed!==true||b.policyVersion!==PUBLIC_POLICY_VERSION||!['/moji-teki/','/en/my-races/'].includes(String(b.returnPath))||typeof b.turnstileToken!=='string'||!b.turnstileToken||b.turnstileToken.length>2048)return 'invalid';
+   if(((contact||name)&&!optionalAllowed)||Object.keys(b).some(k=>![...required,'contact','contactPolicy','nameChoice'].includes(k))||!required.every(k=>Object.hasOwn(b,k))||b.ageConfirmed!==true||b.termsAccepted!==true||b.policyVersion!==PUBLIC_POLICY_VERSION||!['/moji-teki/','/en/my-races/'].includes(String(b.returnPath))||typeof b.turnstileToken!=='string'||!b.turnstileToken||b.turnstileToken.length>2048)return 'invalid';
    const ip=request.headers.get('CF-Connecting-IP');if(!ip||ip.length>45||!/^[a-fA-F0-9:.]+$/.test(ip))return 'unavailable';
    let proof:TurnstileResponse;try{proof=await verify(b.turnstileToken,env.STK_TURNSTILE_SECRET_KEY!);}catch{return 'unavailable';}
    const age=now*1000-Date.parse(proof.challenge_ts||'');if(proof.success!==true||proof.hostname!=='tekaski-koledar.si'||proof.action!=='runner-account-start'||!Number.isFinite(age)||age < -30000||age > 300000)return 'invalid';
@@ -55,8 +55,8 @@ function policy(db:Database,env:PublicAccountEnv,verify:NonNullable<Dependencies
    const ok=await limit('write-account',identity,now,60,30)&&await limit('write-daily','all',now,86400,10000);
    if(!ok)await count('rate_limited',now);return ok;
   },
-  async onLogin(owner,created,now){
-   await q('UPDATE runner_accounts SET last_active_at=?,policy_version=?,policy_seen_at=? WHERE account_id=?',now,PUBLIC_POLICY_VERSION,now,owner).run();
+  async onLogin(owner,created,now,recordPolicy=true){
+   if(recordPolicy)await q('UPDATE runner_accounts SET last_active_at=?,policy_version=?,policy_seen_at=? WHERE account_id=?',now,PUBLIC_POLICY_VERSION,now,owner).run();else await touch(owner,now);
    await count(created?'registration':'sign_in',now);
   },
   onActivity:touch,
@@ -87,7 +87,7 @@ export function createPublicAccountRoute(deps:Dependencies={}){
   // Before public launch only the explicitly verified test identities can receive a session.
   const provider:Provider=mode==='owner-staging'?{authorize:x=>rawProvider.authorize(x),async exchange(x){const identity=await rawProvider.exchange(x);const subject=typeof identity==='string'?identity:identity.subject;const proof=await digest(stageKey!,'google:'+subject);if(!stageHashes.some(v=>equalHash(v,proof)))throw Error('test identity not allowed');return identity;}}:rawProvider;
   const action=url.searchParams.get('action')||'session';
-  if(!['session','data','export','callback','start','import','sync','status','remove','logout','delete','profile','track'].includes(action))return reply(404,'not_found');
+  if(!['session','data','export','callback','start','import','sync','status','remove','logout','delete','profile','remove-account-email','track'].includes(action))return reply(404,'not_found');
   if(url.searchParams.getAll('action').length>1)return reply(400,'invalid_request');
   // Existing sessions use an HttpOnly credential. A UI hint alone is never authentication.
   const handler=createAccountHandler({origin:PUBLIC_ACCOUNT_ORIGIN,store:new AccountStore(db),provider,subjectSecret:key,publicPolicy:policy(db,env,deps.verify||verifyTurnstile),...(env.STK_RUNNER_PROFILE_ENABLED==='true'?{profile:new ProfileStore(db,key)}:{})});

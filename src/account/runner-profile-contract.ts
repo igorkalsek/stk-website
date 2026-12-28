@@ -4,7 +4,7 @@ export const PROFILE_NAME_CHOICE_VERSION='2027-01-01-name-v1';
 export type SeasonGoals=Partial<Record<'2026'|'2027',number>>;
 export const PROFILE_REGIONS=['Pomurska','Podravska','Koroška','Savinjska','Zasavska','Posavska','Jugovzhodna','Primorsko-notranjska','Osrednjeslovenska','Gorenjska','Goriška','Obalno-kraška'] as const;
 export type ContactChoices={alerts:boolean;news:boolean};
-export type RunnerProfile={revision:number;displayName:string|null;seasonGoals:SeasonGoals;preferences:RacePreferencesV1;email:string|null;alerts:boolean;news:boolean;consentVersion:string|null;consentAt:number|null};
+export type RunnerProfile={accountEmail?:string|null;accountEmailOptOut?:boolean;revision:number;displayName:string|null;seasonGoals:SeasonGoals;preferences:RacePreferencesV1;email:string|null;alerts:boolean;news:boolean;consentVersion:string|null;consentAt:number|null};
 export const emptyPreferences=():RacePreferencesV1=>({version:1,distanceBuckets:[],surfaceCategories:[],regions:[],familyFriendly:false,active:false});
 const rec=(v:unknown):Record<string,unknown>|null=>v&&typeof v==='object'&&!Array.isArray(v)?v as Record<string,unknown>:null;
 function list<T extends string>(v:unknown,allowed:readonly T[]):T[]|null{if(!Array.isArray(v)||v.length>allowed.length||v.some(x=>typeof x!=='string'||!allowed.includes(x as T))||new Set(v).size!==v.length)return null;return [...v].sort() as T[];}
@@ -13,7 +13,7 @@ export function parseSeasonGoals(v:unknown):SeasonGoals|null{const x=rec(v);if(!
 export function parseContactChoices(v:unknown):ContactChoices|null{const x=rec(v);return x&&Object.keys(x).length===2&&typeof x.alerts==='boolean'&&typeof x.news==='boolean'?{alerts:x.alerts,news:x.news}:null;}
 export function validContactEmail(v:unknown):v is string{return typeof v==='string'&&v.length<=254&&/^[^\s\u0000-\u001f\u007f@]+@[^\s\u0000-\u001f\u007f@]+\.[^\s\u0000-\u001f\u007f@]+$/u.test(v);}
 
-// A private label chosen by the runner, or optionally initialized from the verified Google given name.
+// A private label chosen by the runner, or initialized once from the verified Google given name.
 export function parseRunnerDisplayName(value:unknown):string|null|undefined{
  if(value===null)return null;
  if(typeof value!=='string'||value.length>60||/[\p{C}]/u.test(value))return undefined;
