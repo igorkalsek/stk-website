@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {getOfficialResultLinks,renderOfficialResults} from '../.cache/dist-test/utils-official-results.js';
 import {OFFICIAL_RESULTS} from '../.cache/dist-test/data/official-results.js';
 const toEvent=x=>({year:x.edition.year,row:x.edition.row,date:x.edition.date,naziv_prireditve:x.edition.name,place:x.edition.place});
-const today='2026-12-25';
+const today='2026-12-28';
 test('every reviewed result has exactly one edition binding, a past date and HTTPS reviewed sources',()=>{
   const keys=new Set();
   for(const x of OFFICIAL_RESULTS){
@@ -34,4 +34,15 @@ test('single and multiple result links labelled, bilingual, no duplicate trackin
   const multi=toEvent(OFFICIAL_RESULTS.find(x=>x.edition.row==='68'));
   assert.match(renderOfficialResults(multi,'sl','race_detail',today),/<details[^>]*data-official-results/);
   assert.equal(getOfficialResultLinks(e,today,[{edition:OFFICIAL_RESULTS.find(x=>x.edition.row==='63').edition,checked:'2026-12-24',links:[{url:'javascript:alert(1)',sourceUrl:'https://example.com',provider:'Example'}]}]).length,0);
+});
+
+test('26 December editions have exact independent official links, never shown on or before event day',()=>{
+  const expected = [{"row":"272","name":"37. Novoletni tek Dolsko 2026","place":"Dolsko","url":"https://my.raceresult.com/441365/results"},{"row":"273","name":"7. tek Mengeš–Dobeno 2026","place":"Mengeš","url":"https://prijavim.se/uploads/6700_result.pdf"}];
+  for(const item of expected){
+    const e={year:'2026',row:item.row,date:'2026-12-26',naziv_prireditve:item.name,place:item.place};
+    assert.equal(getOfficialResultLinks(e,today)[0]?.url,item.url);
+    assert.deepEqual(getOfficialResultLinks(e,'2026-12-26'),[]);
+    assert.deepEqual(getOfficialResultLinks({...e,year:'2027'},today),[]);
+    for(const lang of ['sl','en']) assert.match(renderOfficialResults(e,lang,'finder_results',today),/official_results_click/);
+  }
 });
