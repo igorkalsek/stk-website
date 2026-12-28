@@ -85,7 +85,7 @@ const ensureCompletedSnapshotForControl = (control: HTMLSelectElement, race: Sav
 // This profile note must follow the actual storage mode, not the presence of a
 // sign-in hint. A server-confirmed account revision is required for synced copy.
 const updateRaceStorageHelper = (root: ParentNode = document) => {
-  const helper = root.querySelector<HTMLElement>('#race-detail-status-helper');
+  const helper = root.querySelectorAll<HTMLElement>('#race-detail-status-helper')[0];
   if (!helper) return;
   const en = document.documentElement.lang === 'en';
   const state = getRunnerAccount();
