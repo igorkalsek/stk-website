@@ -1,4 +1,5 @@
 ---
+import { OFFICIAL_RESULTS } from '../data/official-results.js';
 import RaceThemesNewBadge from './RaceThemesNewBadge.astro';
 import { getRaceSocialPreviewPath } from '../race-social-previews';
 import { GROUP_RUNS_PROMO_START, GROUP_RUNS_PROMO_END } from '../group-runs-promotion';
@@ -20,6 +21,7 @@ const myRacesBase = en ? '/en/my-races/' : '/moji-teki/';
 const finderPath = en ? '/en/find-races/' : '/iskalnik-tekov/';
 const myRacesPath = `${myRacesBase}?view=season`;
 const today = getTodayIsoInLjubljana();
+const officialResultsCount = OFFICIAL_RESULTS.filter(item => item.edition.date < today && item.links.length).length;
 // Master row 11 is the 2027 Maraton treh src edition.
 const examples = upcomingEvents.filter((race) => race.year === '2027' && race.row === '11');
 const socialExample = examples.length === 1 && examples[0].date > today ? examples[0] : undefined;
@@ -68,8 +70,8 @@ const news = [
   },
   {
     id: 'official-results', date: '2026-12-24', icon: 'season', href: `${finderPath}?year=2026&results=1`,
-    sl: { title: 'Uradni rezultati tekov', description: 'Na 170 profilih preteklih tekov najdete preverjene povezave do uradnih rezultatov. Dostopne so tudi pri opravljenih tekih v Moji sezoni.', cta: 'Poiščite rezultate' },
-    en: { title: 'Official race results', description: 'Find verified links to official results on 170 past race profiles, and on completed races in My season.', cta: 'Find results' }
+    sl: { title: 'Uradni rezultati tekov', description: `Na ${officialResultsCount} profilih preteklih tekov najdete preverjene povezave do uradnih rezultatov. Dostopne so tudi pri opravljenih tekih v Moji sezoni.`, cta: 'Poiščite rezultate' },
+    en: { title: 'Official race results', description: `Find verified links to official results on ${officialResultsCount} past race profiles, and on completed races in My season.`, cta: 'Find results' }
   },
   {
     id: 'race-day', date: '2026-12-25', icon: 'start', href: myRacesBase,

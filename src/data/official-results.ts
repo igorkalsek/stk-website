@@ -2765,6 +2765,40 @@ export const OFFICIAL_RESULTS: readonly OfficialResultsEdition[] = [
   {
     "edition": {
       "year": "2026",
+      "row": "272",
+      "date": "2026-12-26",
+      "name": "37. Novoletni tek Dolsko 2026",
+      "place": "Dolsko"
+    },
+    "checked": "2026-12-28",
+    "links": [
+      {
+        "url": "https://my.raceresult.com/441365/results",
+        "provider": "RaceResult",
+        "sourceUrl": "https://protime.si/dogodek/37-novoletni-tek-dolsko/"
+      }
+    ]
+  },
+  {
+    "edition": {
+      "year": "2026",
+      "row": "273",
+      "date": "2026-12-26",
+      "name": "7. tek Mengeš–Dobeno 2026",
+      "place": "Mengeš"
+    },
+    "checked": "2026-12-28",
+    "links": [
+      {
+        "url": "https://prijavim.se/uploads/6700_result.pdf",
+        "provider": "Prijavim.se",
+        "sourceUrl": "https://prijavim.se/results/all?season=2026"
+      }
+    ]
+  },
+  {
+    "edition": {
+      "year": "2026",
       "row": "276",
       "date": "2026-09-05",
       "name": "8. Srnjakov tek",
