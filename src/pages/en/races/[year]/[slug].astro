@@ -19,6 +19,7 @@ import { selectPublicPlacePhoto, selectRacePlaceAi } from '../../../../utils-pla
 import { formatRaceDateStatus, getEventDatePhase } from '../../../../utils-date';
 import { buildEventJsonLd } from '../../../../utils-event-schema';
 import RaceCourse from '../../../../components/RaceCourse.astro';
+import RaceStories from '../../../../components/RaceStories.astro';
 import RaceProfileNotes from '../../../../components/RaceProfileNotes.astro';
 import { getOfficialResultLinks, renderOfficialResults } from '../../../../utils-official-results';
 import { getGpxLinks } from '../../../../utils-gpx';
@@ -279,6 +280,8 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                 </div>
                 <p id="race-detail-status-helper" class="muted-note">Data is stored only in this browser.</p>
               </section>
+
+              <RaceStories event={event} language="en" />
 
               {detailItems.length > 0 && (
                 <article class="info-card event-detail-panel">
