@@ -10,8 +10,9 @@ export async function verifyGoogleClaims(token:string,clientId:string,nonce:stri
 export async function verifyGoogleToken(token:string,clientId:string,nonce:string,key:JWTVerifyGetKey=jwks){return (await verifyGoogleClaims(token,clientId,nonce,key)).sub!;}
 export function googleIdentityFromClaims(claims:{sub?:string;email_verified?:unknown;email?:unknown;given_name?:unknown},scope:unknown,contact?:boolean,givenName?:boolean){
  const profileGranted=typeof scope==='string'&&scope.split(/\s+/).some(s=>s==='profile'||s==='https://www.googleapis.com/auth/userinfo.profile');
+ const emailGranted=typeof scope==='string'&&scope.split(/\s+/).some(s=>s==='email'||s==='https://www.googleapis.com/auth/userinfo.email');
  const name=givenName&&profileGranted?parseRunnerDisplayName(claims.given_name):null;
- return contact||givenName?{subject:claims.sub!,...(contact&&claims.email_verified===true&&typeof claims.email==='string'?{email:claims.email}:{}),...(name?{givenName:name}:{})}:claims.sub!;
+ return contact||givenName?{subject:claims.sub!,...(contact&&emailGranted&&claims.email_verified===true&&typeof claims.email==='string'?{email:claims.email}:{}),...(name?{givenName:name}:{})}:claims.sub!;
 }
 export function googleProvider(clientId:string,secret:string):Provider{
  return {

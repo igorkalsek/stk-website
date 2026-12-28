@@ -17,7 +17,7 @@ function setup(){const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_k
  const env={STK_RUNNER_ACCOUNT_ENABLED:'true',STK_RUNNER_REGISTRATION_ENABLED:'true',STK_RUNNER_ACCESS_MODE:'public',STK_RUNNER_PUBLIC_DB:api,STK_RUNNER_GOOGLE_CLIENT_ID:'synthetic',STK_RUNNER_GOOGLE_CLIENT_SECRET:'fixture',STK_RUNNER_SUBJECT_SECRET:'s'.repeat(48),STK_RUNNER_RATE_SECRET:'r'.repeat(48),STK_TURNSTILE_SECRET_KEY:'synthetic-no-network',STK_RUNNER_POLICY_APPROVED:PUBLIC_POLICY_VERSION};
  const route=createPublicAccountRoute({provider:{authorize({state}){return 'https://accounts.google.com/test?state='+state;},exchange:async p=>({subject:p.code,email:p.code+'@example.invalid',givenName:p.code==='invalid-name'?'<script>':p.code==='missing-name'?undefined:'Črt'})},verify:async()=>{verified++;return proof();}});
  const request=async(jar,action,body,options={})=>{const url=(options.origin||origin)+'/api/runner-account?action='+action;const h=new Headers({'CF-Connecting-IP':'192.0.2.10',...(body===undefined?{}:{Origin:origin,'Content-Type':'application/json'}),...options.headers});if(jar.size)h.set('Cookie',[...jar.entries()].map(x=>x.join('=')).join('; '));const r=await route(new Request(url,{method:body===undefined?'GET':'POST',headers:h,...(body===undefined?{}:{body:JSON.stringify(body)})}),options.env||env);for(const c of r.headers.getSetCookie()){const m=/^([^=]+)=([^;]*)/.exec(c);if(m){if(!m[2])jar.delete(m[1]);else jar.set(m[1],m[2]);}}return r;};
- const startBody={returnPath:'/moji-teki/',turnstileToken:'test-token',ageConfirmed:true,policyVersion:PUBLIC_POLICY_VERSION};
+ const startBody={returnPath:'/moji-teki/',turnstileToken:'test-token',ageConfirmed:true,termsAccepted:true,policyVersion:PUBLIC_POLICY_VERSION};
  async function login(jar,who='a'){const r=await request(jar,'start',startBody);assert.equal(r.status,200);const state=new URL((await r.json()).url).searchParams.get('state');const cb=await request(jar,'callback&state='+state+'&code='+who);assert.match(cb.headers.get('Location'),/account=ready/);assert.equal(jar.get('__Host-stk-runner-hint'),'1');return cb;}
  return {db,env,request,startBody,login,setProof:x=>proof=x,verified:()=>verified};
 }
@@ -30,6 +30,7 @@ test('public entry is default-off, precise domain, separate DB, policy approval;
  }finally{t.db.close()}});
 test('Turnstile verification is mandatory, exact host/action/freshness, 16+ acknowledgement and origin; malformed requests leave DB untouched',async()=>{const t=setup(),j=new Map();try{
  assert.equal((await t.request(j,'start',{...t.startBody,ageConfirmed:false})).status,400);
+ assert.equal((await t.request(j,'start',{...t.startBody,termsAccepted:false})).status,400);
  const {ageConfirmed,...oldForm}=t.startBody;assert.equal((await t.request(j,'start',{...oldForm,adultConfirmed:true,policyVersion:'2027-01-01-v1'})).status,400);
  assert.equal((await t.request(j,'start',{...t.startBody,policyVersion:'2027-01-01-v1'})).status,400);
  assert.equal((await t.request(j,'start',{...t.startBody,policyVersion:'wrong'})).status,400);
@@ -107,7 +108,7 @@ test('optional contact and preferences: separate consent, same account across de
  const cfg={contactPolicy:'2027-01-01-v3',contact:{alerts:true,news:false}};
  const start=await t.request(a,'start',{...t.startBody,...cfg});assert.equal(start.status,200);const state=new URL((await start.json()).url).searchParams.get('state');
  assert.equal((await t.request(a,'callback&state='+state+'&code=a')).status,303);
- const profile=await (await t.request(a,'profile')).json();assert.equal(profile.profile.email,'a@example.invalid');assert.equal(profile.profile.alerts,true);assert.equal(profile.profile.news,false);assert.equal(profile.profile.displayName,null);
+ const profile=await (await t.request(a,'profile')).json();assert.equal(profile.profile.email,'a@example.invalid');assert.equal(profile.profile.alerts,true);assert.equal(profile.profile.news,false);assert.equal(profile.profile.displayName,'Črt');
  assert(!JSON.stringify(t.db.prepare('select * from runner_profiles').all()).includes('a@example.invalid'));
  await t.login(b,'a');await t.login(c,'b');
  const v=await (await t.request(b,'data')).json(),cx=await (await t.request(c,'profile')).json();assert.equal(cx.profile.email,null);
@@ -115,7 +116,7 @@ test('optional contact and preferences: separate consent, same account across de
  assert.equal((await t.request(b,'profile',{context:v.context,revision:profile.profile.revision,preferences:prefs,contact:{alerts:true,news:true},contactPolicy:cfg.contactPolicy,displayName:'<script>'})).status,400);
  assert.equal((await t.request(b,'profile',{context:v.context,revision:profile.profile.revision,preferences:prefs,contact:{alerts:true,news:true},contactPolicy:cfg.contactPolicy,displayName:'a@example.invalid'})).status,400);
  assert.equal((await t.request(b,'profile',{context:v.context,revision:profile.profile.revision,preferences:prefs,contact:{alerts:true,news:true},contactPolicy:cfg.contactPolicy,displayName:'  Črt   Tekač  '})).status,200);
- const next=await(await t.request(a,'profile')).json();assert.deepEqual(next.profile.preferences,prefs);assert.equal(next.profile.news,true);assert.equal(next.profile.displayName,'Črt Tekač');assert.equal(cx.profile.displayName,null);
+ const next=await(await t.request(a,'profile')).json();assert.deepEqual(next.profile.preferences,prefs);assert.equal(next.profile.news,true);assert.equal(next.profile.displayName,'Črt Tekač');assert.equal(cx.profile.displayName,'Črt');
  assert.equal((await t.request(c,'profile',{context:v.context,revision:0,preferences:prefs,contact:{alerts:false,news:false},contactPolicy:cfg.contactPolicy})).status,409);
  assert.equal((await t.request(b,'profile',{context:v.context,revision:profile.profile.revision,preferences:prefs,contact:{alerts:false,news:false},contactPolicy:cfg.contactPolicy})).status,409);
  const exp=await(await t.request(b,'export')).json();assert.equal(exp.profile.email,'a@example.invalid');assert.equal(exp.profile.preferences.regions[0],'Gorenjska');assert.equal(exp.profile.displayName,'Črt Tekač');
@@ -124,11 +125,11 @@ test('optional contact and preferences: separate consent, same account across de
  assert.equal((await t.request(b,'profile',{context:v.context,revision:withdrawn.revision,preferences:prefs,contact:{alerts:false,news:false},contactPolicy:cfg.contactPolicy,displayName:null})).status,200);
  assert.equal((await(await t.request(a,'profile')).json()).profile.displayName,null);assert.equal(t.db.prepare('SELECT count(*) n FROM runner_profiles WHERE contact_cipher IS NOT NULL').get().n,0);
  const startWrong=await t.request(a,'start',{...t.startBody,...cfg});const wrongState=new URL((await startWrong.json()).url).searchParams.get('state');const wrong=await t.request(a,'callback&state='+wrongState+'&code=b');assert.match(wrong.headers.get('Location'),/login-failed/);
- assert.equal((await(await t.request(c,'profile')).json()).profile.email,null);assert.equal((await(await t.request(c,'profile')).json()).profile.displayName,null);
+ assert.equal((await(await t.request(c,'profile')).json()).profile.email,null);assert.equal((await(await t.request(c,'profile')).json()).profile.displayName,'Črt');
  assert.equal((await t.request(a,'track',{kind:'planner'})).status,200);assert.equal((await t.request(a,'track',{kind:'garbage',email:'x'})).status,400);
  assert.equal(t.db.prepare("select total from runner_public_daily where kind='public:feature_planner'").get().total,1);
  assert.equal((await t.request(new Map(),'track',{kind:'planner'})).status,401);
- const aData=await(await t.request(a,'data')).json();assert.equal((await t.request(a,'delete',{context:aData.context,confirm:true})).status,200);assert.equal(t.db.prepare('SELECT count(*) n FROM runner_profiles').get().n,0);
+ const aData=await(await t.request(a,'data')).json();assert.equal((await t.request(a,'delete',{context:aData.context,confirm:true})).status,200);assert.equal(t.db.prepare('SELECT count(*) n FROM runner_profiles').get().n,1);
  }finally{t.db.close()}});
 test('directory relay is domain-separated and only returns minimal authorised fields; growth stays aggregate',async()=>{const t=setup(),a=new Map();try{
  t.env.STK_RUNNER_PROFILE_ENABLED='true';const secret='growth-fixture-'.repeat(4);t.env.STK_RUNNER_METRICS_SECRET=secret;
@@ -136,8 +137,9 @@ test('directory relay is domain-separated and only returns minimal authorised fi
  const signed=purpose=>({'x-stk-metrics-time':stamp,'x-stk-metrics-signature':createHmac('sha256',secret).update(purpose+'\n'+stamp).digest('hex')});
  const route=createPublicAccountRoute();const directory=header=>route(new Request(origin+'/api/runner-account?action=directory&offset=0',{method:'POST',headers:header}),t.env);
  assert.equal((await directory(signed('stk-runner-metrics-v1'))).status,403);
- const r=await directory(signed('stk-runner-directory-v1:0'));assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'private, no-store');const d=await r.json();assert.equal(d.accounts.length,1);assert.deepEqual(Object.keys(d.accounts[0]).sort(),['active','alerts','created','email','id','news']);
- assert.equal(d.accounts[0].email,null);assert(!JSON.stringify(d).includes('subject_hash'));
+ const r=await directory(signed('stk-runner-directory-v1:0'));assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'private, no-store');const d=await r.json();assert.equal(d.accounts.length,1);assert.deepEqual(Object.keys(d.accounts[0]).sort(),['accountEmail','active','alerts','created','displayName','email','id','news']);
+ assert.equal(d.accounts[0].email,null);assert.equal(d.accounts[0].accountEmail,'a@example.invalid');assert.equal(d.accounts[0].displayName,'Črt');assert.equal(d.accounts[0].news,false);assert(!JSON.stringify(d).includes('subject_hash'));
+ t.db.prepare('UPDATE runner_accounts SET policy_version=?').run('2027-01-01-v2');const legacy=await(await directory(signed('stk-runner-directory-v1:0'))).json();assert.equal(legacy.accounts[0].displayName,null);
  const m=await route(new Request(origin+'/api/runner-account?action=metrics',{method:'POST',headers:signed('stk-runner-metrics-v1')}),t.env);assert.equal(m.status,200);const metrics=await m.json();assert.equal(metrics.growth.accounts,1);assert.equal(metrics.growth.active7,1);assert.equal(metrics.growth.contacts,0);assert(!JSON.stringify(metrics).includes(d.accounts[0].id));
  }finally{t.db.close()}});
 
@@ -150,10 +152,10 @@ test('optional first name uses explicit profile scope and verified Google given 
  const claims=await verifyGoogleClaims(token,'client','nonce',key);await assert.rejects(verifyGoogleClaims(token,'wrong','nonce',key));await assert.rejects(verifyGoogleClaims(token,'client','wrong',key));
  assert.equal(googleIdentityFromClaims(claims,'openid profile',false,false),'subject');assert.deepEqual(googleIdentityFromClaims(claims,'openid https://www.googleapis.com/auth/userinfo.profile',false,true),{subject:'subject',givenName:'Črt'});assert.deepEqual(googleIdentityFromClaims(claims,'openid',false,true),{subject:'subject'});assert.deepEqual(googleIdentityFromClaims(claims,undefined,false,true),{subject:'subject'});assert.deepEqual(googleIdentityFromClaims({...claims,given_name:'<script>'},'profile',false,true),{subject:'subject'});assert.deepEqual(googleIdentityFromClaims(claims,'openid email',true,false),{subject:'subject',email:'fixture@example.invalid'});
 });
-test('optional first name initializes new account only; saves, explicit clear, missing and invalid claims preserved',async()=>{const t=setup(),a=new Map(),b=new Map(),c=new Map();try{
+test('automatic first name initializes new account only; saves, explicit clear, missing and invalid claims preserved',async()=>{const t=setup(),a=new Map(),b=new Map(),c=new Map();try{
  assert.equal((await t.request(a,'start',{...t.startBody,nameChoice})).status,400);t.env.STK_RUNNER_PROFILE_ENABLED='true';assert.equal((await t.request(a,'start',{...t.startBody,nameChoice:'invalid'})).status,400);
  await chosenLogin(t,a,'first',{nameChoice});let p=(await(await t.request(a,'profile')).json()).profile;assert.equal(p.displayName,'Črt');assert.equal(p.email,null);assert.equal(p.alerts,false);assert.equal(p.news,false);
- await chosenLogin(t,b,'ordinary');assert.equal((await(await t.request(b,'profile')).json()).profile.displayName,null);
+ await chosenLogin(t,b,'ordinary');let ordinary=(await(await t.request(b,'profile')).json()).profile;assert.equal(ordinary.displayName,'Črt');assert.equal(ordinary.accountEmail,'ordinary@example.invalid');assert.equal(ordinary.email,null);assert.equal(ordinary.alerts,false);assert.equal(ordinary.news,false);
  const data=(await(await t.request(a,'data')).json());const body={context:data.context,revision:p.revision,preferences:goalPrefs,contact:{alerts:false,news:false},contactPolicy:'2027-01-01-v3'};assert.equal((await t.request(a,'profile',{...body,displayName:'Moj vzdevek'})).status,200);
  await chosenLogin(t,c,'first',{nameChoice});p=(await(await t.request(c,'profile')).json()).profile;assert.equal(p.displayName,'Moj vzdevek');let cv=(await(await t.request(c,'data')).json());assert.equal((await t.request(c,'profile',{...body,context:cv.context,revision:p.revision,displayName:null})).status,200);
  await chosenLogin(t,new Map(),'first',{nameChoice});assert.equal((await(await t.request(c,'profile')).json()).profile.displayName,null);
@@ -172,7 +174,7 @@ test('season goals are private by edition, validated, CAS protected, survive leg
  assert.deepEqual((await(await t.request(a,'export')).json()).profile.seasonGoals,goals);
  assert.equal((await t.request(a,'profile',{...body,revision:newer.revision,seasonGoals:{'2027':24}})).status,200);newer=(await(await t.request(a,'profile')).json()).profile;assert.deepEqual(newer.seasonGoals,{'2027':24});
  assert.equal((await t.request(a,'profile',{...body,revision:newer.revision,seasonGoals:{}})).status,200);assert.deepEqual((await(await t.request(a,'profile')).json()).profile.seasonGoals,{});
- assert.equal((await t.request(a,'delete',{context:d.context,confirm:true})).status,200);assert.equal(t.db.prepare('select count(*) n from runner_profiles').get().n,0);
+ assert.equal((await t.request(a,'delete',{context:d.context,confirm:true})).status,200);assert.equal(t.db.prepare('select count(*) n from runner_profiles').get().n,1);
  }finally{t.db.close()}});
 
 test('detailed Moj STK feature relay accepts fixed anonymous member codes and reports separate UTC windows',async()=>{const t=setup(),a=new Map();try{
@@ -198,3 +200,5 @@ test('detailed Moj STK feature relay accepts fixed anonymous member codes and re
  assert.deepEqual(g.featureDetails.seven,[{kind:'planner_plan_applied',total:3}]);assert.deepEqual(g.featureDetails.thirty,[{kind:'planner_plan_applied',total:7}]);
  assert(!JSON.stringify(g.featureDetails).includes('private'));assert(!JSON.stringify(g.featureDetails).includes('account_id'));
  }finally{t.db.close()}});
+
+test('account support email is encrypted, separate from consent, exportable and removed persistently',async()=>{const t=setup(),a=new Map(),b=new Map();try{t.env.STK_RUNNER_PROFILE_ENABLED='true';await t.login(a);let p=(await(await t.request(a,'profile')).json()).profile;assert.equal(p.accountEmail,'a@example.invalid');assert.equal(p.email,null);assert.equal(p.alerts,false);assert.equal(p.news,false);assert(!JSON.stringify(t.db.prepare('select * from runner_account_identity').all()).includes('a@example.invalid'));const d=(await(await t.request(a,'data')).json());assert.equal((await t.request(new Map(),'remove-account-email',{context:d.context,confirm:true})).status,401);assert.equal((await t.request(a,'remove-account-email',{context:'wrong',confirm:true})).status,409);assert.equal((await t.request(a,'remove-account-email',{context:d.context,confirm:true})).status,200);p=(await(await t.request(a,'profile')).json()).profile;assert.equal(p.accountEmail,null);assert.equal(p.accountEmailOptOut,true);await t.login(b);p=(await(await t.request(b,'profile')).json()).profile;assert.equal(p.accountEmail,null);assert.equal(p.accountEmailOptOut,true);assert.equal(p.email,null);assert.equal(p.news,false);const e=(await(await t.request(b,'export')).json()).profile;assert.equal(e.accountEmail,null);assert.equal(e.accountEmailOptOut,true);const bd=(await(await t.request(b,'data')).json());assert.equal((await t.request(b,'delete',{context:bd.context,confirm:true})).status,200);assert.equal(t.db.prepare('select count(*) n from runner_account_identity').get().n,0);}finally{t.db.close()}});

@@ -57,3 +57,11 @@ CREATE TABLE IF NOT EXISTS runner_profiles (
  consent_at INTEGER,
  CHECK((contact_cipher IS NOT NULL AND (alerts=1 OR news=1) AND consent_version IS NOT NULL AND consent_at IS NOT NULL) OR (contact_cipher IS NULL AND alerts=0 AND news=0 AND consent_version IS NULL AND consent_at IS NULL))
 );
+
+-- Account support identity: separate from optional email-notification consent, never a mailing list.
+CREATE TABLE IF NOT EXISTS runner_account_identity (
+ account_id TEXT PRIMARY KEY NOT NULL REFERENCES runner_accounts(account_id) ON DELETE CASCADE,
+ email_cipher TEXT,
+ email_opt_out INTEGER NOT NULL DEFAULT 0 CHECK(email_opt_out IN (0,1)),
+ CHECK(email_opt_out=0 OR email_cipher IS NULL)
+);

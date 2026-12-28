@@ -1,5 +1,6 @@
 ---
 import GroupRunsNewBadge from './GroupRunsNewBadge.astro';
+import MyRacesNewBadge from './MyRacesNewBadge.astro';
 import RaceThemesNewBadge from './RaceThemesNewBadge.astro';
 import { themeForPath } from '../utils-race-themes';
 import { slovenianNavItems, type NavItem } from '../navigation';
@@ -83,7 +84,7 @@ const groupActiveLabel = isEnglishPage ? 'current section' : 'trenutno izbrana s
         </details>
       ) : (
         <a class:list={[item.variant && `nav-item-${item.variant}`]} href={item.href} aria-current={isItemActive(item) ? 'page' : undefined}>
-          {item.label}
+          {item.label}{['/moji-teki/','/en/my-races/'].includes(item.href) && <MyRacesNewBadge en={isEnglishPage} />}
         </a>
       ))}
       <div class="language-switcher" aria-label={isEnglishPage ? 'Language switcher' : 'Izbira jezika'}>
