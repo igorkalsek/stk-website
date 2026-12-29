@@ -19,6 +19,9 @@ import { selectPublicPlacePhoto, selectRacePlaceAi } from '../../../../utils-pla
 import { formatRaceDateStatus, getEventDatePhase } from '../../../../utils-date';
 import { buildEventJsonLd } from '../../../../utils-event-schema';
 import RaceCourse from '../../../../components/RaceCourse.astro';
+import RaceLocation from '../../../../components/RaceLocation.astro';
+import RaceEditionLink from '../../../../components/RaceEditionLink.astro';
+import type { RelatedEditionLink } from '../../../../utils-race-editions';
 import RaceStories from '../../../../components/RaceStories.astro';
 import RaceProfileNotes from '../../../../components/RaceProfileNotes.astro';
 import { getOfficialResultLinks, renderOfficialResults } from '../../../../utils-official-results';
@@ -50,7 +53,7 @@ export async function getStaticPaths() {
   return getDetailStaticPaths('en');
 }
 
-const { event: baseEvent, year, relatedRaces = [] } = Astro.props as { event?: PublicRaceEvent; year?: PublicYear; relatedRaces?: RelatedRaceCard[] };
+const { event: baseEvent, year, relatedRaces = [], editionLink } = Astro.props as { event?: PublicRaceEvent; year?: PublicYear; relatedRaces?: RelatedRaceCard[]; editionLink?: RelatedEditionLink | null };
 const slug = Astro.params.slug ?? '';
 const isValidYear = SUPPORTED_PUBLIC_YEARS.includes(year as PublicYear);
 const eventYear = isValidYear ? year as PublicYear : undefined;
@@ -231,6 +234,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                 ))}
               </div>
               {affiliateDisclosure && <p class="event-detail-affiliate-disclosure" data-race-upcoming-only>{affiliateDisclosure}</p>}
+              <RaceEditionLink editionLink={editionLink} language="en" />
             </div>
             {(placeAi || placePhoto) && (
               <div class="event-detail-hero-visual event-detail-place-image">
@@ -336,6 +340,8 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                 </div>
               )}
 
+              <RaceLocation mapLink={mapLink} multiStartMap={multiStartMap} language="en" />
+
               <RaceStories event={event} language="en" />
 
               <RaceProfileNotes familyInfo={shownFamilyInfo} publicNotes={shownPublicNotes} language="en" sourceLanguage={sourceNotesLanguage} />
@@ -366,30 +372,6 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
               <div class="event-detail-tools-panel">
                 <h2>Useful tools</h2>
                 <RaceCalendarActions event={event} language="en" />
-
-                {multiStartMap && (
-                  <div class="event-detail-location-panel" data-edition-start-maps>
-                    <h3>Start locations</h3>
-                    <div class="event-detail-action-list">
-                      {multiStartMap.links.map((start) => (
-                        <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={start.url} target="_blank" rel="noopener noreferrer" data-analytics-link-type="map_click" data-start-role={start.role} aria-label={`Open map: ${start.label}`}><span class="action-icon" set:html={renderActionIcon('location')}></span><span>{start.label}</span></a>
-                      ))}
-                    </div>
-                    <p class="muted-note event-detail-map-note" data-map-precision>
-                      {multiStartMap.note ?? (
-                        <span>Points on the <a href={multiStartMap.sourceUrl} target="_blank" rel="noopener noreferrer">organiser's venue map</a>. Check updates before travelling.</span>
-                      )}
-                    </p>
-                  </div>
-                )}
-
-                {locationUrl && (
-                  <div class="event-detail-location-panel">
-
-                    <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={locationUrl} target="_blank" rel="noopener noreferrer" data-analytics-link-type="map_click" aria-label="Open location"><span class="action-icon" set:html={renderActionIcon('location')}></span><span>Open map</span></a>
-                    <p class="muted-note event-detail-map-note" data-map-precision>{mapLink?.label}{mapLink?.notice && <> · {mapLink.notice}</>}</p>
-                  </div>
-                )}
 
                 {shareLinks && (
                   <div class="event-detail-share-panel" id="race-share" tabindex="-1">

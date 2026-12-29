@@ -736,3 +736,57 @@ for (const home of homes) for (const width of [390,1440]) {
     await expect(page.locator('.image-credits')).toContainText('Janez Kotar');
   });
 }
+
+
+for (const home of homes) for (const width of [390,1440]) {
+  test(`${home.path} calendar results tabs preserve the default updates at ${width}px`,async({page})=>{
+    await page.setViewportSize({width,height:900});
+    await mockHomepageApis(page);
+    await page.goto(home.path);
+    const tabs=page.locator('[data-home-updates-tabs]');
+    const updates=tabs.getByRole('tab',{name:home.path==='/en/'?'Race updates':'Posodobitve tekov'});
+    const results=tabs.getByRole('tab',{name:home.path==='/en/'?'Latest results':'Zadnji rezultati'});
+    await expect(updates).toHaveAttribute('aria-selected','true');
+    await expect(results).toHaveAttribute('aria-selected','false');
+    await expect(page.locator('#recent-updates')).toBeVisible();
+    await expect(page.locator('#home-results-panel')).toBeHidden();
+    await expect(page.locator('[data-recent-updates]')).toHaveCount(1);
+    expect((await updates.boundingBox())!.height).toBeGreaterThanOrEqual(43.99);
+    await updates.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(results).toBeFocused();
+    await expect(results).toHaveAttribute('aria-selected','true');
+    await expect(page.locator('#home-updates-panel')).toBeHidden();
+    await expect(page.locator('#home-results-panel')).toBeVisible();
+    const profiles=page.locator('[data-home-result-row]');
+    expect(await profiles.count()).toBeLessThanOrEqual(3);
+    const order=await profiles.evaluateAll(rows=>rows.map(r=>Array.from(r.querySelectorAll('time')).map(t=>t.getAttribute('datetime'))));
+    expect(order.every(d=>d.length===2&&d[0]&&d[1]&&d[0]<=d[1])).toBe(true);
+    expect(order.map(x=>x[1])).toEqual(order.map(x=>x[1]).sort().reverse());
+    for(const link of await page.locator('[data-home-result-link]').all()) {
+      await expect(link).toHaveAttribute('href',home.path==='/en/'?/^\/en\/races\/202[67]\/r\d{6}/:/^\/tek\/202[67]\/r\d{6}/);
+    }
+    await expect(page.locator('.home-results-archive')).toHaveAttribute('href',/year=202[67]&results=1$/);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.keyboard.press('Home');
+    await expect(updates).toBeFocused();
+    await expect(updates).toHaveAttribute('aria-selected','true');
+    await expect(page.locator('#home-results-panel')).toBeHidden();
+    await expect(page.locator('#recent-updates')).toBeVisible();
+    await results.click();
+    await expect(page.locator('#home-results-panel')).toBeVisible();
+    await updates.click();
+    await expect(page.locator('#recent-updates')).toBeVisible();
+  });
+}
+
+test.describe('no-JavaScript calendar updates fallback',()=>{
+  test.use({javaScriptEnabled:false,viewport:{width:390,height:900}});
+  test('original updates remain accessible',async({page})=>{
+    await page.goto('/');
+    await expect(page.locator('[data-home-updates-tablist]')).toBeHidden();
+    await expect(page.locator('#home-results-panel')).toBeHidden();
+    await expect(page.locator('#recent-updates')).toBeVisible();
+    await expect(page.locator('[data-recent-updates]')).toHaveCount(1);
+  });
+});

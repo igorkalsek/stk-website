@@ -675,12 +675,17 @@ describe('race detail view model', () => {
 
   it('keeps side-panel DOM order aligned with the visual order', () => {
     const pages = [
-      { source: readFileSync('src/pages/tek/[year]/[slug].astro', 'utf8'), labels: ['Uporabna orodja', '<RaceCalendarActions', 'event-detail-location-panel', 'Deljenje', 'Za organizatorje'] },
-      { source: readFileSync('src/pages/en/races/[year]/[slug].astro', 'utf8'), labels: ['Useful tools', '<RaceCalendarActions', 'event-detail-location-panel', 'Sharing', 'For organizers'] }
+      { source: readFileSync('src/pages/tek/[year]/[slug].astro', 'utf8'), labels: ['Uporabna orodja', '<RaceCalendarActions', 'Deljenje', 'Za organizatorje'] },
+      { source: readFileSync('src/pages/en/races/[year]/[slug].astro', 'utf8'), labels: ['Useful tools', '<RaceCalendarActions', 'Sharing', 'For organizers'] }
     ];
     for (const { source, labels } of pages) {
       const asideStart = source.indexOf('class="info-card event-detail-action-panel"');
       const aside = source.slice(asideStart);
+      assert.doesNotMatch(aside, /<RaceLocation|event-detail-location-panel/);
+      const course = source.indexOf('<RaceCourse');
+      const location = source.indexOf('<RaceLocation');
+      const stories = source.indexOf('<RaceStories');
+      assert.ok(course >= 0 && course < location && location < stories && stories < asideStart);
       const positions = labels.map((label) => aside.indexOf(label));
       assert.ok(positions.every((position) => position >= 0), `Missing one of ${labels.join(', ')}`);
       assert.deepEqual([...positions].sort((a, b) => a - b), positions);
@@ -713,11 +718,15 @@ describe('race detail view model', () => {
     const calendarComponent = readFileSync('src/components/RaceCalendarActions.astro', 'utf8');
     assert.match(calendarComponent, /data-analytics-calendar-type="google"/);
     assert.match(calendarComponent, /Google koledar/);
-    assert.match(slovenePage, /Odpri zemljevid/);
+    const locationComponent = readFileSync('src/components/RaceLocation.astro', 'utf8');
+    assert.match(locationComponent, /Odpri zemljevid/);
     assert.match(englishPage, /aria-label="Key race facts"/);
     assert.match(englishPage, /label: 'Distances'/);
     assert.match(calendarComponent, /Google Calendar/);
-    assert.match(englishPage, /Open map/);
+    assert.match(locationComponent, /Open map/);
+    assert.match(locationComponent, /data-analytics-link-type="map_click"/);
+    assert.match(locationComponent, /data-map-precision/);
+    assert.match(locationComponent, /data-start-role=\{start\.role\}/);
   });
 
   it('returns semantic highlight icon keys without emoji or visual Unicode symbols', () => {

@@ -44,6 +44,18 @@ for (const language of ['sl', 'en']) {
         expect(await hero.locator('.event-detail-hero-chip strong').allTextContents()).not.toContain(language === 'sl' ? 'Regija' : 'Region');
         const facts = hero.locator('.event-detail-hero-fact dd');
         expect(await facts.evaluateAll(elements => elements.some(e => !e.textContent?.trim()))).toBe(false);
+        const location = page.locator('.event-detail-main-column [data-race-location]');
+        await expect(location).toHaveCount(1);
+        await expect(page.locator('.event-detail-action-panel [data-race-location]')).toHaveCount(0);
+        await expect(location.locator('[data-analytics-link-type="map_click"]')).toHaveCount(1);
+        const order = await page.evaluate(() => {
+          const card = document.querySelector('[data-race-location]')!;
+          const course = document.querySelector('.race-course');
+          const stories = document.querySelector('[data-race-stories]');
+          const before = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+          return (!course || before(course, card)) && (!stories || before(card, stories));
+        });
+        expect(order).toBe(true);
         const content = await page.locator('.event-detail-main-column').boundingBox();
         const tools = await page.locator('.event-detail-action-panel').boundingBox();
         expect(content).not.toBeNull(); expect(tools).not.toBeNull();
@@ -472,3 +484,45 @@ test('actual Track profile uses one translated display label and preserves its r
     await expect(page.locator('[data-event-surface]').first()).toHaveAttribute('data-event-surface', 'stadion');
   }
 });
+
+
+for(const language of ['sl','en'] as const)for(const width of [320,390,1440]) {
+  test(`reviewed previous/next edition navigation ${language}/${width}`,async({page})=>{
+    await page.setViewportSize({width,height:844});
+    await page.addInitScript(()=>localStorage.setItem('stkAnalyticsOptOut','true'));
+    await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+    const prefix=language==='sl'?'/tek':'/en/races';
+    const current=`${prefix}/2027/r000002-knap-trail-2027-slovenski-zimski-trail/`;
+    await page.goto(current);
+    const link=page.locator('[data-race-edition-link]');
+    await expect(link).toHaveCount(1);
+    await expect(link).toContainText(language==='sl'?'Izvedba 2026':'Edition 2026');
+    await expect(link).toHaveAttribute('data-edition-direction','previous');
+    await expect(link).toHaveAccessibleName(language==='sl'?/Prejšnja izvedba 2026.*uradni rezultati/:/Previous edition 2026.*official results/);
+    await expect(link.locator('[data-edition-results]')).toHaveCount(1);
+    const href=await link.getAttribute('href');
+    expect(href).toMatch(new RegExp(`^${prefix}/2026/r000007-`));
+    const geometry=await link.boundingBox();
+    expect(geometry!.height).toBeGreaterThanOrEqual(43.99);
+    const ordered=await page.evaluate(()=>{
+      const actions=document.querySelector('.event-detail-official-actions')!,link=document.querySelector('[data-race-edition-link]')!;
+      return actions.getBoundingClientRect().bottom<=link.getBoundingClientRect().top+1;
+    });
+    expect(ordered).toBe(true);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await link.focus();
+    await expect(link).toBeFocused();
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`${prefix}/2026/r000007-`));
+    await expect(page.locator('[data-official-results]')).toBeVisible();
+    await expect(link).toHaveAttribute('data-edition-direction','next');
+    await expect(link).toContainText(language==='sl'?'Izvedba 2027':'Edition 2027');
+    await expect(link).toHaveAttribute('href',current);
+    await expect(link.locator('[data-edition-results]')).toHaveCount(0);
+    await link.click();
+    await expect(page).toHaveURL(new RegExp('r000002-knap-trail-2027-slovenski-zimski-trail/'));
+    await page.goto(`${prefix}/2027/r000060-kztl-2026-27-krvavec-2-krog/`);
+    await expect(page.locator('[data-race-edition-link],.race-edition-link-row')).toHaveCount(0);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}

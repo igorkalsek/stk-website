@@ -11,6 +11,7 @@ import HomeSpotlightRace from '../../components/HomeSpotlightRace.astro';
 import FeatureDiscovery from '../../components/FeatureDiscovery.astro';
 import HomeNews from '../../components/HomeNews.astro';
 import HomeRecentUpdateSnapshot from '../../components/HomeRecentUpdateSnapshot.astro';
+import HomeUpdatesTabs from '../../components/HomeUpdatesTabs.astro';
 import { getPublicYearData } from '../../utils-build-data';
 import { getHomepageRecentSnapshot } from '../../utils-home-recent-snapshot';
 import { DEFAULT_PUBLIC_YEAR, getCurrentPublicYear } from '../../utils-public-year';
@@ -134,11 +135,13 @@ const initialSpotlightRace = selectHomepageSpotlightRace(
           <span class="eyebrow eyebrow-light">Latest updates</span>
           <h2 id="updates-title">Fresh calendar changes</h2>
         </div>
-        <div id="recent-updates" class="card-grid" data-recent-updates data-static-recent-updates={recentSnapshot ? 'true' : undefined} data-snapshot-day={recentSnapshot?.asOfDay}>
-          <HomeRecentUpdateSnapshot lang="en" events={[...archiveData.events, ...(data2027?.events ?? [])]} snapshot={recentSnapshot} />
-        </div>
-        <p data-updates-status data-status="updates" role="status" aria-live="polite" aria-atomic="true"></p>
-        <button type="button" class="button updates-toggle" data-updates-toggle aria-expanded="false" aria-controls="recent-updates" hidden>Show more updates</button>
+        <HomeUpdatesTabs lang="en" events={[...archiveData.events, ...(data2027?.events ?? [])]} today={today}>
+          <div id="recent-updates" class="card-grid" data-recent-updates data-static-recent-updates={recentSnapshot ? 'true' : undefined} data-snapshot-day={recentSnapshot?.asOfDay}>
+            <HomeRecentUpdateSnapshot lang="en" events={[...archiveData.events, ...(data2027?.events ?? [])]} snapshot={recentSnapshot} />
+          </div>
+          <p data-updates-status data-status="updates" role="status" aria-live="polite" aria-atomic="true"></p>
+          <button type="button" class="button updates-toggle" data-updates-toggle aria-expanded="false" aria-controls="recent-updates" hidden>Show more updates</button>
+        </HomeUpdatesTabs>
       </article>
     </section>
 

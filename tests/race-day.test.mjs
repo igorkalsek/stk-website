@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {resolveSavedRaces} from '../.cache/dist-test/utils-my-races.js';
 import {mapPublicRaceEvent,getStableEventId} from '../.cache/dist-test/utils-event-detail.js';
 import {raceDayChoices,raceDayEligible,renderRaceDayPanel,raceDayActions,selectedRaceDayChoice,hasUpcomingRaceDayAfterFirstDay,sortByRaceDayDate,parseCompletedTime,formatCompletedTime} from '../.cache/dist-test/utils-race-day.js';
+import {EDITION_ARRIVAL_POINTS} from '../.cache/dist-test/utils-nearby-index.js';
 import {addSavedRace,validateSavedRace,setSavedRaceStatus,validateSavedRacesState} from '../.cache/dist-test/utils-saved-races.js';
 const payload=JSON.parse(readFileSync(new URL('./fixtures/race-day/public-2027.json',import.meta.url),'utf8'));
 const item=(row,today,extra={})=>{const e=mapPublicRaceEvent(payload.data.find(x=>x.row===row),'2027',0);const r={version:2,eventId:getStableEventId(e),year:e.year,date:e.date,title:e.title,status:'registered',...extra};return resolveSavedRaces([r],{'2027':payload},today)[0]};
@@ -33,4 +34,20 @@ test('today’s race precedes a later selected wave independent of first event d
  const today={...other,event:{...other.event,date:'2027-04-24',publicNotes:'',startTime:'08:00'},savedRace:{...other.savedRace,date:'2027-04-24'}};
  assert.equal(sortByRaceDayDate([utvv,today])[0].key,today.key);
  assert.equal(sortByRaceDayDate([today,utvv])[1].key,utvv.key);
+});
+
+test('DEV-066: arrival navigation in Dan tekme is not called a start',()=>{
+ const original=item(22,'2027-03-19').event;
+ // Check both languages across every edition arrival, including youth/adult events without a surveyed start.
+ for(const point of EDITION_ARRIVAL_POINTS){
+  const e={...original,year:point.year,row:String(point.masterRow),date:point.expectedDate,title:point.expectedTitle,naziv_prireditve:point.expectedTitle,place:point.expectedPlace,region:point.expectedRegion,distances:'4.34;10'};
+  for(const locale of ['sl','en']){
+   const actions=raceDayActions(e,undefined,[],locale);
+   const links=actions.filter(a=>a.type==='map_click');
+   assert.equal(links.length,1,point.expectedTitle);
+   assert.equal(links[0].icon,'location');
+   assert.equal(links[0].label,locale==='sl'?'Navigacija do točke prihoda':'Directions to arrival point');
+   assert.equal(new URL(links[0].url).searchParams.get('query'),`${point.latitude},${point.longitude}`);
+  }
+ }
 });

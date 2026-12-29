@@ -1,0 +1,83 @@
+---
+import { renderActionIcon, type RaceActionIcon } from '../utils-action-icons';
+import type { buildNearbyMapLink, buildEditionMultiStartMapLinks } from '../utils-nearby-index';
+
+interface Props {
+  mapLink: ReturnType<typeof buildNearbyMapLink> | null;
+  multiStartMap: ReturnType<typeof buildEditionMultiStartMapLinks> | null;
+  language: 'sl' | 'en';
+}
+const { mapLink, multiStartMap, language } = Astro.props;
+const en = language === 'en';
+const roadbook = Boolean(multiStartMap?.links.every(link => link.role === 'saturday_start' || link.role === 'sunday_start'));
+const kind = multiStartMap ? (roadbook ? 'roadbook' : 'multi-start')
+  : mapLink?.kind === 'arrival' ? 'verified-arrival'
+  : mapLink?.label === (en ? 'Verified start' : 'Potrjen štart') ? 'verified-start'
+  : mapLink?.label === (en ? 'Approximate location' : 'Približna lokacija') ? 'approximate'
+  : 'place-search';
+const icon: RaceActionIcon = kind === 'roadbook' ? 'route'
+  : kind === 'verified-start' || kind === 'multi-start' ? 'start'
+  : kind === 'verified-arrival' ? 'location' : 'location-approximate';
+const heading = multiStartMap ? (en ? 'Start locations' : 'Štartne lokacije') : mapLink?.label;
+const openLabel = en ? 'Open map' : 'Odpri zemljevid';
+---
+{(multiStartMap || mapLink?.url) && (
+  <section class="info-card event-detail-panel race-location-card event-detail-location-panel" aria-labelledby="race-location-heading" data-race-location data-map-kind={kind} data-edition-start-maps={multiStartMap ? true : undefined}>
+    <div class="race-location-copy" data-map-precision>
+      <h2 id="race-location-heading"><span class="action-icon" set:html={renderActionIcon(icon)}></span>{heading}</h2>
+      {multiStartMap ? (
+        <p class="muted-note event-detail-map-note">
+          {multiStartMap.note ?? (
+            en ? <span>Points on the <a href={multiStartMap.sourceUrl} target="_blank" rel="noopener noreferrer">organiser's venue map</a>. Check updates before travelling.</span>
+               : <span>Točki na <a href={multiStartMap.sourceUrl} target="_blank" rel="noopener noreferrer">zemljevidu organizatorja</a>. Pred odhodom preverite aktualna navodila.</span>
+          )}
+        </p>
+      ) : (
+        <p class="muted-note event-detail-map-note">{mapLink?.notice ?? (kind === 'place-search'
+          ? (en ? 'Search for the town, not a verified start.' : 'Iskanje kraja, ne potrjenega štarta.')
+          : (en ? 'Check the organiser’s latest instructions before travelling.' : 'Pred odhodom preverite aktualna navodila organizatorja.'))}</p>
+      )}
+    </div>
+    {multiStartMap ? (
+      <div class="race-location-actions race-location-multi">
+        {multiStartMap.links.map((start) => (
+          <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={start.url} target="_blank" rel="noopener noreferrer" data-analytics-link-type="map_click" data-start-role={start.role} aria-label={`${en ? 'Open map' : 'Odpri zemljevid'}: ${start.label}`}><span class="action-icon" set:html={renderActionIcon(icon)}></span><span>{start.label}</span></a>
+        ))}
+      </div>
+    ) : (
+      <div class="race-location-actions">
+        <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={mapLink?.url} target="_blank" rel="noopener noreferrer" data-analytics-link-type="map_click" aria-label={en ? 'Open location' : 'Odpri lokacijo'}><span>{openLabel}</span></a>
+      </div>
+    )}
+  </section>
+)}
+<style>
+  .race-location-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .75rem 1rem;
+    border: 1px solid #d5e4e6;
+    padding: clamp(.75rem, 1.5vw, 1rem);
+  }
+  .race-location-copy { min-width: 0; }
+  .race-location-copy h2 {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    font-size: 1.15rem;
+    line-height: 1.25;
+    margin: 0;
+  }
+  .race-location-copy .action-icon { flex: 0 0 auto; color: var(--deep-teal, #104050); }
+  .race-location-copy .event-detail-map-note { margin: .25rem 0 0; font-size: .86rem; line-height: 1.35; overflow-wrap: anywhere; }
+  .race-location-actions { display: flex; flex-wrap: wrap; gap: .45rem; min-width: 0; }
+  .race-location-actions a { min-height: 44px; min-width: 44px; max-width: 100%; font-size: .9rem; }
+  .race-location-actions a span { overflow-wrap: anywhere; min-width: 0; }
+  .race-location-card:has(.race-location-multi) { grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 560px) {
+    .race-location-card { grid-template-columns: minmax(0, 1fr); gap: .55rem; }
+    .race-location-actions { width: 100%; }
+    .race-location-actions a { flex: 1 1 100%; }
+  }
+</style>

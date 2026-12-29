@@ -1,0 +1,97 @@
+---
+import { renderActionIcon } from '../utils-action-icons';
+import { buildEnglishEventDetailPath, buildEventDetailPath, type PublicRaceEvent } from '../utils-event-detail';
+import { getDisplayEventTitle } from '../utils-events';
+import { getRecentlyAddedOfficialResults, latestOfficialResultsYear } from '../utils-official-results';
+interface Props { lang: 'sl' | 'en'; events: readonly PublicRaceEvent[]; today: string }
+const {lang, events, today} = Astro.props;
+const en=lang==='en';
+const results=getRecentlyAddedOfficialResults(events,today);
+const archivePath=(en?'/en/find-races/':'/iskalnik-tekov/')+`?year=${latestOfficialResultsYear(today)}&results=1`;
+const format=(day:string)=>new Intl.DateTimeFormat(en?'en-GB':'sl-SI',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(`${day}T00:00:00Z`));
+---
+<div class="home-updates-tabs" data-home-updates-tabs>
+  <div class="home-updates-tablist" role="tablist" aria-label={en?'Calendar news':'Novosti v koledarju'} data-home-updates-tablist hidden>
+    <button type="button" role="tab" id="home-updates-tab" aria-selected="true" aria-controls="home-updates-panel">{en?'Race updates':'Posodobitve tekov'}</button>
+    <button type="button" role="tab" id="home-results-tab" tabindex="-1" aria-selected="false" aria-controls="home-results-panel">{en?'Latest results':'Zadnji rezultati'}</button>
+  </div>
+  <div id="home-updates-panel" class="home-updates-content" data-home-tab-panel>
+    <slot />
+  </div>
+  <div id="home-results-panel" class="home-results-content" data-home-tab-panel hidden>
+    {results.length ? (
+      <ul class="home-result-list" aria-label={en?'Recently added official results':'Nedavno dodani uradni rezultati'}>
+        {results.map(({event,addedOn})=>(
+          <li class="home-result-row" data-home-result-row>
+            <span class="action-icon home-result-icon" set:html={renderActionIcon('cup')}></span>
+            <div class="home-result-copy">
+              <a data-home-result-link href={en?buildEnglishEventDetailPath(event):buildEventDetailPath(event)}>{getDisplayEventTitle(event.naziv_prireditve)}</a>
+              <p>{en?'Race:':'Tek:'} <time datetime={event.date}>{format(event.date)}</time> · {en?'Results added to STK:':'Rezultati dodani v STK:'} <time datetime={addedOn}>{format(addedOn)}</time></p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="home-results-empty">{en?'No results with a verified addition date yet. Browse all available official results below.':'Za zdaj ni rezultatov s potrjenim datumom dodajanja. Vse razpoložljive uradne rezultate najdete v arhivu.'}</p>
+    )}
+    <a class="home-utility-link home-results-archive" href={archivePath}>{en?'All official results':'Vsi uradni rezultati'}</a>
+  </div>
+</div>
+
+<script>
+  function initHomeUpdatesTabs() {
+    document.querySelectorAll<HTMLElement>('[data-home-updates-tabs]').forEach(root=>{
+      if(root.dataset.tabsReady==='true')return;
+      const list=root.querySelector<HTMLElement>('[data-home-updates-tablist]');
+      const tabs=Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+      const panels=Array.from(root.querySelectorAll<HTMLElement>('[data-home-tab-panel]'));
+      if(!list||tabs.length!==2||panels.length!==2)return;
+      root.dataset.tabsReady='true';
+      function activate(index:number,moveFocus:boolean) {
+        tabs.forEach((tab,i)=>{
+          const active=index===i;
+          tab.setAttribute('aria-selected',String(active));
+          tab.tabIndex=active?0:-1;
+          panels[i].hidden=!active;
+        });
+        if(moveFocus)tabs[index].focus();
+      }
+      panels.forEach((panel,index)=>{
+        panel.setAttribute('role','tabpanel');
+        panel.setAttribute('aria-labelledby',tabs[index].id);
+      });
+      tabs.forEach((tab,index)=>{
+        tab.addEventListener('click',()=>activate(index,false));
+        tab.addEventListener('keydown',event=>{
+          const next=event.key==='Home'?0:event.key==='End'?tabs.length-1:
+            event.key==='ArrowRight'?(index+1)%tabs.length:event.key==='ArrowLeft'?(index+tabs.length-1)%tabs.length:-1;
+          if(next<0)return;
+          event.preventDefault();
+          activate(next,true);
+        });
+      });
+      // With JS disabled only the original updates panel remains visible.
+      activate(0,false);
+      list.hidden=false;
+    });
+  }
+  initHomeUpdatesTabs();
+  document.addEventListener('astro:page-load',initHomeUpdatesTabs);
+</script>
+<style>
+  .home-updates-tabs,.home-updates-content,.home-results-content { display:grid; gap: .75rem; min-width:0; }
+  .home-updates-content { gap:14px; }
+  .home-updates-tabs [hidden] { display:none !important; }
+  .home-updates-tablist { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; padding:4px; border:1px solid #d5e4e6; border-radius:12px; background:#f3f8f8; width:min(100%,28rem); min-width:0; }
+  .home-updates-tablist button { min-height:44px; padding:.4rem .55rem; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--deep-teal,#104050); font:inherit; font-size:.9rem; font-weight:750; line-height:1.2; cursor:pointer; white-space:normal; }
+  .home-updates-tablist button[aria-selected="true"] { border-color:#c3d7da; background:#fff; box-shadow:0 1px 3px #10405014; }
+  .home-updates-tablist button:focus-visible { outline:2px solid #104050; outline-offset:2px; }
+  .home-result-list { margin:0; padding:0; display:grid; list-style:none; gap:0; }
+  .home-result-row { display:flex; align-items:flex-start; gap:.625rem; min-width:0; padding:.7rem 0; border-top:1px solid #d5e4e6; }
+  .home-result-icon { display:inline-flex; flex:0 0 auto; color:var(--deep-teal,#104050); margin-top:.15rem; }
+  .home-result-copy { min-width:0; }
+  .home-result-copy a { display:inline-block; font-weight:750; color:var(--deep-teal,#104050); font-size:1.05rem; line-height:1.25; padding:.25rem 0; overflow-wrap:anywhere; text-decoration:underline; text-underline-offset:.2em; }
+  .home-result-copy p,.home-results-empty { font-size:.83rem; line-height:1.45; color:var(--muted,#58747d); overflow-wrap:anywhere; }
+  .home-results-archive { justify-self:start; }
+  @media(max-width:500px) { .home-updates-tablist { width:100%; } .home-result-copy a { font-size:1rem; } }
+</style>
