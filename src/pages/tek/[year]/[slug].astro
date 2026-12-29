@@ -18,6 +18,8 @@ import { formatRaceDateStatus, getEventDatePhase } from '../../../utils-date';
 import { buildEventJsonLd } from '../../../utils-event-schema';
 import RaceCourse from '../../../components/RaceCourse.astro';
 import RaceLocation from '../../../components/RaceLocation.astro';
+import RaceEditionLink from '../../../components/RaceEditionLink.astro';
+import type { RelatedEditionLink } from '../../../utils-race-editions';
 import RaceStories from '../../../components/RaceStories.astro';
 import RaceProfileNotes from '../../../components/RaceProfileNotes.astro';
 import { getOfficialResultLinks, renderOfficialResults } from '../../../utils-official-results';
@@ -49,7 +51,7 @@ export async function getStaticPaths() {
   return getDetailStaticPaths('sl');
 }
 
-const { event: baseEvent, year, relatedRaces = [] } = Astro.props as { event?: PublicRaceEvent; year?: PublicYear; relatedRaces?: RelatedRaceCard[] };
+const { event: baseEvent, year, relatedRaces = [], editionLink } = Astro.props as { event?: PublicRaceEvent; year?: PublicYear; relatedRaces?: RelatedRaceCard[]; editionLink?: RelatedEditionLink | null };
 const slug = Astro.params.slug ?? '';
 const isValidYear = SUPPORTED_PUBLIC_YEARS.includes(year as PublicYear);
 const eventYear = isValidYear ? year as PublicYear : undefined;
@@ -215,6 +217,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                 ))}
               </div>
               {affiliateDisclosure && <p class="event-detail-affiliate-disclosure" data-race-upcoming-only>{affiliateDisclosure}</p>}
+              <RaceEditionLink editionLink={editionLink} language="sl" />
             </div>
             {(placeAi || placePhoto) && (
               <div class="event-detail-hero-visual event-detail-place-image">

@@ -1,0 +1,27 @@
+---
+import { renderActionIcon } from '../utils-action-icons';
+import type { RelatedEditionLink } from '../utils-race-editions';
+interface Props { editionLink?: RelatedEditionLink | null; language:'sl'|'en' }
+const {editionLink,language}=Astro.props;
+const en=language==='en';
+const previous=editionLink?.direction==='previous';
+const label=editionLink?(en?`Edition ${editionLink.year}`:`Izvedba ${editionLink.year}`):'';
+const ariaLabel=editionLink?(en?`${previous?'Previous':'Next'} edition ${editionLink.year}${editionLink.hasResults?' · official results available':''}`:`${previous?'Prejšnja':'Naslednja'} izvedba ${editionLink.year}${editionLink.hasResults?' · uradni rezultati so na voljo':''}`):'';
+---
+{editionLink && (
+  <div class="race-edition-link-row">
+    <a class="race-edition-link" href={editionLink.href} data-race-edition-link data-edition-direction={editionLink.direction} aria-label={ariaLabel}>
+      <span class="action-icon" set:html={renderActionIcon(previous?'edition-back':'edition-forward')}></span>
+      <span>{label}</span>
+      {editionLink.hasResults && <span class="action-icon race-edition-result-icon" title={en?'Official results available':'Uradni rezultati so na voljo'} data-edition-results set:html={renderActionIcon('cup')}></span>}
+    </a>
+  </div>
+)}
+<style>
+  .race-edition-link-row { display:flex; min-width:0; justify-content:flex-start; margin-top:.15rem; }
+  .race-edition-link { display:inline-flex; min-height:44px; align-items:center; gap:.4rem; color:#fff; font-size:.88rem; font-weight:650; line-height:1.2; text-underline-offset:.2em; text-decoration:underline; padding:.25rem .25rem .25rem 0; border-radius:4px; max-width:100%; }
+  .race-edition-link:visited,.race-edition-link:hover { color:#fff; }
+  .race-edition-link:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+  .race-edition-link .action-icon { flex:0 0 auto; display:inline-flex; }
+  .race-edition-result-icon { color:#ffd28b; }
+</style>

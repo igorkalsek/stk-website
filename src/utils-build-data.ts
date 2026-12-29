@@ -3,6 +3,7 @@ import { buildEventDetailSlug, mapPublicRaceEvent, mapPublicRaceEventForDetail, 
 import { buildMasterApiPath, DEFAULT_PUBLIC_YEAR, SUPPORTED_PUBLIC_YEARS, type PublicYear } from './utils-public-year.js';
 import { getTodayIsoInLjubljana } from './utils-date.js';
 import { buildRelatedRaceCards, buildRelatedRaces, findCrossYearSeriesContinuation, type RelatedRaceCard } from './utils-related-races.js';
+import { resolveRelatedEditionLink, type RelatedEditionLink } from './utils-race-editions.js';
 import { enrichEventsWithVoteUrls } from './utils-vote.js';
 
 type Language = 'sl' | 'en';
@@ -21,7 +22,7 @@ type YearData = {
 
 type DetailPath = {
   params: { year: PublicYear; slug: string };
-  props: { event: PublicRaceEvent; year: PublicYear; relatedRaces: RelatedRaceCard[] };
+  props: { event: PublicRaceEvent; year: PublicYear; relatedRaces: RelatedRaceCard[]; editionLink?: RelatedEditionLink | null };
 };
 
 type TimedFetchJsonOptions = {
@@ -164,13 +165,16 @@ export const getDetailStaticPaths = async (language: Language, todayIso?: string
   if (!requiredYearData) throw new Error(`[build-data] required year ${DEFAULT_PUBLIC_YEAR} produced no build data`);
   assertRequiredDetailPaths(requiredYearData, language);
   const upcoming = data.flatMap((item) => item?.upcomingEvents ?? []);
+  const allPublic = data.flatMap((item) => item?.events ?? []);
   const comparisonTodayIso = todayIso ?? getTodayIsoInLjubljana();
   return data.flatMap((item) => item ? (language === 'en' ? item.enPaths : item.slPaths) : []).map((path) => {
+    const editionLink = resolveRelatedEditionLink(path.props.event, allPublic, language, comparisonTodayIso);
+    const props = editionLink ? { ...path.props, editionLink } : path.props;
     const continuation = findCrossYearSeriesContinuation({ currentEvent: path.props.event, candidates: upcoming, todayIso: comparisonTodayIso });
-    if (!continuation) return path;
+    if (!continuation) return editionLink ? { ...path, props } : path;
     const card = buildRelatedRaceCards([continuation], language)[0];
     card.reasonLabels = [language === 'en' ? `Series continues in ${card.year}` : `Nadaljevanje serije v ${card.year}`];
-    return { ...path, props: { ...path.props, relatedRaces: [card, ...path.props.relatedRaces].slice(0, 3) } };
+    return { ...path, props: { ...props, relatedRaces: [card, ...path.props.relatedRaces].slice(0, 3) } };
   });
 };
 
