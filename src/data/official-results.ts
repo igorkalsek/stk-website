@@ -2771,6 +2771,7 @@ export const OFFICIAL_RESULTS: readonly OfficialResultsEdition[] = [
       "place": "Dolsko"
     },
     "checked": "2026-12-28",
+    "addedOn": "2026-12-28",
     "links": [
       {
         "url": "https://my.raceresult.com/441365/results",
@@ -2788,6 +2789,7 @@ export const OFFICIAL_RESULTS: readonly OfficialResultsEdition[] = [
       "place": "Mengeš"
     },
     "checked": "2026-12-28",
+    "addedOn": "2026-12-28",
     "links": [
       {
         "url": "https://prijavim.se/uploads/6700_result.pdf",
@@ -3034,6 +3036,150 @@ export const OFFICIAL_RESULTS: readonly OfficialResultsEdition[] = [
         "url": "https://protime.si/dogodek/20-stafetni-tek-sv-barbare/",
         "provider": "Protime",
         "sourceUrl": "https://protime.si/rezultati/"
+      }
+    ]
+  },
+  {
+    "edition": {
+      "year": "2026",
+      "row": "261",
+      "date": "2026-11-22",
+      "name": "KZTL 2026/27 – Sv. Jošt nad Kranjem (1. krog)",
+      "place": "Kranj"
+    },
+    "checked": "2026-12-29",
+    "addedOn": "2026-12-29",
+    "links": [
+      {
+        "url": "https://kalisce.com/blog/wp-content/uploads/2026/11/jost22112026.pdf",
+        "provider": "KZTL / Kališče",
+        "sourceUrl": "https://kalisce.com/blog/zimska-liga/"
+      }
+    ]
+  },
+  {
+    "edition": {
+      "year": "2026",
+      "row": "269",
+      "date": "2026-12-13",
+      "name": "KZTL 2026/27 – Brdo pri Kranju (1. krog)",
+      "place": "Brdo pri Kranju"
+    },
+    "checked": "2026-12-29",
+    "addedOn": "2026-12-29",
+    "links": [
+      {
+        "url": "https://kalisce.com/blog/wp-content/uploads/2026/12/Brdo131226.pdf",
+        "provider": "KZTL / Kališče",
+        "sourceUrl": "https://kalisce.com/blog/zimska-liga/"
+      }
+    ]
+  },
+  {
+    "edition": {
+      "year": "2026",
+      "row": "311",
+      "date": "2026-11-15",
+      "name": "KZTL 2026/27 – Kališče (1. krog)",
+      "place": "Mače pri Preddvoru"
+    },
+    "checked": "2026-12-29",
+    "addedOn": "2026-12-29",
+    "links": [
+      {
+        "url": "https://kalisce.com/blog/wp-content/uploads/2026/11/kalisce151126.pdf",
+        "provider": "KZTL / Kališče",
+        "sourceUrl": "https://kalisce.com/blog/zimska-liga/"
+      }
+    ]
+  },
+  {
+    "edition": {
+      "year": "2026",
+      "row": "312",
+      "date": "2026-11-29",
+      "name": "KZTL 2026/27 – Krvavec (1. krog)",
+      "place": "Krvavec"
+    },
+    "checked": "2026-12-29",
+    "addedOn": "2026-12-29",
+    "links": [
+      {
+        "url": "https://kalisce.com/blog/wp-content/uploads/2026/12/krvavec291126.pdf",
+        "provider": "KZTL / Kališče",
+        "sourceUrl": "https://kalisce.com/blog/zimska-liga/"
+      }
+    ]
+  },
+  {
+    "edition": {
+      "year": "2026",
+      "row": "313",
+      "date": "2026-12-06",
+      "name": "KZTL 2026/27 – Sv. Mohor (1. krog)",
+      "place": "Kranj"
+    },
+    "checked": "2026-12-29",
+    "addedOn": "2026-12-29",
+    "links": [
+      {
+        "url": "https://kalisce.com/blog/wp-content/uploads/2026/12/mohor061226.pdf",
+        "provider": "KZTL / Kališče",
+        "sourceUrl": "https://kalisce.com/blog/zimska-liga/"
+      }
+    ]
+  },
+  {
+    "edition": {
+      "year": "2026",
+      "row": "314",
+      "date": "2026-12-20",
+      "name": "KZTL 2026/27 – Kališče (2. krog)",
+      "place": "Mače pri Preddvoru"
+    },
+    "checked": "2026-12-29",
+    "addedOn": "2026-12-29",
+    "links": [
+      {
+        "url": "https://kalisce.com/blog/wp-content/uploads/2026/12/kalisce201226.pdf",
+        "provider": "KZTL / Kališče",
+        "sourceUrl": "https://kalisce.com/blog/zimska-liga/"
+      }
+    ]
+  },
+  {
+    "edition": {
+      "year": "2026",
+      "row": "315",
+      "date": "2026-12-27",
+      "name": "KZTL 2026/27 – Sv. Jošt nad Kranjem (2. krog)",
+      "place": "Kranj"
+    },
+    "checked": "2026-12-29",
+    "addedOn": "2026-12-29",
+    "links": [
+      {
+        "url": "https://kalisce.com/blog/wp-content/uploads/2026/12/Jost271226.pdf",
+        "provider": "KZTL / Kališče",
+        "sourceUrl": "https://kalisce.com/blog/zimska-liga/"
+      }
+    ]
+  },
+  {
+    "edition": {
+      "year": "2026",
+      "row": "264",
+      "date": "2026-12-06",
+      "name": "Tek na Kalanov hrib",
+      "place": "Izlake"
+    },
+    "checked": "2026-12-29",
+    "addedOn": "2026-12-29",
+    "links": [
+      {
+        "url": "https://sdizlake.si/api/dokumenti/novice/62/2026%20Rezultati%2018.%20Kalnck.pdf",
+        "provider": "ŠD Izlake",
+        "sourceUrl": "https://sdizlake.si/novice"
       }
     ]
   }

@@ -106,3 +106,20 @@ test('Slovene home declares the same language alternates as English home', () =>
     assert.match(source, /alternateLinks=\{\[\s*\{ lang: 'sl', href: '\/' \},\s*\{ lang: 'en', href: '\/en\/' \},\s*\{ lang: 'x-default', href: '\/' \}\s*\]\}/s);
   }
 });
+
+test('home updates tabs enhance the existing snapshot, do not duplicate updates and have a default fallback',()=>{
+  for(const [lang,source] of Object.entries(pages)){
+    const tabs=source.indexOf(`<HomeUpdatesTabs lang="${lang}"`);
+    const updates=source.indexOf('id="recent-updates"');
+    const end=source.indexOf('</HomeUpdatesTabs>');
+    assert.ok(tabs>=0&&tabs<updates&&updates<end);
+    assert.match(source.slice(tabs,end),/data-updates-toggle/);
+  }
+  const component=readFileSync(new URL('../src/components/HomeUpdatesTabs.astro',import.meta.url),'utf8');
+  assert.match(component,/data-home-updates-tablist hidden/);
+  assert.match(component,/id="home-results-panel"[^\n]*hidden/);
+  assert.match(component,/getRecentlyAddedOfficialResults/);
+  assert.match(component,/Results added to STK|Rezultati dodani v STK/);
+  assert.match(component,/archivePath/);
+  assert.doesNotMatch(component,/fetch\(|data-analytics-placement/);
+});

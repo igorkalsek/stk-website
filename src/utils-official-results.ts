@@ -7,6 +7,8 @@ export type OfficialResultLink = { url: string; provider: string; sourceUrl: str
 export type OfficialResultsEdition = {
   edition: { year: string; row: string; date: string; name: string; place: string };
   checked: string;
+  /** Date first published to STK; never change on routine link recheck. */
+  addedOn?: string;
   links: readonly OfficialResultLink[];
 };
 type EventIdentity = Pick<PublicRaceEvent,'year'|'row'|'date'|'naziv_prireditve'|'place'>;
@@ -24,6 +26,28 @@ export function getOfficialResultLinks(event:EventIdentity,todayIso=getTodayIsoI
   }
   return [...unique.values()];
 }
+
+// Date of first STK publication is deliberately distinct from last checked date.
+const isIsoDay = (day: string | undefined): day is string => {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const parsed = new Date(`${day}T00:00:00Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0,10) === day;
+};
+export function getRecentlyAddedOfficialResults(events: readonly PublicRaceEvent[], todayIso=getTodayIsoInLjubljana(), catalogue:readonly OfficialResultsEdition[]=OFFICIAL_RESULTS): {event: PublicRaceEvent; addedOn: string}[] {
+  if (!isIsoDay(todayIso)) return [];
+  const output: {event: PublicRaceEvent; addedOn: string}[] = [];
+  for (const binding of catalogue) {
+    const {addedOn, edition} = binding;
+    if (!isIsoDay(addedOn) || !isIsoDay(edition.date) || addedOn < edition.date || addedOn > todayIso ||
+        edition.date.slice(0,4)!==edition.year) continue;
+    const matches=events.filter(event=>event.year===edition.year && event.row===edition.row);
+    if(matches.length!==1 || !same(matches[0],edition) || catalogue.filter(item=>item.edition.year===edition.year && item.edition.row===edition.row).length!==1 || getOfficialResultLinks(matches[0],todayIso,catalogue).length===0) continue;
+    output.push({event:matches[0],addedOn});
+  }
+  return output.sort((a,b)=>b.addedOn.localeCompare(a.addedOn)||b.event.date.localeCompare(a.event.date)||
+    a.event.year.localeCompare(b.event.year)||Number(a.event.row)-Number(b.event.row)).slice(0,3);
+}
+
 // Use a year with a published result catalogue, not the current calendar year.
 export const latestOfficialResultsYear = (todayIso=getTodayIsoInLjubljana()) =>
   OFFICIAL_RESULTS.some(item => item.edition.year === '2027' && item.edition.date < todayIso && item.links.length) ? '2027' : '2026';
