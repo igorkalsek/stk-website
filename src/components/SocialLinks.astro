@@ -1,6 +1,7 @@
 ---
 import FacebookIcon from './FacebookIcon.astro';
 import InstagramIcon from './InstagramIcon.astro';
+import XIcon from './XIcon.astro';
 import { STK_SOCIAL_LINKS } from '../social-links';
 
 interface Props {
@@ -14,7 +15,8 @@ const { lang = 'sl', variant = 'default', labelledby, label } = Astro.props;
 const isEnglish = lang === 'en';
 const ariaLabels = {
   facebook: isEnglish ? 'Open STK on Facebook' : 'Odprite STK na Facebooku',
-  instagram: isEnglish ? 'Open STK on Instagram' : 'Odprite STK na Instagramu'
+  instagram: isEnglish ? 'Open STK on Instagram' : 'Odprite STK na Instagramu',
+  x: isEnglish ? 'Open STK on X' : 'Odprite STK na omrežju X'
 };
 const socialLinks = [
   {
@@ -30,6 +32,13 @@ const socialLinks = [
     platform: 'instagram',
     ariaLabel: ariaLabels.instagram,
     Icon: InstagramIcon
+  },
+  {
+    href: STK_SOCIAL_LINKS.x,
+    label: 'X',
+    platform: 'x',
+    ariaLabel: ariaLabels.x,
+    Icon: XIcon
   }
 ] as const;
 ---
@@ -46,10 +55,11 @@ const socialLinks = [
       target="_blank"
       rel="noopener noreferrer"
       aria-label={ariaLabel}
+      title={variant === 'default' ? ariaLabel : undefined}
       data-analytics-link-type={platform}
     >
       <Icon />
-      <span class:list={[variant === 'footer' && 'visually-hidden']}>{linkLabel}</span>
+      <span class:list={[(variant === 'footer' || (variant === 'default' && platform === 'x')) && 'visually-hidden']}>{linkLabel}</span>
     </a>
   ))}
 </div>

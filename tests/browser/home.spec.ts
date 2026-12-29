@@ -578,7 +578,7 @@ for (const home of homes) for (const width of [320, 390, 768, 1363]) {
           '@type': 'Organization', '@id': `${origin}#organization`, url: origin,
           name: 'Slovenski Tekaški Koledar', alternateName: 'STK',
           logo: `${origin}stk-logo.jpeg`,
-          sameAs: ['https://www.facebook.com/SlovenskiTekaskiKoledar', 'https://www.instagram.com/slovenskitekaskikoledar/']
+          sameAs: ['https://www.facebook.com/SlovenskiTekaskiKoledar', 'https://www.instagram.com/slovenskitekaskikoledar/', 'https://x.com/runsloveniastk']
         }
       ]
     });
@@ -603,6 +603,51 @@ for (const home of homes) for (const width of [320, 390, 768, 1363]) {
     await expect(footer.locator('a[href*="pogoji-uporabe"], a[href*="terms-of-use"]')).toBeVisible();
     await expect(footer.locator('a[href*="facebook.com"]')).toBeVisible();
     await expect(footer.locator('a[href*="instagram.com"]')).toBeVisible();
+    const socialGroups = [page.locator('.home-utility-card .social-links'), footer.locator('.social-links-footer')];
+    for (const socialGroup of socialGroups) {
+      await expect(socialGroup.locator('.social-link-button')).toHaveCount(3);
+      await expect(socialGroup.locator('a[href="https://www.facebook.com/SlovenskiTekaskiKoledar"]')).toBeVisible();
+      await expect(socialGroup.locator('a[href="https://www.instagram.com/slovenskitekaskikoledar/"]')).toBeVisible();
+      const x = socialGroup.getByRole('link', { name: sl ? 'Odprite STK na omrežju X' : 'Open STK on X', exact: true });
+      await expect(x).toBeVisible();
+      await expect(x).toHaveAttribute('href', 'https://x.com/runsloveniastk');
+      await expect(x).toHaveAttribute('target', '_blank');
+      await expect(x).toHaveAttribute('rel', 'noopener noreferrer');
+      await expect(x).toHaveAttribute('data-analytics-link-type', 'x');
+      await expect(x).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+      await expect(x.locator('svg.x-icon')).toBeVisible();
+      await expect(x.locator('svg.x-icon')).toHaveAttribute('aria-hidden', 'true');
+      await expect(x.locator('span')).toHaveClass('visually-hidden');
+      const isHomepageSocial = await socialGroup.evaluate(group => group.classList.contains('social-links-default'));
+      if (isHomepageSocial) {
+        await expect(x).toHaveAttribute('title', sl ? 'Odprite STK na omrežju X' : 'Open STK on X');
+        expect(await socialGroup.evaluate(group => Array.from(group.querySelectorAll('a')).every(link => {
+          const box = link.getBoundingClientRect();
+          const contents = Array.from(link.querySelectorAll('svg, span')).filter(child =>
+            getComputedStyle(child).display !== 'none' && !child.classList.contains('visually-hidden'));
+          return box.height >= 40 && box.width >= 40 && contents.every(child => {
+            const item = child.getBoundingClientRect();
+            return item.left >= box.left - 1 && item.right <= box.right + 1;
+          });
+        }))).toBe(true);
+      }
+      if (width === 1363) {
+        expect(await socialGroup.evaluate(group => {
+          const top = Array.from(group.querySelectorAll('a')).map(link => link.getBoundingClientRect().top);
+          return Math.max(...top) - Math.min(...top) <= 1;
+        })).toBe(true);
+      }
+      await x.focus();
+      await expect(x).toBeFocused();
+      expect(await x.evaluate(element => getComputedStyle(element).outlineStyle)).not.toBe('none');
+      expect(await socialGroup.evaluate(group => {
+        const bounds = group.getBoundingClientRect();
+        return Array.from(group.querySelectorAll('a')).every(link => {
+          const box = link.getBoundingClientRect();
+          return box.left >= bounds.left - 1 && box.right <= bounds.right + 1;
+        });
+      })).toBe(true);
+    }
     await mail.focus();
     await expect(mail).toBeFocused();
     expect(await mail.evaluate(element => getComputedStyle(element).outlineStyle)).not.toBe('none');
