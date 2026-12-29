@@ -56,10 +56,102 @@ export function buildNearbyLocationIndex(
   return result;
 }
 
+/** Arrival points are edition-specific and profile-only. They never enter Finder's distance index. */
+export type EditionArrivalPoint = NearbyPoint & {
+  year: string;
+  masterRow: number;
+  expectedDate: string;
+  expectedTitle: string;
+  expectedPlace: string;
+  expectedRegion: string;
+  sourceUrl: string;
+  venueSourceUrl: string;
+  sourceCheckedOn: string;
+  labelSl: string;
+  labelEn: string;
+};
+
+const KRVAVEC_ARRIVAL = {
+  year: '2027',
+  expectedPlace: 'Krvavec',
+  expectedRegion: 'Gorenjska',
+  latitude: 46.2849476,
+  longitude: 14.4959366,
+  sourceUrl: 'https://kalisce.com/blog/wp-content/uploads/2026/11/navzl2627.pdf',
+  venueSourceUrl: 'https://rtc-krvavec.si/kako-do-nas',
+  sourceCheckedOn: '2026-12-29',
+  labelSl: 'Spodnja postaja gondole Krvavec',
+  labelEn: 'Krvavec lower gondola station'
+};
+
+export const EDITION_ARRIVAL_POINTS: readonly EditionArrivalPoint[] = [
+  {
+    ...KRVAVEC_ARRIVAL,
+    masterRow: 60,
+    expectedDate: '2027-01-03',
+    expectedTitle: 'KZTL 2026/27 – Krvavec (2. krog)'
+  },
+  {
+    ...KRVAVEC_ARRIVAL,
+    masterRow: 65,
+    expectedDate: '2027-02-07',
+    expectedTitle: 'KZTL 2026/27 – Krvavec (3. krog)'
+  },
+  {
+    year: '2027',
+    masterRow: 103,
+    expectedDate: '2027-01-17',
+    expectedTitle: 'Mozirska liga na Mozirsko kočo 2026/27 – zaključni krog',
+    expectedPlace: 'Žekovec (Mozirska koča)',
+    expectedRegion: 'Savinjska',
+    latitude: 46.3559778,
+    longitude: 14.9317608,
+    sourceUrl: 'https://trailtek.si/mozirska-liga-na-mozirsko-koco-2026-2027/',
+    venueSourceUrl: 'https://www.golte.si/zima/spoznajte/kako-do-nas/',
+    sourceCheckedOn: '2026-12-29',
+    labelSl: 'Parkirišče pri nihalki Žekovec',
+    labelEn: 'Žekovec gondola car park'
+  }
+];
+
+function isHttpsSource(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' && !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+}
+
+/** Meeting/arrival navigation, not a measured starting line. Stale identities fail closed. */
+export function buildEditionArrivalMapLink(
+  event: NearbyEvent, locale: 'sl' | 'en', entries: readonly EditionArrivalPoint[] = EDITION_ARRIVAL_POINTS
+): { url: string; label: string; notice: string; kind: 'arrival' } | null {
+  const candidates = entries.filter(entry => entry.year === event.year && String(entry.masterRow) === event.row);
+  if (candidates.length !== 1) return null;
+  const entry = candidates[0];
+  if (entry.expectedDate !== event.date || entry.expectedTitle !== event.naziv_prireditve ||
+      entry.expectedPlace !== event.place || entry.expectedRegion !== event.region ||
+      !isValidWgs84(entry) || !isHttpsSource(entry.sourceUrl) || !isHttpsSource(entry.venueSourceUrl) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(entry.sourceCheckedOn) ||
+      !entry.labelSl.trim() || !entry.labelEn.trim()) return null;
+
+  const en = locale === 'en';
+  return {
+    url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${entry.latitude},${entry.longitude}`)}`,
+    label: en ? 'Verified arrival point' : 'Potrjena točka prihoda',
+    notice: en ? `${entry.labelEn}. This is not a surveyed start line.`
+      : `${entry.labelSl}. To ni natančno izmerjena štartna črta.`,
+    kind: 'arrival'
+  };
+}
+
 /** Maps searches stay HTTPS and never turn a place reference into arrival directions. */
 export function buildNearbyMapLink(
   event: NearbyEvent, index: readonly NearbyEditionLocation[], locale: 'sl' | 'en'
-): { url: string; label: string; notice: string | null } {
+): { url: string; label: string; notice: string | null; kind?: 'arrival' } {
+  const arrival = buildEditionArrivalMapLink(event, locale);
+  if (arrival) return arrival;
   const location = resolveNearbyEditionLocation(event, index);
   const query = location ? `${location.latitude},${location.longitude}`
     : [event.place, event.region].filter(Boolean).join(', ');

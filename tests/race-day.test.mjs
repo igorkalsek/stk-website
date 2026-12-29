@@ -34,3 +34,16 @@ test('today’s race precedes a later selected wave independent of first event d
  assert.equal(sortByRaceDayDate([utvv,today])[0].key,today.key);
  assert.equal(sortByRaceDayDate([today,utvv])[1].key,utvv.key);
 });
+
+test('DEV-066: arrival navigation in Dan tekme is not called a start',()=>{
+ const original=item(22,'2027-03-19').event;
+ const name='KZTL 2026/27 – Krvavec (2. krog)';
+ const e={...original,year:'2027',row:'60',date:'2027-01-03',title:name,naziv_prireditve:name,place:'Krvavec',region:'Gorenjska',distances:'4.34'};
+ for(const locale of ['sl','en']){
+  const actions=raceDayActions(e,undefined,[],locale);
+  const links=actions.filter(a=>a.type==='map_click');
+  assert.equal(links.length,1);
+  assert.equal(links[0].label,locale==='sl'?'Navigacija do točke prihoda':'Directions to arrival point');
+  assert.equal(new URL(links[0].url).searchParams.get('query'),'46.2849476,14.4959366');
+ }
+});

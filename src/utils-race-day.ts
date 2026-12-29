@@ -74,6 +74,7 @@ export function raceDayActions(event:DetailEvent,choice:Choice|undefined,choices
   const singleStart = choices.length===1 || (!choices.length && event.distances.split(/[;,]/).filter(x=>x.trim()).length===1);
   const point=multi?.links.find(x=>choice&&(choice.kind==='kids'?x.role==='youth_start':!choice.kind?x.role==='adult_start':false));
   if(point)add({label:isEn?'Directions to start':'Navigacija do štarta',url:point.url,type:'map_click',icon:'location'});
+  else if(!multi&&baseMap.kind==='arrival'&&baseMap.url)add({label:isEn?'Directions to arrival point':'Navigacija do točke prihoda',url:baseMap.url,type:'map_click',icon:'location'});
   else if(!multi&&baseMap.url&&baseMap.label===(isEn?'Verified start':'Potrjen štart')&&singleStart)add({label:isEn?'Directions to start':'Navigacija do štarta',url:baseMap.url,type:'map_click',icon:'location'});
   const verified=getGpxLinks(event).filter(x=>x.year===Number(event.year)||hasOrganizerConfirmedGpxEdition(event));
   const matching=choice?verified.filter(x=>gpxCourse(x.route)===gpxCourse(choice.rawName)||(choice.distance!==undefined&&choices.filter(c=>c.distance===choice.distance).length===1&&nameKey(x.route).replace(',','.')===`${choice.distance} km`)):(choices.length<=1&&verified.length===1?verified:[]);

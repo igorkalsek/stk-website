@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { buildEditionMultiStartMapLinks, buildNearbyMapLink } from '../.cache/dist-test/utils-nearby-index.js';
+import { buildEditionArrivalMapLink, EDITION_ARRIVAL_POINTS, buildEditionMultiStartMapLinks, buildNearbyMapLink } from '../.cache/dist-test/utils-nearby-index.js';
 import { EDITION_MULTI_START_MAP } from '../.cache/dist-test/data/edition-multi-start-map.js';
 import { NEARBY_EDITION_LOCATIONS as index } from '../.cache/dist-test/finder/nearby-production-index.js';
 const events = JSON.parse(readFileSync(new URL('../docs/evidence/dev056-release/public-events.json', import.meta.url))).events;
@@ -124,4 +124,40 @@ test('Tek z Burjo 2027 links the two roadbook maps without assigning a Finder po
     {starts: [sat]}, {starts: [sun, sat]}, {starts: [sat, {...sun, page: 9}]},
     {starts: [sat, {...sun, page: 0}]}, {starts: [sat, {...sun, labelSl: ''}]}
   ]) assert.equal(buildEditionMultiStartMapLinks(race, 'sl', [{...entry, ...change}]), null);
+});
+
+
+test('DEV-066: verified arrival navigation is edition-bound, bilingual and not a start pin', () => {
+  assert.deepEqual(EDITION_ARRIVAL_POINTS.map(point => point.masterRow), [60,65,103]);
+  const liveIdentityFixtures = [
+    {year:'2027',row:'60',date:'2027-01-03',naziv_prireditve:'KZTL 2026/27 – Krvavec (2. krog)',place:'Krvavec',region:'Gorenjska'},
+    {year:'2027',row:'65',date:'2027-02-07',naziv_prireditve:'KZTL 2026/27 – Krvavec (3. krog)',place:'Krvavec',region:'Gorenjska'},
+    {year:'2027',row:'103',date:'2027-01-17',naziv_prireditve:'Mozirska liga na Mozirsko kočo 2026/27 – zaključni krog',place:'Žekovec (Mozirska koča)',region:'Savinjska'}
+  ];
+  for (const race of liveIdentityFixtures) {
+    const point = EDITION_ARRIVAL_POINTS.find(p => p.masterRow === Number(race.row));
+    assert.ok(point);
+    for (const locale of ['sl','en']) {
+      const result = buildEditionArrivalMapLink(race,locale);
+      assert.equal(result.kind,'arrival');
+      assert.equal(result.label,locale==='sl'?'Potrjena točka prihoda':'Verified arrival point');
+      assert.match(result.notice,locale==='sl'?/To ni natančno izmerjena štartna črta/:/not a surveyed start line/);
+      assert.equal(query(result),`${point.latitude},${point.longitude}`);
+      assert.equal(new URL(result.url).origin,'https://www.google.com');
+      assert.deepEqual(buildNearbyMapLink(race,index,locale),result);
+      assert.equal(buildEditionMultiStartMapLinks(race,locale),null);
+    }
+    const finderPoint=index.find(location=>location.year===race.year&&location.masterRow===point.masterRow);
+    if(point.masterRow===103) assert.equal(finderPoint,undefined);
+    else assert.notEqual(finderPoint.precision,'start');
+    for (const key of Object.keys(race)) {
+      for (const value of [undefined,'changed']) {
+        assert.equal(buildEditionArrivalMapLink({...race,[key]:value},'sl'),null);
+      }
+    }
+    assert.equal(buildEditionArrivalMapLink(race,'sl',[point,point]),null);
+    for(const change of [{latitude:91},{longitude:181},{sourceUrl:'javascript:alert(1)'},{venueSourceUrl:'http://example.org'},{labelEn:''},{sourceCheckedOn:'not-a-date'}]){
+      assert.equal(buildEditionArrivalMapLink(race,'sl',[{...point,...change}]),null);
+    }
+  }
 });
