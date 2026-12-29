@@ -1314,8 +1314,13 @@ main {
   background: linear-gradient(135deg, #f58529 0%, #dd2a7b 52%, #8134af 100%);
 }
 
+.social-link-x {
+  background: #000;
+}
+
 .facebook-icon,
-.instagram-icon {
+.instagram-icon,
+.x-icon {
   width: 1.05rem;
   height: 1.05rem;
   flex: 0 0 auto;
@@ -1348,7 +1353,8 @@ main {
 }
 
 .social-links-footer .facebook-icon,
-.social-links-footer .instagram-icon {
+.social-links-footer .instagram-icon,
+.social-links-footer .x-icon {
   width: 1rem;
   height: 1rem;
 }
@@ -1362,7 +1368,8 @@ main {
 }
 
 .social-links-inline .facebook-icon,
-.social-links-inline .instagram-icon {
+.social-links-inline .instagram-icon,
+.social-links-inline .x-icon {
   width: 0.92rem;
   height: 0.92rem;
 }
@@ -4951,8 +4958,45 @@ main {
   box-shadow: none;
 }
 
+.home-utility-card:has(.social-links) {
+  container: home-social / inline-size;
+}
+
 .home-utility-card .social-links {
   margin-top: auto;
+  gap: 7px;
+}
+
+.home-utility-card .social-link-button {
+  gap: 0.25rem;
+  padding-inline: 0.35rem;
+}
+
+.home-utility-card .social-link-x {
+  width: 40px;
+  min-width: 40px;
+  padding-inline: 0;
+}
+
+/* The utility card's available width, not the browser viewport, determines
+   whether three labelled/icon buttons can share a row without overflow. */
+@container home-social (min-width: 336px) {
+  .home-utility-card .social-links {
+    display: grid;
+    grid-template-columns: minmax(40px, 1fr) minmax(40px, 1fr) 40px;
+  }
+}
+
+@container home-social (max-width: 335.99px) {
+  .home-utility-card .social-link-button {
+    width: 40px;
+    min-width: 40px;
+    padding-inline: 0;
+  }
+
+  .home-utility-card .social-link-button span {
+    display: none;
+  }
 }
 
 .home-utility-mark {
