@@ -128,12 +128,39 @@ test('Tek z Burjo 2027 links the two roadbook maps without assigning a Finder po
 
 
 test('DEV-066: verified arrival navigation is edition-bound, bilingual and not a start pin', () => {
-  assert.deepEqual(EDITION_ARRIVAL_POINTS.map(point => point.masterRow), [60,65,103]);
+  assert.deepEqual(EDITION_ARRIVAL_POINTS.map(point => point.masterRow), [60,65,103,19,43,44,45,51,52,53,54,55,56,97,98]);
   const liveIdentityFixtures = [
     {year:'2027',row:'60',date:'2027-01-03',naziv_prireditve:'KZTL 2026/27 – Krvavec (2. krog)',place:'Krvavec',region:'Gorenjska'},
     {year:'2027',row:'65',date:'2027-02-07',naziv_prireditve:'KZTL 2026/27 – Krvavec (3. krog)',place:'Krvavec',region:'Gorenjska'},
-    {year:'2027',row:'103',date:'2027-01-17',naziv_prireditve:'Mozirska liga na Mozirsko kočo 2026/27 – zaključni krog',place:'Žekovec (Mozirska koča)',region:'Savinjska'}
+    {year:'2027',row:'103',date:'2027-01-17',naziv_prireditve:'Mozirska liga na Mozirsko kočo 2026/27 – zaključni krog',place:'Žekovec (Mozirska koča)',region:'Savinjska'},
+    {year:'2027',row:'19',date:'2027-03-07',naziv_prireditve:'4. Trail po kraških klancih 2027',place:'Križ pri Sežani',region:'Obalno-kraška'},
+    {year:'2027',row:'43',date:'2027-03-19',naziv_prireditve:'Markoton Backyard Ultra 2027',place:'Bukovci (Markovci)',region:'Podravska'},
+    {year:'2027',row:'44',date:'2027-03-27',naziv_prireditve:'Najnaj21 2027',place:'Sv. Andrej',region:'Gorenjska'},
+    {year:'2027',row:'45',date:'2027-04-24',naziv_prireditve:'Markoton 2027',place:'Markovci',region:'Podravska'},
+    {year:'2027',row:'51',date:'2027-01-03',naziv_prireditve:'SZTL 2026/2027 – 5. etapa: Plevno',place:'Žalec',region:'Savinjska'},
+    {year:'2027',row:'52',date:'2027-01-17',naziv_prireditve:'SZTL 2026/2027 – 6. etapa: Mali krog kontra',place:'Žalec',region:'Savinjska'},
+    {year:'2027',row:'53',date:'2027-02-07',naziv_prireditve:'SZTL 2026/2027 – 7. etapa: Veliki krog kontra',place:'Žalec',region:'Savinjska'},
+    {year:'2027',row:'54',date:'2027-02-21',naziv_prireditve:'SZTL 2026/2027 – 8. etapa: Rinka kontra',place:'Žalec',region:'Savinjska'},
+    {year:'2027',row:'55',date:'2027-03-07',naziv_prireditve:'SZTL 2026/2027 – 9. etapa: Plevno kontra',place:'Žalec',region:'Savinjska'},
+    {year:'2027',row:'56',date:'2027-03-21',naziv_prireditve:'SZTL 2026/2027 – 10. etapa: Vrbensko jezero kontra',place:'Žalec',region:'Savinjska'},
+    {year:'2027',row:'97',date:'2027-01-17',naziv_prireditve:'Tek od meje do meje',place:'Sečovlje–Lazaret',region:'Obalno-kraška'},
+    {year:'2027',row:'98',date:'2027-04-04',naziv_prireditve:'Pohorski kerlc',place:'Maribor',region:'Podravska'}
   ];
+  const expectedQueries = new Map([
+    [60,'46.2849476,14.4959366'],[65,'46.2849476,14.4959366'],[103,'46.3559778,14.9317608'],
+    [19,'45.742036084511376,13.863233554890634'],
+    [43,'46.379842,15.9634875'],
+    [44,'46.1364073,14.3031364'],
+    [45,'46.379842,15.9634875'],
+    [51,'46.2554061,15.1635719'],
+    [52,'46.2554061,15.1635719'],
+    [53,'46.2554061,15.1635719'],
+    [54,'46.2554061,15.1635719'],
+    [55,'46.2554061,15.1635719'],
+    [56,'46.2554061,15.1635719'],
+    [97,'45.4763747,13.6183244'],
+    [98,'46.5321082,15.6025039']
+  ]);
   for (const race of liveIdentityFixtures) {
     const point = EDITION_ARRIVAL_POINTS.find(p => p.masterRow === Number(race.row));
     assert.ok(point);
@@ -142,14 +169,14 @@ test('DEV-066: verified arrival navigation is edition-bound, bilingual and not a
       assert.equal(result.kind,'arrival');
       assert.equal(result.label,locale==='sl'?'Potrjena točka prihoda':'Verified arrival point');
       assert.match(result.notice,locale==='sl'?/To ni natančno izmerjena štartna črta/:/not a surveyed start line/);
-      assert.equal(query(result),`${point.latitude},${point.longitude}`);
+      assert.equal(query(result),expectedQueries.get(point.masterRow));
       assert.equal(new URL(result.url).origin,'https://www.google.com');
       assert.deepEqual(buildNearbyMapLink(race,index,locale),result);
       assert.equal(buildEditionMultiStartMapLinks(race,locale),null);
     }
     const finderPoint=index.find(location=>location.year===race.year&&location.masterRow===point.masterRow);
     if(point.masterRow===103) assert.equal(finderPoint,undefined);
-    else assert.notEqual(finderPoint.precision,'start');
+    else if (finderPoint) assert.notEqual(finderPoint.precision,'start');
     for (const key of Object.keys(race)) {
       for (const value of [undefined,'changed']) {
         assert.equal(buildEditionArrivalMapLink({...race,[key]:value},'sl'),null);

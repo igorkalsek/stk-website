@@ -84,6 +84,19 @@ const KRVAVEC_ARRIVAL = {
   labelEn: 'Krvavec lower gondola station'
 };
 
+const SZTL_ARRIVAL = {
+  year: '2027',
+  expectedPlace: 'Žalec',
+  expectedRegion: 'Savinjska',
+  latitude: 46.2554061,
+  longitude: 15.1635719,
+  sourceUrl: 'https://www.atdsavinjcan.eu/events/12-savinjska-zimska-tekaska-liga-2026-2027/',
+  venueSourceUrl: 'https://www.google.com/maps/place/%C5%A0portni+center+%C5%BDalec/@46.2554061,15.1635719,17z/data=!4m6!3m5!1s0x47656fb59a33c5e1:0x243af00128609463!8m2!3d46.2554061!4d15.1635719!16s%2Fg%2F11nn4sh31x',
+  sourceCheckedOn: '2026-12-29',
+  labelSl: 'Zbirno mesto – Športni center Žalec',
+  labelEn: 'Meeting point – Žalec Sports Centre'
+};
+
 export const EDITION_ARRIVAL_POINTS: readonly EditionArrivalPoint[] = [
   {
     ...KRVAVEC_ARRIVAL,
@@ -111,6 +124,132 @@ export const EDITION_ARRIVAL_POINTS: readonly EditionArrivalPoint[] = [
     sourceCheckedOn: '2026-12-29',
     labelSl: 'Parkirišče pri nihalki Žekovec',
     labelEn: 'Žekovec gondola car park'
+  },
+  {
+    year: '2027',
+    masterRow: 19,
+    expectedDate: '2027-03-07',
+    expectedTitle: '4. Trail po kraških klancih 2027',
+    expectedPlace: 'Križ pri Sežani',
+    expectedRegion: 'Obalno-kraška',
+    latitude: 45.742036084511376,
+    longitude: 13.863233554890634,
+    sourceUrl: 'https://www.srd-kras.si/trail-2027',
+    venueSourceUrl: 'https://www.dsz.si/index.php/sl/aed/949-aed-vaski-dom-kriz',
+    sourceCheckedOn: '2026-12-29',
+    labelSl: 'Prireditveni prostor – Vaški dom Križ (Križ 2)',
+    labelEn: 'Event venue – Križ Village Hall (Križ 2)'
+  },
+  {
+    year: '2027',
+    masterRow: 43,
+    expectedDate: '2027-03-19',
+    expectedTitle: 'Markoton Backyard Ultra 2027',
+    expectedPlace: 'Bukovci (Markovci)',
+    expectedRegion: 'Podravska',
+    latitude: 46.379842,
+    longitude: 15.9634875,
+    sourceUrl: 'https://protime.si/dogodek/markoton-backyard-ultra-2-edition/',
+    venueSourceUrl: 'https://maps.app.goo.gl/26SMsByrXL9woMJu5',
+    sourceCheckedOn: '2026-12-29',
+    labelSl: 'Športni park Bukovci',
+    labelEn: 'Bukovci Sports Park'
+  },
+  {
+    year: '2027',
+    masterRow: 44,
+    expectedDate: '2027-03-27',
+    expectedTitle: 'Najnaj21 2027',
+    expectedPlace: 'Sv. Andrej',
+    expectedRegion: 'Gorenjska',
+    latitude: 46.1364073,
+    longitude: 14.3031364,
+    sourceUrl: 'https://www.najnaj21.si/kako-do-starta/',
+    venueSourceUrl: 'https://www.google.com/maps/place/Sv.+Andrej+38,+4220+%C5%A0kofja+Loka/@46.136549,14.302826,24761m/data=!3m1!1e3!4m6!3m5!1s0x477ac58aedeb4f89:0x77d6db7fa081731!8m2!3d46.1364073!4d14.3031364!16s%2Fg%2F11c4l_t4lr',
+    sourceCheckedOn: '2026-12-29',
+    labelSl: 'Gostišče Rupar (Sv. Andrej 38)',
+    labelEn: 'Rupar restaurant (Sv. Andrej 38)'
+  },
+  {
+    year: '2027',
+    masterRow: 45,
+    expectedDate: '2027-04-24',
+    expectedTitle: 'Markoton 2027',
+    expectedPlace: 'Markovci',
+    expectedRegion: 'Podravska',
+    latitude: 46.379842,
+    longitude: 15.9634875,
+    sourceUrl: 'https://markoton.si/razpis',
+    venueSourceUrl: 'https://maps.app.goo.gl/26SMsByrXL9woMJu5',
+    sourceCheckedOn: '2026-12-29',
+    labelSl: 'Športni park Bukovci',
+    labelEn: 'Bukovci Sports Park'
+  },
+  {
+    ...SZTL_ARRIVAL,
+    masterRow: 51,
+    expectedDate: '2027-01-03',
+    expectedTitle: 'SZTL 2026/2027 – 5. etapa: Plevno'
+  },
+  {
+    ...SZTL_ARRIVAL,
+    masterRow: 52,
+    expectedDate: '2027-01-17',
+    expectedTitle: 'SZTL 2026/2027 – 6. etapa: Mali krog kontra'
+  },
+  {
+    ...SZTL_ARRIVAL,
+    masterRow: 53,
+    expectedDate: '2027-02-07',
+    expectedTitle: 'SZTL 2026/2027 – 7. etapa: Veliki krog kontra'
+  },
+  {
+    ...SZTL_ARRIVAL,
+    masterRow: 54,
+    expectedDate: '2027-02-21',
+    expectedTitle: 'SZTL 2026/2027 – 8. etapa: Rinka kontra'
+  },
+  {
+    ...SZTL_ARRIVAL,
+    masterRow: 55,
+    expectedDate: '2027-03-07',
+    expectedTitle: 'SZTL 2026/2027 – 9. etapa: Plevno kontra'
+  },
+  {
+    ...SZTL_ARRIVAL,
+    masterRow: 56,
+    expectedDate: '2027-03-21',
+    expectedTitle: 'SZTL 2026/2027 – 10. etapa: Vrbensko jezero kontra'
+  },
+  {
+    year: '2027',
+    masterRow: 97,
+    expectedDate: '2027-01-17',
+    expectedTitle: 'Tek od meje do meje',
+    expectedPlace: 'Sečovlje–Lazaret',
+    expectedRegion: 'Obalno-kraška',
+    latitude: 45.4763747,
+    longitude: 13.6183244,
+    sourceUrl: 'https://www.urbanitekaci.com/post/tek-od-meje-do-meje',
+    venueSourceUrl: 'https://maps.app.goo.gl/fBcSuWaLeCN5BsMDA',
+    sourceCheckedOn: '2026-12-29',
+    labelSl: 'Zbirno mesto – parkirišče Sečovlje (Parenzana)',
+    labelEn: 'Meeting point – Sečovlje car park (Parenzana)'
+  },
+  {
+    year: '2027',
+    masterRow: 98,
+    expectedDate: '2027-04-04',
+    expectedTitle: 'Pohorski kerlc',
+    expectedPlace: 'Maribor',
+    expectedRegion: 'Podravska',
+    latitude: 46.5321082,
+    longitude: 15.6025039,
+    sourceUrl: 'https://protime.si/dogodek/pohorski-kerlc-2027/',
+    venueSourceUrl: 'https://www.google.com/maps/place/Sne%C5%BEni+Stadion/@46.5321082,15.6025039,768m/data=!3m2!1e3!4b1!4m6!3m5!1s0x476f781ddebaa671:0xc2d8ed6aa48ad48b!8m2!3d46.5321082!4d15.6025039!16s%2Fg%2F11c604tr_g',
+    sourceCheckedOn: '2026-12-29',
+    labelSl: 'Prireditveni prostor – Snežni stadion',
+    labelEn: 'Event venue – Snežni Stadion'
   }
 ];
 
