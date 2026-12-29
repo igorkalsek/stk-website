@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { RACE_STORIES, getRaceStories, storySpotifyUrls, formatStoryTime } from '../src/data/race-stories.mjs';
 
-test('pilot binds exactly the four checked editions; wrong year, row, name or date fails closed', () => {
-  assert.deepEqual(RACE_STORIES.map(x => x.edition.row), ['2','36','41','47']);
+test('pilot binds exactly the seven checked editions; wrong year, row, name or date fails closed', () => {
+  assert.deepEqual(RACE_STORIES.map(x => x.edition.row), ['2','36','41','47','8','68','69']);
   for (const story of RACE_STORIES) {
     const e = story.edition;
     assert.deepEqual(getRaceStories(e), [story]);
@@ -19,6 +19,9 @@ test('shared episode 300 has independent chapter offsets; provider URLs contain 
   const [knap,sneznik,forest,maraton] = RACE_STORIES;
   assert.equal(sneznik.spotifyId,forest.spotifyId);
   assert.deepEqual([knap,sneznik,forest,maraton].map(s=>formatStoryTime(s.startSeconds)),['36:45','26:45','47:05','0:00']);
+  const [vipava,soca,jat] = RACE_STORIES.slice(4);
+  assert.equal(vipava.spotifyId,soca.spotifyId);
+  assert.deepEqual([vipava,soca,jat].map(s=>[s.episode,s.published,s.startSeconds,s.chapter]),[[145,'2023-04-27',0,null],[145,'2023-04-27',0,null],[217,'2024-09-13',0,null]]);
   for(const s of RACE_STORIES){
     const u = storySpotifyUrls(s);
     assert.equal(new URL(u.episode).origin,'https://open.spotify.com');
@@ -39,6 +42,7 @@ test('both language profiles render stories after course and before notes; playb
   const component = readFileSync('src/components/RaceStories.astro','utf8');
   assert.match(component,/Zgodba teka/);
   assert.match(component,/Podcast ·/);
+  assert.match(component,/story\.published\.slice\(0, 4\)/);
   assert.match(component,/Poslušajte zgodbo/);
   assert.match(component,/story\.show/);
   assert.doesNotMatch(component,/Zagret<br/);

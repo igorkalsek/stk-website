@@ -1,5 +1,5 @@
-// Editorial pilot: only verified 2027 public profiles; source links and original chapter timings reviewed 2026-12-28.
-// These are stories published in 2026, not current edition race conditions. Fail closed on identity changes.
+// Editorial pilot: only verified 2027 public profiles; source links and original chapter timings reviewed 2026-12-28 and 2026-12-29.
+// These are published stories, not current edition race conditions. Fail closed on identity changes.
 export const RACE_STORIES = [
   {
     "edition": {
@@ -112,6 +112,84 @@ export const RACE_STORIES = [
     "summary": {
       "sl": "Štirje soustvarjalci ob jubileju pripovedujejo, kako se je ideja o mestnem maratonu uresničila na ljubljanskih ulicah.",
       "en": "Four of the people behind the marathon recall how the idea of a city race became reality."
+    }
+  },
+  {
+    "edition": {
+      "year": "2027",
+      "row": "8",
+      "date": "2027-04-23",
+      "title": "UTVV I Feel Slovenia 2027"
+    },
+    "episode": 145,
+    "published": "2023-04-27",
+    "durationMinutes": 88,
+    "show": "Zagret za tek",
+    "author": "Marko Roblek",
+    "guest": "Boštjan Mikuž, Peter Dakskobler",
+    "spotifyId": "7q6IAFqPXpDep7p4ArseXK",
+    "sourceUrl": "https://podcasti.si/zagret-za-tek/ep/145-pomladni-traili-bostjan-mikuz-in-peter-dakskobler/",
+    "startSeconds": 0,
+    "chapter": null,
+    "title": {
+      "sl": "Kako je zrasel Ultra Trail Vipava Valley",
+      "en": "How Ultra Trail Vipava Valley grew"
+    },
+    "summary": {
+      "sl": "Organizatorja o začetkih, razvoju in lokalnem okolju dveh trail festivalov v Vipavi in Tolminu.",
+      "en": "Two organisers discuss the origins, growth and local setting of the trail festivals in Vipava and Tolmin."
+    }
+  },
+  {
+    "edition": {
+      "year": "2027",
+      "row": "68",
+      "date": "2027-06-25",
+      "title": "I feel Slovenia Soča Outdoor Festival 2027"
+    },
+    "episode": 145,
+    "published": "2023-04-27",
+    "durationMinutes": 88,
+    "show": "Zagret za tek",
+    "author": "Marko Roblek",
+    "guest": "Boštjan Mikuž, Peter Dakskobler",
+    "spotifyId": "7q6IAFqPXpDep7p4ArseXK",
+    "sourceUrl": "https://podcasti.si/zagret-za-tek/ep/145-pomladni-traili-bostjan-mikuz-in-peter-dakskobler/",
+    "startSeconds": 0,
+    "chapter": null,
+    "title": {
+      "sl": "Kako je zrasel Soča Outdoor Festival",
+      "en": "How Soča Outdoor Festival grew"
+    },
+    "summary": {
+      "sl": "Organizatorja o začetkih, razvoju in lokalnem okolju dveh trail festivalov v Tolminu in Vipavi.",
+      "en": "Two organisers discuss the origins, growth and local setting of the trail festivals in Tolmin and Vipava."
+    }
+  },
+  {
+    "edition": {
+      "year": "2027",
+      "row": "69",
+      "date": "2027-09-17",
+      "title": "Julian Alps Trail Run by UTMB 2027"
+    },
+    "episode": 217,
+    "published": "2024-09-13",
+    "durationMinutes": 99,
+    "show": "Zagret za tek",
+    "author": "Marko Roblek",
+    "guest": "Luka Hren, Aleš Frlic, Matic Čačulovič, Eva Urbanc, Martina Klančnik Potrč",
+    "spotifyId": "3Hzcn1pNzgx6C6uGMQr4Tm",
+    "sourceUrl": "https://podcasti.si/zagret-za-tek/ep/217-julian-alps-trail-run-live-najvecji-trail-pri-nas/",
+    "startSeconds": 0,
+    "chapter": null,
+    "title": {
+      "sl": "Julian Alps Trail Run: zgodbe iz zakulisja",
+      "en": "Julian Alps Trail Run: behind the scenes"
+    },
+    "summary": {
+      "sl": "Organizator in štirje tekači o razvoju prireditve, pripravah ter izkušnjah iz preteklih izvedb.",
+      "en": "An organiser and four runners discuss the event’s development, preparation and their experiences from past editions."
     }
   }
 ];

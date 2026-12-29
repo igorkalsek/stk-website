@@ -33,7 +33,7 @@ const analytics = {
             <strong>{story.show}</strong><small>EP {story.episode}</small>
           </div>
           <div class="race-story-copy">
-            <p class="race-story-meta">Podcast · {story.durationMinutes} min{en ? ' · in Slovenian' : ''}</p>
+            <p class="race-story-meta">Podcast · {story.durationMinutes} min · {story.published.slice(0, 4)}{en ? ' · in Slovenian' : ''}</p>
             <h3>{story.title[language]}</h3>
             <p class="race-story-credit">{story.author} · {story.show}</p>
             <p class="race-story-summary">{story.summary[language]}</p>
@@ -52,7 +52,7 @@ const analytics = {
               <summary>{en ? 'Full episode and source' : 'Celotna epizoda in vir'}</summary>
               <div class="race-story-links">
                 <a href={urls.episode} rel="noopener noreferrer" target="_blank" data-analytics-link-type="podcast_click" {...analytics}>{en ? 'Full episode on Spotify' : 'Celotna epizoda na Spotifyju'}</a>
-                <a href={story.sourceUrl} rel="noopener noreferrer" target="_blank" data-analytics-link-type="podcast_click" {...analytics}>{en ? 'Original episode & chapters' : 'Izvirna epizoda in poglavja'}</a>
+                <a href={story.sourceUrl} rel="noopener noreferrer" target="_blank" data-analytics-link-type="podcast_click" {...analytics}>{story.chapter ? (en ? 'Original episode & chapters' : 'Izvirna epizoda in poglavja') : (en ? 'Original episode' : 'Izvirna epizoda')}</a>
               </div>
               <p class="race-story-note">{dateLabel(story.published)} · {en ? 'Guest:' : 'Sogovornik:'} {story.guest}</p>
               {story.chapter && <p class="race-story-note">{time} · {story.chapter[language]} ({en ? 'suggested starting point' : 'predlagani začetek poslušanja'})</p>}
