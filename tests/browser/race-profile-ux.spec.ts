@@ -44,6 +44,18 @@ for (const language of ['sl', 'en']) {
         expect(await hero.locator('.event-detail-hero-chip strong').allTextContents()).not.toContain(language === 'sl' ? 'Regija' : 'Region');
         const facts = hero.locator('.event-detail-hero-fact dd');
         expect(await facts.evaluateAll(elements => elements.some(e => !e.textContent?.trim()))).toBe(false);
+        const location = page.locator('.event-detail-main-column [data-race-location]');
+        await expect(location).toHaveCount(1);
+        await expect(page.locator('.event-detail-action-panel [data-race-location]')).toHaveCount(0);
+        await expect(location.locator('[data-analytics-link-type="map_click"]')).toHaveCount(1);
+        const order = await page.evaluate(() => {
+          const card = document.querySelector('[data-race-location]')!;
+          const course = document.querySelector('.race-course');
+          const stories = document.querySelector('[data-race-stories]');
+          const before = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+          return (!course || before(course, card)) && (!stories || before(card, stories));
+        });
+        expect(order).toBe(true);
         const content = await page.locator('.event-detail-main-column').boundingBox();
         const tools = await page.locator('.event-detail-action-panel').boundingBox();
         expect(content).not.toBeNull(); expect(tools).not.toBeNull();

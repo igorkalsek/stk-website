@@ -45,6 +45,7 @@ test('DEV-066: arrival navigation in Dan tekme is not called a start',()=>{
    const actions=raceDayActions(e,undefined,[],locale);
    const links=actions.filter(a=>a.type==='map_click');
    assert.equal(links.length,1,point.expectedTitle);
+   assert.equal(links[0].icon,'location');
    assert.equal(links[0].label,locale==='sl'?'Navigacija do točke prihoda':'Directions to arrival point');
    assert.equal(new URL(links[0].url).searchParams.get('query'),`${point.latitude},${point.longitude}`);
   }

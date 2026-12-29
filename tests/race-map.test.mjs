@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { renderActionIcon } from '../.cache/dist-test/utils-action-icons.js';
 import { buildEditionArrivalMapLink, EDITION_ARRIVAL_POINTS, buildEditionMultiStartMapLinks, buildNearbyMapLink } from '../.cache/dist-test/utils-nearby-index.js';
 import { EDITION_MULTI_START_MAP } from '../.cache/dist-test/data/edition-multi-start-map.js';
 import { NEARBY_EDITION_LOCATIONS as index } from '../.cache/dist-test/finder/nearby-production-index.js';
@@ -187,4 +188,15 @@ test('DEV-066: verified arrival navigation is edition-bound, bilingual and not a
       assert.equal(buildEditionArrivalMapLink(race,'sl',[{...point,...change}]),null);
     }
   }
+});
+
+test('DEV-066: start, arrival, approximate, course and distance icons are distinct and decorative', () => {
+  const icons = ['start','location','location-approximate','route','distances'].map(renderActionIcon);
+  assert.equal(new Set(icons).size,5);
+  for(const icon of icons){
+    assert.match(icon,/aria-hidden="true"/);
+    assert.match(icon,/focusable="false"/);
+    assert.match(icon,/stroke="currentColor"/);
+  }
+  assert.match(icons[2],/stroke-dasharray/);
 });

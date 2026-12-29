@@ -17,6 +17,7 @@ import { selectPublicPlacePhoto, selectRacePlaceAi } from '../../../utils-place-
 import { formatRaceDateStatus, getEventDatePhase } from '../../../utils-date';
 import { buildEventJsonLd } from '../../../utils-event-schema';
 import RaceCourse from '../../../components/RaceCourse.astro';
+import RaceLocation from '../../../components/RaceLocation.astro';
 import RaceStories from '../../../components/RaceStories.astro';
 import RaceProfileNotes from '../../../components/RaceProfileNotes.astro';
 import { getOfficialResultLinks, renderOfficialResults } from '../../../utils-official-results';
@@ -319,6 +320,8 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                 </div>
               )}
 
+              <RaceLocation mapLink={mapLink} multiStartMap={multiStartMap} language="sl" />
+
               <RaceStories event={event} language="sl" />
 
               <RaceProfileNotes familyInfo={familyInfo} publicNotes={registrationClosure?.remainingNotes ?? publicNotes} language="sl" />
@@ -349,30 +352,6 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
               <div class="event-detail-tools-panel">
                 <h2>Uporabna orodja</h2>
                 <RaceCalendarActions event={event} language="sl" />
-
-                {multiStartMap && (
-                  <div class="event-detail-location-panel" data-edition-start-maps>
-                    <h3>Štartne lokacije</h3>
-                    <div class="event-detail-action-list">
-                      {multiStartMap.links.map((start) => (
-                        <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={start.url} target="_blank" rel="noopener noreferrer" data-analytics-link-type="map_click" data-start-role={start.role} aria-label={`Odpri zemljevid: ${start.label}`}><span class="action-icon" set:html={renderActionIcon('location')}></span><span>{start.label}</span></a>
-                      ))}
-                    </div>
-                    <p class="muted-note event-detail-map-note" data-map-precision>
-                      {multiStartMap.note ?? (
-                        <span>Točki na <a href={multiStartMap.sourceUrl} target="_blank" rel="noopener noreferrer">zemljevidu organizatorja</a>. Pred odhodom preveri aktualna navodila.</span>
-                      )}
-                    </p>
-                  </div>
-                )}
-
-                {locationUrl && (
-                  <div class="event-detail-location-panel">
-
-                    <a class="button button-small button-secondary-light event-detail-icon-button event-detail-text-icon-button" href={locationUrl} target="_blank" rel="noopener noreferrer" data-analytics-link-type="map_click" aria-label="Odpri lokacijo"><span class="action-icon" set:html={renderActionIcon('location')}></span><span>Odpri zemljevid</span></a>
-                    <p class="muted-note event-detail-map-note" data-map-precision>{mapLink?.label}{mapLink?.notice && <> · {mapLink.notice}</>}</p>
-                  </div>
-                )}
 
                 {shareLinks && (
                   <div class="event-detail-share-panel" id="race-share" tabindex="-1">
