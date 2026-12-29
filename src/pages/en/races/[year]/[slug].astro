@@ -47,7 +47,7 @@ import { renderActionIcon } from '../../../../utils-action-icons';
 import { buildCourseRows, buildKeyFacts, buildOrganizerView, buildProfileActions, buildProfileHighlights, buildProfileNotes, buildHeroElevation, buildRegistrationRows, formatDetailSurface, hasStartNote } from '../../../../utils-race-detail-view';
 
 type DetailEvent = PublicRaceEvent & { additionalData?: AdditionalEventData | null };
-type HeroFact = { label: string; value: string; datetime?: string; isDate?: boolean };
+type HeroFact = { label: string; value: string; datetime?: string; isDate?: boolean; icon?: 'start' | 'location' | 'distances' | 'elevation' };
 
 export async function getStaticPaths() {
   return getDetailStaticPaths('en');
@@ -130,9 +130,9 @@ const shownPublicNotes = translatedNotes?.publicNotes ?? (registrationClosure?.r
 const sourceNotesLanguage = translatedNotes ? undefined : detectedNotesLanguage ?? ((guideGroup || hideStartTime) && event?.publicNotes ? 'sl' : undefined);
 const heroElevation = event ? buildHeroElevation(event, starts, 'en') : null;
 const heroFacts: HeroFact[] = event ? [
-  ...(event.startTime && !hideStartTime ? [{ label: 'Time', value: event.startTime }] : []),
-  ...(event.place || event.region ? [{ label: event.place ? 'Location / region' : 'Region', value: [event.place, event.region !== event.place ? (guideGroup ? formatEnglishRegion(event.region) : event.region) : ''].filter(Boolean).join(' · ') }] : []),
-  ...(event.distances && !hideDistances ? [{ label: 'Distances', value: formatRaceDistances(event.distances, 'en') }] : []),
+  ...(event.startTime && !hideStartTime ? [{ label: 'Time', value: event.startTime, icon: 'start' as const }] : []),
+  ...(event.place || event.region ? [{ label: event.place ? 'Location / region' : 'Region', value: [event.place, event.region !== event.place ? (guideGroup ? formatEnglishRegion(event.region) : event.region) : ''].filter(Boolean).join(' · '), icon: 'location' as const }] : []),
+  ...(event.distances && !hideDistances ? [{ label: 'Distances', value: formatRaceDistances(event.distances, 'en'), icon: 'distances' as const }] : []),
   ...(heroElevation ? [heroElevation] : [])
 ] : [];
 const heroBadges = event ? [
@@ -202,7 +202,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                     {heroFacts.map((fact) => (
                       <div class="event-detail-hero-fact">
                         <dt>{fact.label}</dt>
-                        <dd>{fact.datetime ? <time datetime={fact.datetime}>{fact.value}</time> : fact.value}</dd>
+                        <dd>{starts.length > 0 && <span class="hero-fact-icon" set:html={renderActionIcon(fact.icon ?? 'elevation')}></span>}<span>{fact.datetime ? <time datetime={fact.datetime}>{fact.value}</time> : fact.value}</span></dd>
                       </div>
                     ))}
                   </dl>
@@ -317,14 +317,14 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                         ))}
                         {deadlineCalendarOptions.map(({ deadline, googleUrl, icsUrl, icsFilename, outlookUrl }) => (
                           <div class="registration-deadline-detail">
-                            <dt>{deadlineKindLabels[deadline.kind]}</dt>
+                            <dt><span class="action-icon" set:html={renderActionIcon('calendar')}></span><span data-registration-deadline-label>{deadlineKindLabels[deadline.kind]}</span></dt>
                             <dd>
                               <span class="registration-deadline-absolute">{formatDate(deadline.date)}</span>
                               <span class="registration-deadline-relative" data-race-upcoming-only data-registration-deadline data-deadline-compact="true" data-deadline-edition={getProfileDeadlineEdition(event)} data-deadline-kind={deadline.kind} data-deadline-date={deadline.date} data-event-date={event.date} data-language="en"></span>
                               {deadline.kind === 'registration' && (event.registrationUrl || event.noticeUrl) && (
-                                <a data-race-upcoming-only href={event.registrationUrl || event.noticeUrl} target="_blank" rel="noopener noreferrer">Registration terms</a>
+                                <a data-race-upcoming-only href={event.registrationUrl || event.noticeUrl} target="_blank" rel="noopener noreferrer" class="registration-deadline-terms"><span class="action-icon" set:html={renderActionIcon('notice')}></span><span>Registration terms</span></a>
                               )}
-                              <details class="deadline-calendar-menu" data-race-upcoming-only data-registration-deadline-calendar hidden><summary>{deadlineCalendarLabels.add}</summary><div class="deadline-calendar-actions">
+                              <details class="deadline-calendar-menu" data-race-upcoming-only data-registration-deadline-calendar hidden><summary><span class="action-icon" set:html={renderActionIcon('calendar')}></span><span>{deadlineCalendarLabels.add}</span></summary><div class="deadline-calendar-actions">
                                   {googleUrl && <a href={googleUrl} target="_blank" rel="noopener">{deadlineCalendarLabels.google}</a>}
                                   {icsUrl && <a href={icsUrl} download={icsFilename}>{deadlineCalendarLabels.apple}</a>}
                                   {outlookUrl && <a href={outlookUrl} target="_blank" rel="noopener">{deadlineCalendarLabels.outlook}</a>}

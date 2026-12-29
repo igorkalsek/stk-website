@@ -5,7 +5,7 @@ import { getTodayIsoInLjubljana, millisecondsToNextLjubljanaDay } from './utils-
 export const initRegistrationDeadlineCountdowns = (root: ParentNode = document) => {
   const deadlines = [...root.querySelectorAll<HTMLElement>('[data-registration-deadline]')].map(element => {
     const detail = element.closest<HTMLElement>('.registration-deadline-detail');
-    const label = detail?.querySelector('dt');
+    const label = detail?.querySelector('[data-registration-deadline-label]') ?? detail?.querySelector('dt');
     return { element, detail, label, labelText: label?.textContent };
   });
   if (!deadlines.length) return;

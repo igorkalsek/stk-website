@@ -83,3 +83,49 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
     await expect(deadline.locator('.registration-deadline-absolute')).toBeVisible();
   });
 }
+
+
+for (const language of ['sl', 'en'] as const) for (const width of [320, 390, 430, 768, 1440]) {
+  test(`Premium deadline and personal tools on Silvestrski tek (${language}, ${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.clock.setFixedTime(new Date('2026-12-29T19:00:00Z'));
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' && route.request().method() === 'GET' ? route.continue() : route.abort());
+    await page.goto(`${language === 'sl' ? '/tek' : '/en/races'}/2026/r000274-silvestrski-tek/`);
+    const deadline = page.locator('.registration-deadline-detail').filter({ has: page.locator('[data-deadline-kind="registration"]') });
+    const relative = deadline.locator('[data-registration-deadline]');
+    const menu = deadline.locator('[data-registration-deadline-calendar]');
+    const terms = deadline.locator('.registration-deadline-terms');
+    const date = deadline.locator('.registration-deadline-absolute');
+    await expect(relative).toHaveText(language === 'sl' ? 'Danes' : 'Today');
+    await expect(relative).toHaveCSS('border-radius', '999px');
+    await expect(deadline).toHaveClass(/deadline-today/);
+    await expect(deadline).toHaveCSS('border-bottom-width', '1px');
+    await expect(deadline.locator('dt svg')).toBeVisible();
+    await expect(terms).toBeVisible();
+    await expect(menu).toBeVisible();
+    const cardBox = (await deadline.boundingBox())!;
+    const dateBox = (await date.boundingBox())!;
+    const badgeBox = (await relative.boundingBox())!;
+    const termsBox = (await terms.boundingBox())!;
+    const summaryBox = (await menu.locator('summary').boundingBox())!;
+    expect(termsBox.y).toBeGreaterThanOrEqual(Math.max(dateBox.y+dateBox.height, badgeBox.y+badgeBox.height));
+    expect(summaryBox.y).toBeGreaterThanOrEqual(termsBox.y+termsBox.height);
+    expect(summaryBox.y+summaryBox.height).toBeLessThan(cardBox.y+cardBox.height);
+    expect(termsBox.height).toBeGreaterThanOrEqual(44);
+    expect(summaryBox.height).toBeGreaterThanOrEqual(44);
+    await menu.locator('summary').click();
+    await expect(menu.locator('a')).toHaveCount(3);
+    await expect(menu.locator('a').first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const heroFacts = page.locator('.event-detail-hero-facts-secondary .hero-fact-icon svg');
+    await expect(heroFacts).toHaveCount(2);
+    expect(await heroFacts.nth(0).innerHTML()).not.toEqual(await heroFacts.nth(1).innerHTML());
+    const panel = page.locator('.event-detail-my-race-panel');
+    const heading = panel.locator('.event-detail-my-race-heading h2');
+    const titleBox = (await heading.boundingBox())!;
+    const titleLine = await heading.evaluate(el => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize)*1.5);
+    expect(titleBox.height).toBeLessThanOrEqual(titleLine+2);
+    await expect(panel.locator('[data-saved-race-button]')).toBeVisible();
+    await expect(panel.locator('[data-race-status-control]')).toBeVisible();
+  });
+}

@@ -7507,3 +7507,133 @@ main.rg-detail, main.obzorje-profile > .event-detail-top-section { padding-top: 
 .search-event-primary-actions .official-results-control > .button { width: 100%; white-space: normal; }
 .mr-passport-entry .official-results-control { margin-block: .35rem; }
 .mr-passport-entry .official-results-control > .button { max-width: 100%; }
+
+/* Race profile: explicitly distinguish hero facts and keep registration deadlines
+   easy to scan, including on narrow touch screens. No other deadline surface changes. */
+.event-detail-hero-facts-secondary .event-detail-hero-fact dd {
+  display: flex;
+  align-items: flex-start;
+  gap: .4rem;
+  min-width: 0;
+}
+.event-detail-hero-facts-secondary .event-detail-hero-fact dd::before { content: none; }
+.event-detail-hero-facts-secondary .hero-fact-icon { display: inline-flex; flex: none; margin-top: .05rem; }
+.event-detail-hero-facts-secondary .hero-fact-icon svg { width: 1.05rem; height: 1.05rem; }
+.event-detail-hero-facts-secondary .event-detail-hero-fact dd > span:last-child { min-width: 0; }
+
+.event-detail-panel .event-detail-list > .registration-deadline-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .5rem;
+  padding: .8rem;
+  min-width: 0;
+  border: 1px solid #d5e0e0;
+  border-radius: .85rem;
+  background: #f7faf9;
+  opacity: 1;
+}
+.event-detail-panel .event-detail-list > .registration-deadline-detail.deadline-soon,
+.event-detail-panel .event-detail-list > .registration-deadline-detail.deadline-today {
+  border-color: #d3a469;
+  background: #fffbf3;
+}
+.event-detail-panel .event-detail-list > .registration-deadline-detail.deadline-past {
+  border-color: #d5e0e0;
+  background: #f5f6f6;
+}
+.event-detail-panel .registration-deadline-detail dt {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  color: #355960;
+}
+.event-detail-panel .registration-deadline-detail:is(.deadline-soon, .deadline-today) dt { color: #805018; }
+.event-detail-panel .registration-deadline-detail dd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .35rem .5rem;
+}
+.event-detail-panel .registration-deadline-detail .registration-deadline-absolute {
+  font-size: clamp(1rem, 3.9vw, 1.13rem);
+  font-weight: 800;
+  color: var(--deep-teal);
+}
+.event-detail-panel .registration-deadline-detail .registration-deadline-relative {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border: 0;
+  border-radius: 999px;
+  padding: .24rem .55rem;
+  background: #e4efec;
+  color: #28564e;
+  font-size: .79rem;
+  font-weight: 750;
+  opacity: 1;
+  white-space: normal;
+}
+.event-detail-panel .registration-deadline-detail .registration-deadline-relative:empty { display: none; }
+.event-detail-panel .registration-deadline-detail .registration-deadline-relative:is(.deadline-soon, .deadline-today) {
+  color: #78440e;
+  background: #f9e3b2;
+}
+.event-detail-panel .registration-deadline-detail .registration-deadline-relative.deadline-past { color: #475b60; background: #e4e9e9; }
+.event-detail-panel .registration-deadline-detail :is(.registration-deadline-terms, [data-deadline-v2-source], .deadline-calendar-menu) {
+  flex: 1 1 100%;
+  min-width: 0;
+  margin: 0;
+}
+.event-detail-panel .registration-deadline-detail :is(.registration-deadline-terms, [data-deadline-v2-source], .deadline-calendar-menu > summary) {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  border-top: 1px solid #dce5e3;
+  color: #1c505b;
+  font-size: .875rem;
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.event-detail-panel .registration-deadline-detail:is(.deadline-soon, .deadline-today) :is(.registration-deadline-terms, [data-deadline-v2-source], .deadline-calendar-menu > summary) {
+  border-top-color: #e9dcc8;
+}
+.event-detail-panel .registration-deadline-detail .deadline-calendar-menu > summary { cursor: pointer; list-style: none; }
+.event-detail-panel .registration-deadline-detail .deadline-calendar-menu > summary::-webkit-details-marker { display: none; }
+.event-detail-panel .registration-deadline-detail :is(.registration-deadline-terms, .deadline-calendar-menu > summary)::after {
+  content: '';
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  width: 6px; height: 6px;
+  flex: none;
+  margin-inline-start: auto;
+  margin-inline-end: .25rem;
+  transform: rotate(-45deg);
+}
+.event-detail-panel .registration-deadline-detail .deadline-calendar-menu[open] > summary::after { transform: rotate(45deg); }
+.event-detail-panel .registration-deadline-detail .deadline-calendar-actions { margin-top: 0; }
+.event-detail-panel .registration-deadline-detail .deadline-calendar-actions a { min-height: 44px; align-items: center; }
+.event-detail-panel .registration-deadline-detail :is(.registration-deadline-terms, [data-deadline-v2-source], .deadline-calendar-menu > summary):focus-visible {
+  outline: 2px solid var(--deep-teal);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.event-detail-panel .registration-deadline-detail [hidden],
+[data-past-profile] .event-detail-panel .registration-deadline-detail :is([data-race-upcoming-only], [data-deadline-v2-source]) { display: none; }
+
+@media (max-width: 900px) {
+  .event-detail-my-race-panel .event-detail-my-race-heading {
+    display: grid;
+    align-content: center;
+    justify-content: start;
+    gap: .2rem;
+    min-width: 0;
+  }
+  .event-detail-my-race-panel .saved-race-button { align-self: start; white-space: normal; }
+  .event-detail-my-race-panel .race-status-control select { min-width: 0; width: 100%; }
+}
+@media (max-width: 520px) {
+  .event-detail-main-column > .event-detail-my-race-panel:first-child { padding: .8rem; gap: .5rem; }
+}
