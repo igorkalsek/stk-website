@@ -37,6 +37,7 @@ const icons = {
   calendar: 'M4 6h16v15H4zM8 3v6m8-6v6M4 11h16m-11 5 2 2 4-4',
   backup: 'M4 13v7h16v-7M12 4v11m-4-4 4 4 4-4',
   organizer: 'M4 21h16M6 21V8l6-5 6 5v13m-8 0v-6h4v6',
+  headphones: 'M3 14v-3a9 9 0 0 1 18 0v3M3 13h3v7H5a2 2 0 0 1-2-2v-5Zm18 0h-3v7h1a2 2 0 0 0 2-2v-5Z',
   start: 'M4 20h16M8 16V4m8 12V4M5 7l3-3 3 3m2 0 3-3 3 3'
 };
 
@@ -53,6 +54,11 @@ type NewsItem = {
 };
 
 const news = [
+  {
+    id: 'race-stories', date: '2026-12-29', icon: 'headphones', href: `${racePrefix}2027/r000002-knap-trail-2027-slovenski-zimski-trail/`,
+    sl: { title: 'Zgodbe slovenskih tekov', description: 'Spoznajte ljudi, proge in zgodbe v ozadju slovenskih tekov. Na izbranih profilih vas čakajo Podcasti.', cta: 'Odkrijte zgodbo Knap Traila' },
+    en: { title: 'Stories behind Slovenia’s races', description: 'Discover the people, routes and stories behind Slovenian races. Selected race profiles feature podcasts in Slovenian.', cta: 'Explore the Knap Trail story' }
+  },
   {
     id: 'race-themes', date: '2026-12-27', icon: 'compass', href: en ? '/en/running-races/calendar-2027/' : '/teki/koledar-2027/',
     sl: { title: 'Raziščite teke po temah', description: 'Odkrijte trail, gorske in cestne teke, desetke ter polmaratone s potrjenimi dogodki iz koledarja 2027.', cta: 'Raziščite teke' },
@@ -176,7 +182,8 @@ const dataLead=sortedNews.find(item=>item.id==='data-partnership');
 const myStkLead=sortedNews.find(item=>item.id==='moj-stk-premium');
 // A permanent compact discovery entry replaces the launch link without adding a featured news card.
 const themeNews=sortedNews.find(item=>item.id==='race-themes');
-const featuredNews=[...(dataLead?[dataLead]:[]),...(myStkLead?[myStkLead]:[]),...sortedNews.filter(item=>item.id!=='data-partnership'&&item.id!=='race-day'&&item.id!=='moj-stk-premium'&&item.id!=='race-themes')].slice(0,myStkLead?4:3);
+const storiesNews=sortedNews.find(item=>item.id==='race-stories');
+const featuredNews=[...(dataLead?[dataLead]:[]),...(myStkLead?[myStkLead]:[]),...sortedNews.filter(item=>item.id!=='data-partnership'&&item.id!=='race-day'&&item.id!=='moj-stk-premium'&&item.id!=='race-themes'&&item.id!=='race-stories')].slice(0,myStkLead?4:3).map(item=>item.id==='official-results'&&storiesNews?storiesNews:item);
 const groups = [
   { archive: false, items: featuredNews },
   { archive: true, items: sortedNews.filter(item=>!featuredNews.includes(item)) }
@@ -367,6 +374,8 @@ const expiresOn = (date: string) =>
     font-weight: 800;
   }
   .news-card h3 { margin: .55rem 0 .35rem; font-size: 1.08rem; line-height: 1.22; }
+  .news-grid > li[data-news-entry="race-stories"] .news-card { border-color:#b9d1c7; background:linear-gradient(120deg,#f5faf7,#fff9ec); box-shadow:inset 3px 0 #d9a64e; }
+  .news-grid > li[data-news-entry="race-stories"] .news-icon { color:#28565a; background:#e2eee8; }
   .news-grid > li[data-news-entry="moj-stk-premium"] .news-card {border-color:#c3a05b;background:linear-gradient(120deg,#fff9e8,#f1f8f1);box-shadow:0 3px 14px #80652a18;}
   .news-grid > li:first-child .news-card h3 { font-size: 1.32rem; }
   .news-card p, .news-archive p { margin: 0; color: #37565e; line-height: 1.42; }

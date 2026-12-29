@@ -80,10 +80,10 @@ for (const version of versions) for (const width of [320, 390, 768, 1440]) {
       const cards = news.locator('.news-grid').getByRole('article');
       await expect(cards).toHaveCount(3);
       expect(await news.locator('.news-grid > li').evaluateAll((items) => items.map((item) => item.getAttribute('data-news-entry'))))
-        .toEqual(['data-partnership', 'group-runs-refresh', 'official-results']);
+        .toEqual(['data-partnership', 'group-runs-refresh', 'race-stories']);
       await expect(cards.nth(0).getByRole('link')).toHaveAttribute('href', `${version.organizerHref}#data-partnership`);
       await expect(cards.nth(1).getByRole('link')).toHaveAttribute('href', version.lang === 'sl' ? '/skupinski-teki/' : '/en/group-runs/');
-      await expect(cards.nth(2).getByRole('link')).toHaveAttribute('href', `${version.finder}?year=2026&results=1`);
+      await expect(cards.nth(2).getByRole('link')).toHaveAttribute('href', `${version.lang === 'sl' ? '/tek/' : '/en/races/'}2027/r000002-knap-trail-2027-slovenski-zimski-trail/`);
       const mainBox = await cards.nth(0).boundingBox();
       const secondaryBox = await cards.nth(1).boundingBox();
       const resultsBox = await cards.nth(2).boundingBox();
@@ -102,10 +102,11 @@ for (const version of versions) for (const width of [320, 390, 768, 1440]) {
       await expect(archive).toHaveAttribute('open', '');
       await expect(archive.locator('[data-news-entry="family-refresh"]').getByRole('link')).toHaveAttribute('href', version.familyHref);
       await expect(archive.locator('[data-news-entry="race-themes"]').getByRole('link')).toHaveAttribute('href', version.lang==='sl' ? '/teki/koledar-2027/' : '/en/running-races/calendar-2027/');
+      await expect(archive.locator('[data-news-entry="official-results"]').getByRole('link')).toHaveAttribute('href', `${version.finder}?year=2026&results=1`);
       const dates = await archive.locator('time').evaluateAll((items) => items.map((item) => item.getAttribute('datetime')));
-      expect(dates.slice(0, 16)).toEqual(['2026-12-27', '2026-12-25', '2026-12-19', '2026-12-19', '2026-12-16', '2026-12-16', '2026-12-16', '2026-12-03', '2026-12-02', '2026-12-02', '2026-12-01', '2026-11-30', '2026-11-29', '2026-11-29', '2026-11-27', '2026-11-21']);
+      expect(dates.slice(0, 17)).toEqual(['2026-12-27', '2026-12-25', '2026-12-24', '2026-12-19', '2026-12-19', '2026-12-16', '2026-12-16', '2026-12-16', '2026-12-03', '2026-12-02', '2026-12-02', '2026-12-01', '2026-11-30', '2026-11-29', '2026-11-29', '2026-11-27', '2026-11-21']);
       const nearby = await page.locator('.feature-discovery-link[href$="#finder-nearby"]').count();
-      expect(dates.slice(16)).toEqual(nearby ? ['2026-11-13'] : []);
+      expect(dates.slice(17)).toEqual(nearby ? ['2026-11-13'] : []);
       await expect(summary).toBeFocused();
       expect(await summary.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('solid');
       const urls = await news.getByRole('link').evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));
@@ -130,7 +131,12 @@ test.describe('news freshness in a different browser time zone', () => {
     const visibleBadges = page.locator('.home-news .news-badge:visible');
     await expect(visibleBadges).toHaveCount(0);
     await expect(page.locator('.news-grid [data-news-entry="data-partnership"] .news-badge')).toBeHidden();
-    await expect(page.locator('.news-grid [data-news-entry="official-results"] .news-badge')).toBeHidden();
+    await expect(page.locator('.news-grid [data-news-entry="race-stories"] .news-badge')).toBeHidden();
+    await page.clock.runFor(1_000);
+    await expect(visibleBadges).toHaveCount(2);
+    await page.clock.setSystemTime(new Date('2026-12-28T22:59:59Z'));
+    await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+    await expect(visibleBadges).toHaveCount(2);
     await page.clock.runFor(1_000);
     await expect(visibleBadges).toHaveCount(3);
 
@@ -143,7 +149,7 @@ test.describe('news freshness in a different browser time zone', () => {
     await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
     await expect(visibleBadges).toHaveCount(3);
     await page.clock.runFor(1_000);
-    await expect(visibleBadges).toHaveCount(1);
+    await expect(visibleBadges).toHaveCount(2);
     await page.clock.setSystemTime(new Date('2027-01-20T22:59:59Z'));
     await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
     await expect(visibleBadges).toHaveCount(1);
@@ -168,12 +174,12 @@ test.describe('news freshness in a different browser time zone', () => {
     const archive = page.locator('.news-archive > li');
     const keys = (items: typeof cards) => items.evaluateAll((elements) => elements.map((item) => item.getAttribute('data-news-entry')));
     expect(await keys(cards)).toEqual(['organizers', 'data-partnership', 'group-runs-refresh']);
-    await expect(archive.first()).toHaveAttribute('data-news-entry', 'official-results');
+    await expect(archive.first()).toHaveAttribute('data-news-entry', 'race-stories');
     await expect(cards.first().locator('.news-badge')).toBeHidden();
 
     await cards.first().getByRole('link').focus();
     await page.clock.runFor(1_000);
-    expect(await keys(cards)).toEqual(['data-partnership', 'group-runs-refresh', 'official-results']);
+    expect(await keys(cards)).toEqual(['data-partnership', 'group-runs-refresh', 'race-stories']);
     await expect(archive.first()).toHaveAttribute('data-news-entry', 'race-themes');
     await expect(page.locator('.feature-discovery-news summary')).toBeFocused();
   });
