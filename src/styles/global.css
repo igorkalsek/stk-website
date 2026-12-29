@@ -7635,5 +7635,6 @@ main.rg-detail, main.obzorje-profile > .event-detail-top-section { padding-top: 
   .event-detail-my-race-panel .race-status-control select { min-width: 0; width: 100%; }
 }
 @media (max-width: 520px) {
-  .event-detail-main-column > .event-detail-my-race-panel:first-child { padding: .8rem; gap: .5rem; }
+  .event-detail-main-column > .event-detail-my-race-panel:first-child { padding: .65rem; gap: .4rem; }
+  .event-detail-panel .event-detail-list > .registration-deadline-detail { padding: .7rem .8rem; gap: .4rem; }
 }
