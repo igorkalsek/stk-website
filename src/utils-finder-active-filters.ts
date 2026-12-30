@@ -126,7 +126,10 @@ export const getFinderRecoverySuggestions = (
     return { filter, order, ...suggestion };
   })
   .filter((suggestion) => suggestion.resultCount > 0)
-  .sort((a, b) => Number(Boolean(b.replacement)) - Number(Boolean(a.replacement)) || b.resultCount - a.resultCount || a.order - b.order)
+  // A typed race/place/region is intentional. Keep it when another one-filter
+  // relaxation restores results, even if removing the text would produce more.
+  // Within those tiers preserve the existing replacement/count ordering.
+  .sort((a, b) => Number(a.filter.kind === 'q') - Number(b.filter.kind === 'q') || Number(Boolean(b.replacement)) - Number(Boolean(a.replacement)) || b.resultCount - a.resultCount || a.order - b.order)
   .slice(0, Math.min(3, Math.max(0, limit)))
   .map(({ order: _order, ...suggestion }) => suggestion);
 

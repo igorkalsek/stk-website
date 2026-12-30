@@ -56,7 +56,7 @@ describe('finder no-results recovery utility', () => {
     assert.deepEqual(suggestions.map(({ filter, resultCount }) => [filter.kind, resultCount]), [['region', 1]]);
   });
 
-  it('sorts multiple recoveries by result count, uses active-filter order for ties, and caps the list at three', () => {
+  it('keeps intentional text ahead of broad text removal, then sorts by result count and caps at three', () => {
     const suggestions = getFinderRecoverySuggestions(
       { q: 'missing', region: 'Gorenjska', distance: 'up-to-5', family: true, quick: ['trail'], sort: 'registration-min' },
       'en',
@@ -64,7 +64,7 @@ describe('finder no-results recovery utility', () => {
         !state.q ? 'q' : !state.region ? 'region' : state.distance === 'all' ? 'distance' : !state.family ? 'family' : !state.quick.length ? 'quick' : 'none'
       ] ?? 0)
     );
-    assert.deepEqual(suggestions.map(({ filter, resultCount }) => [filter.kind, resultCount]), [['q', 8], ['region', 5], ['distance', 5]]);
+    assert.deepEqual(suggestions.map(({ filter, resultCount }) => [filter.kind, resultCount]), [['region', 5], ['distance', 5], ['family', 3]]);
     assert.equal(suggestions.some(({ filter }) => filter.kind === 'sort'), false);
   });
 
@@ -74,7 +74,7 @@ describe('finder no-results recovery utility', () => {
       'en',
       (state) => !state.q ? 4 : !state.family ? 3 : !state.quick.length ? 2 : 0
     );
-    assert.deepEqual(suggestions.map(({ filter }) => filter.kind), ['q', 'family', 'quick']);
+    assert.deepEqual(suggestions.map(({ filter }) => filter.kind), ['family', 'quick', 'q']);
   });
 
   it('formats safe localized query, quick-pick, and result-count labels', () => {
@@ -86,6 +86,16 @@ describe('finder no-results recovery utility', () => {
     assert.equal(formatFinderRecoveryAction(quick, 'sl', '2 dogodka'), 'Odstranite "Trail izzivi" · 2 dogodka');
     assert.equal(formatFinderRecoveryAction(family, 'en', '1 race'), 'Remove Family-friendly · 1 race');
     assert.equal(formatFinderRecoveryAction(region, 'sl', '3 dogodki'), 'Odstranite Regija: Gorenjska · 3 dogodki');
+  });
+
+  it('preserves a named race when dropping the wrong month finds only that race', () => {
+    const suggestions = getFinderRecoverySuggestions({ year: '2027', q: 'Bled', month: '03', family: true }, 'sl', state => {
+      if (state.year !== '2027' || !state.family) return 0;
+      if (!state.q && state.month === '03') return 9;
+      if (state.q === 'Bled' && !state.month) return 1;
+      return 0;
+    }, {}, 2);
+    assert.deepEqual(suggestions.map(({ filter, resultCount }) => [filter.kind, resultCount]), [['month', 1], ['q', 9]]);
   });
 
   it('returns no suggestion when no single removal restores results', () => {
