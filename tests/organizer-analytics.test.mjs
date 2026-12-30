@@ -10,6 +10,7 @@ test('organizer placement values use the backend contract and fail safely', () =
   assert.equal(normalizeOrganizerPlacement('workflow'), 'organizer_workflow');
   assert.equal(normalizeOrganizerPlacement('hero'), 'organizer_home');
   assert.equal(normalizeOrganizerPlacement('main'), 'organizer_home');
+  assert.equal(normalizeOrganizerPlacement('planner_early'), 'organizer_planner');
   assert.equal(normalizeOrganizerPlacement('planner_final'), 'organizer_planner');
   assert.equal(normalizeOrganizerPlacement(undefined), 'unknown');
 });
@@ -101,6 +102,7 @@ test('delegated organizer clicks emit once, remain navigable, avoid external ana
       ['find_race', 'main', 'organizer_home'],
       ['find_race', 'confirmation', 'organizer_home'],
       ['find_race', 'planner_final', 'organizer_planner'],
+      ['find_race', 'planner_early', 'organizer_planner'],
       ['confirm_race', 'planner_final', 'organizer_planner'],
       ['add_race', 'main', 'organizer_home']
     ];

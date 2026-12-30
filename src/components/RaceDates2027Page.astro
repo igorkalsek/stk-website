@@ -35,6 +35,9 @@ const formHref=en?'/en/add-or-correct-race/':'/dodaj-ali-popravi-tek/';
       <span class="eyebrow">{en?'FOR ORGANISERS':'ZA ORGANIZATORJE'}</span>
       <h1>{en?'Plan 2027 race dates':'Termini tekov 2027'}</h1>
       <p>{en?'Find out which races STK knows about on your date.':'Preverite, katere teke STK že beleži na izbrani datum.'}</p>
+      <a class="runner-link" href={finderHref} data-organizer-action="find_race" data-organizer-placement="planner_early">
+        {en ? 'Browse confirmed races in 2027' : 'Oglejte si potrjene teke 2027'} <span aria-hidden="true">→</span>
+      </a>
     </ObzorjeHeader>
   </section>
   <div class="section container planning-browser">
@@ -82,9 +85,6 @@ const formHref=en?'/en/add-or-correct-race/':'/dodaj-ali-popravi-tek/';
     <h2 id="next-action">{en?'Have you set your race date?':'Ste določili termin svojega teka?'}</h2>
     <div class="cta-row">
       <a class="button button-primary" href={formHref} data-organizer-action="confirm_race" data-organizer-placement="planner_final">{en?'Add or update a race':'Dodajte ali posodobite tek'}</a>
-      <a class="runner-link" href={finderHref} data-organizer-action="find_race" data-organizer-placement="planner_final">
-        {en ? 'Browse confirmed races in 2027' : 'Oglejte si potrjene teke 2027'} <span aria-hidden="true">→</span>
-      </a>
     </div>
   </section>
 </main>
@@ -102,14 +102,14 @@ const formHref=en?'/en/add-or-correct-race/':'/dodaj-ali-popravi-tek/';
   }
   .runner-link {
     justify-self: start;
-    color: var(--deep-teal);
+    color: #fff;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
     gap: .35rem;
     min-height: 44px;
     text-decoration: underline;
-    text-decoration-color: #467e68;
+    text-decoration-color: #ffda9d;
     text-underline-offset: .25em;
   }
   .runner-link:hover { text-decoration-thickness: 2px; }

@@ -212,7 +212,8 @@ for (const [lang, { routes }] of Object.entries(locales)) {
       });
       for (const action of ['find_race', 'confirm_race']) {
         await page.goto(routes[1] + '?q=private#test');
-        const link = page.locator(`[data-organizer-placement="planner_final"][data-organizer-action="${action}"]`);
+        const placement = action === 'find_race' ? 'planner_early' : 'planner_final';
+        const link = page.locator(`[data-organizer-placement="${placement}"][data-organizer-action="${action}"]`);
         const [request] = await Promise.all([
           page.waitForRequest(r => r.url().startsWith('https://script.google.com/') &&
             r.method() === 'POST' && r.postDataJSON()?.event_type === 'organizer_action_clicked'),

@@ -210,7 +210,13 @@ for (const lang of ['sl', 'en']) {
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute('href', path + '?year=2027');
     await expect(link).toHaveAttribute('data-organizer-action', 'find_race');
-    await expect(link).toHaveAttribute('data-organizer-placement', 'planner_final');
+    await expect(link).toHaveAttribute('data-organizer-placement', 'planner_early');
+    await expect(link).toBeInViewport({ ratio: 1 });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.focus();
+    await expect(link).toBeFocused();
+    expect(await link.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
+    expect(await link.evaluate(el => Boolean(el.compareDocumentPosition(document.querySelector('.planning-comparison')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
     await expect(page.locator('[data-organizer-action="find_race"]')).toHaveCount(1);
     await expect(page.locator('.organizer-final-cta [data-organizer-action="confirm_race"]')).toBeVisible();
   });
