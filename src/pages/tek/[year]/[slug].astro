@@ -179,7 +179,8 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
 
 <BaseLayout socialPreview={socialPreview && event ? { path: socialPreview, alt: `Predogled teka: ${event.title} · ${formatDate(event.date)} · ${event.place}` } : undefined} title={title} description={description} canonicalPath={canonicalPath} canonicalUrl={event ? shareUrl : undefined} alternateLinks={event ? [{ lang: 'sl', href: buildEventDetailPath(event) }, { lang: 'en', href: englishPath }] : []} languageSwitchHref={englishPath}>
   {jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
-  <main class="obzorje-profile race-editorial-profile" data-race-profile data-stk-indexnow-fingerprint={indexNowFingerprint} data-past-profile={isPastRace ? true : undefined} data-finder-return-root data-finder-return-language="sl" data-finder-return-year={year} data-finder-language-detail-path={englishPath}>
+  <main class="obzorje-profile race-editorial-profile" data-race-profile data-stk-indexnow-fingerprint={indexNowFingerprint}
+    data-stk-edition={event ? createHash('sha256').update(JSON.stringify([String(event.year), Number(event.row), event.date, event.naziv_prireditve, event.place])).digest('hex') : undefined} data-past-profile={isPastRace ? true : undefined} data-finder-return-root data-finder-return-language="sl" data-finder-return-year={year} data-finder-language-detail-path={englishPath}>
     {event ? (
       <>
         <section class="section container event-detail-top-section" aria-labelledby="event-detail-title">
