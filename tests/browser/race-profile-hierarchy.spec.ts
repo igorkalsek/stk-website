@@ -32,23 +32,32 @@ for (const language of ['sl', 'en']) for (const width of [390, 768, 1440]) {
     expect((await save.boundingBox())!.y + (await save.boundingBox())!.height).toBeLessThan((await registration.boundingBox())!.y);
     expect(await registration.locator('.registration-deadline-detail dt').allTextContents()).toEqual(language === 'sl' ? ['Rok prijave', 'Cenejša prijava'] : ['Registration deadline', 'Cheaper registration']);
     expect(await page.locator('.event-detail-highlight-text strong').allTextContents()).not.toContain(language === 'sl' ? 'Razdalje' : 'Distances');
-    await expect(page.locator('.event-detail-info-card-grid')).toContainText(language === 'sl' ? 'Višinski vzpon (razdalja ni navedena)' : 'Elevation gain (distance unspecified)');
+    await expect(page.locator('#race-course-arrival')).toContainText(language === 'sl' ? 'Višinski vzpon (razdalja ni navedena)' : 'Elevation gain (distance unspecified)');
     await expect(page.locator('.event-detail-hero-badges')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: language === 'sl' ? 'Družine in otroci' : 'Families and children' })).toBeVisible();
     await expect(page.locator('.event-detail-highlights')).toContainText(language === 'sl' ? 'Brezplačna možnost' : 'Free option');
 
-    // Keyboard order follows the official CTAs and image credits, then personal tools.
+    // Editorial cover credits and section navigation precede the official CTAs.
     const lastOfficial = page.locator('.event-detail-official-actions a:visible').last();
-    await lastOfficial.focus();
     for (const imageCredit of await page.locator('.event-detail-place-image a:visible').all()) {
-      await page.keyboard.press('Tab');
+      await imageCredit.focus();
       await expect(imageCredit).toBeFocused();
+      const before = await imageCredit.evaluate(e => Boolean(e.compareDocumentPosition(document.querySelector('.event-detail-official-actions')!) & Node.DOCUMENT_POSITION_FOLLOWING));
+      expect(before).toBe(true);
     }
+    await lastOfficial.focus();
     await page.keyboard.press('Tab');
+    const edition = page.locator('[data-race-edition-link]');
+    if (await edition.count()) {
+      await expect(edition).toBeFocused();
+      await page.keyboard.press('Tab');
+    }
     await expect(save).toBeFocused();
     expect(await save.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
     await page.keyboard.press('Enter');
     await expect(save).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.race-editorial-personal-detail > summary')).toBeFocused();
     await page.keyboard.press('Tab');
     const status = page.locator('[data-race-status-control]');
     await expect(status).toBeFocused();
@@ -138,8 +147,8 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
       await expect(page.locator('.event-detail-hero-facts dt')).toHaveCount(1);
       await expect(page.locator('.event-detail-surface-chip')).toBeVisible();
       const listBox = (await list.boundingBox())!;
-      const copyBox = (await page.locator('.event-detail-hero-copy').boundingBox())!;
-      expect(listBox.width).toBeCloseTo(copyBox.width, 0);
+      const programBox = (await page.locator('#race-profile-overview').boundingBox())!;
+      expect(listBox.width).toBeCloseTo(programBox.width, 0);
       if (width === 390) {
         await expect(region).toBeInViewport({ ratio: 1 });
       }
@@ -148,11 +157,8 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
         await expect(time).toHaveAttribute('datetime', race.times[i]);
         const timeBox = (await time.boundingBox())!;
         const nameBox = (await row.locator('strong').boundingBox())!;
-        if (width === 390) {
-          expect(timeBox.x).toBeGreaterThanOrEqual(nameBox.x + nameBox.width);
-        } else {
-          expect(timeBox.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height);
-        }
+        // Either compact tiles (time below the name) or a row (time to its right).
+        expect(timeBox.y + .5 >= nameBox.y + nameBox.height || timeBox.x + .5 >= nameBox.x + nameBox.width).toBe(true);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
@@ -325,3 +331,100 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
   });
 }
 
+
+// Editorial profiles: use the three owner-approved density cases and one archive.
+// No real analytics, remote submissions, or private account state.
+for (const language of ['sl', 'en'] as const) for (const width of [320, 390, 768, 1440]) {
+  test(`Editorial profile contract ${language} ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.clock.setFixedTime(new Date('2026-12-30T01:00:00Z'));
+    await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' && route.request().method() === 'GET' ? route.continue() : route.abort());
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const prefix = language === 'sl' ? '/tek' : '/en/races';
+    const cases = [
+      { slug: 'r000074-zimska-tekaska-runda-trboje', starts: 1, story: false, dates: 0 },
+      { slug: 'r000002-knap-trail-2027-slovenski-zimski-trail', starts: 4, story: true, dates: 0 },
+      { slug: 'r000068-i-feel-slovenia-soca-outdoor-festival-2027', starts: 14, story: true, dates: 3 },
+    ];
+    const coverWidths: number[] = [];
+    for (const scenario of cases) {
+      await page.goto(`${prefix}/2027/${scenario.slug}/`);
+      const cover = page.locator('.race-editorial-cover');
+      await expect(cover.locator('h1')).toBeVisible();
+      await expect(cover.locator('[data-organizer-confirmation-badge]')).toHaveCount(0);
+      await expect(page.locator('[data-organizer-confirmation-badge]')).toHaveCount(1);
+      const coverBox = (await cover.boundingBox())!;
+      const titleBox = (await cover.locator('h1').boundingBox())!;
+      coverWidths.push(coverBox.width);
+      expect(coverBox.height).toBeGreaterThanOrEqual(width <= 700 ? 228 : 240);
+      expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(coverBox.x + coverBox.width + 1);
+      expect(titleBox.y + titleBox.height).toBeLessThan(coverBox.y + coverBox.height);
+      const nav = page.locator('.race-editorial-nav');
+      for (const a of await nav.locator('a').all()) {
+        const hash = (await a.getAttribute('href'))!;
+        await expect(page.locator(hash)).toHaveCount(1);
+        expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44 - .01);
+      }
+      const programme = page.locator('.event-detail-start-times');
+      await expect(programme.locator('li')).toHaveCount(scenario.starts);
+      await expect(programme.locator('details.start-day-group')).toHaveCount(scenario.dates);
+      if (scenario.dates) {
+        await expect(programme.locator('details.start-day-group[open]')).toHaveCount(1);
+        // Use stable day indices: a :not([open]) locator re-resolves after an expansion.
+        for (const day of await programme.locator('details.start-day-group').all()) {
+          if (await day.getAttribute('open') === null) await day.locator('summary').click();
+          await expect(day).toHaveAttribute('open', '');
+        }
+        await expect(programme.locator('time:visible')).toHaveCount(14);
+      }
+      await expect(nav.locator('a[href="#race-stories-title"]')).toHaveCount(scenario.story ? 1 : 0);
+      if (scenario.slug.includes("trboje")) {
+        await expect(page.locator(".registration-fee-value")).toHaveText("0 €");
+        await expect(page.locator(".registration-fee-details")).toHaveCount(0);
+        await expect(page.locator(".registration-fee-inline")).toBeVisible();
+        await expect(page.locator(".race-editorial-start-note")).toContainText("Borovnička bar");
+        await expect(page.locator("[data-race-location]")).toHaveAttribute("data-map-kind", "place-search");
+      }
+      if (scenario.story) {
+        await expect(page.locator('[data-race-story-play]')).toHaveCount(1);
+        await expect(page.locator(".race-story-meta")).toHaveCSS("color", "rgb(213, 233, 230)");
+        await expect(page.locator(".race-story-credit")).toHaveCSS("color", "rgb(213, 233, 230)");
+        const more = page.locator('.race-story-more');
+        await more.locator('summary').click();
+        await expect(more.locator('a[data-analytics-link-type="podcast_click"]')).toHaveCount(2);
+      }
+      await expect(page.locator('#race-course-arrival [data-race-location]')).toHaveCount(1);
+      await expect(page.locator('.event-detail-my-race-panel [data-saved-race-button]')).toHaveCount(1);
+      const action = page.locator('.event-detail-primary-actions');
+      expect((await action.boundingBox())!.y).toBeLessThan((await page.locator('.event-detail-my-race-panel').boundingBox())!.y);
+      const tool = page.locator('#race-profile-tools');
+      await expect(tool).not.toHaveAttribute('open');
+      await nav.locator('a[href="#race-profile-tools"]').click();
+      await expect(tool).toHaveAttribute('open', '');
+      await expect(tool.locator('[data-analytics-calendar-type="google"]')).toBeVisible();
+      await expect(page.locator('.event-detail-organizer-panel')).not.toHaveCount(0);
+      await expect(tool.locator('.event-detail-listed-organizer-panel')).toHaveCount(0);
+      if (scenario.slug.includes('knap-trail')) {
+        await expect(page.locator('[data-race-edition-link][data-edition-direction="previous"]')).toHaveCount(1);
+        const previous = page.locator('[data-race-edition-link][data-edition-direction="previous"]');
+        await expect(previous.locator('[data-edition-results]')).toHaveCount(1);
+        const fee = page.locator('.registration-fee-details');
+        await fee.locator('summary').click();
+        await expect(fee.locator('p')).toContainText('90/100/110 €');
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+    expect(Math.max(...coverWidths) - Math.min(...coverWidths)).toBeLessThanOrEqual(1);
+    // Verified archive results are the first official action, not an active registration.
+    await page.goto(`${prefix}/2026/r000267-velenje-trail-2026/`);
+    const official = page.locator('.event-detail-official-actions');
+    const result = official.locator('[data-official-results] a');
+    await expect(result).toHaveAttribute('href', 'https://protime.si/dogodek/velenje-trail-2026/');
+    await expect(result).toBeVisible();
+    await expect(official.locator('a[data-race-upcoming-only]')).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(errors).toEqual([]);
+  });
+}

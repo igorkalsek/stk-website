@@ -45,10 +45,13 @@ starts.forEach((start, index) => {
   if (!last || last.date !== date) groups.push({ date, entries: [{ start, index }] });
   else last.entries.push({ start, index });
 });
+const initiallyOpenDay = Math.max(0, groups.findIndex(group => group.entries.length > 1));
+const DayGroup = groupedDates ? "details" : "div";
 const partial = starts.some(start => !start.time || start.from);
 const dateFormatter = new Intl.DateTimeFormat(isEnglish ? 'en-GB' : 'sl-SI', {
   day: 'numeric', month: 'short', timeZone: 'UTC'
 });
+const dayFormatter = new Intl.DateTimeFormat(isEnglish ? 'en-GB' : 'sl-SI', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 const kindLabels = isEnglish
   ? { hike: 'hike', kids: 'children’s race', family: 'family race', pairs: 'pairs' }
   : { hike: 'pohod', kids: 'otroški tek', family: 'družinski tek', pairs: 'dvojice' };
@@ -59,8 +62,8 @@ const elevationLabel = (value: string) =>
   <h2 id="race-start-times-title">{partial ? (isEnglish ? 'Race programme' : 'Program disciplin') : (isEnglish ? 'Start times' : 'Štarti po disciplinah')}</h2>
   {sharedPlace && <p class="start-shared-place" id="race-start-shared-place"><span>{isEnglish ? 'Shared start' : 'Skupni štart'}:</span> <strong>{sharedPlace}</strong></p>}
   {groups.map(({ date: groupDate, entries }, groupIndex) => (
-    <div class="start-day-group">
-      {groupDate && <p class="start-day-heading" id={`race-start-day-${groupIndex}`}>{dateFormatter.format(new Date(`${groupDate}T00:00:00Z`))}</p>}
+    <DayGroup class="start-day-group" open={groupedDates ? groupIndex === initiallyOpenDay : undefined}>
+      {groupDate && <summary class="start-day-heading" id={`race-start-day-${groupIndex}`}><span>{dayFormatter.format(new Date(`${groupDate}T00:00:00Z`))}</span><small>{entries.length} {isEnglish ? (entries.length === 1 ? "start" : "starts") : (entries.length === 1 ? "štart" : entries.length === 2 ? "štarta" : entries.length < 5 ? "štarti" : "štartov")}{entries.some(({index}) => distances[index]) && " · " + [...new Set(entries.map(({index}) => distances[index]).filter(Boolean))].join(" / ")}{entries.length === 1 && entries[0].start.time ? " · " + (entries[0].start.from ? (isEnglish ? "From " : "Od ") : entries[0].start.tentative ? (isEnglish ? "Provisional " : "Predvidoma ") : "") + entries[0].start.time : ""}</small></summary>}
       {groupPlaces(entries).map(({ place: groupPlace, entries: placeEntries }, placeIndex) => {
         const commonPlace = Boolean(groupPlace && placeEntries.length > 1);
         const headingId = `race-start-place-${groupIndex}-${placeIndex}`;
@@ -91,7 +94,7 @@ const elevationLabel = (value: string) =>
           </ol>
         </div>;
       })}
-    </div>
+    </DayGroup>
   ))}
 </section>
 

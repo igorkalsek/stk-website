@@ -2,11 +2,12 @@
 import type { PublicPlacePhoto } from '../utils-place-photo';
 
 interface Props {
+  hero?: boolean;
   photo: PublicPlacePhoto | null;
   lang: 'sl' | 'en';
 }
 
-const { photo, lang } = Astro.props;
+const { photo, lang, hero = false } = Astro.props;
 const placeLabel = lang === 'sl' ? 'Fotografija kraja, ne nujno štarta teka' : 'Photo of the place, not necessarily the race start';
 const creditLabel = lang === 'sl' ? 'Foto' : 'Photo';
 const cropLabel = lang === 'sl' ? 'Izrez za prikaz' : 'Cropped for display';
@@ -14,7 +15,7 @@ const cropLabel = lang === 'sl' ? 'Izrez za prikaz' : 'Cropped for display';
 {photo && (
   <figure class="stk-place-photo" data-stk-place-photo>
     <div class="stk-place-photo-frame">
-      <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" />
+      <img src={photo.src} alt={photo.alt} loading={hero ? "eager" : "lazy"} decoding="async" />
     </div>
     <figcaption>
       <span>{placeLabel}</span>

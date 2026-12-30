@@ -45,6 +45,7 @@ for (const language of ['sl', 'en']) for (const width of [390, 1440]) {
 
     test('native payload, pending, resolution, cancellation and errors', async ({ page }) => {
       await page.goto(path);
+        await page.locator('#race-profile-tools > summary').click();
       await expect(page.locator('.event-detail-my-race-heading a')).toHaveCount(0);
       await expect(page.locator('.event-detail-share-heading')).toHaveText(sl ? 'Deljenje' : 'Sharing');
       await expect(page.locator('[data-copy-share-text]').first()).toHaveText(sl ? 'Kopiraj opis teka' : 'Copy race summary');
@@ -101,6 +102,7 @@ for (const language of ['sl', 'en']) for (const width of [390, 1440]) {
           if (capability === 'no-canShare') Object.defineProperty(navigator, 'canShare', { value: undefined });
         }, capability);
         await page.goto(path);
+        await page.locator('#race-profile-tools > summary').click();
         if (capability === 'no-canShare') await expect(page.locator('[data-native-share]')).toBeVisible();
         else await expect(page.locator('[data-native-share]')).toBeHidden();
         await expect(page.locator('.event-detail-share-heading')).toHaveCSS(
@@ -127,6 +129,7 @@ for (const language of ['sl', 'en']) for (const width of [390, 1440]) {
           if (clipboard === 'missing') Object.defineProperty(navigator, 'clipboard', { value: undefined });
         }, clipboard);
         await page.goto(path);
+        await page.locator('#race-profile-tools > summary').click();
         const feedback = page.locator('[data-share-feedback]');
         const state = () => page.evaluate(() => window.__sharing);
         await page.locator('[data-copy-share-url]').click();

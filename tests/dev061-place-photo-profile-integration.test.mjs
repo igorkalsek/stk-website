@@ -19,12 +19,12 @@ test('both language profiles keep strict edition identity and select AI before p
     assert.match(source, /binding\.expectedRegion === event\.region/);
     assert.match(source, new RegExp(`selectPublicPlacePhoto\\(photoBinding\\?\\.placeId, placePhotoCatalogue\\.entries, '${lang}'\\)`));
     assert.match(source, /selectRacePlaceAi\(/);
-    assert.match(source, /<PlaceAi image=\{placeAi\} \/>/);
+    assert.match(source, /<PlaceAi image=\{placeAi\} hero \/>/);
     assert.ok(source.indexOf('<PlaceAi image') < source.indexOf('<PlaceAiNotice'), 'visible AI notice must follow the illustration as a caption');
     assert.match(source, new RegExp(`<PlacePhoto photo=\\{placePhoto\\} lang="${lang}"`));
     const imagePosition = source.indexOf('class="event-detail-hero-visual event-detail-place-image"');
     assert.ok(imagePosition >= 0, 'place image must have the hero visual class');
-    assert.ok(imagePosition > source.indexOf('event-detail-primary-actions'), 'place image must follow primary actions in reading order');
+    assert.ok(imagePosition < source.indexOf('event-detail-primary-actions'), 'editorial cover and credits must precede the programme and CTAs');
     assert.ok(imagePosition < source.indexOf('class="event-detail-page-grid"'), 'place image must live inside the profile hero');
     assert.ok(imagePosition < source.indexOf('event-detail-summary-grid'), 'place image must precede optional quick facts');
     assert.ok(imagePosition < source.indexOf('event-detail-info-card-grid'), 'place image must precede registration and route details');
@@ -32,20 +32,20 @@ test('both language profiles keep strict edition identity and select AI before p
   }
 });
 
-test('AI card is 16:9, small, lazy-loaded, responsive and has localized alt text', () => {
+test('AI card is normally 16:9/lazy, with explicit eager editorial cover and localized alt text', () => {
   const source = read('../src/components/PlaceAi.astro');
   assert.match(source, /\{image && \(/);
-  assert.match(source, /loading="lazy"/);
+  assert.match(source, /loading=\{hero \? "eager" : "lazy"\}/);
   assert.match(source, /aspect-ratio: 16 \/ 9/);
   assert.match(source, /sizes=\{image\.responsive && /);
   assert.match(source, /alt=\{image\.alt\}/);
   assert.doesNotMatch(source, /figcaption|position: absolute/);
 });
 
-test('photo component is lazy, responsive, attributed, and has no decorative fallback', () => {
+test('photo component is normally lazy, with explicit eager editorial cover and attribution', () => {
   const source = read('../src/components/PlacePhoto.astro');
   assert.match(source, /\{photo && \(/);
-  assert.match(source, /loading="lazy"/);
+  assert.match(source, /loading=\{hero \? "eager" : "lazy"\}/);
   assert.match(source, /object-fit: cover/);
   assert.match(source, /max-width: 640px/);
   assert.match(source, /photo\.source/);

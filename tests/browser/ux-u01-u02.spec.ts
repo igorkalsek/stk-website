@@ -67,6 +67,7 @@ for (const lang of ['sl', 'en']) {
     test(`U01 single share panel contrast and keyboard ${lang} ${width}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(`${lang === 'sl' ? '/tek' : '/en/races'}/2026/r000256-go4trail/`);
+      await page.locator('#race-profile-tools > summary').click();
       await expect(page.locator('.event-detail-my-race-heading a')).toHaveCount(0);
       const link = page.locator('.event-detail-copy-description-button');
       await expect(link).toHaveText(lang === 'sl' ? 'Kopiraj opis teka' : 'Copy race summary');

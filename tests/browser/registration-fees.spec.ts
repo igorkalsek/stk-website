@@ -38,7 +38,7 @@ for (const language of ['sl', 'en']) for (const width of [390, 768, 1440]) {
           await expect(details).not.toHaveAttribute('open');
           await expect(details.locator('p')).toBeHidden();
           const summary = details.locator('summary');
-          await expect(summary).toHaveText(language === 'sl' ? 'Podrobnosti prijavnine' : 'Entry fee details');
+          await expect(summary).toHaveText(language === 'sl' ? 'Cenik' : 'Fee details');
           await summary.focus();
           await page.keyboard.press('Shift+Tab');
           await page.keyboard.press('Tab');

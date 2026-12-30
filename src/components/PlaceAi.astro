@@ -2,10 +2,11 @@
 import type { ApprovedPlaceAi } from '../utils-place-photo';
 
 interface Props {
+  hero?: boolean;
   image: ApprovedPlaceAi | null;
 }
 
-const { image } = Astro.props;
+const { image, hero = false } = Astro.props;
 ---
 {image && (
   <figure class="stk-place-ai" data-stk-place-ai>
@@ -13,9 +14,9 @@ const { image } = Astro.props;
       <img
         src={image.src}
         srcset={image.responsive && `${image.responsive.thumbnail} 320w, ${image.src} ${image.responsive.width}w`}
-        sizes={image.responsive && '(max-width: 439px) 82vw, 360px'}
+        sizes={image.responsive && (hero ? '(max-width: 1120px) 100vw, 1120px' : '(max-width: 439px) 82vw, 360px')}
         alt={image.alt}
-        loading="lazy"
+        loading={hero ? "eager" : "lazy"}
         decoding="async"
         width={image.responsive?.width ?? 849}
         height={image.responsive?.height ?? 478}

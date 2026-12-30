@@ -1,0 +1,516 @@
+/* Editorial race profile: presentation only; existing edition data, link and
+   analytics contracts are kept. Scoped to SL/EN race details. */
+.race-editorial-profile {
+  --race-ink: #163b43;
+  --race-dark: #103d49;
+  --race-teal: #176860;
+  --race-muted: #526b70;
+  --race-border: #cededb;
+  --race-soft: #e9f4f0;
+  --race-radius: 14px;
+  --race-gap: .75rem;
+}
+.obzorje-profile.race-editorial-profile .event-detail-top-section,
+.obzorje-profile.race-editorial-profile .event-detail-section {
+  max-width: 1160px;
+}
+.obzorje-profile.race-editorial-profile .event-detail-profile-hero {
+  --premium-accent: #ffd28b;
+  --premium-ink: #092f38;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--race-gap);
+  padding: 0;
+  color: var(--race-ink);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.obzorje-profile.race-editorial-profile .event-detail-profile-hero > * { min-width: 0; grid-column: 1 / -1; }
+.race-editorial-cover {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  min-height: 240px;
+  padding: clamp(14px, 2vw, 24px);
+  border-radius: 17px;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(120deg,#0b313c,#195b59);
+}
+/* Full-width place visuals, not event photos. Preserve the existing accessible
+   alt text and credited source; the dark scrim is deliberately high contrast. */
+.obzorje-profile.race-editorial-profile .race-editorial-cover > .event-detail-hero-visual.event-detail-place-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  z-index: -1;
+}
+.race-editorial-cover .stk-place-ai, .race-editorial-cover .stk-place-photo,
+.race-editorial-cover .stk-place-ai-frame, .race-editorial-cover .stk-place-photo-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+.race-editorial-cover :is(.stk-place-ai-frame,.stk-place-photo-frame)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg,rgba(7,38,47,.80),rgba(7,38,47,.62));
+  pointer-events: none;
+}
+.race-editorial-cover :is(.stk-place-ai-frame,.stk-place-photo-frame) img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.race-editorial-cover .event-detail-place-ai-note,
+.obzorje-profile.race-editorial-profile .race-editorial-cover .event-detail-place-image .stk-place-photo figcaption {
+  position: absolute;
+  bottom: .7rem;
+  inset-inline: clamp(14px, 2vw, 24px);
+  margin: 0;
+  color: #fff;
+  font-size: .73rem;
+  line-height: 1.35;
+  background: #0c303bcf;
+  border-radius: 5px;
+  padding: .2rem .4rem;
+  width: fit-content;
+  max-width: calc(100% - 28px);
+}
+.race-editorial-cover :is(.event-detail-place-ai-note,.stk-place-photo figcaption) a { color: #fff; }
+.race-editorial-cover-content {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0;
+  pointer-events: none;
+  padding-bottom: 0;
+}
+.race-editorial-cover-content a { pointer-events: auto; }
+.race-editorial-cover:has(.event-detail-place-ai-note) .race-editorial-cover-content { padding-bottom: 2rem; }
+.race-editorial-cover:has(.stk-place-photo figcaption) .race-editorial-cover-content { padding-bottom: 4.5rem; }
+.obzorje-profile.race-editorial-profile .race-editorial-cover .event-detail-language-switch {
+  justify-content: flex-end;
+  min-height: 0;
+  margin: 0 0 .25rem;
+}
+.obzorje-profile.race-editorial-profile .race-editorial-cover .event-detail-language-switch a {
+  font-size: .84rem;
+  min-height: 44px;
+  color: white;
+  padding: .3rem;
+}
+.obzorje-profile.race-editorial-profile .race-editorial-cover .event-detail-hero-layout {
+  flex: 1;
+  gap: .75rem;
+  align-content: space-between;
+  grid-template-columns: minmax(0,1fr);
+}
+.obzorje-profile.race-editorial-profile .event-detail-hero-overline { gap: .4rem; }
+.obzorje-profile.race-editorial-profile .race-editorial-cover .event-detail-date-card {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .25rem;
+  min-width: 0;
+  border: 0;
+  min-height: 0;
+  padding: .35rem .65rem;
+  color: #18383e;
+  background: #ffd28b;
+  border-radius: 999px;
+  font-weight: 750;
+}
+.obzorje-profile.race-editorial-profile .race-editorial-cover .event-detail-date-card :is(.event-detail-date-card-day,.event-detail-date-card-month,.event-detail-date-card-year) {
+  font-size: .82rem;
+  font-weight: 750;
+  color: #18383e;
+  line-height: 1.2;
+}
+.obzorje-profile.race-editorial-profile .race-editorial-cover .event-detail-surface-chip,
+.race-editorial-date-end {
+  display: inline-flex;
+  color: white;
+  background: #264f58;
+  border-radius: 999px;
+  padding: .33rem .6rem;
+  border: 1px solid #6f959c;
+  font-size: .78rem;
+  font-weight: 700;
+}
+.obzorje-profile.race-editorial-profile .race-editorial-cover h1 {
+  margin: .25rem 0 .7rem;
+  font-size: clamp(1.7rem,3.8vw,2.7rem);
+  line-height: 1.1;
+  letter-spacing: -.025em;
+  color: #fff;
+  overflow-wrap: anywhere;
+  max-width: 88%;
+}
+.obzorje-profile.race-editorial-profile .race-editorial-place {
+  margin: 0;
+  color: #fff;
+}
+.obzorje-profile.race-editorial-profile .race-editorial-place .event-detail-hero-fact dd {
+  color: #fff;
+  font-size: .95rem;
+  font-weight: 650;
+}
+.obzorje-profile.race-editorial-profile .race-editorial-place .event-detail-hero-fact dt {
+  color: #fff;
+}
+.obzorje-profile.race-editorial-profile .race-editorial-nav {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border: 1px solid var(--race-border);
+  border-radius: 12px;
+  background: #fff;
+}
+.race-editorial-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  padding: .45rem .25rem;
+  min-height: 44px;
+  min-width: 0;
+  text-align: center;
+  color: var(--race-ink);
+  text-decoration: none;
+  font-size: .9rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.race-editorial-nav a:is(:hover,:focus-visible) { color: var(--race-teal); text-decoration: underline; }
+.race-editorial-nav a:first-child { border-bottom: 3px solid var(--race-teal); border-radius: 12px 0 0 12px; }
+.obzorje-profile.race-editorial-profile :is(#race-profile-overview,#race-course-arrival,#race-stories-title,#race-profile-tools,#race-notes) { scroll-margin-block-start: 6rem; }
+.race-editorial-program { display: grid; gap: .5rem; }
+.race-editorial-program:not(:has(> *)) { min-height: 0; }
+.obzorje-profile.race-editorial-profile .race-editorial-fact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr));
+  gap: .5rem;
+  margin: 0;
+}
+.obzorje-profile.race-editorial-profile .race-editorial-fact-grid .event-detail-hero-fact {
+  background: #fff;
+  border: 1px solid var(--race-border);
+  border-radius: 12px;
+  padding: .65rem .8rem;
+  min-width: 0;
+}
+.obzorje-profile.race-editorial-profile .race-editorial-fact-grid dt { color: var(--race-muted); }
+.obzorje-profile.race-editorial-profile .race-editorial-fact-grid dd {
+  display: flex;
+  align-items: baseline;
+  gap: .4rem;
+  color: var(--race-ink);
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+.obzorje-profile.race-editorial-profile .race-editorial-fact-grid .hero-fact-icon { color: var(--race-teal); flex: none; }
+.obzorje-profile.race-editorial-profile .race-editorial-fact-grid .hero-fact-icon svg { width: 1rem; height: 1rem; }
+.obzorje-profile.race-editorial-profile .event-detail-notes-link { color: var(--race-teal); min-height:44px; display:inline-flex; align-items:center; }
+.obzorje-profile.race-editorial-profile .event-detail-start-times { border: 0; margin: 0; padding: 0; }
+.obzorje-profile.race-editorial-profile .event-detail-start-times h2 {
+  position: static;
+  clip: auto;
+  clip-path: none;
+  width: auto;
+  height: auto;
+  white-space: normal;
+  overflow: visible;
+  font-size: .9rem;
+  letter-spacing: 0;
+  font-weight: 750;
+  margin: 0 0 .4rem;
+  color: var(--race-ink);
+}
+.obzorje-profile.race-editorial-profile .event-detail-start-times ol {
+  gap: .5rem;
+  grid-template-columns: repeat(var(--start-columns),minmax(0,1fr));
+}
+.obzorje-profile.race-editorial-profile .event-detail-start-times li {
+  background: #fff;
+  border: 1px solid var(--race-border);
+  border-radius: 12px;
+  padding: .65rem .8rem;
+  gap: .3rem;
+  min-width: 0;
+}
+.obzorje-profile.race-editorial-profile .event-detail-start-times :is(.start-details,.start-caption,.start-place,.start-date) { color: var(--race-ink); }
+.obzorje-profile.race-editorial-profile .event-detail-start-times :is(.start-elevation,.start-shared-place,.start-group-place,.start-shared-place span,.start-group-place span) { color: var(--race-muted); }
+.obzorje-profile.race-editorial-profile .event-detail-start-times .start-details { font-size: 1.25rem; }
+.obzorje-profile.race-editorial-profile .event-detail-start-times .start-details :is(.start-distance,.start-elevation) { white-space: normal; }
+.obzorje-profile.race-editorial-profile .event-detail-start-times time,
+.obzorje-profile.race-editorial-profile .event-detail-start-times time[data-start-label]::before { color: var(--race-teal); }
+.obzorje-profile.race-editorial-profile .event-detail-start-times :is(.start-qualifier,.start-unconfirmed) { color: #805018; }
+.obzorje-profile.race-editorial-profile .event-detail-start-times details.start-day-group {
+  border: 1px solid var(--race-border);
+  background: #fff;
+  border-radius: 12px;
+  padding: .65rem;
+}
+.obzorje-profile.race-editorial-profile .event-detail-start-times summary.start-day-heading {
+  border: 0;
+  color: var(--race-ink);
+  padding: 0 .3rem;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .3rem .6rem;
+  min-height:44px;
+  cursor:pointer;
+  list-style:none;
+  font-size: .95rem;
+  font-weight: 750;
+}
+.obzorje-profile.race-editorial-profile .event-detail-start-times summary.start-day-heading small { color: var(--race-muted); font-weight: 600; }
+.obzorje-profile.race-editorial-profile .event-detail-start-times details[open] .start-day-heading { margin-bottom: .45rem; }
+.obzorje-profile.race-editorial-profile .event-detail-start-times details.start-day-group li { background: #f5faf8; }
+.obzorje-profile.race-editorial-profile .event-detail-hero-badges { margin: 0; gap: .5rem; }
+.obzorje-profile.race-editorial-profile .event-detail-hero-chip {
+  background: #fff;
+  color: var(--race-ink);
+  border: 1px solid var(--race-border);
+}
+.obzorje-profile.race-editorial-profile .event-detail-hero-chip strong { color: var(--race-teal); }
+.obzorje-profile.race-editorial-profile .event-detail-status-row { margin: 0; }
+.obzorje-profile.race-editorial-profile .event-detail-status-pill { color: var(--race-ink); background: #e2eeea; border: 1px solid var(--race-border); }
+.obzorje-profile.race-editorial-profile .event-detail-primary-actions { margin: 0; }
+.obzorje-profile.race-editorial-profile .event-detail-official-actions { gap: .5rem; }
+.obzorje-profile.race-editorial-profile .event-detail-official-actions .button-primary {
+  background: #ffd28b; color: #092f38;
+}
+.obzorje-profile.race-editorial-profile .event-detail-primary-actions :is(.event-detail-affiliate-disclosure,.race-edition-link,.race-edition-link:visited,.race-edition-link:hover) { color: var(--race-ink); }
+.obzorje-profile.race-editorial-profile .event-detail-primary-actions .race-edition-result-icon { color: #8b5a16; }
+.obzorje-profile.race-editorial-profile .event-detail-primary-actions .race-edition-link:focus-visible { outline-color: var(--race-teal); }
+.obzorje-profile.race-editorial-profile .event-detail-section { padding-top: var(--race-gap); }
+.obzorje-profile.race-editorial-profile .event-detail-page-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: var(--race-gap);
+  align-items: start;
+}
+.race-editorial-participation,
+.obzorje-profile.race-editorial-profile .event-detail-main-column,
+.obzorje-profile.race-editorial-profile .event-detail-action-panel {
+  display: grid;
+  gap: var(--race-gap);
+  min-width: 0;
+}
+.obzorje-profile.race-editorial-profile .event-detail-action-panel {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  position: static;
+}
+.obzorje-profile.race-editorial-profile :is(.event-detail-panel,.event-detail-tools-panel,.event-detail-organizer-panel,.event-detail-my-race-panel) {
+  padding: clamp(.85rem,1.5vw,1.15rem);
+  border: 1px solid var(--race-border);
+  border-radius: var(--race-radius);
+  background: #fff;
+  box-shadow: none;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.obzorje-profile.race-editorial-profile :is(.event-detail-panel,.event-detail-tools-panel,.event-detail-organizer-panel,.event-detail-my-race-panel) h2 {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  color: var(--race-ink);
+  font-size: clamp(1.12rem,1.7vw,1.32rem);
+  line-height: 1.25;
+  letter-spacing: -.01em;
+  margin: 0;
+}
+.obzorje-profile.race-editorial-profile :is(.event-detail-panel,.event-detail-tools-panel,.event-detail-organizer-panel) h2 .action-icon { color: var(--race-teal); flex: none; }
+.obzorje-profile.race-editorial-profile :is(.event-detail-my-race-panel,.event-detail-tools-panel,.event-detail-family-callout) { background: var(--race-soft); }
+.obzorje-profile.race-editorial-profile .event-detail-organizer-tools { background: #fbf8ef; }
+.obzorje-profile.race-editorial-profile .event-detail-organizer-panel { margin: 0; }
+.obzorje-profile.race-editorial-profile .event-detail-listed-organizer-panel { align-content: start; }
+.obzorje-profile.race-editorial-profile .event-detail-listed-organizer-panel h2 { font-size: .84rem; text-transform: uppercase; letter-spacing: .04em; color: var(--race-muted); }
+.obzorje-profile.race-editorial-profile .event-detail-my-race-panel { grid-template-columns: minmax(0,1fr) auto; align-items:start; }
+.obzorje-profile.race-editorial-profile .event-detail-my-race-heading { display: grid; gap:.2rem; min-width:0; }
+.obzorje-profile.race-editorial-profile .event-detail-my-race-actions { display: contents; }
+.obzorje-profile.race-editorial-profile .event-detail-my-race-panel .saved-race-button { align-self: start; justify-self:end; min-height:44px; width:auto; max-width:100%; }
+.race-editorial-personal-detail { grid-column: 1 / -1; border-top: 1px solid var(--race-border); }
+.obzorje-profile.race-editorial-profile .event-detail-my-race-panel .race-status-control { margin: .25rem 0; }
+.obzorje-profile.race-editorial-profile .event-detail-my-race-panel .race-status-control select { width:100%; min-width:0; min-height:44px; }
+.obzorje-profile.race-editorial-profile .event-detail-my-race-panel > :not(.event-detail-my-race-heading):not(.event-detail-my-race-actions):not(.race-editorial-personal-detail) { grid-column:1 / -1; }
+.race-editorial-personal-detail[open] > :not(summary) { margin-block: .4rem; }
+.obzorje-profile.race-editorial-profile .event-detail-info-card-grid .event-detail-list > div {
+  grid-template-columns: minmax(0,1fr);
+}
+.obzorje-profile.race-editorial-profile .race-editorial-fee-row .registration-fee-numeric {
+  display: inline-block;
+  color: var(--race-ink);
+  font-weight: 800;
+  font-size: clamp(1.25rem,2.1vw,1.7rem);
+  letter-spacing: -.025em;
+  line-height: 1.2;
+}
+.obzorje-profile.race-editorial-profile .race-editorial-fee-row .registration-fee-details summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--race-teal);
+  font-weight: 750;
+}
+.obzorje-profile.race-editorial-profile .race-editorial-course-arrival > :is(.race-course,.race-location-card) {
+  padding: .65rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--race-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.obzorje-profile.race-editorial-profile .race-editorial-course-arrival :is(.race-course,.race-location-card) h3 { font-size: 1rem; font-weight: 700; }
+.obzorje-profile.race-editorial-profile .race-editorial-course-arrival .race-location-card h3 .action-icon { color: var(--race-teal); }
+.obzorje-profile.race-editorial-profile .race-stories {
+  color: #fff;
+  border-color: #244e58;
+  background: #103d49;
+}
+.obzorje-profile.race-editorial-profile .race-stories :is(h2,h3,.race-story-summary,.race-story-more summary) { color: #fff; }
+.obzorje-profile.race-editorial-profile .race-stories h2 .action-icon,
+.obzorje-profile.race-editorial-profile .race-stories :is(.race-story-chapter strong,.race-story-links a,.race-story-close) { color: #ffd28b; }
+.obzorje-profile.race-editorial-profile .race-stories :is(.race-story-meta,.race-story-credit,.race-story-chapter,.race-story-note) { color: #d3e7e4; }
+.obzorje-profile.race-editorial-profile .race-stories .race-story-open {
+  color: #15353e;
+  background:#ffd28b;
+  border-color:#ffd28b;
+}
+.obzorje-profile.race-editorial-profile .race-stories .race-story-open span { color: #15353e; }
+.obzorje-profile.race-editorial-profile .race-stories a:focus-visible,
+.obzorje-profile.race-editorial-profile .race-stories summary:focus-visible { outline:2px solid #ffd28b; outline-offset:3px; }
+.obzorje-profile.race-editorial-profile .race-story-more summary { min-height:44px; padding-block:.6rem; }
+.obzorje-profile.race-editorial-profile :is(.race-editorial-disclosure,.race-editorial-personal-detail) > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap:.5rem;
+  min-height:44px;
+  color: var(--race-ink);
+  font-weight: 700;
+  cursor:pointer;
+  list-style:none;
+}
+.obzorje-profile.race-editorial-profile :is(.race-editorial-disclosure,.race-editorial-personal-detail) > summary::-webkit-details-marker,
+.obzorje-profile.race-editorial-profile .start-day-heading::-webkit-details-marker { display:none; }
+.obzorje-profile.race-editorial-profile :is(.race-editorial-disclosure,.race-editorial-personal-detail) > summary::after,
+.obzorje-profile.race-editorial-profile .start-day-heading::after {
+  content:'';
+  flex:0 0 8px;
+  height:8px;
+  width:8px;
+  border:solid currentColor;
+  border-width:0 2px 2px 0;
+  transform:rotate(45deg);
+  margin-inline-start:auto;
+  margin-inline-end:.25rem;
+}
+.obzorje-profile.race-editorial-profile :is(.race-editorial-disclosure,.race-editorial-personal-detail,.start-day-group)[open] > summary::after { transform:rotate(225deg); }
+.obzorje-profile.race-editorial-profile :is(.race-editorial-disclosure,.race-editorial-personal-detail) > summary:focus-visible,
+.obzorje-profile.race-editorial-profile .start-day-heading:focus-visible,
+.obzorje-profile.race-editorial-profile .race-editorial-nav a:focus-visible { outline: 2px solid var(--race-teal); outline-offset: 2px; border-radius:4px; }
+.obzorje-profile.race-editorial-profile .race-editorial-disclosure[open] > summary { margin-bottom:.45rem; }
+.obzorje-profile.race-editorial-profile .event-detail-disclaimer { margin: 0; }
+@media (min-width: 901px) {
+  .obzorje-profile.race-editorial-profile .event-detail-page-grid { grid-template-columns: minmax(0,58fr) minmax(0,42fr); grid-template-rows: auto 1fr; }
+  .obzorje-profile.race-editorial-profile .race-editorial-participation { grid-column: 2; grid-row: 1; }
+  .obzorje-profile.race-editorial-profile .event-detail-main-column { grid-column:1; grid-row:1 / 3; }
+  .obzorje-profile.race-editorial-profile .event-detail-action-panel { grid-column:2; grid-row:2; }
+}
+@media (max-width: 700px) {
+  .race-editorial-cover { min-height:228px; padding:14px; }
+  .obzorje-profile.race-editorial-profile .race-editorial-cover h1 { max-width:100%; font-size:clamp(1.6rem,6.6vw,1.85rem); }
+  .race-editorial-cover:has(.stk-place-photo figcaption) .race-editorial-cover-content { padding-bottom:6rem; }
+  .obzorje-profile.race-editorial-profile .event-detail-start-times ol { grid-template-columns:minmax(0,1fr); gap:.45rem; }
+  .obzorje-profile.race-editorial-profile .event-detail-start-times li { grid-template-columns:minmax(0,1fr) auto; }
+  .obzorje-profile.race-editorial-profile .event-detail-start-times li + li { border-top:1px solid var(--race-border); }
+  .obzorje-profile.race-editorial-profile .event-detail-start-times time { max-width: 8rem; }
+  .obzorje-profile.race-editorial-profile .event-detail-my-race-panel { grid-template-columns:minmax(0,1fr) auto; }
+  .obzorje-profile.race-editorial-profile .event-detail-my-race-panel .saved-race-button { min-width:44px; }
+}
+@media (max-width: 360px) {
+  .obzorje-profile.race-editorial-profile .event-detail-my-race-panel { grid-template-columns:minmax(0,1fr); }
+  .obzorje-profile.race-editorial-profile .event-detail-my-race-panel .saved-race-button { justify-self:stretch; width:100%; }
+}
+
+/* Credits are the only links behind the cover content; keep them tappable. */
+.obzorje-profile.race-editorial-profile .race-editorial-cover .event-detail-place-ai-note,
+.obzorje-profile.race-editorial-profile .race-editorial-cover .stk-place-photo figcaption { z-index: 2; }
+.obzorje-profile.race-editorial-profile .event-detail-official-actions .button:focus-visible { outline:2px solid #176860; outline-offset:3px; }
+.obzorje-profile.race-editorial-profile .race-editorial-cover .event-detail-hero-copy { min-width:0; }
+.obzorje-profile.race-editorial-profile .event-detail-hero-visual.event-detail-place-image a { outline-offset:2px; }
+@media (min-width: 375px) and (max-width: 700px) {
+  .obzorje-profile.race-editorial-profile .event-detail-start-times:not(:has(details.start-day-group)) ol:has(> li:nth-child(2)):not(:has(.start-place,.start-qualifier,.start-date,.start-unconfirmed)) {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .obzorje-profile.race-editorial-profile .event-detail-start-times:not(:has(details.start-day-group)) ol:has(> li:nth-child(2)):not(:has(.start-place,.start-qualifier,.start-date,.start-unconfirmed)) li {
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+  }
+  .obzorje-profile.race-editorial-profile .event-detail-start-times:not(:has(details.start-day-group)) ol:has(> li:nth-child(2)):not(:has(.start-place,.start-qualifier,.start-date,.start-unconfirmed)) time {
+    justify-content:flex-start;
+    text-align:start;
+    max-width:none;
+  }
+}
+@media (max-width: 360px) {
+  .obzorje-profile.race-editorial-profile .event-detail-my-race-panel .saved-race-button { grid-column:1; grid-row:2; justify-self:stretch; width:100%; }
+  .obzorje-profile.race-editorial-profile .event-detail-my-race-panel .race-status-control { grid-template-columns:minmax(0,1fr); }
+}
+
+.obzorje-profile.race-editorial-profile .race-editorial-utility { display:flex; justify-content:space-between; align-items:center; gap: .5rem; min-width:0; }
+.obzorje-profile.race-editorial-profile .race-editorial-utility :is(.event-detail-language-switch,.event-detail-breadcrumb) { margin:0; }
+.obzorje-profile.race-editorial-profile .race-editorial-utility .event-detail-language-switch a { color:var(--race-teal); display:inline-flex; align-items:center; min-height:44px; font-size:.84rem; }
+.obzorje-profile.race-editorial-profile .race-editorial-utility .eyebrow { color:var(--race-muted); }
+.obzorje-profile.race-editorial-profile .race-editorial-cover .event-detail-hero-layout { align-content:space-between; }
+.obzorje-profile.race-editorial-profile .race-editorial-cover .event-detail-hero-copy { align-self:end; }
+.obzorje-profile.race-editorial-profile .event-detail-start-times summary.start-day-heading small { flex:1 1 11rem; overflow-wrap:anywhere; }
+
+.obzorje-profile.race-editorial-profile .race-editorial-course-arrival :is(.race-course,.race-location-card) h3 { margin:0; display:flex; align-items:center; gap:.45rem; color:var(--race-ink); line-height:1.25; }
+
+/* The story component has locally scoped, more specific text colors. Match the
+   dark editorial treatment without reducing contrast of creator/language/source. */
+.obzorje-profile.race-editorial-profile .race-stories .race-story-copy .race-story-meta,
+.obzorje-profile.race-editorial-profile .race-stories .race-story-copy .race-story-credit,
+.obzorje-profile.race-editorial-profile .race-stories .race-story-copy .race-story-note { color:#d5e9e6; }
+.obzorje-profile.race-editorial-profile .race-editorial-fee-row .registration-fee-inline { font-size:.88rem; line-height:1.55; margin:.5rem 0 0; color:var(--race-muted); white-space:pre-line; }
+.obzorje-profile.race-editorial-profile .race-editorial-fee-row .registration-fee-free-badge {
+  display:inline-block; padding:.25rem .55rem; margin-inline-start:.55rem; border-radius:999px; background:#e2f1e8; color:#176860; font-weight:700; font-size:.8rem; vertical-align:middle;
+}
+.obzorje-profile.race-editorial-profile .race-editorial-start-note { margin:.3rem 0; color:var(--race-ink); font-size:.92rem; }
+.obzorje-profile.race-editorial-profile .race-editorial-fee-row .registration-fee-value:not(.registration-fee-numeric) { color:var(--race-ink); font-size:1rem; line-height:1.4; font-weight:700; }
+.obzorje-profile.race-editorial-profile .event-detail-start-times ol:has(> li:only-child) > li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+.obzorje-profile.race-editorial-profile .event-detail-start-times ol:has(> li:only-child) > li time { justify-content:flex-end; }
+.obzorje-profile.race-editorial-profile .event-detail-primary-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+.obzorje-profile.race-editorial-profile .event-detail-primary-actions .event-detail-official-actions { flex:1 1 14rem; min-width:0; }
+.obzorje-profile.race-editorial-profile .event-detail-primary-actions .event-detail-affiliate-disclosure { flex-basis:100%; }
+.obzorje-profile.race-editorial-profile .event-detail-primary-actions .race-edition-link-row { margin:0; }
+.obzorje-profile.race-editorial-profile .event-detail-listed-organizer-panel { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .6rem; }
+.obzorje-profile.race-editorial-profile .event-detail-listed-organizer-panel h2 { flex:1 1 100%; }
+.obzorje-profile.race-editorial-profile .event-detail-listed-organizer-panel p { flex:1 1 11rem; margin:0; font-size:.88rem; font-weight:600; color:var(--race-ink); }
+.obzorje-profile.race-editorial-profile .event-detail-listed-organizer-panel .button { width:auto; min-width:44px; min-height:44px; flex:0 1 auto; font-size:.82rem; padding:.4rem .7rem; }
+.obzorje-profile.race-editorial-profile .race-editorial-summary-hint { color:var(--race-muted); font-weight:500; font-size:.8rem; flex:1 1 100%; line-height:1.3; }
+.obzorje-profile.race-editorial-profile :is(.event-detail-tools-panel,.event-detail-organizer-tools) .race-editorial-disclosure > summary,
+.obzorje-profile.race-editorial-profile .event-detail-tools-panel > summary { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.25rem .5rem; }
+.obzorje-profile.race-editorial-profile .race-editorial-summary-hint { grid-column:1; }
+.obzorje-profile.race-editorial-profile :is(.event-detail-tools-panel,.event-detail-organizer-tools) summary:has(.race-editorial-summary-hint)::after { grid-column:2; grid-row:1 / 3; align-self:center; }
+.obzorje-profile.race-editorial-profile .event-detail-my-race-panel .race-editorial-personal-detail[open] > :not(summary) { margin-block:.15rem; }
+@media (min-width:901px) {
+  .obzorje-profile.race-editorial-profile .event-detail-primary-actions .event-detail-official-actions:has(> a:only-of-type):not(:has([data-official-results])) { flex:0 1 18rem; }
+}

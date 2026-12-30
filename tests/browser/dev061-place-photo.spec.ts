@@ -56,7 +56,7 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     await expect(page.locator('[data-stk-place-photo]')).toHaveCount(0);
     await expect(img).toHaveAttribute('src', `/images/places/ai/${place.asset}`);
     await expect(img).toHaveAttribute('alt', lang === 'sl' ? place.altSl : place.altEn);
-    await expect(img).toHaveAttribute('loading', 'lazy');
+    await expect(img).toHaveAttribute('loading', 'eager');
     if ('responsive' in place && place.responsive) {
       await expect(img).toHaveAttribute('srcset', `/images/places/ai/${place.asset.replace('.webp', '-thumb.webp')} 320w, /images/places/ai/${place.asset} 960w`);
       await expect(img).toHaveAttribute('height', '540');
@@ -73,13 +73,12 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     expect(imageBox!.y).toBeGreaterThanOrEqual(hero.y);
     expect(imageBox!.y + imageBox!.height).toBeLessThanOrEqual(hero.y + hero.height + 1);
     const actions = await page.locator('.event-detail-primary-actions').boundingBox();
-    if (width <= 900) {
-      expect(imageBox!.y).toBeGreaterThanOrEqual(actions!.y + actions!.height);
-    } else {
-      const title = (await page.locator('.event-detail-hero-copy').boundingBox())!;
-      expect(imageBox!.x).toBeGreaterThanOrEqual(title.x + title.width);
-      expect(imageBox!.y).toBeLessThan(actions!.y);
-    }
+    const title = (await page.locator('#event-detail-title').boundingBox())!;
+    expect(imageBox!.y).toBeLessThan(title.y);
+    expect(title.y + title.height).toBeLessThanOrEqual(imageBox!.y + imageBox!.height);
+    expect(title.x).toBeGreaterThanOrEqual(imageBox!.x);
+    expect(title.x + title.width).toBeLessThanOrEqual(imageBox!.x + imageBox!.width + 1);
+    expect(imageBox!.y + imageBox!.height).toBeLessThanOrEqual(actions!.y);
     const summary = page.locator('.event-detail-main-column > .event-detail-panel');
     if (await summary.count()) {
       const summaryBox = await summary.first().boundingBox();
@@ -90,9 +89,10 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
       const registrationBox = await registration.boundingBox();
       expect(imageBox!.y + imageBox!.height).toBeLessThanOrEqual(registrationBox!.y);
     }
-    expect(frame!.width).toBeLessThanOrEqual(360);
+    expect(frame!.width).toBeCloseTo(imageBox!.width, 0);
     expect(frame!.width).toBeGreaterThan(200);
-    expect(Math.abs(frame!.width / frame!.height - 16 / 9)).toBeLessThan(0.05);
+    expect(frame!.height).toBeCloseTo(imageBox!.height, 0);
+    expect(await img.evaluate(el => getComputedStyle(el).objectFit)).toBe("cover");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
     await expect(card.locator('figcaption')).toHaveCount(0);
@@ -102,9 +102,9 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     await expect(notice).toContainText(lang === 'sl' ? 'AI-upodobitev resničnega kraja' : 'AI depiction of a real place');
     await expect(notice.getByRole('link')).toHaveAccessibleName(lang === 'sl' ? 'Viri podob' : 'Credits (in Slovenian)');
     const noticeBox = await notice.boundingBox();
-    // The AI notice now follows the image so the visual hierarchy stays consistent.
-    expect(noticeBox!.y).toBeGreaterThanOrEqual(imageBox!.y + imageBox!.height);
-    expect(noticeBox!.y - (imageBox!.y + imageBox!.height)).toBeLessThan(32);
+    // The credited image is the editorial cover; attribution remains visible at its bottom.
+    expect(noticeBox!.y).toBeGreaterThan(title.y + title.height);
+    expect(noticeBox!.y + noticeBox!.height).toBeLessThanOrEqual(imageBox!.y + imageBox!.height + 1);
   });
 }
 
