@@ -196,7 +196,8 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
 
 <BaseLayout socialPreview={socialPreview && event ? { path: socialPreview, alt: `Race preview: ${event.title} · ${formatDate(event.date)} · ${event.place}` } : undefined} title={title} description={description} lang="en" canonicalPath={canonicalPath} canonicalUrl={event ? shareUrl : undefined} alternateLinks={event ? [{ lang: 'sl', href: slovenePath }, { lang: 'en', href: buildEnglishEventDetailPath(event) }] : []} languageSwitchHref={slovenePath} brandHref="/en/" brandLabel="Slovenski Tekaški Koledar - English home" navLabel="Main navigation" menuLabel="Menu">
   {jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
-  <main class="obzorje-profile race-editorial-profile" data-race-profile data-stk-indexnow-fingerprint={indexNowFingerprint} data-past-profile={isPastRace ? true : undefined} data-finder-return-root data-finder-return-language="en" data-finder-return-year={year} data-finder-language-detail-path={slovenePath}>
+  <main class="obzorje-profile race-editorial-profile" data-race-profile data-stk-indexnow-fingerprint={indexNowFingerprint}
+    data-stk-edition={event ? createHash('sha256').update(JSON.stringify([String(event.year), Number(event.row), event.date, event.naziv_prireditve, event.place])).digest('hex') : undefined} data-past-profile={isPastRace ? true : undefined} data-finder-return-root data-finder-return-language="en" data-finder-return-year={year} data-finder-language-detail-path={slovenePath}>
     {event ? (
       <>
         <section class="section container event-detail-top-section" aria-labelledby="event-detail-title">

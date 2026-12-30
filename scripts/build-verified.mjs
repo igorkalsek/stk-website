@@ -65,6 +65,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       const count = verifyBuild(dir);
       validateReceipt(JSON.parse(readFileSync(join(dir, receipt), 'utf8')));
       console.log(`[STK] Verified ${count} SL/EN race profiles; build complete.`);
+      // Advisory only. Keep the existing hard build checks and IndexNow independent.
+      try {
+        const { shadow } = await import('./release-shadow.mjs');
+        console.log('[STK] DEV-063', JSON.stringify(await shadow(dir)));
+      } catch { console.warn('[STK] DEV-063 UNKNOWN'); }
     }
     catch (error) { console.error(`[STK] ${error.message}`); process.exitCode = 1; }
   }
