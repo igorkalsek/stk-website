@@ -278,7 +278,7 @@ for (const lang of ['sl', 'en'] as const) for (const width of [390, 1280, 1440])
     const panel = page.locator('[data-edition-start-maps]');
     await expect(panel).toHaveCount(1);
     await expect(panel).toHaveAttribute('data-map-kind','multi-start');
-    await expect(page.locator('.event-detail-main-column [data-edition-start-maps]')).toHaveCount(1);
+    await expect(page.locator('#race-course-arrival [data-edition-start-maps]')).toHaveCount(1);
     await expect(page.locator('.event-detail-location-panel')).toHaveCount(1);
     const links = panel.locator('[data-analytics-link-type="map_click"]');
     await expect(links).toHaveCount(2);
@@ -373,7 +373,7 @@ for (const lang of ['sl', 'en'] as const) for (const width of [390, 1440]) {
     await expect(page.locator('.event-detail-location-panel')).toHaveCount(1);
     const panel = page.locator('[data-edition-start-maps]');
     await expect(panel).toHaveAttribute('data-map-kind','roadbook');
-    await expect(page.locator('.event-detail-main-column [data-edition-start-maps]')).toHaveCount(1);
+    await expect(page.locator('#race-course-arrival [data-edition-start-maps]')).toHaveCount(1);
     const links = panel.getByRole('link');
     await expect(links).toHaveCount(2);
     await expect(links.nth(0)).toHaveAccessibleName(lang === 'sl' ? /Sobota.*Piazza della Borsa/ : /Saturday.*Piazza della Borsa/);
