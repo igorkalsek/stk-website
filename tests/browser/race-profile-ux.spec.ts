@@ -540,3 +540,16 @@ for(const language of ['sl','en'] as const)for(const width of [320,390,1440]) {
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+// Registration arrival is an explicitly verified venue, not a surveyed start.
+for (const language of ['sl', 'en'] as const) for (const width of [390,1440]) {
+  test(`Silvestrski tek school registration map ${language} ${width}px`, async ({page}) => {
+    await page.setViewportSize({width,height:900});
+    await page.goto(`${language === 'sl' ? '/tek' : '/en/races'}/2026/r000274-silvestrski-tek/`);
+    const card = page.locator('[data-race-location]');
+    await expect(card).toHaveAttribute('data-map-kind','verified-arrival');
+    await expect(card).toContainText('Javornik 35');
+    await expect(card).toContainText(language === 'sl' ? 'Prijave' : 'Registration');
+    await expect(card.locator('a')).toHaveAttribute('href','https://www.google.com/maps/search/?api=1&query=46.5435779%2C14.9706729');
+  });
+}

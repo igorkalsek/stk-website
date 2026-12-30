@@ -99,11 +99,13 @@ for (const place of places) for (const lang of ['sl', 'en'] as const) for (const
     const notice = page.locator('.event-detail-place-ai-note');
     await expect(notice).toHaveCount(1);
     await expect(notice).toBeVisible();
-    await expect(notice).toContainText(lang === 'sl' ? 'AI-upodobitev resničnega kraja' : 'AI depiction of a real place');
+    await expect(notice).toContainText(lang === 'sl' ? 'AI-ilustracija ·' : 'AI illustration ·');
     await expect(notice.getByRole('link')).toHaveAccessibleName(lang === 'sl' ? 'Viri podob' : 'Credits (in Slovenian)');
     const noticeBox = await notice.boundingBox();
     // The credited image is the editorial cover; attribution remains visible at its bottom.
     expect(noticeBox!.y).toBeGreaterThan(title.y + title.height);
+    expect(noticeBox!.x + noticeBox!.width).toBeGreaterThan(imageBox!.x + imageBox!.width - 30);
+    expect(parseFloat(await notice.evaluate(el => getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(11);
     expect(noticeBox!.y + noticeBox!.height).toBeLessThanOrEqual(imageBox!.y + imageBox!.height + 1);
   });
 }
