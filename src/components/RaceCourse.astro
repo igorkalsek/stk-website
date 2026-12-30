@@ -13,7 +13,7 @@ const elevation = rows.find((item) => !item.url);
 
 {heading && (
   <section class="info-card event-detail-panel race-course" aria-labelledby="race-course-heading" data-gpx-section={links.length > 0 || undefined}>
-    <h2 id="race-course-heading"><span class="action-icon" set:html={renderActionIcon('route')}></span> {heading}</h2>
+    <h3 id="race-course-heading"><span class="action-icon" set:html={renderActionIcon('route')}></span> {heading}</h3>
     {route && (
       <a class="race-course-link" href={route.url} target="_blank" rel="noopener noreferrer" data-analytics-link-type={route.analyticsType} aria-label={route.ariaLabel}>{route.value}</a>
     )}

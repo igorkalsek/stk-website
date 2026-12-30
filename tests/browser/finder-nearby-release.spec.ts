@@ -244,7 +244,7 @@ for (const lang of ['sl', 'en'] as const) for (const width of [390, 1280]) {
       await expect(page.locator('.event-detail-main-column [data-race-location]')).toHaveCount(1);
       await expect(page.locator('.event-detail-action-panel [data-race-location]')).toHaveCount(0);
       await expect(card).toHaveAttribute('data-map-kind', precision === 'start' ? 'verified-start' : precision === 'arrival' ? 'verified-arrival' : precision === 'missing' ? 'place-search' : 'approximate');
-      await expect(card.locator('h2 svg')).toHaveAttribute('aria-hidden','true');
+      await expect(card.locator('h3 svg')).toHaveAttribute('aria-hidden','true');
       await expect(map).toHaveCount(1);
       const expected = buildNearbyMapLink(event, NEARBY_EDITION_LOCATIONS, lang);
       await expect(map).toHaveAttribute('href', expected.url);

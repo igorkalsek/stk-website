@@ -65,6 +65,7 @@ for (const width of [390, 430, 768, 1440]) {
         await page.goto(`${lang === 'sl' ? '/tek' : '/en/races'}/2026/${slug}/`);
         const badge = page.locator('[data-organizer-confirmation-badge]');
         if (confirmed) await expect(badge).toBeVisible(); else await expect(badge).toBeHidden();
+        await page.locator('.event-detail-organizer-tools > details > summary').click();
         const cta = page.locator('[data-organizer-confirmation-cta]');
         if (confirmed) await expect(cta).toBeHidden(); else await expect(cta).toBeVisible();
         if (!confirmed) {
@@ -138,16 +139,9 @@ for (const lang of ['sl', 'en']) for (const width of [390, 1440]) {
         const badge = page.locator('[data-organizer-confirmation-badge]');
         await expect(badge).toHaveCount(1);
         await expect(badge).toHaveText(lang === 'sl' ? '✓ Podatke potrdil organizator' : '✓ Data confirmed by organizer');
-        expect(await badge.evaluate(e => e.previousElementSibling?.id)).toBe('event-detail-title');
-        // Profiles with structured starts legitimately place their start-times section
-        // between the confirmation badge and the remaining hero facts.
-        expect(await badge.evaluate(e => {
-          const next = e.nextElementSibling;
-          return next?.classList.contains('event-detail-hero-facts') ||
-            (next?.classList.contains('event-detail-start-times') &&
-              next.nextElementSibling?.classList.contains('event-detail-hero-facts'));
-        })).toBe(true);
-        await expect(page.locator('.event-detail-organizer-panel [data-organizer-confirmation-badge]')).toHaveCount(0);
+        await expect(page.locator('.race-editorial-cover [data-organizer-confirmation-badge]')).toHaveCount(0);
+        await expect(page.locator('.event-detail-organizer-tools [data-organizer-confirmation-badge]')).toHaveCount(1);
+        await page.locator('.event-detail-organizer-tools > details > summary').click();
         const cta = page.locator('[data-organizer-confirmation-cta]');
         if (mode === 'confirmed') {
           await expect(badge).toBeVisible();
@@ -155,11 +149,12 @@ for (const lang of ['sl', 'en']) for (const width of [390, 1440]) {
           const positions = await page.evaluate(() => {
             const title = document.querySelector('#event-detail-title')!.getBoundingClientRect();
             const badge = document.querySelector('[data-organizer-confirmation-badge]')!.getBoundingClientRect();
-            const facts = document.querySelector('.event-detail-hero-facts')!.getBoundingClientRect();
-            return { titleBottom: title.bottom, badgeTop: badge.top, badgeBottom: badge.bottom, factsTop: facts.top };
+            const organizer = document.querySelector('.event-detail-organizer-tools')!.getBoundingClientRect();
+            return { titleBottom: title.bottom, badgeTop: badge.top, badgeBottom: badge.bottom, organizerTop: organizer.top, organizerBottom: organizer.bottom };
           });
           expect(positions.badgeTop).toBeGreaterThanOrEqual(positions.titleBottom);
-          expect(positions.factsTop).toBeGreaterThan(positions.badgeBottom);
+          expect(positions.badgeTop).toBeGreaterThanOrEqual(positions.organizerTop);
+          expect(positions.badgeBottom).toBeLessThanOrEqual(positions.organizerBottom);
         } else {
           await expect(badge).toBeHidden();
           await expect(cta).toBeVisible();
@@ -202,6 +197,7 @@ for (const mismatch of ['year', 'event-id']) {
     await expect(page.locator('[data-organizer-confirmation-cta]')).toHaveAttribute(
       mismatch === 'year' ? 'data-year' : 'data-event-id', mismatch === 'year' ? '2027' : 'R000011');
     await expect(page.locator('[data-organizer-confirmation-badge]')).toBeVisible();
+    await page.locator('.event-detail-organizer-tools > details > summary').click();
     await expect(page.locator('[data-organizer-confirmation-cta]')).toBeVisible();
     await expect(page.locator('.event-detail-organizer-actions a').last()).toBeVisible();
   });

@@ -24,7 +24,7 @@ const openLabel = en ? 'Open map' : 'Odpri zemljevid';
 {(multiStartMap || mapLink?.url) && (
   <section class="info-card event-detail-panel race-location-card event-detail-location-panel" aria-labelledby="race-location-heading" data-race-location data-map-kind={kind} data-edition-start-maps={multiStartMap ? true : undefined}>
     <div class="race-location-copy" data-map-precision>
-      <h2 id="race-location-heading"><span class="action-icon" set:html={renderActionIcon(icon)}></span>{heading}</h2>
+      <h3 id="race-location-heading"><span class="action-icon" set:html={renderActionIcon(icon)}></span>{heading}</h3>
       {multiStartMap ? (
         <p class="muted-note event-detail-map-note">
           {multiStartMap.note ?? (
@@ -61,7 +61,7 @@ const openLabel = en ? 'Open map' : 'Odpri zemljevid';
     padding: clamp(.75rem, 1.5vw, 1rem);
   }
   .race-location-copy { min-width: 0; }
-  .race-location-copy h2 {
+  .race-location-copy h3 {
     display: flex;
     align-items: center;
     gap: .45rem;

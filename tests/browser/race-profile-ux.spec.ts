@@ -53,7 +53,7 @@ for (const language of ['sl', 'en']) {
           const course = document.querySelector('.race-course');
           const stories = document.querySelector('[data-race-stories]');
           const before = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-          return (!course || before(course, card)) && (!stories || before(card, stories));
+          return (!course || before(course, card)) && (!stories || before(stories, card));
         });
         expect(order).toBe(true);
         const content = await page.locator('.event-detail-main-column').boundingBox();
@@ -156,7 +156,8 @@ for (const language of ['sl', 'en']) {
         else await expect(registrationPrompt).toBeVisible();
 
         if (profile.combined) {
-          await expect(page.getByRole('heading', { name: language === 'sl' ? 'Arhivske opombe' : 'Archive notes' })).toBeVisible();
+          await expect(page.locator('#race-notes summary')).toBeVisible();
+          await expect(page.locator('#race-notes summary')).toContainText(language === 'sl' ? 'Arhivske opombe' : 'Archive notes');
           const archiveHeading = page.getByRole('heading', { name: language === 'sl' ? 'Arhiv prijav' : 'Registration archive' });
           await expect(archiveHeading).toBeVisible();
           const registration = archiveHeading.locator('..');
@@ -191,6 +192,7 @@ for (const language of ['sl', 'en']) {
         await save.click(); await expect(save).toHaveAttribute('aria-pressed', 'false');
         await expect(page.locator('[data-analytics-calendar-type="google"]')).toHaveAttribute('href', /calendar\.google\.com/);
         await expect(page.locator('[data-analytics-calendar-type="ics"]')).toHaveAttribute('download', /\.ics$/);
+        await page.locator('#race-profile-tools > summary').click();
         await page.locator('[data-copy-share-url]').click();
         await expect(page.locator('[data-share-feedback]')).toContainText(language === 'sl' ? 'kopirana' : 'copied');
       }
@@ -238,6 +240,7 @@ for (const language of ['sl', 'en']) {
         expect((await readParams(outlook)).get('allday')).toBe(icsStart.includes('VALUE=DATE') ? 'true' : 'false');
         expect(decodeURIComponent((await ics.getAttribute('href'))!)).toContain(icsStart);
         for (const link of [google, ics, outlook]) await expect(link).toHaveAccessibleName(/\S/);
+        await page.locator('#race-profile-tools > summary').click();
         await google.focus();
         await expect(google).toBeFocused();
         expect(await google.evaluate(link => getComputedStyle(link).outlineStyle)).not.toBe('none');
@@ -404,7 +407,10 @@ for (const language of ['sl', 'en']) for (const width of [320, 390, 1440]) {
     await expect(programme.locator('.start-day-heading')).toHaveCount(3);
     await expect(programme.locator('li')).toHaveCount(9);
     await expect(programme.locator('time')).toHaveCount(9);
-    await expect(programme.locator('time[datetime="2027-04-24T00:00"]')).toBeVisible();
+    const midnight = programme.locator('time[datetime="2027-04-24T00:00"]');
+    const midnightDay = programme.locator('details.start-day-group').filter({ has: page.locator('time[datetime="2027-04-24T00:00"]') });
+    if (await midnightDay.getAttribute('open') === null) await midnightDay.locator('summary').click();
+    await expect(midnight).toBeVisible();
     const centurion = programme.locator('li').filter({ hasText: 'Centurion' });
     await expect(centurion.locator('.start-distance')).toHaveText('100 km');
     await expect(centurion.locator('.start-elevation')).toHaveText(sl ? '· 4.195 m+' : '· 4,195 m+');
@@ -419,6 +425,7 @@ for (const language of ['sl', 'en']) for (const width of [320, 390, 1440]) {
     await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
     await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' && route.request().method() === 'GET' ? route.continue() : route.abort());
     await page.goto(`${prefix}/2027/r000008-utvv-i-feel-slovenia-2027/`);
+    await page.locator('#race-profile-tools > summary').click();
     const panel = page.locator('[data-race-calendar-panel]');
     const picker = panel.locator('[data-discipline-calendar-select]');
     const google = panel.locator('[data-analytics-calendar-type="google"]');
@@ -447,6 +454,7 @@ for (const language of ['sl', 'en']) for (const width of [320, 390, 1440]) {
     expect(await query(google, 'dates')).toBe('20270423/20270424');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.goto(`${prefix}/2027/r000069-julian-alps-trail-run-by-utmb-2027/`);
+    await page.locator('#race-profile-tools > summary').click();
     await choose('Karavanke 50K');
     expect(await query(google, 'dates')).toBe('20270917/20270918');
     expect(await query(outlook, 'allday')).toBe('true');

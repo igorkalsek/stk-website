@@ -28,8 +28,9 @@ const visibleFamilyInfo = familyInfo.map((text) =>
 
 {paragraphs.length > 0 && (
   <article class="info-card event-detail-panel profile-note" id="race-notes" tabindex="-1">
-    <h2><span class="action-icon" set:html={renderActionIcon('notes')}></span> <span data-race-upcoming-only>{en ? 'Notes' : 'Opombe'}{languageLabel}</span><span data-race-archive-only>{en ? 'Archive notes' : 'Arhivske opombe'}{languageLabel}</span></h2>
+    <details class="race-editorial-disclosure"><summary><h2><span class="action-icon" set:html={renderActionIcon('notes')}></span> <span data-race-upcoming-only>{en ? 'Notes' : 'Opombe'}{languageLabel}</span><span data-race-archive-only>{en ? 'Archive notes' : 'Arhivske opombe'}{languageLabel}</span></h2></summary>
     <ul class="profile-note-list">{paragraphs.map((text) => <li><p lang={sourceLanguage}>{text}</p></li>)}</ul>
+    </details>
   </article>
 )}
 

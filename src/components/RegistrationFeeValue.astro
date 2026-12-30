@@ -9,7 +9,7 @@ const sourceLabel = language === 'en' && item.sourceLanguage === 'sl'
 <span class:list={['registration-fee-value', { 'registration-fee-amount': Boolean(item.description) }]} lang={!item.description ? item.sourceLanguage : undefined}>{item.value}</span>
 {item.description ? (
   <details class="registration-fee-details">
-    <summary>{language === 'en' ? 'Entry fee details' : 'Podrobnosti prijavnine'}</summary>
+    <summary aria-label={language === 'en' ? 'Entry fee details' : 'Podrobnosti prijavnine'}>{language === 'en' ? 'Fee details' : 'Cenik'}</summary>
     {sourceLabel && <small class="registration-fee-source">{sourceLabel}</small>}
     <p lang={item.sourceLanguage}>{item.description}</p>
   </details>

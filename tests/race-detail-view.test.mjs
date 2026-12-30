@@ -685,7 +685,7 @@ describe('race detail view model', () => {
       const course = source.indexOf('<RaceCourse');
       const location = source.indexOf('<RaceLocation');
       const stories = source.indexOf('<RaceStories');
-      assert.ok(course >= 0 && course < location && location < stories && stories < asideStart);
+      assert.ok(stories >= 0 && stories < course && course < location && location < asideStart);
       const positions = labels.map((label) => aside.indexOf(label));
       assert.ok(positions.every((position) => position >= 0), `Missing one of ${labels.join(', ')}`);
       assert.deepEqual([...positions].sort((a, b) => a - b), positions);
@@ -887,7 +887,7 @@ describe('race detail view model', () => {
       ['src/pages/en/races/[year]/[slug].astro', 'en']
     ]) {
       const source = readFileSync(path, 'utf8');
-      const start = source.indexOf('class="event-detail-main-column"');
+      const start = source.indexOf('class="race-editorial-participation"');
       const official = source.indexOf('class="event-detail-official-actions event-detail-action-list"');
       const registration = source.indexOf("renderActionIcon('ticket')", start);
       const saved = source.indexOf('class="event-detail-my-race-panel"', start);

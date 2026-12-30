@@ -1,5 +1,7 @@
 ---
 import '../../../styles/obzorje-race-pages.css';
+import '../../../styles/race-editorial-profile.css';
+import { getRaceStories } from '../../../data/race-stories.mjs';
 import { createHash } from 'node:crypto';
 import RegistrationFeeValue from '../../../components/RegistrationFeeValue.astro';
 import { buildEditionMultiStartMapLinks, buildNearbyMapLink } from '../../../utils-nearby-index';
@@ -143,6 +145,11 @@ const deadlineCalendarOptions = event ? registrationDeadlineViews.toSorted((a, b
 const routeItems = event ? buildCourseRows(event, 'sl') : [];
 const gpxLinks = event ? getGpxLinks(event) : [];
 const resultLinks = event ? getOfficialResultLinks(event) : [];
+const hasStory = event ? getRaceStories(event).length > 0 : false;
+const hasCourseArrival = Boolean(routeItems.length || gpxLinks.length || multiStartMap || mapLink?.url);
+const programmeDates = starts.map(start => start.date).filter((date): date is string => Boolean(date));
+const programmeLastDate = programmeDates.length === starts.length && new Set(programmeDates).size > 1 ? [...programmeDates].sort().at(-1) : undefined;
+
 const organizer = event ? buildOrganizerView(event) : null;
 const jsonLd = event ? buildEventJsonLd({ event, shareUrl, description, country: 'Slovenija', organizer }) : null;
 // Fingerprint only edition-specific public content, not the shared layout, related races, release ID or analytics.
@@ -157,42 +164,76 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
 
 <BaseLayout socialPreview={socialPreview && event ? { path: socialPreview, alt: `Predogled teka: ${event.title} · ${formatDate(event.date)} · ${event.place}` } : undefined} title={title} description={description} canonicalPath={canonicalPath} canonicalUrl={event ? shareUrl : undefined} alternateLinks={event ? [{ lang: 'sl', href: buildEventDetailPath(event) }, { lang: 'en', href: englishPath }] : []} languageSwitchHref={englishPath}>
   {jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
-  <main class="obzorje-profile" data-race-profile data-stk-indexnow-fingerprint={indexNowFingerprint} data-past-profile={isPastRace ? true : undefined} data-finder-return-root data-finder-return-language="sl" data-finder-return-year={year} data-finder-language-detail-path={englishPath}>
+  <main class="obzorje-profile race-editorial-profile" data-race-profile data-stk-indexnow-fingerprint={indexNowFingerprint} data-past-profile={isPastRace ? true : undefined} data-finder-return-root data-finder-return-language="sl" data-finder-return-year={year} data-finder-language-detail-path={englishPath}>
     {event ? (
       <>
         <section class="section container event-detail-top-section" aria-labelledby="event-detail-title">
+          <div class="race-editorial-utility">
           <nav class="context-back-nav event-detail-breadcrumb" aria-label="Navigacija">
             <a class="context-back-link" href={searchPath} data-context-back-link data-finder-return-link data-finder-return-context-label="Nazaj na rezultate"><span aria-hidden="true">←</span><span class="event-detail-breadcrumb-label" data-finder-return-label data-context-back-label>Iskalnik tekov</span></a>
           </nav>
-          <div class="event-detail-profile-hero premium-panel">
-            <div class="event-detail-language-switch">{!heroDateParts && <span class="eyebrow">Profil teka · {year}</span>}<a href={englishPath} hreflang="en">English</a></div>
+          <div class="event-detail-language-switch">{!heroDateParts && <span class="eyebrow">Profil teka · {year}</span>}<a href={englishPath} hreflang="en">English</a></div>
+          </div>
+          <div class="event-detail-profile-hero">
+            <div class="race-editorial-cover premium-panel">
+            {(placeAi || placePhoto) && (
+              <div class="event-detail-hero-visual event-detail-place-image">
+                {placeAi ? (
+                  <>
+                    <PlaceAi image={placeAi} hero />
+                    <PlaceAiNotice lang="sl" class="event-detail-place-ai-note" singular />
+                  </>
+                ) : <PlacePhoto photo={placePhoto} lang="sl" hero />}
+              </div>
+            )}
+              <div class="race-editorial-cover-content">
             <div class="event-detail-hero-layout">
               <div class="event-detail-hero-overline">
                 {heroDateParts && (
-                  <time class="event-detail-date-card" datetime={event.date} aria-label={formatDate(event.date)}>
-                    <span class="event-detail-date-card-day">{heroDateParts.day}</span>
+                  <time class="event-detail-date-card" datetime={event.date} aria-label={programmeLastDate ? `${formatDate(event.date)} – ${formatDate(programmeLastDate)}` : formatDate(event.date)}>
+                    <span class="event-detail-date-card-day">{heroDateParts.day}{programmeLastDate && programmeLastDate.slice(0,7) === event.date.slice(0,7) && `–${formatDateParts(programmeLastDate).day}`}</span>
                     <span class="event-detail-date-card-month">{heroDateParts.month}</span>
                     <span class="event-detail-date-card-year">{heroDateParts.year}</span>
                   </time>
                 )}
+                {programmeLastDate && programmeLastDate.slice(0,7) !== event.date.slice(0,7) && <span class="race-editorial-date-end">– {formatDate(programmeLastDate)}</span>}
                 {event.surface && <span class="event-detail-surface-chip">{formatDetailSurface(event.surface, 'sl')}</span>}
               </div>
               <div class="event-detail-hero-copy">
                 <h1 id="event-detail-title">{event.title}</h1>
-                <OrganizerConfirmationBadge year={event.year} eventId={getStableEventId(event)} lang="sl" />
-                {heroFacts.length > 0 && (
-                  <dl class:list={['event-detail-hero-facts', { 'event-detail-hero-facts-secondary': starts.length > 0 }]} aria-label="Najpomembnejši podatki">
-                    {heroFacts.map((fact) => (
+                {heroFacts.some(fact => fact.icon === 'location') && (
+                  <dl class="event-detail-hero-facts event-detail-hero-facts-secondary race-editorial-place" aria-label="Najpomembnejši podatki">
+                    {heroFacts.filter(fact => fact.icon === 'location').map((fact) => (
                       <div class="event-detail-hero-fact">
                         <dt>{fact.label}</dt>
-                        <dd>{starts.length > 0 && <span class="hero-fact-icon" set:html={renderActionIcon(fact.icon ?? 'elevation')}></span>}<span>{fact.datetime ? <time datetime={fact.datetime}>{fact.value}</time> : fact.value}</span></dd>
+                        <dd><span class="hero-fact-icon" set:html={renderActionIcon(fact.icon ?? 'elevation')}></span><span>{fact.datetime ? <time datetime={fact.datetime}>{fact.value}</time> : fact.value}</span></dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </div>
+            </div>
+              </div>
+            </div>
+            <nav class="race-editorial-nav" aria-label="Navigacija po profilu">
+              <a href="#race-profile-overview">Pregled</a>
+              {hasCourseArrival && <a href="#race-course-arrival">Trasa</a>}
+              {hasStory && <a href="#race-stories-title">Zgodba</a>}
+              <a href="#race-profile-tools">Orodja</a>
+            </nav>
+            <div class="race-editorial-program" id="race-profile-overview">
+                {heroFacts.some(fact => fact.icon !== 'location') && (
+                  <dl class="event-detail-hero-facts race-editorial-fact-grid" aria-label="Najpomembnejši podatki">
+                    {heroFacts.filter(fact => fact.icon !== 'location').map((fact) => (
+                      <div class="event-detail-hero-fact">
+                        <dt>{fact.label}</dt>
+                        <dd><span class="hero-fact-icon" set:html={renderActionIcon(fact.icon ?? 'elevation')}></span><span>{fact.datetime ? <time datetime={fact.datetime}>{fact.value}</time> : fact.value}</span></dd>
                       </div>
                     ))}
                   </dl>
                 )}
                 {starts.length > 0 && <RaceStartTimes starts={starts} language="sl" />}
                 {starts.length === 0 && hasStartNote(publicNotes) && <a class="event-detail-notes-link" href="#race-notes">Opombe o štartih</a>}
-              </div>
             </div>
             {heroBadges.length > 0 && (
               <div class="event-detail-hero-badges" aria-label="Povzetek teka">
@@ -219,22 +260,13 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
               {affiliateDisclosure && <p class="event-detail-affiliate-disclosure" data-race-upcoming-only>{affiliateDisclosure}</p>}
               <RaceEditionLink editionLink={editionLink} language="sl" />
             </div>
-            {(placeAi || placePhoto) && (
-              <div class="event-detail-hero-visual event-detail-place-image">
-                {placeAi ? (
-                  <>
-                    <PlaceAi image={placeAi} />
-                    <PlaceAiNotice lang="sl" class="event-detail-place-ai-note" singular />
-                  </>
-                ) : <PlacePhoto photo={placePhoto} lang="sl" />}
-              </div>
-            )}
+
           </div>
         </section>
 
         <section class="section container event-detail-section" aria-label="Podrobnosti teka">
           <div class="event-detail-page-grid" data-event-row={event.row} data-stk-event-id={event.row ? 'R' + event.row.padStart(6, '0') : ''} data-analytics-event-id={event.id} data-analytics-event-name={event.title} data-analytics-event-date={event.date} data-analytics-event-year={event.year} data-analytics-placement="race_detail" data-event-detail-view>
-            <div class="event-detail-main-column">
+            <div class="race-editorial-participation">
               <section class="event-detail-my-race-panel" aria-labelledby="race-my-tools-title">
                 <div class="event-detail-my-race-heading">
                   <h2 id="race-my-tools-title">Moj tek</h2><span class="muted-note race-day-promo" data-race-upcoming-only>Shranite za dan tekme</span>
@@ -242,6 +274,8 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                 <div class="event-detail-my-race-actions">
                   <button class="button button-secondary-light saved-race-button" type="button" data-saved-race-button data-analytics-placement="race_detail" data-event-id={savedRaceEventId} data-event-year={event.year} data-event-date={event.date} data-event-title={event.title} data-event-place={event.place} data-event-region={event.region} data-event-surface={event.surface} data-language="sl" aria-pressed="false" aria-label="Shrani tek"><span class="action-icon" aria-hidden="true">☆</span><span data-saved-race-label>Shrani tek</span></button>
 
+                </div>
+                <details class="race-editorial-personal-detail" open><summary>Moj status in več možnosti</summary>
                   <div class="race-status-control" data-analytics-placement="race_detail">
                     <label for="race-detail-status-select">Moj status</label>
                     <select id="race-detail-status-select" data-race-status-control data-event-distances={event.distances} data-event-id={savedRaceEventId} data-event-year={event.year} data-event-date={event.date} data-event-title={event.title} data-event-place={event.place} data-event-region={event.region} data-event-surface={event.surface} data-language="sl" aria-describedby="race-detail-status-helper">
@@ -252,7 +286,6 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                       <option value="completed">Opravljen</option>
                     </select>
                   </div>
-                </div>
                 <a class="button button-small button-secondary-light" data-plan-around-race data-event-id={savedRaceEventId} data-event-year={event.year} data-language="sl" hidden href="/moji-teki/?view=planner">Načrtujte okoli tega teka</a>
                 <div data-race-passport-prompt hidden>
                   <p class="muted-note"><strong>Ste tekli?</strong> Dodajte žig v tekaški potni list.</p>
@@ -266,26 +299,10 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                   </div>
                 </div>
                 <p id="race-detail-status-helper" class="muted-note">Preverjanje načina shranjevanja …</p>
+                </details>
               </section>
 
-              {detailItems.length > 0 && (
-                <article class="info-card event-detail-panel">
-                  <h2><span class="action-icon" set:html={renderActionIcon('facts')}></span> Hitri podatki</h2>
-                  <div class="event-detail-summary-grid" aria-label="Kratek povzetek teka">
-                    {detailItems.map((item) => (
-                      <div class="event-detail-summary-item">
-                        <span class="event-detail-summary-content">
-                          <span class="event-detail-summary-label">{item.label}</span>
-                          <strong>{item.value}</strong>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </article>
-              )}
-
-
-              {(registrationItems.length > 0 || deadlineCalendarOptions.length > 0 || routeItems.length > 0 || gpxLinks.length > 0) && (
+              {(registrationItems.length > 0 || deadlineCalendarOptions.length > 0) && (
                 <div class="event-detail-info-card-grid">
                   {(registrationItems.length > 0 || deadlineCalendarOptions.length > 0) && (
                     <article class="info-card event-detail-panel">
@@ -293,7 +310,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                       {registrationClosure && <p class="registration-checked-status" role="status">{registrationClosure.notice}</p>}
                       <dl class="event-detail-list">
                         {registrationItems.map((item) => (
-                          <div>
+                          <div class:list={{ "race-editorial-fee-row": item.label === "Startnina" }}>
                             <dt>{item.label}</dt>
                             <dd><RegistrationFeeValue item={item} language="sl" /></dd>
                           </div>
@@ -319,13 +336,34 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                     </article>
                   )}
 
-                  <RaceCourse event={event} rows={routeItems} links={gpxLinks} language="sl" />
                 </div>
               )}
+            </div>
 
-              <RaceLocation mapLink={mapLink} multiStartMap={multiStartMap} language="sl" />
-
+            <div class="event-detail-main-column">
               <RaceStories event={event} language="sl" />
+              {hasCourseArrival && (
+                <section id="race-course-arrival" class="info-card event-detail-panel race-editorial-course-arrival" aria-labelledby="race-course-arrival-title">
+                  <h2 id="race-course-arrival-title"><span class="action-icon" set:html={renderActionIcon('route')}></span> Trasa in prihod</h2>
+                  <RaceCourse event={event} rows={routeItems} links={gpxLinks} language="sl" />
+                  <RaceLocation mapLink={mapLink} multiStartMap={multiStartMap} language="sl" />
+                </section>
+              )}
+              {detailItems.length > 0 && (
+                <article class="info-card event-detail-panel">
+                  <h2><span class="action-icon" set:html={renderActionIcon('facts')}></span> Hitri podatki</h2>
+                  <div class="event-detail-summary-grid" aria-label="Kratek povzetek teka">
+                    {detailItems.map((item) => (
+                      <div class="event-detail-summary-item">
+                        <span class="event-detail-summary-content">
+                          <span class="event-detail-summary-label">{item.label}</span>
+                          <strong>{item.value}</strong>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </article>
+              )}
 
               <RaceProfileNotes familyInfo={familyInfo} publicNotes={registrationClosure?.remainingNotes ?? publicNotes} language="sl" />
 
@@ -352,8 +390,8 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
             </div>
 
             <aside class="info-card event-detail-action-panel" aria-label="Glavne povezave">
-              <div class="event-detail-tools-panel">
-                <h2>Uporabna orodja</h2>
+              <details class="event-detail-tools-panel race-editorial-disclosure" id="race-profile-tools">
+                <summary><h2><span class="action-icon" set:html={renderActionIcon('calendar')}></span> Uporabna orodja</h2></summary>
                 <RaceCalendarActions event={event} language="sl" />
 
                 {shareLinks && (
@@ -371,7 +409,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                     <p class="event-detail-share-feedback" data-share-feedback role="status" aria-live="polite"></p>
                   </div>
                 )}
-              </div>
+              </details>
 
               {organizer && (
                 <div class="event-detail-organizer-panel event-detail-listed-organizer-panel">
@@ -382,7 +420,8 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
               )}
 
               <div class="event-detail-organizer-panel event-detail-organizer-tools">
-                <h2>Za organizatorje</h2>
+                <OrganizerConfirmationBadge year={event.year} eventId={getStableEventId(event)} lang="sl" />
+                <details class="race-editorial-disclosure"><summary><h2><span class="action-icon" set:html={renderActionIcon('notes')}></span> Za organizatorje</h2></summary>
                 <div class="event-detail-organizer-actions">
                   <a class="button button-small button-secondary-light event-detail-organizer-confirm-action" href={confirmationUrl} data-organizer-confirmation-cta data-year={event.year} data-event-id={getStableEventId(event).toUpperCase()}>Potrdite podatke</a>
                   <a class="button button-small button-secondary-light" href={correctionUrl} data-analytics-event-type="correction_clicked" data-analytics-action-type="correction_cta_click">Predlagajte popravek</a>
@@ -394,6 +433,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                   <p data-organizer-copy-feedback role="status" aria-live="polite"></p>
                 </div>
                 {correctionEmailHref && <a class="event-detail-correction-email" href={correctionEmailHref}>Popravek po e-pošti</a>}
+                </details>
               </div>
             </aside>
           </div>
@@ -421,6 +461,20 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
   import { trackStkPageLoadEventOnce } from '../../../lib/stkAnalytics';
   import { initSavedRaceButtons } from '../../../saved-races-client';
   initSavedRaceButtons();
+  const revealProfileSection = () => {
+    const id = window.location.hash.slice(1);
+    const target = id && document.getElementById(id);
+    if (!target) return;
+    const disclosure = target instanceof HTMLDetailsElement ? target : target.closest<HTMLDetailsElement>('details.race-editorial-disclosure') ?? target.querySelector<HTMLDetailsElement>('details.race-editorial-disclosure');
+    if (disclosure) disclosure.open = true;
+  };
+  revealProfileSection();
+  window.addEventListener('hashchange', revealProfileSection);
+  document.querySelectorAll<HTMLAnchorElement>('.race-editorial-nav a[href^="#"], .event-detail-notes-link').forEach(link => link.addEventListener('click', () => {
+    const target = document.getElementById(link.hash.slice(1));
+    const disclosure = target instanceof HTMLDetailsElement ? target : target?.closest<HTMLDetailsElement>('details.race-editorial-disclosure') ?? target?.querySelector<HTMLDetailsElement>('details.race-editorial-disclosure');
+    if (disclosure) disclosure.open = true;
+  }));
   const detailRoot = document.querySelector<HTMLElement>('[data-event-detail-view]');
   if (detailRoot) {
     trackStkPageLoadEventOnce(`event_detail_viewed:${detailRoot.dataset.analyticsEventYear}:${detailRoot.dataset.analyticsEventId}`, {
