@@ -1,3 +1,4 @@
+import { openProfileGroup } from './profile-disclosure-helpers';
 import { test, expect } from '@playwright/test';
 
 const tracks = [
@@ -25,6 +26,7 @@ for (const language of ['sl', 'en'] as const) {
       });
       const prefix = language === 'sl' ? '/tek' : '/en/races';
       await page.goto(`${prefix}/2027/r000012-kras-trail-2027/`);
+    await openProfileGroup(page, 'smart-plan');
 
       const section = page.locator('[data-gpx-section]');
       await expect(section).toBeVisible();

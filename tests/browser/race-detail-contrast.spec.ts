@@ -1,3 +1,4 @@
+import { openProfileGroups } from './profile-disclosure-helpers';
 import { test, expect, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -63,6 +64,7 @@ for (const width of [390, 430, 768, 1440]) {
           events: confirmed ? [{ event_id: 'R000256', data_confirmed: true }] : []
         } }));
         await page.goto(`${lang === 'sl' ? '/tek' : '/en/races'}/2026/${slug}/`);
+    await openProfileGroups(page);
         const badge = page.locator('[data-organizer-confirmation-badge]');
         if (confirmed) await expect(badge).toBeVisible(); else await expect(badge).toBeHidden();
         await page.locator('.event-detail-organizer-tools > details > summary').click();
@@ -135,6 +137,7 @@ for (const lang of ['sl', 'en']) for (const width of [390, 1440]) {
         active = profile;
         calls = 0;
         await page.goto(`${lang === 'sl' ? '/tek' : '/en/races'}/${profile.year}/${profile.slug}/`);
+    await openProfileGroups(page);
         await page.waitForLoadState('networkidle');
         const badge = page.locator('[data-organizer-confirmation-badge]');
         await expect(badge).toHaveCount(1);
@@ -194,6 +197,7 @@ for (const mismatch of ['year', 'event-id']) {
       ok: true, type: 'organizer_confirmations', year: '2026', events: [{ event_id: 'R000256', data_confirmed: true }]
     } }));
     await page.goto('/tek/2026/r000256-go4trail/');
+    await openProfileGroups(page);
     await expect(page.locator('[data-organizer-confirmation-cta]')).toHaveAttribute(
       mismatch === 'year' ? 'data-year' : 'data-event-id', mismatch === 'year' ? '2027' : 'R000011');
     await expect(page.locator('[data-organizer-confirmation-badge]')).toBeVisible();

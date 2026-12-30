@@ -1,3 +1,4 @@
+import { openProfileGroup } from './profile-disclosure-helpers';
 import { expect, test } from '@playwright/test';
 import v2 from '../fixtures/profile-deadlines-v2.json' with { type: 'json' };
 
@@ -7,8 +8,9 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
     await page.clock.setFixedTime(new Date('2026-11-30T12:00:00Z'));
     await page.route('**/*', route => ['GET', 'HEAD'].includes(route.request().method()) && new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
     await page.goto(`${language === 'sl' ? '/tek' : '/en/races'}/2027/r000002-knap-trail-2027-slovenski-zimski-trail/`);
+    await openProfileGroup(page, 'smart-register');
     const registration = page.getByRole('heading', { name: language === 'sl' ? 'Prijava in udeležba' : 'Registration and participation' }).locator('..');
-    await expect(registration.locator('.registration-checked-status')).toHaveText(language === 'sl'
+    await expect(page.locator('.registration-checked-status')).toHaveText(language === 'sl'
       ? 'Prijave zaprte ob preverjanju 30. 11. 2026 (RaceResult)'
       : 'Registration closed when checked on 30 Nov 2026 (RaceResult)');
     await expect(registration.locator('.registration-deadline-detail dt')).toHaveText([language === 'sl' ? 'Cenovni rok' : 'Price deadline']);
@@ -44,6 +46,7 @@ for (const language of ['sl', 'en']) {
           await page.clock.install({ time: now });
           const prefix = language === 'sl' ? '/tek/2026/' : '/en/races/2026/';
           await page.goto(prefix + scenario.slug + '/');
+    await openProfileGroup(page, 'smart-register');
           const deadline = page.locator('[data-registration-deadline][data-deadline-kind="registration"]');
           await expect(deadline).toHaveAttribute('data-registration-deadline-initialized', 'true');
           await expect(deadline).toHaveAttribute('data-deadline-date', scenario.date);
@@ -93,6 +96,7 @@ for (const language of ['sl', 'en'] as const) {
       for (const pilot of pilots) {
         const path = (language === 'sl' ? '/tek/2026/' : '/en/races/2026/') + pilot.slug + '/';
         await page.goto(path);
+    await openProfileGroup(page, 'smart-register');
         const deadline = page.locator('[data-deadline-kind="registration"]');
         await expect(deadline).toHaveAttribute('data-deadline-v2-id', pilot.item.deadline_id);
         await expect(deadline).toHaveAttribute('data-deadline-date', pilot.item.deadline_date);
@@ -139,6 +143,7 @@ for (const language of ['sl', 'en'] as const) {
     for (scenario of ['offline', 'timeout', 'http503', 'invalid-json', 'v1', 'expired', 'wrong-id', 'duplicate']) {
       const previousCalls = calls;
       await page.goto((language === 'sl' ? '/tek/2026/' : '/en/races/2026/') + pilots[0].slug + '/');
+    await openProfileGroup(page, 'smart-register');
       await expect.poll(() => calls).toBe(previousCalls + 1);
       if (scenario === 'timeout') await page.clock.runFor(12001);
       await page.waitForLoadState('networkidle');
@@ -159,6 +164,7 @@ for (const language of ['sl', 'en'] as const) {
       return url.hostname === '127.0.0.1' ? route.continue() : route.abort();
     });
     await page.goto((language === 'sl' ? '/tek/2026/' : '/en/races/2026/') + pilots[0].slug + '/');
+    await openProfileGroup(page, 'smart-register');
     const deadline = page.locator('[data-deadline-kind="registration"]');
     await expect(deadline).toHaveAttribute('data-deadline-v2-id', pilots[0].item.deadline_id);
     await page.clock.runFor(61000);

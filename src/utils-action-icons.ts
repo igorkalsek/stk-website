@@ -1,6 +1,6 @@
 const routePath = '<path d="M4 19V5l5-2 6 2 5-2v14l-5 2-6-2-5 2Z"/><path d="M9 3v14M15 5v14"/>';
 
-export type RaceActionIcon = 'registration' | 'notice' | 'calendar' | 'facts' | 'ticket' | 'route' | 'family' | 'notes' | 'vote' | 'link' | 'location' | 'start' | 'location-approximate' | 'edition-back' | 'edition-forward' | 'share' | 'ultra' | 'elevation' | 'cup' | 'distances' | 'free' | 'race-day-registration' | 'remove' | 'added' | 'confirmed' | 'updated';
+export type RaceActionIcon = 'registration' | 'notice' | 'calendar' | 'facts' | 'ticket' | 'route' | 'family' | 'notes' | 'vote' | 'link' | 'location' | 'start' | 'location-approximate' | 'edition-back' | 'edition-forward' | 'share' | 'ultra' | 'elevation' | 'cup' | 'distances' | 'free' | 'race-day-registration' | 'remove' | 'added' | 'confirmed' | 'updated' | 'transfer' | 'parking' | 'transport' | 'accommodation' | 'bookmark';
 
 const paths: Record<RaceActionIcon, string> = {
   registration: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
@@ -28,6 +28,11 @@ const paths: Record<RaceActionIcon, string> = {
   remove: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/>',
   added: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
   confirmed: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  transfer: '<path d="m16 3 4 4-4 4M20 7H4m4 14-4-4 4-4m-4 4h16"/>',
+  parking: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/>',
+  transport: '<rect x="4" y="3" width="16" height="16" rx="3"/><path d="M4 11h16M8 19v2m8-2v2M8 15h.01M16 15h.01"/>',
+  accommodation: '<path d="M3 18V7m18 11V11a2 2 0 0 0-2-2h-9v7M3 16h18M3 10h5v6M3 18v2m18-2v2"/>',
+  bookmark: '<path d="M6 4h12v17l-6-4-6 4Z"/>',
   updated: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12.5-2l2 5M4 12l2 5a7 7 0 0 0 12.5-2"/>'
 };
 

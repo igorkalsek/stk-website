@@ -1,0 +1,7 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {parsePracticalEdition,getPracticalEdition,PRACTICAL_MARKER} from '../.cache/dist-test/utils-race-practical.js';
+const x={year:'2027',row:'2',date:'2027-01-09',title:'Knap Trail',place:'Trbovlje',checked:'2026-12-30',links:[{kind:'bib',url:'https://example.org/race',sl:'Prevzem',en:'Collection'}],transfer:{status:'limited',url:'https://example.org/transfer',sl:'Pogoji',en:'Conditions',deadline:'2027-01-03'}};
+const marker=v=>PRACTICAL_MARKER+JSON.stringify(v);
+test('publishes the edition-bound verified marker only, never raw notes',()=>{const p=parsePracticalEdition('Internal note\n'+marker(x));assert.deepEqual(p,x);const event={year:x.year,row:x.row,date:x.date,naziv_prireditve:x.title,place:x.place,additionalData:{practical:p}};assert.deepEqual(getPracticalEdition(event),x);for(const field of ['row','date','year','naziv_prireditve','place'])assert.equal(getPracticalEdition({...event,[field]:'different'}),undefined);assert.equal(parsePracticalEdition('notes only'),undefined);assert.equal(parsePracticalEdition(marker(x)+'\n'+marker(x)),undefined);});
+test('rejects unsafe URLs, duplicate kinds, invalid dates and empty objects',()=>{for(const v of [{...x,links:[{kind:'parking',url:'javascript:alert(1)'}]},{...x,links:[x.links[0],x.links[0]]},{...x,date:'2027-02-31'},{...x,links:[],transfer:undefined},{...x,transfer:{...x.transfer,expires:'2027-01-01'}}])assert.equal(parsePracticalEdition(marker(v)),undefined);});

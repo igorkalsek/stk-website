@@ -1,3 +1,4 @@
+import { openProfileGroup } from './profile-disclosure-helpers';
 import { test, expect } from '@playwright/test';
 import { GPX_LINKS } from '../../src/data/gpx-links';
 import { buildEventDetailSlug } from '../../src/utils-event-detail';
@@ -13,6 +14,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
       const e = group.edition;
       const slug = buildEventDetailSlug({ ...e, title: e.name, naziv_prireditve: e.name });
       await page.goto(`${language === 'sl' ? '/tek' : '/en/races'}/${e.year}/${slug}/`);
+    await openProfileGroup(page, 'smart-plan');
       const section = page.locator('[data-gpx-section]');
       await expect(section).toBeVisible();
       await expect(section.locator('h3')).toHaveText(language === 'sl' ? 'Trase, višinci in GPX' : 'Routes, elevation and GPX');
@@ -39,6 +41,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
     }
     for (const path of ['/tek/2026/r000053-25-ormoski-polmaraton/']) {
       await page.goto(language === 'sl' ? path : path.replace('/tek/', '/en/races/'));
+    await openProfileGroup(page, 'smart-plan');
       await expect(page.locator('h1')).not.toHaveText('Tek ni najden');
       await expect(page.locator('[data-gpx-section]')).toHaveCount(0);
     }
@@ -57,6 +60,7 @@ test('existing analytics distinguishes archive GPX from ordinary route clicks wi
   });
   await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   await page.goto('/tek/2026/r000256-go4trail/');
+    await openProfileGroup(page, 'smart-plan');
   // Dispatch through the real delegated handler; prevent external navigation in this local test.
   await page.evaluate(() => document.addEventListener('click', event => event.preventDefault()));
   const course = page.locator('[data-gpx-section]');

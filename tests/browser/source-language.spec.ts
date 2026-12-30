@@ -1,3 +1,4 @@
+import { openProfileGroups } from './profile-disclosure-helpers';
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
@@ -12,6 +13,7 @@ for (const width of [390, 768, 1440]) {
     for (const [i, slug] of slugs.entries()) {
       const path = `/en/races/2026/${slug}/`;
       await page.goto(path);
+    await openProfileGroups(page);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       const notes = page.locator('.event-detail-main-column > article p[lang="sl"]');
       expect(await notes.count()).toBeGreaterThan(0);

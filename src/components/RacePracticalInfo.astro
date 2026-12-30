@@ -1,0 +1,34 @@
+---
+import type { PracticalEdition } from '../utils-race-practical';
+import { renderActionIcon, type RaceActionIcon } from '../utils-action-icons';
+interface Props { practical?: PracticalEdition; language:'sl'|'en'; section:'transfer'|'arrival'; past?:boolean }
+const {practical,language,section,past=false}=Astro.props;
+const en=language==='en';
+const labels={parking:en?'Parking':'Parkiranje',transport:en?'Transport':'Prevoz',accommodation:en?'Accommodation':'Nastanitev',bib:en?'Bib collection':'Prevzem številke'};
+const icons:Record<string,RaceActionIcon>={parking:'parking',transport:'transport',accommodation:'accommodation',bib:'ticket'};
+const t=practical?.transfer;
+const status=t?.status==='closed'?(en?'Deadline passed':'Rok je potekel'):t?.status==='not_allowed'?(en?'Not permitted':'Ni dovoljen'):t?.status==='limited'?(en?'Special conditions':'Posebni pogoji'):'';
+const fmt=(d:string)=>new Intl.DateTimeFormat(en?'en-GB':'sl-SI',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z'));
+---
+{section==='transfer' && t && !past && (
+  <div class="smart-transfer-row" data-race-upcoming-only data-smart-transfer data-transfer-expires={t.expires}>
+    <dt><span class="action-icon" set:html={renderActionIcon('transfer')}></span>{en?'Entry transfer':'Prenos prijave'}</dt>
+    <dd>
+      <div class="smart-transfer-head">
+        <strong data-smart-transfer-status data-transfer-expired-label={en?'Deadline passed':'Rok je potekel'}>{status || (t.deadline?(en?'Until ':'Do ')+fmt(t.deadline):(en?'Official transfer available':'Uradni prenos je mogoč'))}</strong>
+        {t.fee && <span class="smart-transfer-fee">{t.fee}</span>}
+      </div>
+      <p>{en?t.en:t.sl}</p>
+      <a class="registration-deadline-terms" href={t.url} target="_blank" rel="noopener noreferrer"><span>{en?'Official terms':'Uradni pogoji'}</span><span aria-hidden="true">↗</span></a>
+    </dd>
+  </div>
+)}
+{section==='arrival' && practical?.links.length && !past && (
+  <section class="smart-arrival" data-race-upcoming-only aria-labelledby="smart-arrival-title">
+    <h3 id="smart-arrival-title"><span class="action-icon" set:html={renderActionIcon('route')}></span>{en?'Plan your arrival':'Načrtujte prihod'}</h3>
+    <div class="smart-arrival-list">
+      {practical.links.map(link=><a href={link.url} target="_blank" rel="noopener noreferrer" class="smart-arrival-link"><span class="action-icon" set:html={renderActionIcon(icons[link.kind])}></span><span><strong>{labels[link.kind]}</strong>{link[language]&&<small>{link[language]}</small>}</span><span aria-hidden="true">↗</span></a>)}
+    </div>
+    <p>{(en?'Official sources · checked ':'Uradni viri · preverjeno ')+fmt(practical.checked)}</p>
+  </section>
+)}

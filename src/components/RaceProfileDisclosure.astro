@@ -1,0 +1,16 @@
+---
+import { renderActionIcon, type RaceActionIcon } from '../utils-action-icons';
+interface Props { id: string; title: string; hint?: string; icon: RaceActionIcon; personal?: boolean }
+const { id, title, hint, icon, personal = false } = Astro.props;
+---
+<div class:list={['smart-profile-group', { 'smart-profile-personal': personal }]} data-smart-group={id}>
+  <details class="smart-profile-disclosure" id={id}>
+    <summary class="smart-profile-summary">
+      <span class="smart-profile-icon" set:html={renderActionIcon(icon)}></span>
+      <span class="smart-profile-label"><strong>{title}</strong>{hint && <small>{hint}</small>}</span>
+      <span class="smart-profile-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+    </summary>
+    <div class="smart-profile-content"><slot /></div>
+  </details>
+  {personal && <div class="smart-profile-save"><slot name="save" /></div>}
+</div>
