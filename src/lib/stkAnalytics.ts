@@ -1,3 +1,4 @@
+import {isRunnerAudienceAction,runnerAudienceMode} from '../account/runner-audience-contract.js';
 import {isRunnerDetailFeature,type RunnerDetailFeature} from '../account/runner-feature-contract.js';
 type StkAnalyticsEventType =
   | 'search_performed'
@@ -77,6 +78,8 @@ export type StkAnalyticsPayload = {
   user_agent_group?: UserAgentGroup;
   notes?: string;
   placement?: StkAnalyticsPlacement | string;
+  // Sent only to dedicated aggregate endpoint; never serialized by the public logger.
+  runner_mode?: 'guest'|'account'|'loading'|'unavailable';
 };
 
 type StkAnalyticsBody = {
@@ -225,6 +228,12 @@ const isStkAnalyticsOptedOut = () => {
   } catch {
     return false;
   }
+};
+
+// The new comparison fails closed when the browser's analytics preference cannot be read.
+const canMeasureRunnerAudience = () => {
+  try { return !!window.localStorage && window.localStorage.getItem(STK_ANALYTICS_OPT_OUT_KEY) !== 'true'; }
+  catch { return false; }
 };
 
 const cleanStkAnalyticsToggleParam = (url: URL) => {
@@ -550,6 +559,11 @@ export const trackStkEvent = (payload: StkAnalyticsPayload) => {
 
   processStkAnalyticsToggleParam();
   if (isStkAnalyticsOptedOut()) return;
+  if(import.meta.env?.PUBLIC_STK_RUNNER_ACCOUNT_ENABLED==='true'&&import.meta.env?.PUBLIC_STK_RUNNER_PROFILE_ENABLED==='true'&&window.location.origin==='https://tekaski-koledar.si'&&
+      canMeasureRunnerAudience()&&payload.placement==='my_races'&&isRunnerAudienceAction(payload.event_type)&&payload.runner_mode!==undefined){
+    // Separate aggregate: only a fixed action and mode, no race, URL, identity or personal history.
+    void fetch('/api/runner-account?action=audience',{method:'POST',credentials:'same-origin',cache:'no-store',keepalive:true,referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:payload.event_type,mode:runnerAudienceMode(payload.runner_mode)})}).catch(()=>{});
+  }
   if(import.meta.env?.PUBLIC_STK_RUNNER_PROFILE_ENABLED==='true'&&window.location.origin==='https://tekaski-koledar.si'&&typeof document!=='undefined'&&document.cookie.split(';').some(v=>v.trim()==='__Host-stk-runner-hint=1')){
     const kind=accountFeatureKind(payload);
     if(kind){void fetch('/api/runner-account?action=track',{method:'POST',credentials:'same-origin',cache:'no-store',keepalive:true,referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind})}).catch(()=>{});return;}

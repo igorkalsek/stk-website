@@ -293,7 +293,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
           // Count only a genuine generated suggestion, with the established aggregate event.
           try {
             const key='stk-saved-goal-generated:'+goal.key;
-            if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');trackStkEvent({event_type:'season_plan_generated',placement:'my_races',results_count:plan.length});}
+            if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');trackStkEvent({event_type:'season_plan_generated',placement:'my_races',runner_mode:getRunnerAccount().mode,results_count:plan.length});}
           } catch { /* no additional tracking if storage is unavailable */ }
         }
       } else {
@@ -307,7 +307,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
       if(goal&&(!anchored||goal.date!==anchored.event.date||!canRetainDistance(anchored.event,goal.km)))matchSaved();
       else {build(pool,anchored&&goal?{...anchored,km:goal.km}:undefined);if(!revisit)generated();}
     }else if(snapshots.length)matchSaved();else {build();if(!revisit)generated();}
-    if(requestedProposal && plan.length && !stale)trackStkEvent({event_type:'season_plan_generated',placement:'my_races',results_count:plan.length});
+    if(requestedProposal && plan.length && !stale)trackStkEvent({event_type:'season_plan_generated',placement:'my_races',runner_mode:getRunnerAccount().mode,results_count:plan.length});
     // A slow deadline source must not hold back the plan or rerender the
     // controls while the runner is choosing an alternative.
     void add.then(result=>{
@@ -372,7 +372,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     const pinned=plan.find(p=>p.key===anchorKey), pool=getPool();
     if(anchorKey&&(!pinned||!pool.some(x=>x.key===anchorKey)||pinned.km!==null&&!plannerDistances(pinned.event,pref).includes(pinned.km))) { notice=l.anchorBlocked;render('[data-sp-heading]');return; }
     notice='';build(pool,pinned);generated();
-    if(plan.length)trackStkEvent({event_type:'season_plan_generated',placement:'my_races',results_count:plan.length});
+    if(plan.length)trackStkEvent({event_type:'season_plan_generated',placement:'my_races',runner_mode:getRunnerAccount().mode,results_count:plan.length});
     render('[data-sp-heading]');return;
    }
    if(act==='remove'&&!stale&&!accepted.has(key)&&plan.some(p=>p.key===key)){
@@ -387,7 +387,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     const saved=savePlannerRaces(store,[pick],chosenGoal);const confirmed=saved.ok&&await settleRunnerStorage();saving=false;
     if(!confirmed){notice=l.errorSave;render('[data-sp-heading]');return;}
     accepted.add(key);excluded.add(key);notice=l.saved;success=false;
-    if(saved.added>0)trackStkEvent({event_type:'season_plan_saved',placement:'my_races',results_count:saved.added});
+    if(saved.added>0)trackStkEvent({event_type:'season_plan_saved',placement:'my_races',runner_mode:getRunnerAccount().mode,results_count:saved.added});
     if(JSON.stringify(savedRaces())!==before)trackRunnerFeature('planner_race_accepted');
     dispatchSavedRacesChanged();onSaved();render('[data-sp-heading]');return;
    }
@@ -399,7 +399,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     const before=JSON.stringify(savedRaces());saving=true;render();const r=savePlannerRaces(store,selected,anchorKey);const confirmed=r.ok&&await settleRunnerStorage();saving=false;success=confirmed;notice=confirmed?l.saved:l.errorSave;
     if(confirmed){
      if(JSON.stringify(savedRaces())!==before)trackRunnerFeature('planner_plan_applied');
-     if(r.added>0)trackStkEvent({event_type:'season_plan_saved',placement:'my_races',results_count:r.added});
+     if(r.added>0)trackStkEvent({event_type:'season_plan_saved',placement:'my_races',runner_mode:getRunnerAccount().mode,results_count:r.added});
      const keptGoal=pref.mode==='calendar' ? plan.find(p=>p.key===anchorKey&&savedRaces().some(r=>r.year+':'+r.eventId===p.key&&r.seasonGoal)) : undefined;
      const acceptedPicks=plan.filter(p=>accepted.has(p.key));
      const stored=sortPlannerPlan([...new Map([...selected,...acceptedPicks,...(keptGoal?[keptGoal]:[])].map(p=>[p.key,p])).values()]);
@@ -479,7 +479,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
    const changedYear=next.year!==pref.year;pref=next;notice='';edit=false;success=false;
    if(changedYear){catalog=null;plan=[];snapshots=[];anchorKey='';void loadYear(pref.year,false,true);return;}
    anchorKey=pinned?.key??'';build(candidates,pinned);generated();
-   if(plan.length)trackStkEvent({event_type:'season_plan_generated',placement:'my_races',results_count:plan.length});
+   if(plan.length)trackStkEvent({event_type:'season_plan_generated',placement:'my_races',runner_mode:getRunnerAccount().mode,results_count:plan.length});
    render('[data-sp-heading]');
  });
  void loadYear(pref.year);

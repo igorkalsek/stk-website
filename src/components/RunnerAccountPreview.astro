@@ -17,7 +17,7 @@ const sitekey=isPublic?(import.meta.env.PUBLIC_STK_TURNSTILE_SITE_KEY||''):'';
    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8m-4-4v4M7 4h10v6a5 5 0 0 1-10 0V4ZM7 6H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"/></svg><span><strong>{en?'Advanced season overview':'Napredni pregled sezone'}</strong><small>{en?'Follow your races, achievements and progress':'Spremljajte teke, dosežke in napredek'}</small></span></li>
   </ul>
   <p class="runner-local-hint" data-account-local-hint hidden>{en?'Your saved races are ready. Sign in and bring them to your account when you choose.':'Vaši shranjeni teki so že pripravljeni. Prijavite se in jih po vaši potrditvi prenesite v račun.'}</p>
-  <div class="runner-signup-offer" data-guest-benefit>{en?'Create a free account. Advanced features are currently free, too.':'Ustvarite brezplačen račun. Tudi napredne funkcije so trenutno brezplačne.'}</div>
+  <div class="runner-signup-offer" data-guest-benefit>{en?'Unlock advanced My STK features with a free account.':'Z brezplačnim računom odklenete napredne funkcije Mojega STK.'}</div>
   <div data-account-controls></div>
  </div>
  {isPublic && <p class="runner-note runner-account-legal"><span>{en?'Free account':'Brezplačen račun'}</span> · <a href="/o-projektu-in-zasebnost/#moj-stk-zasebnost">{en?'Privacy':'Zasebnost'}</a> · <a href={en?'/en/terms-of-use/':'/pogoji-uporabe/'}>{en?'Terms':'Pogoji'}</a></p>}
