@@ -129,8 +129,9 @@ test('Tek z Burjo 2027 links the two roadbook maps without assigning a Finder po
 
 
 test('DEV-066: verified arrival navigation is edition-bound, bilingual and not a start pin', () => {
-  assert.deepEqual(EDITION_ARRIVAL_POINTS.map(point => point.masterRow), [60,65,103,19,43,44,45,51,52,53,54,55,56,97,98]);
+  assert.deepEqual(EDITION_ARRIVAL_POINTS.map(point => point.masterRow), [274,60,65,103,19,43,44,45,51,52,53,54,55,56,97,98]);
   const liveIdentityFixtures = [
+    {year:'2026',row:'274',date:'2026-12-31',naziv_prireditve:'Silvestrski tek',place:'Ravne na Koroškem',region:'Koroška'},
     {year:'2027',row:'60',date:'2027-01-03',naziv_prireditve:'KZTL 2026/27 – Krvavec (2. krog)',place:'Krvavec',region:'Gorenjska'},
     {year:'2027',row:'65',date:'2027-02-07',naziv_prireditve:'KZTL 2026/27 – Krvavec (3. krog)',place:'Krvavec',region:'Gorenjska'},
     {year:'2027',row:'103',date:'2027-01-17',naziv_prireditve:'Mozirska liga na Mozirsko kočo 2026/27 – zaključni krog',place:'Žekovec (Mozirska koča)',region:'Savinjska'},
@@ -148,6 +149,7 @@ test('DEV-066: verified arrival navigation is edition-bound, bilingual and not a
     {year:'2027',row:'98',date:'2027-04-04',naziv_prireditve:'Pohorski kerlc',place:'Maribor',region:'Podravska'}
   ];
   const expectedQueries = new Map([
+    [274,'46.5435779,14.9706729'],
     [60,'46.2849476,14.4959366'],[65,'46.2849476,14.4959366'],[103,'46.3559778,14.9317608'],
     [19,'45.742036084511376,13.863233554890634'],
     [43,'46.379842,15.9634875'],

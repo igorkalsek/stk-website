@@ -5,18 +5,19 @@ const en=language==='en';
 const isStaging=import.meta.env.PUBLIC_STK_RUNNER_ACCOUNT_STAGING==='true'&&import.meta.env.PUBLIC_STK_RUNNER_ACCOUNT_ENABLED!=='true';
 const isPublic=import.meta.env.PUBLIC_STK_RUNNER_ACCOUNT_ENABLED==='true'||isStaging;
 const enabled=isPublic;
+const profileEnabled=import.meta.env.PUBLIC_STK_RUNNER_PROFILE_ENABLED==='true';
 const sitekey=isPublic?(import.meta.env.PUBLIC_STK_TURNSTILE_SITE_KEY||''):'';
 ---
 {enabled && <section class="runner-account-preview" data-runner-account hidden data-language={language} data-public-account={isPublic?'true':'false'} data-sitekey={sitekey} data-profile-enabled={import.meta.env.PUBLIC_STK_RUNNER_PROFILE_ENABLED==='true'?'true':'false'} aria-label={en?'My STK account':'Moj STK račun'}>
  <div class="runner-account-head">
-  <div class="runner-account-intro"><span class="runner-signup-eyebrow" data-guest-benefit>{en?'MY STK · FREE ACCOUNT':'MOJ STK · BREZPLAČEN RAČUN'}</span><h2 data-account-title>{en?'Your running season. In one place.':'Vaša tekaška sezona. Na enem mestu.'}</h2><p data-account-description>{en?'Your races, plans and achievements across devices.':'Vaši teki, načrt in dosežki na vseh napravah.'}</p></div>
+  <div class="runner-account-intro"><span class="runner-signup-eyebrow" data-guest-benefit>{en?'MY STK · FREE ACCOUNT':'MOJ STK · BREZPLAČEN RAČUN'}</span><h2 data-account-title>{en?'Unlock all of My STK. Free.':'Odklenite celoten Moj STK. Brezplačno.'}</h2><p data-account-description>{en?'Save races without an account or unlock advanced features with a free account.':'Teke lahko shranjujete tudi brez računa. Brezplačen račun vam odpre napredne možnosti.'}</p></div>
   <ul class="runner-signup-benefits" data-guest-benefit aria-label={en?'Account benefits':'Prednosti računa'}>
    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M16 5l3 3-3 3M19 16H5m3-3-3 3 3 3"/></svg><span><strong>{en?'Your races on every device':'Vaši teki na vseh napravah'}</strong><small>{en?'Save and sync your race list':'Shranite in sinhronizirajte seznam'}</small></span></li>
-   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM8 3v5m8-5v5M4 10h16m-12 5 2 2 4-4"/></svg><span><strong>{en?'Your season plan':'Vaš načrt sezone'}</strong><small>{en?'Suggestions and race-day details':'Predlogi tekov in dan tekme'}</small></span></li>
-   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8m-4-4v4M7 4h10v6a5 5 0 0 1-10 0V4ZM7 6H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"/></svg><span><strong>{en?'Results and achievements':'Rezultati in dosežki'}</strong><small>{en?'Track milestones and your progress':'Spremljajte mejnike in napredek'}</small></span></li>
+   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM8 3v5m8-5v5M4 10h16m-12 5 2 2 4-4"/></svg><span><strong>{en?(profileEnabled?'Personal goals and suggestions':'Your season plan'):(profileEnabled?'Osebni cilji in priporočila':'Vaš načrt sezone')}</strong><small>{en?(profileEnabled?'Discover races that match your preferences':'Suggestions and race-day details'):(profileEnabled?'Odkrijte teke po svojih željah':'Predlogi tekov in dan tekme')}</small></span></li>
+   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8m-4-4v4M7 4h10v6a5 5 0 0 1-10 0V4ZM7 6H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"/></svg><span><strong>{en?'Advanced season overview':'Napredni pregled sezone'}</strong><small>{en?'Follow your races, achievements and progress':'Spremljajte teke, dosežke in napredek'}</small></span></li>
   </ul>
   <p class="runner-local-hint" data-account-local-hint hidden>{en?'Your saved races are ready. Sign in and bring them to your account when you choose.':'Vaši shranjeni teki so že pripravljeni. Prijavite se in jih po vaši potrditvi prenesite v račun.'}</p>
-  <div class="runner-signup-offer" data-guest-benefit>{en?'Create a free account. Advanced My STK features are currently free, too.':'Ustvarite brezplačen račun. Trenutno so brezplačne tudi napredne funkcije Mojega STK.'}</div>
+  <div class="runner-signup-offer" data-guest-benefit>{en?'Create a free account. Advanced features are currently free, too.':'Ustvarite brezplačen račun. Tudi napredne funkcije so trenutno brezplačne.'}</div>
   <div data-account-controls></div>
  </div>
  {isPublic && <p class="runner-note runner-account-legal"><span>{en?'Free account':'Brezplačen račun'}</span> · <a href="/o-projektu-in-zasebnost/#moj-stk-zasebnost">{en?'Privacy':'Zasebnost'}</a> · <a href={en?'/en/terms-of-use/':'/pogoji-uporabe/'}>{en?'Terms':'Pogoji'}</a></p>}

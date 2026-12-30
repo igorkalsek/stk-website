@@ -50,7 +50,7 @@ export function initRunnerAccountPreview(root:ParentNode=document){
  const localHint=host.querySelector<HTMLElement>('[data-account-local-hint]');
  const updateGuestHint=()=>{if(!localHint)return;localHint.hidden=host.dataset.accountState!=='guest'||readSavedRaces(getGuestStorage()).state.races.length===0;};
  window.addEventListener('stk:saved-races-changed',updateGuestHint);
- function guest(){clear();host.dataset.accountState='guest';host.hidden=false;updateGuestHint();if(description)description.textContent=t('Sestavite si sezono. Vaš tekaški načrt in dosežki so vedno pri roki.','Plan your season. Keep your races and achievements at your fingertips.');
+ function guest(){clear();host.dataset.accountState='guest';host.hidden=false;updateGuestHint();if(description)description.textContent=t('Teke lahko shranjujete tudi brez računa. Brezplačen račun vam odpre napredne možnosti.','Save races without an account or unlock advanced features with a free account.');
   buttons.append(button(t('Nadaljujte z Googlom','Continue with Google'),()=>{
    if(!isPublic){void login();return;}if(priv.querySelector('[data-public-login]'))return;priv.hidden=false;
    const panel=elm('div',undefined,'runner-row runner-signup-panel');panel.dataset.publicLogin='true';

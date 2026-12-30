@@ -99,6 +99,21 @@ const SZTL_ARRIVAL = {
 
 export const EDITION_ARRIVAL_POINTS: readonly EditionArrivalPoint[] = [
   {
+    year: '2026',
+    masterRow: 274,
+    expectedDate: '2026-12-31',
+    expectedTitle: 'Silvestrski tek',
+    expectedPlace: 'Ravne na Koroškem',
+    expectedRegion: 'Koroška',
+    latitude: 46.5435779,
+    longitude: 14.9706729,
+    sourceUrl: 'https://www.ravne.si/dogodek/1413206',
+    venueSourceUrl: 'https://www.oskj.si/osebna-izkaznica/',
+    sourceCheckedOn: '2026-12-30',
+    labelSl: 'Prijave – OŠ Koroški jeklarji, Javornik 35 (stranski vhod v telovadnico)',
+    labelEn: 'Registration – OŠ Koroški jeklarji primary school, Javornik 35 (side entrance to the gym)'
+  },
+  {
     ...KRVAVEC_ARRIVAL,
     masterRow: 60,
     expectedDate: '2027-01-03',
