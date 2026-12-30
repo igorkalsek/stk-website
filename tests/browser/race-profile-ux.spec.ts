@@ -239,7 +239,10 @@ for (const language of ['sl', 'en']) {
         expect((await readParams(outlook)).get('startdt')).toBe(outlookStart);
         expect((await readParams(outlook)).get('allday')).toBe(icsStart.includes('VALUE=DATE') ? 'true' : 'false');
         expect(decodeURIComponent((await ics.getAttribute('href'))!)).toContain(icsStart);
-        await page.locator('#race-profile-tools > summary').click();
+        const toolsSummary = page.locator('#race-profile-tools > summary');
+        await toolsSummary.focus();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#race-profile-tools')).toHaveAttribute('open', '');
         for (const link of [google, ics, outlook]) await expect(link).toHaveAccessibleName(/\S/);
         await google.focus();
         await expect(google).toBeFocused();
