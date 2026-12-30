@@ -239,8 +239,8 @@ for (const language of ['sl', 'en']) {
         expect((await readParams(outlook)).get('startdt')).toBe(outlookStart);
         expect((await readParams(outlook)).get('allday')).toBe(icsStart.includes('VALUE=DATE') ? 'true' : 'false');
         expect(decodeURIComponent((await ics.getAttribute('href'))!)).toContain(icsStart);
-        for (const link of [google, ics, outlook]) await expect(link).toHaveAccessibleName(/\S/);
         await page.locator('#race-profile-tools > summary').click();
+        for (const link of [google, ics, outlook]) await expect(link).toHaveAccessibleName(/\S/);
         await google.focus();
         await expect(google).toBeFocused();
         expect(await google.evaluate(link => getComputedStyle(link).outlineStyle)).not.toBe('none');
@@ -514,7 +514,10 @@ for(const language of ['sl','en'] as const)for(const width of [320,390,1440]) {
     expect(geometry!.height).toBeGreaterThanOrEqual(43.99);
     const ordered=await page.evaluate(()=>{
       const actions=document.querySelector('.event-detail-official-actions')!,link=document.querySelector('[data-race-edition-link]')!;
-      return actions.getBoundingClientRect().bottom<=link.getBoundingClientRect().top+1;
+      const a=actions.getBoundingClientRect(), l=link.getBoundingClientRect();
+      const follows=Boolean(actions.compareDocumentPosition(link)&Node.DOCUMENT_POSITION_FOLLOWING);
+      // Compact desktop row or stacked mobile row: never overlap primary actions.
+      return follows && (a.bottom<=l.top+1 || a.right<=l.left+1);
     });
     expect(ordered).toBe(true);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
