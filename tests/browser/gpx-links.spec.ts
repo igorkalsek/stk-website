@@ -15,7 +15,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
       await page.goto(`${language === 'sl' ? '/tek' : '/en/races'}/${e.year}/${slug}/`);
       const section = page.locator('[data-gpx-section]');
       await expect(section).toBeVisible();
-      await expect(section.locator('h2')).toHaveText(language === 'sl' ? 'Trase, višinci in GPX' : 'Routes, elevation and GPX');
+      await expect(section.locator('h3')).toHaveText(language === 'sl' ? 'Trase, višinci in GPX' : 'Routes, elevation and GPX');
       await expect(section.locator('.gpx-warning')).toContainText(group.organizerConfirmedForEdition
         ? (language === 'sl' ? 'Organizator je potrdil starejše GPX-sledi za izvedbo 2027.' : 'The organizer confirmed these older GPX tracks for the 2027 edition.')
         : (language === 'sl' ? 'GPX-sledi za trenutno izvedbo niso potrjene.' : 'GPX tracks are not confirmed for this edition.'));
