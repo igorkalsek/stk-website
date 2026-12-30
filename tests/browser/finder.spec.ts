@@ -1704,3 +1704,24 @@ for (const width of [390, 1440]) {
     await expect(page.locator('[data-search-results] .search-event-card')).toHaveCount(1);
   });
 }
+
+// Regression for an explicit race name plus wrong month: the named match stays first.
+for (const [path, language] of [['/iskalnik-tekov/', 'sl'], ['/en/find-races/', 'en']] as const) {
+  test(`named race intent comes before broad text removal (${language})`, async ({ page }) => {
+    await mockFinderApis(page, { '2026': races2026, '2027': [
+      race('401', '2027-03-13', 'Trail Celje', 'Celje', 'Savinjska', 'trail', '8', ''),
+      race('402', '2027-03-20', 'Trail Mozirje', 'Mozirje', 'Savinjska', 'trail', '9', ''),
+      race('403', '2027-08-04', 'Bled Family Run', 'Bled', 'Gorenjska', 'cesta', '7', '')
+    ] });
+    await page.goto(`${path}?year=2027&q=Bled&month=03`);
+    const buttons = page.locator('.search-empty-card [data-recovery-actions] button');
+    await expect(buttons).toHaveCount(2);
+    await expect(buttons.nth(0)).toHaveAttribute('data-remove-filter', 'month');
+    await expect(buttons.nth(1)).toHaveAttribute('data-remove-filter', 'q');
+    await buttons.nth(0).click();
+    await expect(page.locator('.search-event-card')).toHaveCount(1);
+    await expect(page.locator('.search-event-card')).toContainText('Bled Family Run');
+    expect(new URL(page.url()).searchParams.get('q')).toBe('Bled');
+    expect(new URL(page.url()).searchParams.has('month')).toBe(false);
+  });
+}
