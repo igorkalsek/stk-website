@@ -638,7 +638,7 @@ const ORGANIZER_ACTION_TYPES = new Set([
 ]);
 
 export const normalizeOrganizerPlacement = (value: unknown): StkAnalyticsPlacement => {
-  if (value === 'planner_final') return 'organizer_planner';
+  if (value === 'planner_early' || value === 'planner_final') return 'organizer_planner';
   if (value === 'workflow') return 'organizer_workflow';
   if (value === 'hero' || value === 'main' || value === 'confirmation') return 'organizer_home';
   return 'unknown';
