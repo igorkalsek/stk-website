@@ -372,8 +372,9 @@ for (const language of ['sl', 'en'] as const) for (const width of [320, 390, 768
       await expect(programme.locator('details.start-day-group')).toHaveCount(scenario.dates);
       if (scenario.dates) {
         await expect(programme.locator('details.start-day-group[open]')).toHaveCount(1);
-        for (const day of await programme.locator('details.start-day-group:not([open])').all()) {
-          await day.locator('summary').click();
+        // Use stable day indices: a :not([open]) locator re-resolves after an expansion.
+        for (const day of await programme.locator('details.start-day-group').all()) {
+          if (await day.getAttribute('open') === null) await day.locator('summary').click();
           await expect(day).toHaveAttribute('open', '');
         }
         await expect(programme.locator('time:visible')).toHaveCount(14);
