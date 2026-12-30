@@ -685,8 +685,8 @@ describe('race detail view model', () => {
       const course = source.indexOf('<RaceCourse');
       const location = source.indexOf('<RaceLocation');
       const stories = source.indexOf('<RaceStories');
-      assert.ok(stories >= 0 && stories < course && course < location && location < asideStart);
-      const positions = labels.map((label) => aside.indexOf(label));
+      assert.ok(course >= 0 && course < location && location < stories && stories < asideStart);
+      const positions = labels.map((label) => source.indexOf(label));
       assert.ok(positions.every((position) => position >= 0), `Missing one of ${labels.join(', ')}`);
       assert.deepEqual([...positions].sort((a, b) => a - b), positions);
     }
@@ -887,13 +887,13 @@ describe('race detail view model', () => {
       ['src/pages/en/races/[year]/[slug].astro', 'en']
     ]) {
       const source = readFileSync(path, 'utf8');
-      const start = source.indexOf('class="race-editorial-participation"');
+      const start = source.indexOf('class="smart-profile-groups"');
       const official = source.indexOf('class="event-detail-official-actions event-detail-action-list"');
-      const registration = source.indexOf("renderActionIcon('ticket')", start);
+      const registration = source.indexOf('id="smart-register"', start);
       const saved = source.indexOf('class="event-detail-my-race-panel"', start);
       const highlights = source.indexOf('class="info-card event-detail-panel event-detail-highlights"', start);
       assert.ok(official >= 0 && official < start, 'Official registration and notice links remain near the title');
-      assert.ok(start >= 0 && saved > start && registration > saved && highlights > registration, 'Personal tools precede detailed fees; official actions remain first');
+      assert.ok(start >= 0 && registration > start && saved > registration && highlights > saved, 'Official actions precede four collapsed details; personal tools retain their own group');
       assert.equal(source.match(/class="event-detail-my-race-panel"/g)?.length, 1, 'Save/status controls are not duplicated');
       assert.match(source, new RegExp(`buildProfileHighlights\\(event, '${language}'\\)`));
       assert.match(source, /data-race-status-control/);

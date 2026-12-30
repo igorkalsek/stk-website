@@ -1,3 +1,4 @@
+import { openProfileGroups } from './profile-disclosure-helpers';
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
@@ -12,6 +13,7 @@ for (const width of [390, 768, 1440]) {
     for (const [i, slug] of slugs.entries()) {
       const path = `/en/races/2026/${slug}/`;
       await page.goto(path);
+    await openProfileGroups(page);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       const notes = page.locator('.event-detail-main-column > article p[lang="sl"]');
       expect(await notes.count()).toBeGreaterThan(0);
@@ -21,7 +23,12 @@ for (const width of [390, 768, 1440]) {
         expect(text).toContain('2–5 družinskih članov, najmanj eden odrasel, otroci tečejo brezplačno. Največ 50 družin.');
         expect(text).toContain('Prijave do 20. 11. ali zapolnitve mest.');
       } else {
-        for (const part of samples[i].opombe_javne.split(/(?<=\.)\s+(?=\p{Lu})/u)) expect(text).toContain(part);
+        for (const part of samples[i].opombe_javne.split(/(?<=\.)\s+(?=\p{Lu})/u)) {
+          if (part.startsWith('Družinam prijazno: ')) {
+            await expect(page.locator('.smart-family-badge')).toBeVisible();
+            expect(text).toContain(part.replace('Družinam prijazno: ', ''));
+          } else expect(text).toContain(part);
+        }
       }
       await expect(page.locator('.event-detail-main-column')).not.toContainText('Family activities are available.');
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://tekaski-koledar.si${path}`);
@@ -38,7 +45,7 @@ for (const width of [390, 768, 1440]) {
       await page.screenshot({ path: `/tmp/u09-profile-${i}-${width}.png`, fullPage: true });
     }
     await page.goto('/en/for-organizers/');
-    await expect(page.locator('#organizer-confirmation-title').locator('..')).toContainText('Verifying your email address alone does not confirm the race information.');
+    await expect(page.locator('#organizer-confirmation-title').locator('..')).toContainText('once STK verifies them');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.screenshot({ path: `/tmp/u09-organizers-${width}.png`, fullPage: true });
   });

@@ -1,3 +1,4 @@
+import { openProfileGroup } from './profile-disclosure-helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 const API='https://stk-master-api.igor-kalsek.workers.dev';
@@ -25,8 +26,10 @@ for(const en of [false,true])for(const width of [390,1440]){
   const control=page.locator('.event-detail-my-race-panel [data-race-status-control]');
   const path=page.locator('[data-plan-around-race]');
   await expect(path).toBeHidden();
-  await page.locator('.event-detail-organizer-tools > details > summary').click();
+  await openProfileGroup(page,'smart-more');
+  await page.locator('.event-detail-organizer-tools > details > summary').press('Enter');
   await expect(page.locator('[data-confirmed-organizer-next]')).toBeVisible();
+  await openProfileGroup(page,'smart-my');
   await control.selectOption('following');
   await expect(path).toBeVisible();
   await expect(page.locator('[data-feature-action-hint]')).toBeVisible();

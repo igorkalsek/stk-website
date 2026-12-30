@@ -1,3 +1,4 @@
+import { openProfileGroup } from './profile-disclosure-helpers';
 import { expect, test } from '@playwright/test';
 import { getDisplayEventTitle } from '../../src/utils-events';
 import { readFileSync } from 'node:fs';
@@ -238,10 +239,11 @@ for (const lang of ['sl', 'en'] as const) for (const width of [390, 1280]) {
       const event = currentEvents.find((e:any) => e.year === year && e.row === row);
       const path = lang === 'en' ? buildEnglishEventDetailPath(event) : buildEventDetailPath(event);
       await page.goto(path);
+    await openProfileGroup(page, 'smart-plan');
       const map = page.locator('[data-analytics-link-type="map_click"]');
       const card = page.locator('[data-race-location]');
       await expect(card).toHaveCount(1);
-      await expect(page.locator('.event-detail-main-column [data-race-location]')).toHaveCount(1);
+      await expect(page.locator('#race-course-arrival [data-race-location]')).toHaveCount(1);
       await expect(page.locator('.event-detail-action-panel [data-race-location]')).toHaveCount(0);
       await expect(card).toHaveAttribute('data-map-kind', precision === 'start' ? 'verified-start' : precision === 'arrival' ? 'verified-arrival' : precision === 'missing' ? 'place-search' : 'approximate');
       await expect(card.locator('h3 svg')).toHaveAttribute('aria-hidden','true');
@@ -271,11 +273,12 @@ for (const lang of ['sl', 'en'] as const) for (const width of [390, 1280, 1440])
     expect(race).toMatchObject({date:'2027-03-21', naziv_prireditve:'Mali kraški maraton 2027', place:'Sežana', region:'Obalno-kraška'});
     const path = lang === 'en' ? buildEnglishEventDetailPath(race) : buildEventDetailPath(race);
     await page.goto(path);
+    await openProfileGroup(page, 'smart-plan');
     await expect(page.locator('[data-race-profile] h1')).toHaveText('Mali kraški maraton 2027');
     const panel = page.locator('[data-edition-start-maps]');
     await expect(panel).toHaveCount(1);
     await expect(panel).toHaveAttribute('data-map-kind','multi-start');
-    await expect(page.locator('.event-detail-main-column [data-edition-start-maps]')).toHaveCount(1);
+    await expect(page.locator('#race-course-arrival [data-edition-start-maps]')).toHaveCount(1);
     await expect(page.locator('.event-detail-location-panel')).toHaveCount(1);
     const links = panel.locator('[data-analytics-link-type="map_click"]');
     await expect(links).toHaveCount(2);
@@ -366,10 +369,11 @@ for (const lang of ['sl', 'en'] as const) for (const width of [390, 1440]) {
     await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
     await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
     await page.goto(`${lang === 'sl' ? '/tek' : '/en/races'}/2027/r000087-tek-z-burjo-2027/`);
+    await openProfileGroup(page, 'smart-plan');
     await expect(page.locator('.event-detail-location-panel')).toHaveCount(1);
     const panel = page.locator('[data-edition-start-maps]');
     await expect(panel).toHaveAttribute('data-map-kind','roadbook');
-    await expect(page.locator('.event-detail-main-column [data-edition-start-maps]')).toHaveCount(1);
+    await expect(page.locator('#race-course-arrival [data-edition-start-maps]')).toHaveCount(1);
     const links = panel.getByRole('link');
     await expect(links).toHaveCount(2);
     await expect(links.nth(0)).toHaveAccessibleName(lang === 'sl' ? /Sobota.*Piazza della Borsa/ : /Saturday.*Piazza della Borsa/);

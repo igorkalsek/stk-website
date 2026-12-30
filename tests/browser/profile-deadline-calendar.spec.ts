@@ -1,3 +1,4 @@
+import { openProfileGroup } from './profile-disclosure-helpers';
 import { expect, test } from '@playwright/test';
 
 const profilePath = (language: 'sl' | 'en') =>
@@ -18,6 +19,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
 
     await page.clock.setFixedTime(new Date('2026-12-01T12:00:00Z'));
     await page.goto(profilePath(language));
+    await openProfileGroup(page, 'smart-register');
     await expect(relative).toHaveAttribute('data-registration-deadline-initialized', 'true');
     await expect(relative).toHaveText(language === 'sl' ? 'Čez 104 dni' : 'In 104 days');
     await expect(deadline).toHaveClass(/deadline-future/);
@@ -32,11 +34,13 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
 
     await page.clock.setFixedTime(new Date('2027-03-15T12:00:00Z'));
     await page.reload();
+    await openProfileGroup(page, 'smart-register');
     await expect(relative).toHaveText(language === 'sl' ? 'Danes' : 'Today');
     await expect(menu).toBeVisible();
 
     await page.clock.setFixedTime(new Date('2027-03-16T12:00:00Z'));
     await page.reload();
+    await openProfileGroup(page, 'smart-register');
     await expect(relative).toHaveText(language === 'sl' ? 'Rok je potekel' : 'Deadline passed');
     await expect(deadline).toHaveClass(/deadline-past/);
     await expect(menu).toBeHidden();
@@ -50,6 +54,7 @@ for (const language of ['sl', 'en'] as const) {
     const page = await context.newPage();
     try {
       await page.goto(profilePath(language));
+    await openProfileGroup(page, 'smart-register');
       const deadline = page.locator('.registration-deadline-detail').filter({ has: page.locator('[data-deadline-kind="registration"]') });
       await expect(deadline.locator('.registration-deadline-absolute')).toBeVisible();
       await expect(deadline.locator('[data-registration-deadline]')).toBeEmpty();
@@ -67,6 +72,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
     await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
       ? route.continue() : route.abort());
     await page.goto(`${language === 'sl' ? '/tek' : '/en/races'}/2027/r000044-najnaj21-2027/`);
+    await openProfileGroup(page, 'smart-register');
     const deadline = page.locator('.registration-deadline-detail').filter({
       has: page.locator('[data-deadline-kind="early"][data-deadline-date="2026-12-31"]')
     });
@@ -91,6 +97,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [320, 390, 430
     await page.clock.setFixedTime(new Date('2026-12-29T19:00:00Z'));
     await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' && route.request().method() === 'GET' ? route.continue() : route.abort());
     await page.goto(`${language === 'sl' ? '/tek' : '/en/races'}/2026/r000274-silvestrski-tek/`);
+    await openProfileGroup(page, 'smart-register');
     const deadline = page.locator('.registration-deadline-detail').filter({ has: page.locator('[data-deadline-kind="registration"]') });
     const relative = deadline.locator('[data-registration-deadline]');
     const menu = deadline.locator('[data-registration-deadline-calendar]');
@@ -125,7 +132,8 @@ for (const language of ['sl', 'en'] as const) for (const width of [320, 390, 430
     const titleBox = (await heading.boundingBox())!;
     const titleLine = await heading.evaluate(el => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize)*1.5);
     expect(titleBox.height).toBeLessThanOrEqual(titleLine+2);
-    await expect(panel.locator('[data-saved-race-button]')).toBeVisible();
+    await expect(page.locator('[data-smart-group="smart-my"] [data-saved-race-button]')).toBeVisible();
+    await openProfileGroup(page,'smart-my');
     await expect(panel.locator('[data-race-status-control]')).toBeVisible();
   });
 }

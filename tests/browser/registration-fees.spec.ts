@@ -1,3 +1,4 @@
+import { openProfileGroup } from './profile-disclosure-helpers';
 import { test, expect } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -26,6 +27,7 @@ for (const language of ['sl', 'en']) for (const width of [390, 768, 1440]) {
     const evidence: unknown[] = [];
     for (const profile of profiles) {
       await page.goto(`${language === 'sl' ? '/tek' : '/en/races'}/2026/${profile.slug}/`);
+    await openProfileGroup(page, 'smart-register');
       const fee = page.locator('.event-detail-list > div').filter({ has: page.locator('dt', { hasText: language === 'sl' ? /^Startnina$/ : /^Entry fee$/ }) });
       const closed = await fee.count() ? await fee.innerText() : null;
       if (profile.amount === null) {

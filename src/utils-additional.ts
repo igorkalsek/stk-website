@@ -1,3 +1,4 @@
+import { parsePracticalEdition, type PracticalEdition } from './utils-race-practical.js';
 import { renderActionIcon, type RaceActionIcon } from './utils-action-icons.js';
 import { getRegistrationFeeBounds } from './utils-registration-fees.js';
 import { DEFAULT_PUBLIC_YEAR, type PublicYear } from './utils-public-year.js';
@@ -22,6 +23,7 @@ export type AdditionalEventData = {
   routeUrl: string;
   organizerName?: string;
   organizerUrl?: string;
+  practical?: PracticalEdition;
 };
 
 export type EventWithAdditionalRow = {
@@ -121,6 +123,7 @@ const safeUrl = (value: string) => {
 
 export const mapAdditionalRow = (item: ApiRecord): AdditionalEventData => {
   const masterRow = pick(item, 'master_row');
+  const practical = parsePracticalEdition(pick(item, 'opombe_dodatno'));
 
   return {
     year: pick(item, 'leto'),
@@ -138,6 +141,7 @@ export const mapAdditionalRow = (item: ApiRecord): AdditionalEventData => {
     dayOfRegistration: pick(item, 'prijave_na_dan_dogodka'),
     elevationGain: pick(item, 'visinski_m_plus'),
     routeUrl: safeUrl(pick(item, 'trasa_url')),
+    ...(practical ? { practical } : {}),
     organizerName: pick(item, 'organizator_naziv'),
     organizerUrl: safeUrl(pick(item, 'organizator_url'))
   };

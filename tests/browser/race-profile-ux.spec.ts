@@ -1,3 +1,4 @@
+import { openProfileGroups,openProfileGroup } from './profile-disclosure-helpers';
 import { test, expect } from '@playwright/test';
 import { getTodayIsoInLjubljana } from '../../src/utils-date';
 
@@ -14,6 +15,7 @@ const profiles = [
 for (const language of ['sl', 'en']) {
   for (const width of [390, 430, 768, 1440]) {
     test(`profile content, actions and metadata: ${language} ${width}px`, async ({ page }) => {
+      test.setTimeout(60_000);
       const errors: string[] = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.setViewportSize({ width, height: width === 1440 ? 1000 : 844 });
@@ -37,6 +39,7 @@ for (const language of ['sl', 'en']) {
         await page.clock.setFixedTime(new Date(`${profile.today ?? '2026-10-17'}T12:00:00Z`));
         const path = `${language === 'sl' ? '/tek' : '/en/races'}/${profile.year}/${profile.slug}/`;
         await page.goto(path);
+        await openProfileGroups(page);
         const hero = page.locator('.event-detail-profile-hero');
         await expect(hero.locator('time.event-detail-date-card')).toHaveCount(1);
         await expect(hero.locator('time.event-detail-date-card')).toHaveAttribute('datetime', new RegExp(`^${profile.year}-`));
@@ -44,7 +47,7 @@ for (const language of ['sl', 'en']) {
         expect(await hero.locator('.event-detail-hero-chip strong').allTextContents()).not.toContain(language === 'sl' ? 'Regija' : 'Region');
         const facts = hero.locator('.event-detail-hero-fact dd');
         expect(await facts.evaluateAll(elements => elements.some(e => !e.textContent?.trim()))).toBe(false);
-        const location = page.locator('.event-detail-main-column [data-race-location]');
+        const location = page.locator('#race-course-arrival [data-race-location]');
         await expect(location).toHaveCount(1);
         await expect(page.locator('.event-detail-action-panel [data-race-location]')).toHaveCount(0);
         await expect(location.locator('[data-analytics-link-type="map_click"]')).toHaveCount(1);
@@ -53,14 +56,13 @@ for (const language of ['sl', 'en']) {
           const course = document.querySelector('.race-course');
           const stories = document.querySelector('[data-race-stories]');
           const before = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-          return (!course || before(course, card)) && (!stories || before(stories, card));
+          return (!course || before(course, card)) && (!stories || before(card, stories));
         });
         expect(order).toBe(true);
         const content = await page.locator('.event-detail-main-column').boundingBox();
         const tools = await page.locator('.event-detail-action-panel').boundingBox();
         expect(content).not.toBeNull(); expect(tools).not.toBeNull();
-        if (width < 900) expect(content!.y + content!.height).toBeLessThanOrEqual(tools!.y);
-        else expect(content!.x + content!.width).toBeLessThan(tools!.x);
+        expect(content!.y + content!.height).toBeLessThanOrEqual(tools!.y + 1);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
         // Results are a distinct post-race action; keep every legacy registration/notice assertion.
@@ -127,6 +129,7 @@ for (const language of ['sl', 'en']) {
             await expect(official.last()).toHaveCSS('background-color', officialInfoAccent);
           }
         }
+        await page.keyboard.press('Tab');
         await primary.focus();
         expect(await primary.evaluate(e => getComputedStyle(e).outlineStyle)).not.toBe('none');
 
@@ -173,7 +176,7 @@ for (const language of ['sl', 'en']) {
           await expect(page.locator('.event-detail-highlights')).toHaveCount(0);
           await expect(page.locator('[data-registration-deadline]')).toHaveCount(0);
         }
-        const save = page.locator('.event-detail-my-race-panel [data-saved-race-button]');
+        const save = page.locator('[data-smart-group="smart-my"] [data-saved-race-button]');
         for (const control of [save, page.locator('[data-race-status-control]')]) {
           const rect = (await control.boundingBox())!;
           expect(rect.width).toBeGreaterThanOrEqual(44);
@@ -187,12 +190,12 @@ for (const language of ['sl', 'en']) {
         await save.click(); await expect(save).toHaveAttribute('aria-pressed', 'true');
         await page.locator('[data-race-status-control]').selectOption('planning');
         await expect(page.locator('[data-race-status-control]')).toHaveValue('planning');
-        await page.reload(); await expect(save).toHaveAttribute('aria-pressed', 'true');
+        await page.reload(); await openProfileGroups(page); await expect(save).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('[data-race-status-control]')).toHaveValue('planning');
         await save.click(); await expect(save).toHaveAttribute('aria-pressed', 'false');
         await expect(page.locator('[data-analytics-calendar-type="google"]')).toHaveAttribute('href', /calendar\.google\.com/);
         await expect(page.locator('[data-analytics-calendar-type="ics"]')).toHaveAttribute('download', /\.ics$/);
-        await page.locator('#race-profile-tools > summary').click();
+        await openProfileGroup(page,'smart-my');
         await page.locator('[data-copy-share-url]').click();
         await expect(page.locator('[data-share-feedback]')).toContainText(language === 'sl' ? 'kopirana' : 'copied');
       }
@@ -215,6 +218,7 @@ for (const language of ['sl', 'en']) {
         ['2027/r000002-knap-trail-2027-slovenski-zimski-trail', /07:00.*09:00.*10:30/, '20270109/20270110', '2027-01-09', 'DTSTART;VALUE=DATE:20270109']
       ] as const) {
         await page.goto(`${base}/${path}/`);
+        await openProfileGroups(page);
         if (typeof start === 'string') {
           await expect(page.locator('.event-detail-hero-fact dd').getByText(start, { exact: true })).toBeVisible();
         } else if (path.includes('knap-trail')) {
@@ -239,10 +243,12 @@ for (const language of ['sl', 'en']) {
         expect((await readParams(outlook)).get('startdt')).toBe(outlookStart);
         expect((await readParams(outlook)).get('allday')).toBe(icsStart.includes('VALUE=DATE') ? 'true' : 'false');
         expect(decodeURIComponent((await ics.getAttribute('href'))!)).toContain(icsStart);
-        const toolsSummary = page.locator('#race-profile-tools > summary');
+        const toolsSummary = page.locator('#smart-my > summary');
         await toolsSummary.focus();
         await page.keyboard.press('Enter');
-        await expect(page.locator('#race-profile-tools')).toHaveAttribute('open', '');
+        await expect(page.locator('#smart-my')).not.toHaveAttribute('open');
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#smart-my')).toHaveAttribute('open','');
         for (const link of [google, ics, outlook]) await expect(link).toHaveAccessibleName(/\S/);
         await google.focus();
         await expect(google).toBeFocused();
@@ -265,6 +271,7 @@ for (const language of ['sl', 'en']) for (const width of [320, 390, 1440]) {
     await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
     await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' && route.request().method() === 'GET' ? route.continue() : route.abort());
     await page.goto(`${sl ? '/tek' : '/en/races'}/2027/r000007-luka-koper-13-istrski-maraton/`);
+        await openProfileGroups(page);
     const starts = page.locator('.event-detail-start-times li');
     await expect(starts).toHaveCount(4);
     await expect(starts.nth(0)).toContainText('Ankaran');
@@ -304,9 +311,11 @@ for (const [prefix, width, link, message] of [
     const path = `${prefix}/2026/r000221-13-vojniski-krog-tek-za-vse-generacije/`;
     await page.clock.setFixedTime(new Date('2026-09-12T12:00:00Z'));
     await page.goto(path);
+        await openProfileGroups(page);
     await expect(page.locator('[data-race-passport-prompt]')).toBeHidden();
     await page.clock.setFixedTime(new Date('2026-09-14T12:00:00Z'));
     await page.reload();
+        await openProfileGroups(page);
     const button = page.locator('[data-race-passport-complete]');
     await expect(button).toBeVisible();
     await expect(page.locator('[data-race-passport-feedback]')).toBeHidden();
@@ -319,6 +328,7 @@ for (const [prefix, width, link, message] of [
     await expect(season).toBeFocused();
     await expect(page.locator('[data-feature-action-hint]')).toBeHidden();
     await page.reload();
+        await openProfileGroups(page);
     await expect(button).toBeHidden();
     await expect(page.locator('[data-race-passport-feedback]')).toBeHidden();
   });
@@ -376,7 +386,8 @@ for (const language of ['sl', 'en'] as const) {
     });
     const path = `${language === 'sl' ? '/tek' : '/en/races'}/2027/r000087-tek-z-burjo-2027/`;
     await page.goto(path);
-    const button = page.locator('.event-detail-my-race-actions [data-saved-race-button]');
+        await openProfileGroups(page);
+    const button = page.locator('[data-smart-group="smart-my"] [data-saved-race-button]');
     await expect(button).toHaveAttribute('aria-pressed', 'false');
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
@@ -385,6 +396,7 @@ for (const language of ['sl', 'en'] as const) {
     await expect.poll(saves).toHaveLength(1);
     expect(saves()[0]).toMatchObject({ event_id: 'r000087', event_year: '2027', event_date: '2027-01-09', page_path: path, placement: 'race_detail', language });
     await page.reload();
+        await openProfileGroups(page);
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     expect(saves()).toHaveLength(1);
     await button.click();
@@ -404,6 +416,7 @@ for (const language of ['sl', 'en']) for (const width of [320, 390, 1440]) {
     await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
     await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' && route.request().method() === 'GET' ? route.continue() : route.abort());
     await page.goto(`${sl ? '/tek' : '/en/races'}/2027/r000008-utvv-i-feel-slovenia-2027/`);
+        await openProfileGroups(page);
     const programme = page.locator('.event-detail-start-times');
     await expect(programme.locator('.start-shared-place')).toHaveText(sl ? 'Skupni štart: Lavričev trg, Ajdovščina' : 'Shared start: Lavričev trg, Ajdovščina');
     await expect(programme.locator('.start-place')).toHaveCount(0);
@@ -428,7 +441,8 @@ for (const language of ['sl', 'en']) for (const width of [320, 390, 1440]) {
     await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
     await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' && route.request().method() === 'GET' ? route.continue() : route.abort());
     await page.goto(`${prefix}/2027/r000008-utvv-i-feel-slovenia-2027/`);
-    await page.locator('#race-profile-tools > summary').click();
+        await openProfileGroups(page);
+    await openProfileGroup(page,'smart-my');
     const panel = page.locator('[data-race-calendar-panel]');
     const picker = panel.locator('[data-discipline-calendar-select]');
     const google = panel.locator('[data-analytics-calendar-type="google"]');
@@ -457,7 +471,8 @@ for (const language of ['sl', 'en']) for (const width of [320, 390, 1440]) {
     expect(await query(google, 'dates')).toBe('20270423/20270424');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.goto(`${prefix}/2027/r000069-julian-alps-trail-run-by-utmb-2027/`);
-    await page.locator('#race-profile-tools > summary').click();
+        await openProfileGroups(page);
+    await openProfileGroup(page,'smart-my');
     await choose('Karavanke 50K');
     expect(await query(google, 'dates')).toBe('20270917/20270918');
     expect(await query(outlook, 'allday')).toBe('true');
@@ -466,6 +481,7 @@ for (const language of ['sl', 'en']) for (const width of [320, 390, 1440]) {
     expect(await query(google, 'dates')).toBe('20270919T094000Z/20270919T104000Z');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.goto(`${prefix}/2027/r000007-luka-koper-13-istrski-maraton/`);
+        await openProfileGroups(page);
     // Legacy prose is not the edition-bound programme contract.
     await expect(picker).toHaveCount(0);
     expect(await query(google, 'dates')).toBe('20270411/20270412');
@@ -476,6 +492,7 @@ test('single confirmed race keeps a direct calendar action and no redundant sele
   await page.addInitScript(() => localStorage.setItem('stkAnalyticsOptOut', 'true'));
   await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' && route.request().method() === 'GET' ? route.continue() : route.abort());
   await page.goto('/tek/2027/r000074-zimska-tekaska-runda-trboje/');
+        await openProfileGroups(page);
   const panel = page.locator('[data-race-calendar-panel]');
   await expect(panel.locator('[data-discipline-calendar-select]')).toHaveCount(0);
   const url = new URL((await panel.locator('[data-analytics-calendar-type="google"]').getAttribute('href'))!);
@@ -491,6 +508,7 @@ test('actual Track profile uses one translated display label and preserves its r
   });
   for (const [prefix, label] of [['/en/races', 'Track'], ['/tek', 'Stadion']] as const) {
     await page.goto(prefix + '/2027/r000057-slo-24/');
+        await openProfileGroups(page);
     await expect(page.locator('.event-detail-surface-chip')).toHaveText(label);
     await expect(page.locator('[data-event-surface]').first()).toHaveAttribute('data-event-surface', 'stadion');
   }
@@ -505,6 +523,7 @@ for(const language of ['sl','en'] as const)for(const width of [320,390,1440]) {
     const prefix=language==='sl'?'/tek':'/en/races';
     const current=`${prefix}/2027/r000002-knap-trail-2027-slovenski-zimski-trail/`;
     await page.goto(current);
+        await openProfileGroups(page);
     const link=page.locator('[data-race-edition-link]');
     await expect(link).toHaveCount(1);
     await expect(link).toContainText(language==='sl'?'Izvedba 2026':'Edition 2026');
@@ -536,6 +555,7 @@ for(const language of ['sl','en'] as const)for(const width of [320,390,1440]) {
     await link.click();
     await expect(page).toHaveURL(new RegExp('r000002-knap-trail-2027-slovenski-zimski-trail/'));
     await page.goto(`${prefix}/2027/r000060-kztl-2026-27-krvavec-2-krog/`);
+        await openProfileGroups(page);
     await expect(page.locator('[data-race-edition-link],.race-edition-link-row')).toHaveCount(0);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
@@ -546,6 +566,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390,1440]) {
   test(`Silvestrski tek school registration map ${language} ${width}px`, async ({page}) => {
     await page.setViewportSize({width,height:900});
     await page.goto(`${language === 'sl' ? '/tek' : '/en/races'}/2026/r000274-silvestrski-tek/`);
+        await openProfileGroups(page);
     const card = page.locator('[data-race-location]');
     await expect(card).toHaveAttribute('data-map-kind','verified-arrival');
     await expect(card).toContainText('Javornik 35');

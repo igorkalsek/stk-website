@@ -32,11 +32,11 @@ test('shared episode 300 has independent chapter offsets; provider URLs contain 
   assert.throws(()=>storySpotifyUrls({...knap,startSeconds:-1}));
   assert.throws(()=>storySpotifyUrls({...knap,startSeconds:99999}));
 });
-test('both language profiles render stories before the grouped course and before notes; playback is user-initiated', () => {
+test('both language profiles render stories after the grouped course and before notes; playback is user-initiated', () => {
   for (const [file,lang] of [['src/pages/tek/[year]/[slug].astro','sl'],['src/pages/en/races/[year]/[slug].astro','en']]) {
     const html = readFileSync(file,'utf8');
     const card = html.indexOf('<RaceStories event={event} language="'+lang+'"');
-    assert.ok(card >= 0 && card < html.indexOf('<RaceCourse'));
+    assert.ok(card >= 0 && card > html.indexOf('<RaceCourse'));
     assert.ok(card < html.indexOf('<RaceProfileNotes'));
   }
   const component = readFileSync('src/components/RaceStories.astro','utf8');
