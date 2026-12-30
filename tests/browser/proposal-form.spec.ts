@@ -1,3 +1,4 @@
+import { openProfileGroup } from './profile-disclosure-helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { buildGoogleFormsSubmissionEntries } from '../../src/proposal-form/proposal-form-controller';
 import { googleProposalFormContract } from '../../src/proposal-form/proposal-form-contract';
@@ -1027,7 +1028,7 @@ for (const lang of ['sl', 'en'] as const) {
       const race = `${en ? '/en/races' : '/tek'}/2027/r000018-hrastnik-trail-2027/`;
       await page.goto(organiser);
       const hero = page.locator('.organizer-hero-actions');
-      await expect(hero.getByRole('link', { name: en ? 'Find the race to use the form' : 'Poiščite tek za popravek z obrazcem' })).toHaveAttribute('href', finder);
+      await expect(hero.getByRole('link', { name: en ? 'Find your race' : 'Poiščite svoj tek' })).toHaveAttribute('href', finder);
       for (const [label, subject, bodyHint] of [
         [en ? 'Add a race by email' : 'Dodajte tek po e-pošti', en ? 'STK – New race' : 'STK – Nov tek', en ? 'Link to the official race information:' : 'Povezava do uradnega razpisa:'],
         [en ? 'Email a correction' : 'Pošljite popravek po e-pošti', en ? 'STK – Race information correction' : 'STK – Popravek podatkov o teku', en ? 'What has changed:' : 'Kaj se je spremenilo:'],
@@ -1048,6 +1049,8 @@ for (const lang of ['sl', 'en'] as const) {
       await waitForProposalRuntime(page);
       await expect(page.locator('input[data-proposal-type-ui][value=new]')).toBeChecked();
       await page.goto(race);
+      await openProfileGroup(page, 'smart-more');
+      await page.locator('.event-detail-organizer-tools > details > summary').press('Enter');
       const panel = page.locator('.event-detail-organizer-panel').filter({ has: page.getByRole('heading', { name: en ? 'For organizers' : 'Za organizatorje', exact: true }) });
       const email = panel.getByRole('link', { name: en ? 'Email a correction' : 'Popravek po e-pošti' });
       await expect(email).toBeVisible();
