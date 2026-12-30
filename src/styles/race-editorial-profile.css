@@ -352,7 +352,7 @@
 .obzorje-profile.race-editorial-profile .event-detail-info-card-grid .event-detail-list > div {
   grid-template-columns: minmax(0,1fr);
 }
-.obzorje-profile.race-editorial-profile .race-editorial-fee-row .registration-fee-value {
+.obzorje-profile.race-editorial-profile .race-editorial-fee-row .registration-fee-numeric {
   display: inline-block;
   color: var(--race-ink);
   font-weight: 800;
@@ -483,3 +483,34 @@
 .obzorje-profile.race-editorial-profile .event-detail-start-times summary.start-day-heading small { flex:1 1 11rem; overflow-wrap:anywhere; }
 
 .obzorje-profile.race-editorial-profile .race-editorial-course-arrival :is(.race-course,.race-location-card) h3 { margin:0; display:flex; align-items:center; gap:.45rem; color:var(--race-ink); line-height:1.25; }
+
+/* The story component has locally scoped, more specific text colors. Match the
+   dark editorial treatment without reducing contrast of creator/language/source. */
+.obzorje-profile.race-editorial-profile .race-stories .race-story-copy .race-story-meta,
+.obzorje-profile.race-editorial-profile .race-stories .race-story-copy .race-story-credit,
+.obzorje-profile.race-editorial-profile .race-stories .race-story-copy .race-story-note { color:#d5e9e6; }
+.obzorje-profile.race-editorial-profile .race-editorial-fee-row .registration-fee-inline { font-size:.88rem; line-height:1.55; margin:.5rem 0 0; color:var(--race-muted); white-space:pre-line; }
+.obzorje-profile.race-editorial-profile .race-editorial-fee-row .registration-fee-free-badge {
+  display:inline-block; padding:.25rem .55rem; margin-inline-start:.55rem; border-radius:999px; background:#e2f1e8; color:#176860; font-weight:700; font-size:.8rem; vertical-align:middle;
+}
+.obzorje-profile.race-editorial-profile .race-editorial-start-note { margin:.3rem 0; color:var(--race-ink); font-size:.92rem; }
+.obzorje-profile.race-editorial-profile .race-editorial-fee-row .registration-fee-value:not(.registration-fee-numeric) { color:var(--race-ink); font-size:1rem; line-height:1.4; font-weight:700; }
+.obzorje-profile.race-editorial-profile .event-detail-start-times ol:has(> li:only-child) > li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+.obzorje-profile.race-editorial-profile .event-detail-start-times ol:has(> li:only-child) > li time { justify-content:flex-end; }
+.obzorje-profile.race-editorial-profile .event-detail-primary-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+.obzorje-profile.race-editorial-profile .event-detail-primary-actions .event-detail-official-actions { flex:1 1 14rem; min-width:0; }
+.obzorje-profile.race-editorial-profile .event-detail-primary-actions .event-detail-affiliate-disclosure { flex-basis:100%; }
+.obzorje-profile.race-editorial-profile .event-detail-primary-actions .race-edition-link-row { margin:0; }
+.obzorje-profile.race-editorial-profile .event-detail-listed-organizer-panel { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .6rem; }
+.obzorje-profile.race-editorial-profile .event-detail-listed-organizer-panel h2 { flex:1 1 100%; }
+.obzorje-profile.race-editorial-profile .event-detail-listed-organizer-panel p { flex:1 1 11rem; margin:0; font-size:.88rem; font-weight:600; color:var(--race-ink); }
+.obzorje-profile.race-editorial-profile .event-detail-listed-organizer-panel .button { width:auto; min-width:44px; min-height:44px; flex:0 1 auto; font-size:.82rem; padding:.4rem .7rem; }
+.obzorje-profile.race-editorial-profile .race-editorial-summary-hint { color:var(--race-muted); font-weight:500; font-size:.8rem; flex:1 1 100%; line-height:1.3; }
+.obzorje-profile.race-editorial-profile :is(.event-detail-tools-panel,.event-detail-organizer-tools) .race-editorial-disclosure > summary,
+.obzorje-profile.race-editorial-profile .event-detail-tools-panel > summary { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.25rem .5rem; }
+.obzorje-profile.race-editorial-profile .race-editorial-summary-hint { grid-column:1; }
+.obzorje-profile.race-editorial-profile :is(.event-detail-tools-panel,.event-detail-organizer-tools) summary:has(.race-editorial-summary-hint)::after { grid-column:2; grid-row:1 / 3; align-self:center; }
+.obzorje-profile.race-editorial-profile .event-detail-my-race-panel .race-editorial-personal-detail[open] > :not(summary) { margin-block:.15rem; }
+@media (min-width:901px) {
+  .obzorje-profile.race-editorial-profile .event-detail-primary-actions .event-detail-official-actions:has(> a:only-of-type):not(:has([data-official-results])) { flex:0 1 18rem; }
+}

@@ -346,7 +346,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                 <section id="race-course-arrival" class="info-card event-detail-panel race-editorial-course-arrival" aria-labelledby="race-course-arrival-title">
                   <h2 id="race-course-arrival-title"><span class="action-icon" set:html={renderActionIcon('route')}></span> Trasa in prihod</h2>
                   <RaceCourse event={event} rows={routeItems} links={gpxLinks} language="sl" />
-                  <RaceLocation mapLink={mapLink} multiStartMap={multiStartMap} language="sl" />
+                  <RaceLocation mapLink={mapLink} multiStartMap={multiStartMap} language="sl" publicNotes={registrationClosure?.remainingNotes ?? publicNotes} structuredStartPlace={starts.some(start => Boolean(start.place))} />
                 </section>
               )}
               {detailItems.length > 0 && (
@@ -391,7 +391,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
 
             <aside class="info-card event-detail-action-panel" aria-label="Glavne povezave">
               <details class="event-detail-tools-panel race-editorial-disclosure" id="race-profile-tools">
-                <summary><h2><span class="action-icon" set:html={renderActionIcon('calendar')}></span> Uporabna orodja</h2></summary>
+                <summary><h2><span class="action-icon" set:html={renderActionIcon('calendar')}></span> Uporabna orodja</h2><small class="race-editorial-summary-hint">Koledar · deljenje</small></summary>
                 <RaceCalendarActions event={event} language="sl" />
 
                 {shareLinks && (
@@ -421,7 +421,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
 
               <div class="event-detail-organizer-panel event-detail-organizer-tools">
                 <OrganizerConfirmationBadge year={event.year} eventId={getStableEventId(event)} lang="sl" />
-                <details class="race-editorial-disclosure"><summary><h2><span class="action-icon" set:html={renderActionIcon('notes')}></span> Za organizatorje</h2></summary>
+                <details class="race-editorial-disclosure"><summary><h2><span class="action-icon" set:html={renderActionIcon('notes')}></span> Za organizatorje</h2><small class="race-editorial-summary-hint">Podatki · popravki · stik</small></summary>
                 <div class="event-detail-organizer-actions">
                   <a class="button button-small button-secondary-light event-detail-organizer-confirm-action" href={confirmationUrl} data-organizer-confirmation-cta data-year={event.year} data-event-id={getStableEventId(event).toUpperCase()}>Potrdite podatke</a>
                   <a class="button button-small button-secondary-light" href={correctionUrl} data-analytics-event-type="correction_clicked" data-analytics-action-type="correction_cta_click">Predlagajte popravek</a>

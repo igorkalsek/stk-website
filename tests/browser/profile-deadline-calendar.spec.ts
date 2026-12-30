@@ -117,7 +117,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [320, 390, 430
     await expect(menu.locator('a')).toHaveCount(3);
     await expect(menu.locator('a').first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    const heroFacts = page.locator('.event-detail-hero-facts-secondary .hero-fact-icon svg');
+    const heroFacts = page.locator('.event-detail-hero-facts .hero-fact-icon svg');
     await expect(heroFacts).toHaveCount(2);
     expect(await heroFacts.nth(0).innerHTML()).not.toEqual(await heroFacts.nth(1).innerHTML());
     const panel = page.locator('.event-detail-my-race-panel');

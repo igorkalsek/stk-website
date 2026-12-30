@@ -6,8 +6,11 @@ interface Props {
   mapLink: ReturnType<typeof buildNearbyMapLink> | null;
   multiStartMap: ReturnType<typeof buildEditionMultiStartMapLinks> | null;
   language: 'sl' | 'en';
+  publicNotes?: string;
+  notesLanguage?: 'sl';
+  structuredStartPlace?: boolean;
 }
-const { mapLink, multiStartMap, language } = Astro.props;
+const { mapLink, multiStartMap, language, publicNotes = "", notesLanguage, structuredStartPlace = false } = Astro.props;
 const en = language === 'en';
 const roadbook = Boolean(multiStartMap?.links.every(link => link.role === 'saturday_start' || link.role === 'sunday_start'));
 const kind = multiStartMap ? (roadbook ? 'roadbook' : 'multi-start')
@@ -20,11 +23,19 @@ const icon: RaceActionIcon = kind === 'roadbook' ? 'route'
   : kind === 'verified-arrival' ? 'location' : 'location-approximate';
 const heading = multiStartMap ? (en ? 'Start locations' : 'Štartne lokacije') : mapLink?.label;
 const openLabel = en ? 'Open map' : 'Odpri zemljevid';
+// Show an explicitly labelled location from the same edition's public notes.
+// This is verbatim text, not a coordinate or an inferred verified start.
+const explicitStartNote = !structuredStartPlace && (kind === 'place-search' || kind === 'approximate')
+  ? publicNotes.split(/\r?\n/u).map(line => line.trim().match(/^(?:[sš]tart)\s*:\s*([^;\n]{1,110})(?:;|$)/iu)?.[0].replace(/;$/, '') || '')
+    .find(text => /\p{L}/u.test(text.replace(/^[^:]+:/u, ''))) ?? ''
+  : '';
+
 ---
 {(multiStartMap || mapLink?.url) && (
   <section class="info-card event-detail-panel race-location-card event-detail-location-panel" aria-labelledby="race-location-heading" data-race-location data-map-kind={kind} data-edition-start-maps={multiStartMap ? true : undefined}>
     <div class="race-location-copy" data-map-precision>
       <h3 id="race-location-heading"><span class="action-icon" set:html={renderActionIcon(icon)}></span>{heading}</h3>
+      {explicitStartNote && <p class="race-editorial-start-note" lang={notesLanguage}><strong>{explicitStartNote}</strong></p>}
       {multiStartMap ? (
         <p class="muted-note event-detail-map-note">
           {multiStartMap.note ?? (

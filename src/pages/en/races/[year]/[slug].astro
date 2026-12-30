@@ -363,7 +363,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
                 <section id="race-course-arrival" class="info-card event-detail-panel race-editorial-course-arrival" aria-labelledby="race-course-arrival-title">
                   <h2 id="race-course-arrival-title"><span class="action-icon" set:html={renderActionIcon('route')}></span> Course and arrival</h2>
                   <RaceCourse event={event} rows={routeItems} links={gpxLinks} language="en" />
-                  <RaceLocation mapLink={mapLink} multiStartMap={multiStartMap} language="en" />
+                  <RaceLocation mapLink={mapLink} multiStartMap={multiStartMap} language="en" publicNotes={shownPublicNotes} notesLanguage={sourceNotesLanguage} structuredStartPlace={starts.some(start => Boolean(start.place))} />
                 </section>
               )}
               {detailItems.length > 0 && (
@@ -408,7 +408,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
 
             <aside class="info-card event-detail-action-panel" aria-label="Main links">
               <details class="event-detail-tools-panel race-editorial-disclosure" id="race-profile-tools">
-                <summary><h2><span class="action-icon" set:html={renderActionIcon('calendar')}></span> Useful tools</h2></summary>
+                <summary><h2><span class="action-icon" set:html={renderActionIcon('calendar')}></span> Useful tools</h2><small class="race-editorial-summary-hint">Calendar · sharing</small></summary>
                 <RaceCalendarActions event={event} language="en" />
 
                 {shareLinks && (
@@ -438,7 +438,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
 
               <div class="event-detail-organizer-panel event-detail-organizer-tools">
                 <OrganizerConfirmationBadge year={event.year} eventId={getStableEventId(event)} lang="en" />
-                <details class="race-editorial-disclosure"><summary><h2><span class="action-icon" set:html={renderActionIcon('notes')}></span> For organizers</h2></summary>
+                <details class="race-editorial-disclosure"><summary><h2><span class="action-icon" set:html={renderActionIcon('notes')}></span> For organizers</h2><small class="race-editorial-summary-hint">Details · corrections · contact</small></summary>
                 <div class="event-detail-organizer-actions">
                   <a class="button button-small button-secondary-light event-detail-organizer-confirm-action" href={confirmationUrl} data-organizer-confirmation-cta data-year={event.year} data-event-id={getStableEventId(event).toUpperCase()}>Confirm details</a>
                   <a class="button button-small button-secondary-light" href={correctionUrl} data-analytics-event-type="correction_clicked" data-analytics-action-type="correction_cta_click">Suggest a correction</a>

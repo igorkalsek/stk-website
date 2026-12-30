@@ -25,6 +25,7 @@ for(const en of [false,true])for(const width of [390,1440]){
   const control=page.locator('.event-detail-my-race-panel [data-race-status-control]');
   const path=page.locator('[data-plan-around-race]');
   await expect(path).toBeHidden();
+  await page.locator('.event-detail-organizer-tools > details > summary').click();
   await expect(page.locator('[data-confirmed-organizer-next]')).toBeVisible();
   await control.selectOption('following');
   await expect(path).toBeVisible();

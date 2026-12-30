@@ -379,14 +379,23 @@ for (const language of ['sl', 'en'] as const) for (const width of [320, 390, 768
         await expect(programme.locator('time:visible')).toHaveCount(14);
       }
       await expect(nav.locator('a[href="#race-stories-title"]')).toHaveCount(scenario.story ? 1 : 0);
+      if (scenario.slug.includes("trboje")) {
+        await expect(page.locator(".registration-fee-value")).toHaveText("0 €");
+        await expect(page.locator(".registration-fee-details")).toHaveCount(0);
+        await expect(page.locator(".registration-fee-inline")).toBeVisible();
+        await expect(page.locator(".race-editorial-start-note")).toContainText("Borovnička bar");
+        await expect(page.locator("[data-race-location]")).toHaveAttribute("data-map-kind", "place-search");
+      }
       if (scenario.story) {
         await expect(page.locator('[data-race-story-play]')).toHaveCount(1);
+        await expect(page.locator(".race-story-meta")).toHaveCSS("color", "rgb(213, 233, 230)");
+        await expect(page.locator(".race-story-credit")).toHaveCSS("color", "rgb(213, 233, 230)");
         const more = page.locator('.race-story-more');
         await more.locator('summary').click();
         await expect(more.locator('a[data-analytics-link-type="podcast_click"]')).toHaveCount(2);
       }
       await expect(page.locator('#race-course-arrival [data-race-location]')).toHaveCount(1);
-      await expect(page.locator('[data-saved-race-button]')).toHaveCount(1);
+      await expect(page.locator('.event-detail-my-race-panel [data-saved-race-button]')).toHaveCount(1);
       const action = page.locator('.event-detail-primary-actions');
       expect((await action.boundingBox())!.y).toBeLessThan((await page.locator('.event-detail-my-race-panel').boundingBox())!.y);
       const tool = page.locator('#race-profile-tools');
