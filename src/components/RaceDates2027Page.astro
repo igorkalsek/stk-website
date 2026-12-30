@@ -100,6 +100,15 @@ const formHref=en?'/en/add-or-correct-race/':'/dodaj-ali-popravi-tek/';
     .race-dates-page .page-hero { gap: 8px; padding-top: 24px; }
     .race-dates-page .page-hero h1 { font-size: clamp(1.75rem, 7vw, 2.2rem); }
   }
+  /* At the narrowest mobile width, preserve a first-viewport date control
+     without sacrificing the runner shortcut's 44px touch target. */
+  @media (max-width: 360px) {
+    .race-dates-page .page-hero:has(> :global(.obzorje-heading)) { padding-block-start: 8px; padding-block-end: 4px; }
+    .race-dates-page .page-hero > :global(.obzorje-heading) { padding-block: 10px; }
+    .race-dates-page .planning-browser { padding-top: 8px; }
+    .planning-comparison { padding-top: 10px; }
+    .planning-comparison .comparison-controls { margin-top: 6px; }
+  }
   .runner-link {
     justify-self: start;
     color: #fff;
