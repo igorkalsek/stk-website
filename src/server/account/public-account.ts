@@ -66,6 +66,16 @@ function policy(db:Database,env:PublicAccountEnv,verify:NonNullable<Dependencies
    if(!await limit('feature-account',identity,now,60,30)||!await limit('feature-daily','all',now,86400,5000))return false;
    await count('feature_'+kind,now);return true;
   },
+  async trackAudience(request,kind,mode,now){
+   // Use the existing short-lived abuse limiter; no raw IP, account identifier or event-level row.
+   if(env.STK_RUNNER_ACCESS_MODE!=='public'||env.STK_RUNNER_PROFILE_ENABLED!=='true')return false;
+   const ip=request.headers.get('CF-Connecting-IP');if(!ip||ip.length>45||!/^[a-fA-F0-9:.]+$/.test(ip))return false;
+   const identity=await digest(rateKey,'audience:'+Math.floor(now/60)+':'+ip);
+   await q("DELETE FROM runner_public_rate WHERE kind LIKE 'audience-%' AND expires_at<=?",now).run();
+   if(!await limit('audience-ip',identity,now,60,30)||!await limit('audience-daily','all',now,86400,5000))return false;
+   await q("DELETE FROM runner_public_daily WHERE kind LIKE 'public:audience_%' AND day<?",day(now)-90).run();
+   await q('INSERT INTO runner_public_daily(day,kind,total) VALUES(?,?,1) ON CONFLICT(day,kind) DO UPDATE SET total=total+1',day(now),'public:audience_'+mode+'_'+kind).run();return true;
+  },
   async onOutcome(kind,now){await count(kind,now)}
  };
 }
@@ -87,7 +97,7 @@ export function createPublicAccountRoute(deps:Dependencies={}){
   // Before public launch only the explicitly verified test identities can receive a session.
   const provider:Provider=mode==='owner-staging'?{authorize:x=>rawProvider.authorize(x),async exchange(x){const identity=await rawProvider.exchange(x);const subject=typeof identity==='string'?identity:identity.subject;const proof=await digest(stageKey!,'google:'+subject);if(!stageHashes.some(v=>equalHash(v,proof)))throw Error('test identity not allowed');return identity;}}:rawProvider;
   const action=url.searchParams.get('action')||'session';
-  if(!['session','data','export','callback','start','import','sync','status','remove','logout','delete','profile','remove-account-email','track'].includes(action))return reply(404,'not_found');
+  if(!['session','data','export','callback','start','import','sync','status','remove','logout','delete','profile','remove-account-email','track','audience'].includes(action))return reply(404,'not_found');
   if(url.searchParams.getAll('action').length>1)return reply(400,'invalid_request');
   // Existing sessions use an HttpOnly credential. A UI hint alone is never authentication.
   const handler=createAccountHandler({origin:PUBLIC_ACCOUNT_ORIGIN,store:new AccountStore(db),provider,subjectSecret:key,publicPolicy:policy(db,env,deps.verify||verifyTurnstile),...(env.STK_RUNNER_PROFILE_ENABLED==='true'?{profile:new ProfileStore(db,key)}:{})});

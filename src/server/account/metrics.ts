@@ -1,3 +1,4 @@
+import {RUNNER_AUDIENCE_ACTIONS,RUNNER_AUDIENCE_MODES} from '../../account/runner-audience-contract.js';
 import {isRunnerDetailFeature} from '../../account/runner-feature-contract.js';
 import {ProfileStore} from './profile.js';
 import type {PublicAccountEnv} from './public-account.js';
@@ -37,6 +38,21 @@ export async function runnerMetricsRoute(request:Request,env:PublicAccountEnv,ts
   if(!x)return json({status:'unavailable'},503);
   const rows=JSON.parse(x.rows);if(!Array.isArray(rows)||rows.length>31*kinds.length)return json({status:'unavailable'},503);
   for(const row of rows){const kind=typeof row.kind==='string'?row.kind.slice(7):'';if(!kinds.includes(kind as Kind)||!Number.isSafeInteger(row.day)||row.day<day-30||row.day>day||!Number.isSafeInteger(row.total)||row.total<1)return json({status:'unavailable'},503);const k=kind as Kind;if(row.day===day)today[k]+=row.total;else{thirty[k]+=row.total;if(row.day>=day-7)seven[k]+=row.total;}}
+  let audience:unknown;
+  if(env.STK_RUNNER_PROFILE_ENABLED==='true'){
+   try{
+    const keys=RUNNER_AUDIENCE_ACTIONS.flatMap(action=>RUNNER_AUDIENCE_MODES.map(mode=>({action,mode,key:'public:audience_'+mode+'_'+action})));
+    const sql="SELECT json_group_array(json_object('kind',kind,'day',day,'total',total)) rows FROM runner_public_daily WHERE day BETWEEN ? AND ? AND kind IN ("+keys.map(()=>'?').join(',')+")";
+    const q=await env.STK_RUNNER_PUBLIC_DB.prepare(sql).bind(day-90,day,...keys.map(k=>k.key)).first<{rows:string}>();
+    if(q){
+     const rows=JSON.parse(q.rows) as {kind:string;day:number;total:number}[];
+     if(!Array.isArray(rows)||rows.length>91*keys.length||rows.some(v=>!keys.some(k=>k.key===v.kind)||!Number.isSafeInteger(v.day)||v.day<day-90||v.day>day||!Number.isSafeInteger(v.total)||v.total<1))throw Error('invalid aggregate');
+     const summarize=(from:number,to:number)=>RUNNER_AUDIENCE_ACTIONS.map(action=>({action,...Object.fromEntries(keys.filter(k=>k.action===action).map(k=>[k.mode,rows.filter(r=>r.kind===k.key&&r.day>=from&&r.day<=to).reduce((sum,r)=>sum+r.total,0)]))}));
+     const firstEventDate=rows.length?new Date(Math.min(...rows.map(r=>r.day))*86400000).toISOString().slice(0,10):null;
+     audience={version:1,firstEventDate,today:summarize(day,day),seven:summarize(day-7,day-1),thirty:summarize(day-30,day-1)};
+    }
+   }catch{/* Separate comparison must not make existing account aggregates unavailable. */}
+  }
   let growth:unknown;
   if(env.STK_RUNNER_PROFILE_ENABLED==='true'){
    try{
@@ -56,6 +72,6 @@ export async function runnerMetricsRoute(request:Request,env:PublicAccountEnv,ts
     if(c&&p)growth={...c,returning:c.returned,...p,...(accountContacts!==undefined?{account_contacts:accountContacts}:{}),features:summarize(day-30,day-1),featuresToday:summarize(day,day),featuresSeven:summarize(day-7,day-1),featureDetails:{version:1,today:summarize(day,day,true),seven:summarize(day-7,day-1,true),thirty:summarize(day-30,day-1,true)},popular:JSON.parse(popular?.rows||'[]'),interests:JSON.parse(interests?.rows||'[]')};
    }catch{/* Existing daily aggregate stays available if profile migration not ready. */}
   }
-  return json({status:'ready',utc_date:new Date(day*86400000).toISOString().slice(0,10),today,seven,thirty,...(growth?{growth}:{})});
+  return json({status:'ready',utc_date:new Date(day*86400000).toISOString().slice(0,10),today,seven,thirty,...(audience?{audience}:{}),...(growth?{growth}:{})});
  }catch{return json({status:'unavailable'},503);}
 }

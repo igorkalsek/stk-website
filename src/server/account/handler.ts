@@ -1,3 +1,4 @@
+import {classifyRunnerAudience,isRunnerAudienceAction,isRunnerAudienceMode,type RunnerAudienceAction,type RunnerAudienceMode} from '../../account/runner-audience-contract.js';
 import {ProfileStore} from './profile.js';
 import {parseContactChoices,parseRunnerDisplayName,validContactEmail,PROFILE_CONSENT_VERSION,PROFILE_NAME_CHOICE_VERSION} from '../../account/runner-profile-contract.js';
 import {AccountStore} from './store.js';
@@ -28,6 +29,7 @@ export type PublicAccountPolicy={
  onActivity(accountId:string,now:number):Promise<void>;
  onOutcome(kind:'import'|'sync'|'status'|'remove'|'delete'|'conflict',now:number):Promise<void>;
  track?(owner:string,kind:string,now:number):Promise<boolean>;
+ trackAudience?(request:Request,kind:RunnerAudienceAction,mode:RunnerAudienceMode,now:number):Promise<boolean>;
 };
 export type AccountConfig={origin:string;store:AccountStore;provider:Provider;subjectSecret:string;localOnly?:boolean;publicPolicy?:PublicAccountPolicy;profile?:ProfileStore};
 export function createAccountHandler(cfg:AccountConfig){
@@ -91,7 +93,7 @@ export function createAccountHandler(cfg:AccountConfig){
    }
    if(request.method!=='POST')return err('method',405);
    if(request.headers.get('Origin')!==cfg.origin||request.headers.get('Sec-Fetch-Site')==='cross-site'||!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return err('origin',403);
-   let b:Record<string,unknown>|null;try{b=await body(request,policy&&a==='start'?8192:ACCOUNT_MAX_BYTES+8000);}catch{return err('invalid_body',400);}if(!b)return err('invalid_body',400);
+   let b:Record<string,unknown>|null;try{b=await body(request,a==='audience'?256:policy&&a==='start'?8192:ACCOUNT_MAX_BYTES+8000);}catch{return err('invalid_body',400);}if(!b)return err('invalid_body',400);
    if(a==='start'){
     if(policy){const allowed=await policy.authorizeStart(request,b,now);if(allowed==='invalid')return err('challenge_failed',400);if(allowed==='limited')return err('rate_limited',429);if(allowed!=='ok')return err('unavailable',503);}
     const browser=random(),state=random(),nonce=random(),verifier=random();
@@ -106,6 +108,13 @@ export function createAccountHandler(cfg:AccountConfig){
     if(contact){path+=(path.includes('?')?'&':'?')+'consent='+PROFILE_CONSENT_VERSION+'&contact='+(choices!.alerts?'a':'')+(choices!.news?'n':'');if(active){const p=await cfg.profile!.read(active.account_id);path+='&owner='+active.account_id+'&revision='+p.revision;}}
     await cfg.store.pending(await hash(state),{browser_hash:await hash(browser),nonce,verifier,return_path:path,expires_at:now+PENDING},now);
     return json({ok:true,url:await cfg.provider.authorize({state,nonce,challenge:await hash(verifier),redirect:cb,contact:contact||accountIdentity,givenName})},200,[ck(browserKey,browser,PENDING)]);
+   }
+   if(a==='audience'){
+    if(!policy?.trackAudience||Object.keys(b).length!==2||!isRunnerAudienceAction(b.kind)||!isRunnerAudienceMode(b.mode))return err('invalid_request',400);
+    // Verified real session or explicit unknown; never create a session or touch account state.
+    const active=validToken(rawSession)?await cfg.store.lookup(await hash(rawSession),now):null;
+    const mode=classifyRunnerAudience(b.mode,!!active,!!rawSession||!!cookie(request,'__Host-stk-runner-hint'));
+    return await policy.trackAudience(request,b.kind,mode,now)?json({ok:true}):err('invalid_or_limited',429);
    }
    if(!validToken(rawSession))return err('sign_in_required',401);
    const sh=await hash(rawSession),session=await cfg.store.lookup(sh,now);if(!session)return err('sign_in_required',401);

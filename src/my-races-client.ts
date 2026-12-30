@@ -980,7 +980,7 @@ export const initMyRacesTabs = (root = document) => {
         seasonMount.closest<HTMLElement>('[data-my-races-panel="season"]')?.setAttribute('aria-busy', 'true');
       }
       const language = root.querySelector<HTMLElement>('[data-my-races-app]')?.dataset.language;
-      trackStkPageLoadEventOnce(`season_viewed:${location.pathname}`, { event_type: 'season_viewed', language, placement: 'my_races' });
+      trackStkPageLoadEventOnce(`season_viewed:${location.pathname}`, { event_type: 'season_viewed', language, placement: 'my_races', runner_mode:getRunnerAccount().mode });
       // Achievements are part of this same tab, not a separate user action.
     }
   };
@@ -1041,7 +1041,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     if(premiumNext){premiumNext.hidden=true;premiumNext.replaceChildren();delete premiumNext.dataset.markup;}
     if(seasonOverview){seasonOverview.hidden=true;seasonOverview.replaceChildren();}
     if(recommendationMount){recommendationMount.hidden=true;recommendationMount.replaceChildren();delete recommendationMount.dataset.markup;}
-    trackStkPageLoadEventOnce(`my_races_viewed:${language}`, { event_type: 'my_races_viewed', language, placement: 'my_races' });
+    trackStkPageLoadEventOnce(`my_races_viewed:${language}`, { event_type: 'my_races_viewed', language, placement: 'my_races', runner_mode:getRunnerAccount().mode });
     mount.innerHTML = `<p class="notice warning">${labels.storageError}</p>`;
     const seasonMount = root.querySelector<HTMLElement>('[data-my-season-app]');
     if (seasonMount) {
@@ -1054,7 +1054,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
   }
 
   const saved = initialSaved.state.races;
-  trackStkPageLoadEventOnce(`my_races_viewed:${language}`, { event_type: 'my_races_viewed', language, placement: 'my_races', results_count: saved.length });
+  trackStkPageLoadEventOnce(`my_races_viewed:${language}`, { event_type: 'my_races_viewed', language, placement: 'my_races', runner_mode:getRunnerAccount().mode, results_count: saved.length });
   if (typeof window !== 'undefined' && typeof document !== 'undefined' && !watchExpiryDays.has(mount)) {
     const revalidateDay = () => {
       const now = getTodayIsoInLjubljana();

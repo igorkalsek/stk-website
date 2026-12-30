@@ -203,3 +203,30 @@ test('detailed Moj STK feature relay accepts fixed anonymous member codes and re
  }finally{t.db.close()}});
 
 test('account support email is encrypted, separate from consent, exportable and removed persistently',async()=>{const t=setup(),a=new Map(),b=new Map();try{t.env.STK_RUNNER_PROFILE_ENABLED='true';await t.login(a);let p=(await(await t.request(a,'profile')).json()).profile;assert.equal(p.accountEmail,'a@example.invalid');assert.equal(p.email,null);assert.equal(p.alerts,false);assert.equal(p.news,false);assert(!JSON.stringify(t.db.prepare('select * from runner_account_identity').all()).includes('a@example.invalid'));const d=(await(await t.request(a,'data')).json());assert.equal((await t.request(new Map(),'remove-account-email',{context:d.context,confirm:true})).status,401);assert.equal((await t.request(a,'remove-account-email',{context:'wrong',confirm:true})).status,409);assert.equal((await t.request(a,'remove-account-email',{context:d.context,confirm:true})).status,200);p=(await(await t.request(a,'profile')).json()).profile;assert.equal(p.accountEmail,null);assert.equal(p.accountEmailOptOut,true);await t.login(b);p=(await(await t.request(b,'profile')).json()).profile;assert.equal(p.accountEmail,null);assert.equal(p.accountEmailOptOut,true);assert.equal(p.email,null);assert.equal(p.news,false);const e=(await(await t.request(b,'export')).json()).profile;assert.equal(e.accountEmail,null);assert.equal(e.accountEmailOptOut,true);const bd=(await(await t.request(b,'data')).json());assert.equal((await t.request(b,'delete',{context:bd.context,confirm:true})).status,200);assert.equal(t.db.prepare('select count(*) n from runner_account_identity').get().n,0);}finally{t.db.close()}});
+
+
+test('audience comparison: server-verified mode, same fixed actions, no session creation or personal payload',async()=>{const t=setup(),guest=new Map(),member=new Map(),hint=new Map([['__Host-stk-runner-hint','1']]);try{
+ t.env.STK_RUNNER_PROFILE_ENABLED='true';
+ await t.login(member);
+ const action='my_races_viewed';
+ assert.equal((await t.request(guest,'audience',{kind:action,mode:'guest'})).status,200);
+ assert.equal(guest.size,0);
+ assert.equal((await t.request(member,'audience',{kind:action,mode:'signed_in'})).status,200);
+ assert.equal((await t.request(hint,'audience',{kind:action,mode:'signed_in'})).status,200);
+ assert.equal((await t.request(member,'audience',{kind:action,mode:'guest'})).status,200);
+ assert.equal((await t.request(guest,'audience',{kind:'season_plan_saved',mode:'guest'})).status,200);
+ assert.equal((await t.request(guest,'audience',{kind:'race_saved',mode:'guest'})).status,400);
+ assert.equal((await t.request(guest,'audience',{kind:action,mode:'guest',race:'private'})).status,400);
+ assert.equal((await t.request(guest,'audience',{kind:action,mode:'guest'},{headers:{Origin:'https://evil.invalid'}})).status,403);
+ assert.equal(t.db.prepare('select count(*) n from runner_accounts').get().n,1);
+ assert.equal(t.db.prepare('select count(*) n from runner_sessions').get().n,1);
+ const rows=t.db.prepare("select kind,total from runner_public_daily where kind like 'public:audience_%' order by kind").all();
+ assert.deepEqual(rows.map(x=>[x.kind,x.total]),[['public:audience_guest_my_races_viewed',1],['public:audience_guest_season_plan_saved',1],['public:audience_signed_in_my_races_viewed',1],['public:audience_unknown_my_races_viewed',2]]);
+ assert(t.db.prepare("select rate_key from runner_public_rate where kind='audience-ip'").all().every(x=>!x.rate_key.includes('192.0.2.10')));
+ const secret='metrics-audience-'.repeat(4),stamp=String(Math.floor(Date.now()/1000)),signature=createHmac('sha256',secret).update('stk-runner-metrics-v1\n'+stamp).digest('hex');
+ const route=createPublicAccountRoute(), response=await route(new Request(origin+'/api/runner-account?action=metrics',{method:'POST',headers:{'x-stk-metrics-time':stamp,'x-stk-metrics-signature':signature}}),{...t.env,STK_RUNNER_METRICS_SECRET:secret});
+ assert.equal(response.status,200);const metric=(await response.json()).audience;
+ assert.equal(metric.version,1);assert.deepEqual(metric.today.find(x=>x.action===action),{action,guest:1,signed_in:1,unknown:2});
+ assert.equal(metric.today.find(x=>x.action==='season_plan_saved').guest,1);
+ assert(metric.seven.every(x=>x.guest===0&&x.signed_in===0&&x.unknown===0));
+ }finally{t.db.close()}});
