@@ -600,8 +600,8 @@ export const trackStkEvent = (payload: StkAnalyticsPayload) => {
   if(payload.event_type==='feature_interaction'&&isPracticalAction(payload.action_type)){
     if(!canMeasureRunnerAudience()||!STK_CANONICAL_HOSTS.has(window.location.hostname)||!isRacePath(window.location.pathname))return;
     const en=window.location.pathname.startsWith('/en/');
-    const body:StkAnalyticsBody=withReleaseContext({event_type:'feature_interaction',page_path:en?'/en/races/':'/tek/',language:en?'en':'sl',user_agent_group:getUserAgentGroup(),action_type:payload.action_type,placement:'unknown'});
-    try{sendBody(body);}catch{/* Analytics must never affect navigation. */}
+    const practicalBody:StkAnalyticsBody=withReleaseContext({event_type:'feature_interaction',page_path:en?'/en/races/':'/tek/',language:en?'en':'sl',user_agent_group:getUserAgentGroup(),action_type:payload.action_type,placement:'unknown'});
+    try{sendBody(practicalBody);}catch{/* Analytics must never affect navigation. */}
     return;
   }
   if(payload.event_type==='feature_interaction'&&payload.action_type?.startsWith('finder_recovery_')&&!recoveryEnabled())return;
