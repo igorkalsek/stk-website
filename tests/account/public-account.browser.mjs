@@ -176,7 +176,10 @@ try{
   await page.goto(profileUrl);const confirmed=en?'Data is stored in My STK and available across your devices.':'Podatki so shranjeni v Mojem STK in dostopni na vaših napravah.';
   const expectHelper=async text=>{await page.waitForFunction(text=>document.querySelector('#race-detail-status-helper')?.textContent===text,text);};
   await expectHelper(confirmed);
-  const control=page.locator('[data-race-status-control]');assert.equal(await control.inputValue(),'planning');checks++;
+  // Race profiles now keep personal tools in a closed disclosure by default.
+  const personalGroup=page.locator('details#smart-my.smart-profile-disclosure');
+  if(await personalGroup.count()&&await personalGroup.getAttribute('open')===null){const summary=personalGroup.locator(':scope > summary');await summary.focus();await summary.press('Enter');}
+  const control=page.locator('[data-race-status-control]');assert.equal(await control.isVisible(),true);assert.equal(await control.inputValue(),'planning');checks++;
   await context.setOffline(true);await expectHelper(en?'Offline. Showing the last confirmed My STK data.':'Brez povezave. Prikazani so zadnji potrjeni podatki Mojega STK.');await context.setOffline(false);await expectHelper(confirmed);checks++;
   let releaseSync;syncGate=new Promise(resolve=>{releaseSync=resolve;});
   await control.selectOption('registered');await expectHelper(en?'Syncing to My STK … change not yet confirmed.':'Sinhronizacija z Mojim STK … sprememba še ni potrjena.');
