@@ -790,3 +790,13 @@ test.describe('no-JavaScript calendar updates fallback',()=>{
     await expect(page.locator('[data-recent-updates]')).toHaveCount(1);
   });
 });
+
+test('Bing SEO: homepage search title is concise, decorative images remain accessible', async ({page}) => {
+ await mockHomepageApis(page);
+ await page.goto('/');
+ await expect(page).toHaveTitle('Tekaški koledar Slovenije – teki 2026 in 2027 | STK');
+ await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content','Tekaški koledar Slovenije – teki 2026 in 2027 | Slovenski Tekaški Koledar');
+ await expect(page.locator('img:not([alt])')).toHaveCount(0);
+ await expect(page.locator('.horizon[aria-hidden="true"] img[alt=""]')).toHaveCount(3);
+ await expect(page.locator('.footer-logo')).toHaveAttribute('alt','');
+});
