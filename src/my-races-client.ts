@@ -1,6 +1,6 @@
 
 import {accountPreviewEnabled,readyRunnerStorage,getRunnerStorage,isRunnerAccount,getRunnerAccount,getGuestStorage,runnerCall,settleRunnerStorage} from './account/runner-storage.js';
-import { effectiveRaceDayDate, raceDayDays, sortByRaceDayDate, hasUpcomingRaceDayAfterFirstDay, raceDayChoices, raceDayEditionMatches, raceDayEligible, renderRaceDayPanel, renderCompletedTimeEditor, parseCompletedTime, formatCompletedTime, selectedRaceDayChoice } from './utils-race-day.js';
+import { effectiveRaceDayDate, raceDayDays, sortByRaceDayDate, raceDayChoices, raceDayEditionMatches, raceDayEligible, renderRaceDayPanel, renderCompletedTimeEditor, parseCompletedTime, formatCompletedTime, selectedRaceDayChoice, personalRaceCalendar, personalUpcomingRace } from './utils-race-day.js';
 import { rankRacesForPreferences, getRacePreferenceReasonLabels, type RacePreferencesV1 } from './utils-race-preferences.js';
 import { parseProfilePreferences, parseRunnerDisplayName } from './account/runner-profile-contract.js';
 import { getOfficialResultLinks, renderOfficialResults } from './utils-official-results.js';
@@ -11,7 +11,7 @@ import { racePlannerPath } from './feature-discovery-events.js';
 import { findAmbiguousRaceRows, observeRacePlaceThumbnails, renderRacePlaceThumbnail } from './race-place-thumbnails.js';
 import { trackCompletionStamp } from './stamp-analytics.js';
 import { trackStkEvent, trackStkPageLoadEventOnce, trackRunnerFeature } from './lib/stkAnalytics.js';
-import { buildDisciplineCalendarChoices, buildGoogleCalendarEventUrl, buildIcsCalendar, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput, getRaceCalendarStartTime, type CalendarEventLinkInput, type MultiIcsCalendarEventInput } from './utils-calendar.js';
+import { buildGoogleCalendarEventUrl, buildIcsCalendar, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, buildRegistrationDeadlineCalendarInput, type CalendarEventLinkInput, type MultiIcsCalendarEventInput } from './utils-calendar.js';
 import { countSavedRaceStatuses, filterSavedRaceResolutionsByStatus, getInitialMyRacesView, getSavedRaceDetailPath, getUpcomingSavedRaceDeadlines, groupPlannedRacesOnSameDay, resolveSavedRaces, sortResolvedSavedRaces, type MyRacesStatusFilter } from './utils-my-races.js';
 import { getSavedRaceKey, getSavedRaceStatus, MAX_SAVED_RACES, inferCompletedRaceKm, isRaceSaved, isSavedRaceStatus, readSavedRaces, removeSavedRaceFromStorage, SAVED_RACE_STATUSES, SAVED_RACE_STATUS_COPY, SAVED_RACE_STATUS_LABELS, setSavedRaceStatusInStorage, writeSavedRaces, type MinimalStorage, type SavedRace, type SavedRaceStatus } from './utils-saved-races.js';
 import { buildMasterApiPath, DEFAULT_PUBLIC_YEAR, getCurrentPublicYear, getPublicYearFromSearchParams, isAdditionalDataEnabledForYear, SUPPORTED_PUBLIC_YEARS, type PublicYear } from './utils-public-year.js';
@@ -95,8 +95,8 @@ export const formatDeadlineDateAfterUntil = (value: string, language: 'sl' | 'en
 
 type Labels = Record<'updating' | 'pastLoading' | 'pastError' | 'pastEmpty' | 'nextDeadline' | 'deadlines' | 'viewRace' | 'earlyRegistration' | 'registrationDeadline' | 'addDeadline' | 'addRace' | 'daysLeft' | 'tomorrow' | 'today' | 'loading' | 'upcoming' | 'unresolved' | 'remove' | 'details' | 'google' | 'apple' | 'outlook' | 'apiError' | 'storageError' | 'local' | 'downloadAll' | 'downloadAllNote' | 'downloadRegistered' | 'downloadRegisteredNote' | 'calendarError' | 'emptyFilter' | 'nextRace', string>;
 const LABELS: Record<'sl' | 'en', Labels> = {
-  sl: { updating: 'Posodabljamo podatke …', pastLoading: 'Nalagamo pretekle teke …', pastError: 'Preteklih tekov trenutno ni bilo mogoče naložiti.', pastEmpty: 'Ni preteklih tekov za prikaz.', nextDeadline: 'Naslednji prijavni rok', deadlines: 'Prijavni roki', viewRace: 'Prikažite v načrtu', earlyRegistration: 'Cenejša prijava do', registrationDeadline: 'Prijave do', addDeadline: 'Dodajte rok v koledar', addRace: 'Dodajte tek v koledar', daysLeft: 'še {n} dni', tomorrow: 'jutri', today: 'danes', loading: 'Nalagamo shranjene teke …', upcoming: 'Prihodnji teki', unresolved: 'Shranjena referenca', remove: 'Odstranite', details: 'Podrobnosti', google: 'Google koledar', apple: 'Apple/iCal', outlook: 'Outlook', apiError: 'API trenutno ni dosegljiv. Prikazane so osnovne shranjene reference.', storageError: 'Brskalnik trenutno ne dovoljuje dostopa do shranjenih tekov.', local: 'Shranjeno samo v tem brskalniku · brez računa in sinhronizacije med napravami.', downloadAll: 'Prenesite vse prihodnje teke (.ics)', downloadAllNote: 'Datoteka vsebuje prihodnje shranjene teke, razen tekov z oznako Opravljen.', downloadRegistered: 'Prenesite prijavljene (.ics)', downloadRegisteredNote: 'Enkraten uvoz v ločen koledar, brez sinhronizacije. Če ste naročeni na javni koledar STK, se lahko isti tek prikaže dvakrat.', emptyFilter: 'V tem statusu ni shranjenih tekov.', nextRace: 'Naslednji shranjeni tek', calendarError: 'Koledarske datoteke trenutno ni bilo mogoče pripraviti.' },
-  en: { updating: 'Updating race details …', pastLoading: 'Loading past races …', pastError: 'Past races could not be loaded right now.', pastEmpty: 'There are no past races to show.', nextDeadline: 'Next registration deadline', deadlines: 'Registration deadlines', viewRace: 'Show in race plan', earlyRegistration: 'Early registration until', registrationDeadline: 'Registration until', addDeadline: 'Add deadline to calendar', addRace: 'Add race to calendar', daysLeft: '{n} days left', tomorrow: 'tomorrow', today: 'today', loading: 'Loading saved races …', upcoming: 'Upcoming races', unresolved: 'Saved reference', remove: 'Remove', details: 'Details', google: 'Google Calendar', apple: 'Apple/iCal', outlook: 'Outlook', apiError: 'The API is currently unavailable. Basic saved references are shown below.', storageError: 'The browser currently does not allow access to saved races.', local: 'Stored only in this browser · no account or cross-device sync.', downloadAll: 'Download all upcoming races (.ics)', downloadAllNote: 'The file contains upcoming saved races except races marked Completed.', downloadRegistered: 'Download registered (.ics)', downloadRegisteredNote: 'One-time import into a separate calendar, without sync. If you subscribe to the public STK calendar, the same race may appear twice.', emptyFilter: 'There are no saved races with this status.', nextRace: 'Next saved race', calendarError: 'The calendar file could not be prepared at this time.' }
+  sl: { updating: 'Posodabljamo podatke …', pastLoading: 'Nalagamo pretekle teke …', pastError: 'Preteklih tekov trenutno ni bilo mogoče naložiti.', pastEmpty: 'Ni preteklih tekov za prikaz.', nextDeadline: 'Naslednji prijavni rok', deadlines: 'Prijavni roki', viewRace: 'Prikažite v načrtu', earlyRegistration: 'Cenejša prijava do', registrationDeadline: 'Prijave do', addDeadline: 'Dodajte rok v koledar', addRace: 'Dodajte tek v koledar', daysLeft: 'še {n} dni', tomorrow: 'jutri', today: 'danes', loading: 'Nalagamo shranjene teke …', upcoming: 'Prihodnji teki', unresolved: 'Shranjena referenca', remove: 'Odstranite', details: 'Podrobnosti', google: 'Google koledar', apple: 'Apple/iCal', outlook: 'Outlook', apiError: 'API trenutno ni dosegljiv. Prikazane so osnovne shranjene reference.', storageError: 'Brskalnik trenutno ne dovoljuje dostopa do shranjenih tekov.', local: 'Shranjeno samo v tem brskalniku · brez računa in sinhronizacije med napravami.', downloadAll: 'Prenesite vse prihodnje teke (.ics)', downloadAllNote: 'Datoteka vsebuje prihodnje shranjene teke in znane termine izbranih disciplin. Splošni vnos je označen kot prvi dan prireditve, kadar je večdnevna.', downloadRegistered: 'Prenesite prijavljene (.ics)', downloadRegisteredNote: 'Enkraten uvoz v ločen koledar, brez sinhronizacije. Če ste naročeni na javni koledar STK, se lahko isti tek prikaže dvakrat.', emptyFilter: 'V tem statusu ni shranjenih tekov.', nextRace: 'Naslednji shranjeni tek', calendarError: 'Koledarske datoteke trenutno ni bilo mogoče pripraviti.' },
+  en: { updating: 'Updating race details …', pastLoading: 'Loading past races …', pastError: 'Past races could not be loaded right now.', pastEmpty: 'There are no past races to show.', nextDeadline: 'Next registration deadline', deadlines: 'Registration deadlines', viewRace: 'Show in race plan', earlyRegistration: 'Early registration until', registrationDeadline: 'Registration until', addDeadline: 'Add deadline to calendar', addRace: 'Add race to calendar', daysLeft: '{n} days left', tomorrow: 'tomorrow', today: 'today', loading: 'Loading saved races …', upcoming: 'Upcoming races', unresolved: 'Saved reference', remove: 'Remove', details: 'Details', google: 'Google Calendar', apple: 'Apple/iCal', outlook: 'Outlook', apiError: 'The API is currently unavailable. Basic saved references are shown below.', storageError: 'The browser currently does not allow access to saved races.', local: 'Stored only in this browser · no account or cross-device sync.', downloadAll: 'Download all upcoming races (.ics)', downloadAllNote: 'The file contains upcoming saved races and the confirmed dates of selected disciplines. A generic multi-day entry is labelled as the event start day.', downloadRegistered: 'Download registered (.ics)', downloadRegisteredNote: 'One-time import into a separate calendar, without sync. If you subscribe to the public STK calendar, the same race may appear twice.', emptyFilter: 'There are no saved races with this status.', nextRace: 'Next saved race', calendarError: 'The calendar file could not be prepared at this time.' }
 };
 
 export const getStorage = (): MinimalStorage | null => {
@@ -219,7 +219,7 @@ const getPublishedCompletionKm = (item: ReturnType<typeof resolveSavedRaces>[num
 
 const renderOverviewStats = (items: ReturnType<typeof resolveSavedRaces>, year: PublicYear, todayIso: string, language: Language, pending: Set<string>) => {
   const en = language === 'en';
-  const upcoming = items.filter(item => (item.status === 'upcoming' || hasUpcomingRaceDayAfterFirstDay(item,todayIso)) && item.savedRace.status !== 'completed');
+  const upcoming = items.filter(item => personalUpcomingRace(item,todayIso));
   const unresolved = items.some(item => !item.event && item.savedRace.status !== 'completed' && (pending.has(`master:${item.savedRace.year}`) || !item.savedRace.date || item.savedRace.date >= todayIso));
   const completed = getSeasonSummary(items, year, todayIso);
   const distances = completed.completed.map(item => ({
@@ -239,12 +239,12 @@ const renderPremiumNext = (items: PlanItem[], language: Language, todayIso: stri
   if (!item || !raceDayEditionMatches(item)) return '';
   const en = language === 'en', event = item.event;
   const date = effectiveRaceDayDate(item);
-  const choices = raceDayChoices(event,language), choice = selectedRaceDayChoice(item,choices);
-  const days = choice && !choice.day ? NaN : raceDayDays(date,todayIso);
+  const {choices,selected:choice,unresolved}=personalRaceCalendar(item,language);
+  const days = unresolved ? NaN : raceDayDays(date,todayIso);
   const count = Number.isFinite(days) && days >= 0 ? (days === 0 ? (en?'Today':'Danes') : days === 1 ? (en?'Tomorrow':'Jutri') : en?`${days} days to go`:`Čez ${days} dni`) : '';
   const distance = item.savedRace.plannedKm ? formatMyRaceKm(item.savedRace.plannedKm,language) : '';
   const status = SAVED_RACE_STATUS_LABELS[language][item.savedRace.status];
-  const when = choices.length > 1 && !choice ? (en?'Event begins: ':'Začetek prireditve: ')+formatDate(event.date,language) : choice && !choice.day ? (en?'Discipline date not confirmed':'Datum discipline ni potrjen') : formatDate(date,language);
+  const when = unresolved ? (en?'Discipline date not confirmed':'Datum discipline ni potrjen') : choices.length > 1 && !choice ? (en?'Event begins: ':'Začetek prireditve: ')+formatDate(event.date,language) : choice && !choice.day ? (en?'Discipline date not confirmed':'Datum discipline ni potrjen') : formatDate(date,language);
   const target = raceDayEligible(item,todayIso) ? '#race-day' : '#'+getRaceCardId(item.key);
   return `<section class="mr-premium-next" aria-label="${en?'Your next race':'Vaš naslednji tek'}">${renderRacePlaceThumbnail(event,language,escapeHtml)}<div class="mr-premium-next-top"><span>${en?'Your next race':'Vaš naslednji tek'}</span>${count?`<strong>${escapeHtml(count)}</strong>`:''}</div><h2>${escapeHtml(event.title)}</h2><p>${escapeHtml([when,event.place,event.region].filter(Boolean).join(' · '))}</p><p class="mr-premium-next-meta">${escapeHtml([distance,status].filter(Boolean).join(' · '))}</p><div class="mr-premium-next-actions"><a class="button mr-premium-primary" href="${escapeHtml(target)}" data-mr-premium-jump data-mr-card-id="${escapeHtml(getRaceCardId(item.key))}">${raceDayEligible(item,todayIso)?(en?'Race day':'Dan tekme'):(en?'View in plan':'Prikažite v načrtu')} →</a><a class="button mr-premium-secondary" href="${escapeHtml(getSavedRaceDetailPath(event,language))}">${en?'Race details':'Podrobnosti'}</a></div></section>`;
 };
@@ -298,7 +298,7 @@ const renderPremiumRecommendations = (p:RacePreferencesV1|null, payloads:Record<
 
 const renderPlanStats = (items: ReturnType<typeof resolveSavedRaces>, language: Language, todayIso: string) => {
   const en = language === 'en';
-  const planned = items.filter(item=>item.status==='upcoming'||hasUpcomingRaceDayAfterFirstDay(item,todayIso)).map(item=>item.savedRace).filter(race=>['planning','registered'].includes(race.status));
+  const planned = items.filter(item=>personalUpcomingRace(item,todayIso)).map(item=>item.savedRace).filter(race=>['planning','registered'].includes(race.status));
   const distance = summarizeMyRaceDistances(planned, 'plannedKm');
   if(isRunnerAccount())return `<p class="mr-plan-summary mr-plan-inline" data-my-plan-summary><strong>${en?'Upcoming plan':'Prihodnji načrt'}</strong><span>${planned.length} ${en?'planned':'načrtovanih'} · ${planned.filter(r=>r.status==='registered').length} ${en?'marked registered':'prijavljenih'}${distance.km!==null?' · '+formatMyRaceKm(distance.km,language):''}${distance.missing?' · '+(en?'Without distance':'Brez razdalje')+': '+distance.missing:''}</span></p>`;
   return `<p class="mr-plan-summary" data-my-plan-summary><strong>${en ? 'Upcoming plan' : 'Prihodnji načrt'}</strong><span>${en ? 'Planned' : 'Načrtovani'}: ${planned.length} · ${en ? 'Marked registered' : 'Označeni kot prijavljeni'}: ${planned.filter(race => race.status === 'registered').length}${distance.km !== null ? ' · ' + formatMyRaceKm(distance.km, language) : ''}${distance.missing ? ` · ${en ? 'Without distance' : 'Brez razdalje'}: ${distance.missing}` : ''}</span></p>`;
@@ -325,31 +325,24 @@ export const renderPrimaryActionLinks = (event: Parameters<typeof buildPrimaryAc
   .join('');
 
 
-export const getExportableUpcomingRaceEvents = (items: ReturnType<typeof resolveSavedRaces>, language: 'sl' | 'en'): MultiIcsCalendarEventInput[] => {
+export const getExportableUpcomingRaceEvents = (items: ReturnType<typeof resolveSavedRaces>, language: 'sl' | 'en', todayIso?:string): MultiIcsCalendarEventInput[] => {
   const seen = new Set<string>();
   return items
-    .filter((item) => item.status === 'upcoming' && item.savedRace.status !== 'completed' && item.event && item.event.date && item.event.title)
-    .filter((item) => {
-      if (seen.has(item.key)) return false;
+    .filter(item => item.savedRace.status!=='completed'&&item.event&&
+      (todayIso?personalUpcomingRace(item,todayIso):item.status==='upcoming'))
+    .flatMap(item=>{
+      if(!item.event||!item.event.date||!item.event.title||seen.has(item.key))return [];
+      const event=item.event, plan=personalRaceCalendar(item,language);
+      if(!plan.input)return [];
       seen.add(item.key);
-      return true;
+      const stableId=item.key.split(':')[1]||event.id||item.key;
+      // Preserve the existing bulk-export UID even if the personal discipline date changes.
+      const uid=`${event.year}-${stableId}-${event.date.replace(/-/g,'')}@slovenski-tekaski-koledar`;
+      return [{...plan.input,uid,...(!plan.selected?{location:[event.place,event.region].filter(Boolean).join(', ')}:{})}];
     })
-    .map((item) => {
-      const event = item.event!;
-      const stableId = item.key.split(':')[1] || event.id || item.key;
-      return {
-        uid: `${event.year}-${stableId}-${event.date.replace(/-/g, '')}@slovenski-tekaski-koledar`,
-        title: event.title,
-        date: event.date,
-        startTime: getRaceCalendarStartTime(event),
-        location: [event.place, event.region].filter(Boolean).join(', '),
-        noticeUrl: event.noticeUrl,
-        registrationUrl: event.registrationUrl,
-        language
-      };
-    })
-    .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, language === 'en' ? 'en' : 'sl-SI'));
+    .sort((a,b)=>a.date.localeCompare(b.date)||a.title.localeCompare(b.title,language==='en'?'en':'sl-SI'));
 };
+
 
 
 const renderStatusSelect = (race: SavedRace, language: 'sl' | 'en', todayIso = getTodayIsoInLjubljana(), completionDate = race.date) => {
@@ -389,19 +382,26 @@ const renderRaceCardDeadlines = (event: { id: string; year: string; title: strin
   }).join('')}</section>`;
 };
 
-const renderRaceCalendarMenu = (event: PublicRaceEvent, location: string, labels: Labels, language: 'sl' | 'en') => {
-  const cal = { title: event.title, date: event.date, startTime: getRaceCalendarStartTime(event), location: event.place || location, noticeUrl: event.noticeUrl, registrationUrl: event.registrationUrl, language };
-  const linksFor = (input: CalendarEventLinkInput) => ({ google: buildGoogleCalendarEventUrl(input), ics: buildIcsDataUrl(input), filename: buildIcsFilename(input), outlook: buildOutlookCalendarEventUrl(input) });
-  const links = linksFor(cal);
-  const known = buildDisciplineCalendarChoices(event, language);
-  const only = known.length === 1 ? known[0].input : null;
-  const choices = only && cal.startTime && only.date === cal.date && only.startTime === cal.startTime && only.location === cal.location ? [] : known;
-  const en = language === 'en';
-  const baseDay = formatDate(cal.date, language);
-  const options = choices.length ? [{ label: baseDay + (en ? ' · event start day' : ' · prvi dan prireditve'), ...links }, ...choices.map(choice => ({label: choice.name+' · '+choice.day+' · '+choice.timeLabel,...linksFor({...cal,...choice.input})}))] : [];
-  const optionHtml = options.length ? `<label class="mr-calendar-choice">${en ? 'Choose discipline (known dates)' : 'Izberite disciplino (znani datumi)'}<select data-mr-calendar-choice>${options.map((option,i)=>`<option value="${i}" data-google="${escapeHtml(option.google || '')}" data-ics="${escapeHtml(option.ics || '')}" data-filename="${escapeHtml(option.filename || '')}" data-outlook="${escapeHtml(option.outlook || '')}">${escapeHtml(option.label)}</option>`).join('')}</select></label>` : '';
-  if (!links.google && !links.ics && !links.outlook) return '';
-  return `<details class="race-calendar-menu" data-race-calendar-menu><summary><span class="action-icon">${renderActionIcon('calendar')}</span> ${escapeHtml(labels.addRace)}</summary><div class="race-calendar-actions" data-race-calendar-actions>${optionHtml}${links.google ? `<a data-mr-calendar-type="google" href="${escapeHtml(links.google)}" target="_blank" rel="noopener">${escapeHtml(labels.google)}</a>` : ''}${links.ics ? `<a data-mr-calendar-type="ics" href="${escapeHtml(links.ics)}" download="${escapeHtml(links.filename)}">${escapeHtml(labels.apple)}</a>` : ''}${links.outlook ? `<a data-mr-calendar-type="outlook" href="${escapeHtml(links.outlook)}" target="_blank" rel="noopener">${escapeHtml(labels.outlook)}</a>` : ''}</div></details>`;
+const renderRaceCalendarMenu = (item: PlanItem, location: string, labels: Labels, language: 'sl' | 'en') => {
+  const event=item.event!;
+  const plan=personalRaceCalendar(item,language,location);
+  const linksFor=(input?:CalendarEventLinkInput)=>({google:input?buildGoogleCalendarEventUrl(input):'',ics:input?buildIcsDataUrl(input):'',filename:input?buildIcsFilename(input):'',outlook:input?buildOutlookCalendarEventUrl(input):''});
+  const links=linksFor(plan.input);
+  const en=language==='en';
+  const baseDay=formatDate(event.date,language);
+  const only=plan.choices.length===1?plan.choices[0].calendar:undefined;
+  const equivalent=only&&plan.generic&&only.date===plan.generic.date&&only.startTime&&only.startTime===plan.generic.startTime&&only.location===plan.generic.location;
+  const choices=equivalent&&!item.savedRace.raceDayChoice?[]:plan.choices;
+  const options=(choices.length||plan.unresolved&&plan.matches&&plan.generic)?[{key:'none',label:baseDay+(en?' · event start day':' · prvi dan prireditve'),...linksFor(plan.generic)},...choices.map(choice=>({
+    key:choice.key,label:choice.label+' · '+(choice.day?formatDate(choice.day,language)+' · '+(choice.time||(en?'all day – time not confirmed':'cel dan – ura ni potrjena')):(en?'Date not confirmed':'Datum ni potrjen')),...linksFor(choice.calendar)
+  }))]:[];
+  const selectedKey=plan.selected?.key??(plan.unresolved?'stale':'none');
+  const staleOption=plan.unresolved&&!plan.selected&&options.length?`<option value="stale" disabled selected>${en?'Previous selection no longer confirmed':'Prejšnja izbira ni več potrjena'}</option>`:'';
+  const optionHtml=options.length?`<label class="mr-calendar-choice">${en?'Your discipline (saved to plan)':'Vaša disciplina (shrani se v načrt)'}<select data-mr-calendar-choice data-calendar-race-key="${escapeHtml(item.key)}">${options.map((option,i)=>`<option value="${i}" data-choice-key="${escapeHtml(option.key)}" data-google="${escapeHtml(option.google)}" data-ics="${escapeHtml(option.ics)}" data-filename="${escapeHtml(option.filename)}" data-outlook="${escapeHtml(option.outlook)}"${option.key===selectedKey?' selected':''}>${escapeHtml(option.label)}</option>`).join('')}${staleOption}</select></label>`:'';
+  if(!plan.generic&&!options.length)return '';
+  const message=plan.unresolved?(!plan.matches?(en?'The saved race edition has changed or is ambiguous. Verify the current race first.':'Shranjena izvedba je spremenjena ali nejasna. Najprej preverite aktualni tek.'):(en?'The selected date is not confirmed. Choose a verified discipline or the event start day.':'Datum izbrane discipline ni potrjen. Izberite potrjeno disciplino ali prvi dan prireditve.')):options.length?(en?'The choice also updates your saved plan.':'Izbira velja tudi za vaš shranjeni načrt.'):'';
+  const link=(type:'google'|'ics'|'outlook',label:string)=>`<a data-mr-calendar-type="${type}"${links[type]?` href="${escapeHtml(links[type])}"`:' hidden'}${type==='ics'?` download="${escapeHtml(links.filename)}"`:' target="_blank" rel="noopener"'}>${escapeHtml(label)}</a>`;
+  return `<details class="race-calendar-menu" data-race-calendar-menu data-my-races-disclosure="calendar-${escapeHtml(item.key)}"><summary><span class="action-icon">${renderActionIcon('calendar')}</span> ${escapeHtml(labels.addRace)}</summary><div class="race-calendar-actions" data-race-calendar-actions>${optionHtml}<p class="mr-calendar-feedback" role="status" data-mr-calendar-feedback${message?'':' hidden'}>${escapeHtml(message)}</p>${link('google',labels.google)}${link('ics',labels.apple)}${link('outlook',labels.outlook)}</div></details>`;
 };
 
 
@@ -459,11 +459,12 @@ export const renderRaceWatch = (watch: RaceWatchResult, savedCount: number, lang
   </section>`;
 };
 
-const renderExportToolbar = (showAll: boolean, showRegistered: boolean, labels: Labels) => {
-  if (!showAll && !showRegistered) return '';
+const renderExportToolbar = (showAll: boolean, showRegistered: boolean, labels: Labels,skipped=0,language:Language='sl') => {
+  if (!showAll && !showRegistered && !skipped) return '';
   return `<div class="my-races-toolbar">
     ${showAll ? `<div><button class="button button-small button-secondary-light" type="button" data-download-upcoming-races-ics><span class="action-icon">${renderActionIcon('calendar')}</span> ${escapeHtml(labels.downloadAll)}</button><p>${escapeHtml(labels.downloadAllNote)}</p></div>` : ''}
     ${showRegistered ? `<div><button class="button button-secondary-light" type="button" data-download-registered-races-ics aria-describedby="registered-races-ics-note">${escapeHtml(labels.downloadRegistered)}</button><p id="registered-races-ics-note">${escapeHtml(labels.downloadRegisteredNote)}</p></div>` : ''}
+    ${skipped?`<p class="notice warning" data-calendar-export-omitted>${language==='en'?'Skipped races without a confirmed personal date: ':'Izpuščeni teki brez potrjenega osebnega datuma: '}${skipped}</p>`:''}
     <p class="notice warning" data-calendar-export-status aria-live="polite" hidden></p>
   </div>`;
 };
@@ -568,7 +569,8 @@ const renderEvent = (item: PlanItem, labels: Labels, language: 'sl' | 'en', toda
   const isArchive = getEventDatePhase(event.date, todayIso) === 'past';
   const raceDay = isNext && raceDayEligible(item,todayIso);
   const raceDayPanel = raceDay ? renderRaceDayPanel(item,language,todayIso) : '';
-  const selectedDay = !completed && raceDayEditionMatches(item) ? selectedRaceDayChoice(item,raceDayChoices(event,language))?.day : undefined;
+  const personalDate=personalRaceCalendar(item,language);
+  const selectedDay = !completed ? personalDate.selected?.day : undefined;
   const canEditCompleted=completed&&isCompletionAllowed(item.savedRace.date,todayIso);
   const completedResults=canEditCompleted&&raceDayEditionMatches(item)?renderOfficialResults(event,language,'my_races',todayIso):'';
   const compactCompleted=isRunnerAccount()&&!raceDay&&canEditCompleted;
@@ -578,9 +580,9 @@ const renderEvent = (item: PlanItem, labels: Labels, language: 'sl' | 'en', toda
   const aroundPath = !completed && item.savedRace.date === event.date ? racePlannerPath(item.savedRace, language, todayIso) : null;
   const aroundLink = aroundPath ? `<a class="button button-small button-secondary-light my-race-plan-around" href="${escapeHtml(aroundPath)}">${language==='en'?'Plan around this race':'Načrtujte okoli tega teka'}</a>` : '';
   const personalCard=isRunnerAccount()&&!raceDay;
-  const dateMarkup=`<p class="my-race-date"><span class="action-icon">${renderActionIcon('calendar')}</span>${escapeHtml(formatDate(selectedDay || event.date, language))}</p>`;
+  const dateMarkup=`<p class="my-race-date"><span class="action-icon">${renderActionIcon('calendar')}</span>${escapeHtml(!completed&&personalDate.unresolved?(language==='en'?'Discipline date not confirmed':'Datum discipline ni potrjen'):formatDate(selectedDay || event.date, language))}</p>`;
   const visual=personalCard?`<div class="mr-card-visual">${item.thumbnail||'<img class="mr-card-fallback" src="/stk-icon-192.png" alt="" width="96" height="96">'}${dateMarkup}</div>`:dateMarkup;
-  return `<article id="${escapeHtml(getRaceCardId(item.key))}" class="my-race-card${personalCard?' mr-personal-race-card':''}${isNext ? ' is-next' : ''}${raceDay ? ' is-race-day' : ''}${item.savedRace.status === 'completed' ? ' is-completed' : ''}" data-key="${escapeHtml(item.key)}" data-analytics-placement="my_races" data-analytics-event-id="${escapeHtml(event.id)}" data-analytics-event-name="${escapeHtml(event.title)}" data-analytics-event-date="${escapeHtml(event.date)}" data-analytics-event-year="${escapeHtml(event.year)}"${isNext ? ` data-next-race="true" data-next-race-step aria-label="${escapeHtml(`${labels.nextRace} · ${event.title}`)}"` : ''}>${raceDay ? `<div class="rd-hero" id="race-day" tabindex="-1">${item.thumbnail ?? ''}` : ''}${isNext ? `<span class="mr-next-label"><span class="action-icon">${renderActionIcon('calendar')}</span>${raceDay ? (language==='en'?'Race day':'Dan tekme') : escapeHtml(labels.nextRace)}</span>` : ''}<div class="my-race-overview">${visual}<div class="my-race-main race-place-heading"><div><h3><a href="${escapeHtml(detailPath)}">${escapeHtml(event.title)}</a>${goalBadge}</h3><p class="my-race-location"><span class="action-icon">${renderActionIcon('location')}</span>${escapeHtml(location)}</p>${planBadges}${personalCard&&completed?`<div class="mr-card-personal-metrics">${item.savedRace.completedKm!==undefined||getPublishedCompletionKm(item,todayIso)!==undefined?`<div><strong>${escapeHtml(formatMyRaceKm(item.savedRace.completedKm??getPublishedCompletionKm(item,todayIso)!,language))}</strong><small>${language==='en'?'Distance':'Razdalja'}</small></div>`:''}${item.savedRace.completedTimeSeconds!==undefined?`<div><strong>${escapeHtml(formatCompletedTime(item.savedRace.completedTimeSeconds))}</strong><small>${language==='en'?'Personal time':'Osebni čas'}</small></div>`:''}</div>`:''}</div>${raceDay || personalCard ? '' : item.thumbnail ?? ''}</div><div class="my-race-card-status">${renderStatusSelect({ ...item.savedRace, date: event.date, title: event.title }, language, todayIso, selectedDay || event.date)}</div></div>${raceDay ? '</div>' : ''}${raceDayPanel}${aroundLink}${renderRaceCardDeadlines(event, detailPath, labels, language, todayIso)}${isCompletionAllowed(selectedDay || event.date, todayIso) && item.savedRace.status !== 'completed' ? `<aside class="post-race-cta"><strong>${language === 'en' ? 'Did you run it?' : 'Ste tekli?'}</strong><button class="button button-small" type="button" data-mark-completed data-event-id="${escapeHtml(item.savedRace.eventId)}" data-event-year="${escapeHtml(item.savedRace.year)}">${language === 'en' ? 'Mark as completed' : 'Označite kot opravljeno'}</button></aside>` : ''}<div class="my-race-actions"><div class="my-race-actions-primary">${completed ? (compactCompleted?personalCompletedTools:renderCompletedDistanceEditor(item, language, todayIso) + completedTools) : `${renderActions(registration)}<a class="button button-small button-secondary-light my-race-action-details" href="${escapeHtml(detailPath)}"><span class="action-icon">${renderActionIcon('facts')}</span> ${escapeHtml(labels.details)}</a>${renderRaceCalendarMenu(event, location, labels, language)}`}</div><details class="mr-race-more"><summary aria-label="${language === 'en' ? 'More actions' : 'Več dejanj'}">⋯</summary><div class="my-race-actions-secondary">${completed ? '' : renderActions(notices)}<button class="my-race-remove" type="button" aria-label="${escapeHtml(`${labels.remove}: ${event.title}`)}" data-remove-saved-race data-event-id="${escapeHtml(item.savedRace.eventId)}" data-event-year="${escapeHtml(item.savedRace.year)}" data-event-title="${escapeHtml(event.title)}" data-event-date="${escapeHtml(event.date)}"><span class="action-icon">${renderActionIcon('remove')}</span>${escapeHtml(labels.remove)}</button></div></details></div></article>`;
+  return `<article id="${escapeHtml(getRaceCardId(item.key))}" class="my-race-card${personalCard?' mr-personal-race-card':''}${isNext ? ' is-next' : ''}${raceDay ? ' is-race-day' : ''}${item.savedRace.status === 'completed' ? ' is-completed' : ''}" data-key="${escapeHtml(item.key)}" data-analytics-placement="my_races" data-analytics-event-id="${escapeHtml(event.id)}" data-analytics-event-name="${escapeHtml(event.title)}" data-analytics-event-date="${escapeHtml(event.date)}" data-analytics-event-year="${escapeHtml(event.year)}"${isNext ? ` data-next-race="true" data-next-race-step aria-label="${escapeHtml(`${labels.nextRace} · ${event.title}`)}"` : ''}>${raceDay ? `<div class="rd-hero" id="race-day" tabindex="-1">${item.thumbnail ?? ''}` : ''}${isNext ? `<span class="mr-next-label"><span class="action-icon">${renderActionIcon('calendar')}</span>${raceDay ? (language==='en'?'Race day':'Dan tekme') : escapeHtml(labels.nextRace)}</span>` : ''}<div class="my-race-overview">${visual}<div class="my-race-main race-place-heading"><div><h3><a href="${escapeHtml(detailPath)}">${escapeHtml(event.title)}</a>${goalBadge}</h3><p class="my-race-location"><span class="action-icon">${renderActionIcon('location')}</span>${escapeHtml(location)}</p>${planBadges}${personalCard&&completed?`<div class="mr-card-personal-metrics">${item.savedRace.completedKm!==undefined||getPublishedCompletionKm(item,todayIso)!==undefined?`<div><strong>${escapeHtml(formatMyRaceKm(item.savedRace.completedKm??getPublishedCompletionKm(item,todayIso)!,language))}</strong><small>${language==='en'?'Distance':'Razdalja'}</small></div>`:''}${item.savedRace.completedTimeSeconds!==undefined?`<div><strong>${escapeHtml(formatCompletedTime(item.savedRace.completedTimeSeconds))}</strong><small>${language==='en'?'Personal time':'Osebni čas'}</small></div>`:''}</div>`:''}</div>${raceDay || personalCard ? '' : item.thumbnail ?? ''}</div><div class="my-race-card-status">${renderStatusSelect({ ...item.savedRace, date: event.date, title: event.title }, language, todayIso, !completed&&personalDate.unresolved?'':selectedDay || event.date)}</div></div>${raceDay ? '</div>' : ''}${raceDayPanel}${aroundLink}${renderRaceCardDeadlines(event, detailPath, labels, language, todayIso)}${isCompletionAllowed(selectedDay || event.date, todayIso) && !personalDate.unresolved && item.savedRace.status !== 'completed' ? `<aside class="post-race-cta"><strong>${language === 'en' ? 'Did you run it?' : 'Ste tekli?'}</strong><button class="button button-small" type="button" data-mark-completed data-event-id="${escapeHtml(item.savedRace.eventId)}" data-event-year="${escapeHtml(item.savedRace.year)}">${language === 'en' ? 'Mark as completed' : 'Označite kot opravljeno'}</button></aside>` : ''}<div class="my-race-actions"><div class="my-race-actions-primary">${completed ? (compactCompleted?personalCompletedTools:renderCompletedDistanceEditor(item, language, todayIso) + completedTools) : `${renderActions(registration)}<a class="button button-small button-secondary-light my-race-action-details" href="${escapeHtml(detailPath)}"><span class="action-icon">${renderActionIcon('facts')}</span> ${escapeHtml(labels.details)}</a>${renderRaceCalendarMenu(item, location, labels, language)}`}</div><details class="mr-race-more"><summary aria-label="${language === 'en' ? 'More actions' : 'Več dejanj'}">⋯</summary><div class="my-race-actions-secondary">${completed ? '' : renderActions(notices)}<button class="my-race-remove" type="button" aria-label="${escapeHtml(`${labels.remove}: ${event.title}`)}" data-remove-saved-race data-event-id="${escapeHtml(item.savedRace.eventId)}" data-event-year="${escapeHtml(item.savedRace.year)}" data-event-title="${escapeHtml(event.title)}" data-event-date="${escapeHtml(event.date)}"><span class="action-icon">${renderActionIcon('remove')}</span>${escapeHtml(labels.remove)}</button></div></details></div></article>`;
 };
 
 
@@ -1288,6 +1290,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     const activeTime=active?.closest<HTMLFormElement>('[data-completed-time]')?.dataset.timeKey;
     const activeResult=active?.closest<HTMLFormElement>('[data-ms-result]')?.dataset.resultKey;
     const activeRaceDay=active?.closest<HTMLElement>('[data-race-day-panel]')?.dataset.raceDayKey;
+    const activeCalendarKey=active?.closest<HTMLSelectElement>('[data-mr-calendar-choice]')?.dataset.calendarRaceKey;
     const watch = buildRaceWatch({ saved, masters: payloads, recent: watchCache.recent, deadlines: watchCache.deadlines, deadlines2027: watchCache.deadlines2027, todayIso, language });
     const viewItems = resolved.map(item => item.event ? { ...item, event: { ...item.event, verifiedDeadlines: watch.deadlines.filter(deadline => deadline.key === item.key) } } : item);
     const availableRegions = toApiRecords(payloads[selectedYear]).map((record, index) => mapPublicRaceEvent(record, selectedYear, index)?.region ?? '').filter(Boolean);
@@ -1363,8 +1366,8 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
       return {...item,thumbnail:renderRacePlaceThumbnail(item.event,language,escapeHtml)};
     });
     const filtered=filterSavedRaceResolutionsByStatus(cardItems,activeFilter);
-    const allUpcoming=cardItems.filter(item=>(item.status==='upcoming'||hasUpcomingRaceDayAfterFirstDay(item,todayIso))&&item.savedRace.status!=='completed').map(item=>item.status==='upcoming'?item:{...item,status:'upcoming' as const});
-    const upcoming = filtered.filter(item => (item.status === 'upcoming' || hasUpcomingRaceDayAfterFirstDay(item,todayIso)) && item.savedRace.status !== 'completed').map((item): PlanItem => {
+    const allUpcoming=cardItems.filter(item=>personalUpcomingRace(item,todayIso)).map(item=>item.status==='upcoming'?item:{...item,status:'upcoming' as const});
+    const upcoming = filtered.filter(item => personalUpcomingRace(item,todayIso)).map((item): PlanItem => {
       if(item.status!=='upcoming')item={...item,status:'upcoming'};
       const { event, savedRace } = item;
       // A reused Master row must not lend its image to an older saved reference.
@@ -1372,9 +1375,10 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
         ambiguousRows.get(event.year as PublicYear)?.has(event.row)) return item;
       return { ...item, thumbnail: renderRacePlaceThumbnail(event, language, escapeHtml) };
     });
-    const exportableUpcoming = getExportableUpcomingRaceEvents(resolved, language);
-    const exportableRegistered = getExportableUpcomingRaceEvents(filterSavedRaceResolutionsByStatus(resolved, 'registered'), language);
-    const exportToolbar = renderExportToolbar(upcoming.length > 0 && exportableUpcoming.length > 0, exportableRegistered.length > 0, labels);
+    const exportableUpcoming = getExportableUpcomingRaceEvents(resolved, language,todayIso);
+    const exportableRegistered = getExportableUpcomingRaceEvents(filterSavedRaceResolutionsByStatus(resolved, 'registered'), language,todayIso);
+    const skipped=allUpcoming.filter(item=>!personalRaceCalendar(item,language).input).length;
+    const exportToolbar = renderExportToolbar(upcoming.length > 0 && exportableUpcoming.length > 0, exportableRegistered.length > 0, labels,skipped,language);
     const shareable = resolved
       .filter(item => item.status === 'upcoming' && item.savedRace.status !== 'completed' && item.event &&
         item.savedRace.date === item.event.date && item.savedRace.title === item.event.title &&
@@ -1384,7 +1388,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     const shareEntries = shareable.slice(0, MAX_SHARED_RACES);
     const en = language === 'en';
     const completed = filtered.filter(item => item.savedRace.status === 'completed');
-    const past = filtered.filter(item => item.event && item.status !== 'upcoming' && !hasUpcomingRaceDayAfterFirstDay(item,todayIso) && item.savedRace.status !== 'completed');
+    const past = filtered.filter(item => item.event && !personalUpcomingRace(item,todayIso) && item.savedRace.status !== 'completed');
     const unresolved = filtered.filter(item => !item.event && item.savedRace.status !== 'completed');
     const section = (items: PlanItem[], name: string, title: string) => items.length
       ? `<section class="my-races-secondary" data-my-races-group="${name}"><h2>${title}</h2>${renderRaceAgenda(items, labels, language, todayIso)}</section>` : '';
@@ -1493,30 +1497,58 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     });
     bindCompletedDistance(mount);
     bindCompletedTime(mount);
+    const persistPersonalDiscipline=async(item:PlanItem,value:string,select:HTMLSelectElement)=>{
+      if(!isCurrentRender()||!raceDayEditionMatches(item)||item.savedRace.status==='completed')return false;
+      const choice=raceDayChoices(item.event,language).find(c=>c.key===value);
+      if(value!=='none'&&!choice)return false;
+      const current=readSavedRaces(storage);const savedEntry=current.state.races.find(entry=>getSavedRaceKey(entry)===item.key);
+      if(!current.persistent||!savedEntry||savedEntry.status==='completed'||savedEntry.date!==item.savedRace.date||savedEntry.title!==item.savedRace.title)return false;
+      select.disabled=true;
+      const km=choice?.distance;
+      const verifiedKm=typeof km==='number'&&Number.isFinite(km)&&km>0&&km<=1000?km:undefined;
+      const result=writeSavedRaces(storage,{version:2,races:current.state.races.map(entry=>getSavedRaceKey(entry)===item.key?{...entry,raceDayChoice:value,...(verifiedKm!==undefined?{plannedKm:verifiedKm}:{})}:entry)});
+      if(!result.persistent||isRunnerAccount()&&!await settleRunnerStorage())return false;
+      const after=readSavedRaces(storage).state.races.find(r=>getSavedRaceKey(r)===item.key);
+      return after?.raceDayChoice===value&&(verifiedKm===undefined||after.plannedKm===verifiedKm);
+    };
     mount.querySelectorAll<HTMLSelectElement>('[data-race-day-choice]').forEach(select=>select.addEventListener('change',()=>{
-      const panel=select.closest<HTMLElement>('[data-race-day-panel]');const key=panel?.dataset.raceDayKey;
+      const key=select.closest<HTMLElement>('[data-race-day-panel]')?.dataset.raceDayKey;
       const item=resolved.find(x=>x.key===key);
       if(!item||!raceDayEditionMatches(item)||!raceDayEligible(item,todayIso))return;
-      const value=select.value||'none';
-      if(value!=='none'&&!raceDayChoices(item.event,language).some(choice=>choice.key===value))return;
-      const current=readSavedRaces(storage); const savedEntry=current.state.races.find(entry=>getSavedRaceKey(entry)===key);
-      if(!current.persistent||!savedEntry||savedEntry.date!==item.savedRace.date||savedEntry.title!==item.savedRace.title)return;
-      const result=writeSavedRaces(storage,{version:2,races:current.state.races.map(entry=>getSavedRaceKey(entry)===key?{...entry,raceDayChoice:value}:entry)});
-      if(result.persistent){dispatchSavedRacesChanged();void initMyRacesPage(root);}
-      else select.value=selectedRaceDayChoice(item,raceDayChoices(item.event,language))?.key||'';
+      void (async()=>{
+        if(await persistPersonalDiscipline(item,select.value||'none',select)){dispatchSavedRacesChanged();void initMyRacesPage(root);}
+        else if(select.isConnected){select.disabled=false;select.value=selectedRaceDayChoice(item,raceDayChoices(item.event!,language))?.key||'';}
+      })();
     }));
     if(typeof window!=='undefined'&&!mount.dataset.raceDayJumped){const hash=window.location.hash;if(hash==='#race-day'||/^#my-race-\d{4}-r\d{6,}$/i.test(hash)){const target=mount.querySelector<HTMLElement>(hash);if(target){mount.dataset.raceDayJumped='true';target.tabIndex=-1;requestAnimationFrame(()=>{target.scrollIntoView({block:'start'});target.focus({preventScroll:true});});}}}
     observeRacePlaceThumbnails(mount);
     mount.closest<HTMLElement>('[data-my-races-panel="plan"]')?.removeAttribute('aria-busy');
     mount.querySelectorAll<HTMLSelectElement>('[data-mr-calendar-choice]').forEach(select => select.addEventListener('change', () => {
-      const option = select.selectedOptions[0];
-      if (!option) return;
-      select.closest('[data-race-calendar-menu]')?.querySelectorAll<HTMLAnchorElement>('[data-mr-calendar-type]').forEach(link => {
-        const type = link.dataset.mrCalendarType;
-        const href = type && option.dataset[type];
-        if (href) link.href = href;
-        if (type === 'ics' && option.dataset.filename) link.download = option.dataset.filename;
-      });
+      const option=select.selectedOptions[0],value=option?.dataset.choiceKey;
+      const item=resolved.find(x=>x.key===select.dataset.calendarRaceKey);
+      if(!option||!value||!item)return;
+      const menu=select.closest('[data-race-calendar-menu]');
+      const anchors=Array.from(menu?.querySelectorAll<HTMLAnchorElement>('[data-mr-calendar-type]')??[]);
+      const existingLinks=anchors.map(link=>({link,href:link.getAttribute('href'),hidden:link.hidden,download:link.download}));
+      anchors.forEach(link=>{link.removeAttribute('href');link.hidden=true;});
+      void (async()=>{
+        if(await persistPersonalDiscipline(item,value,select)){
+          menu?.querySelectorAll<HTMLAnchorElement>('[data-mr-calendar-type]').forEach(link=>{
+            const type=link.dataset.mrCalendarType,href=type?option.dataset[type]:undefined;
+            if(href){link.href=href;link.hidden=false;}else{link.removeAttribute('href');link.hidden=true;}
+            if(type==='ics'&&option.dataset.filename)link.download=option.dataset.filename;
+          });
+          dispatchSavedRacesChanged();void initMyRacesPage(root);
+        }else if(select.isConnected){
+          select.disabled=false;
+          const previous=personalRaceCalendar(item,language);
+          const old=Array.from(select.options).find(o=>o.dataset.choiceKey===(previous.selected?.key??'none'));
+          if(old)select.value=old.value;
+          for(const prior of existingLinks){if(prior.href)prior.link.href=prior.href;prior.link.hidden=prior.hidden;prior.link.download=prior.download;}
+          const feedback=menu?.querySelector<HTMLElement>('[data-mr-calendar-feedback]');
+          if(feedback){feedback.hidden=false;feedback.textContent=language==='en'?'Selection not confirmed. Refresh before retrying.':'Izbira ni potrjena. Pred ponovitvijo osvežite stran.';}
+        }
+      })();
     }));
     const exportStatus = mount.querySelector<HTMLElement>('[data-calendar-export-status]');
     mount.querySelector<HTMLButtonElement>('[data-download-upcoming-races-ics]')?.addEventListener('click', () => downloadUpcomingRacesIcs(exportableUpcoming, labels, language === 'en' ? 'my-races.ics' : 'moji-teki.ics', exportStatus, true));
@@ -1540,7 +1572,8 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     }));
     mount.querySelectorAll<HTMLButtonElement>('[data-remove-saved-race]').forEach((button) => button.addEventListener('click', () => { removeSavedRaceFromMyRaces(getStorage(), { eventId: button.dataset.eventId || '', year: button.dataset.eventYear || '' }, { eventName: button.dataset.eventTitle || '', eventDate: button.dataset.eventDate || '', language }); initMyRacesPage(root); }));
     let replacement: HTMLElement | null | undefined;
-    if(activeRaceDay){replacement=[...mount.querySelectorAll<HTMLElement>('[data-race-day-panel]')].find(x=>x.dataset.raceDayKey===activeRaceDay)?.querySelector('[data-race-day-choice]');}
+    if(activeCalendarKey){replacement=[...mount.querySelectorAll<HTMLSelectElement>('[data-mr-calendar-choice]')].find(x=>x.dataset.calendarRaceKey===activeCalendarKey);}
+    else if(activeRaceDay){replacement=[...mount.querySelectorAll<HTMLElement>('[data-race-day-panel]')].find(x=>x.dataset.raceDayKey===activeRaceDay)?.querySelector('[data-race-day-choice]');}
     else if(activeResult){replacement=[...seasonMount?.querySelectorAll<HTMLFormElement>('[data-ms-result]')??[]].find(form=>form.dataset.resultKey===activeResult)?.parentElement?.querySelector('summary');}
     else if(activeTime){const activeTimeMount=activeCard?mount:seasonMount;replacement=[...activeTimeMount?.querySelectorAll<HTMLFormElement>('[data-completed-time]')??[]].find(form=>form.dataset.timeKey===activeTime)?.parentElement?.querySelector('summary');}
     else if (activeDistance) {

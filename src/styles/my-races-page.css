@@ -765,3 +765,6 @@
  .my-races-page:has([data-account-state="member"]) .my-races-status-filters .my-races-status-filter svg{width:13px;height:13px}
 }
 @media(max-width:350px){.my-races-page:has([data-account-state="member"]) .my-races-status-filters .my-races-status-filter svg{display:none}}
+.my-races-page .race-calendar-actions a[hidden],
+.my-races-page .mr-calendar-feedback[hidden] {display:none!important}
+.my-races-page .mr-calendar-feedback {grid-column:1/-1;margin:0;font-size:.82rem;line-height:1.35;color:#345952}

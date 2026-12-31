@@ -1961,16 +1961,19 @@ for(const language of ['sl','en'] as const)for(const width of [390,1440]){
  });
 }
 
-test('saved multi-day race calendar uses the chosen confirmed discipline',async({page})=>{
+test('saved multi-day race calendar persists the chosen discipline and both bulk exports',async({page})=>{
   await freezeLjubljanaDate(page);
   await mockMyRacesApis(page,{races2027:[{...races2026[0],datum:'2027-08-15',naziv_prireditve:byId.r000101_2027.title,razdalje_km:'10;20',opombe_javne:'Program disciplin: Prva | 10 km | 2027-08-15 09:00 | kraj: Ljubljana; Druga | 20 km | 2027-08-16 07:00 | kraj: Ljubljana'}]});
   await seedV2SavedRaces(page,[v2Race('r000101_2027','registered')]);
+  await page.setViewportSize({width:390,height:844});
   await openMyRaces(page);
-  const menu=card(page,'2027:r000101').locator('[data-race-calendar-menu]');
+  const c=card(page,'2027:r000101'),menu=c.locator('[data-race-calendar-menu]');
   await menu.locator('summary').click();
   const select=menu.locator('[data-mr-calendar-choice]');
   await expect(select).toBeVisible();
   await select.selectOption('2');
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races[0])).toMatchObject({raceDayChoice:'2027-08-16|druga',plannedKm:20,date:'2027-08-15'});
+  await expect(menu.locator('[data-mr-calendar-type="google"]')).toHaveAttribute('href',/20270816T050000Z/);
   const google=new URL((await menu.locator('[data-mr-calendar-type="google"]').getAttribute('href'))!);
   expect(google.searchParams.get('dates')).toBe('20270816T050000Z/20270816T060000Z');
   expect(google.searchParams.get('text')).toContain('Druga');
@@ -1978,4 +1981,37 @@ test('saved multi-day race calendar uses the chosen confirmed discipline',async(
   expect(outlook.searchParams.get('startdt')).toBe('2027-08-16T05:00:00Z');
   const ics=(await menu.locator('[data-mr-calendar-type="ics"]').getAttribute('href'))!;
   expect(decodeURIComponent(ics)).toContain('DTSTART:20270816T050000Z');
+  await expect(c.locator('.my-race-date')).toContainText(/16\.\s*0?8\./);
+  await page.reload();await expect(c).toBeVisible();await menu.locator('summary').click();
+  await expect(select).toHaveValue('2');
+  await expect(menu.locator('[data-mr-calendar-type="google"]')).toHaveAttribute('href',/20270816T050000Z/);
+  await page.locator('.my-races-tools summary').click();
+  for(const key of ['upcoming-races','registered-races']){
+    const download=page.waitForEvent('download');
+    await page.locator('[data-download-'+key+'-ics]').click();
+    const text=await readStreamText(await (await download).createReadStream());
+    expect(text).toContain('DTSTART:20270816T050000Z');
+    expect(text).toContain('UID:2027-r000101-20270815@slovenski-tekaski-koledar');
+    expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('unknown selected date disables personal calendar exports without inventing a first day',async({page})=>{
+  await freezeLjubljanaDate(page);
+  await mockMyRacesApis(page,{races2027:[{...races2026[0],datum:'2027-08-15',naziv_prireditve:byId.r000101_2027.title,razdalje_km:'10;20',opombe_javne:'Program disciplin: Prva | 10 km | 2027-08-15 09:00; Druga | 20 km | '} ]});
+  await seedV2SavedRaces(page,[{...v2Race('r000101_2027','registered'),raceDayChoice:'undated|druga',plannedKm:20}]);
+  await openMyRaces(page,'/en/my-races/');
+  const c=card(page,'2027:r000101'),menu=c.locator('[data-race-calendar-menu]');
+  await menu.locator('summary').click();
+  await expect(c.locator('.my-race-date')).toContainText('Discipline date not confirmed');
+  await expect(menu.locator('[data-mr-calendar-type="google"]')).toBeHidden();
+  await expect(menu.locator('[data-mr-calendar-feedback]')).toContainText('not confirmed');
+  await page.locator('.my-races-tools summary').click();
+  await expect(page.locator('[data-calendar-export-omitted]')).toContainText('1');
+  await expect(page.locator('[data-download-upcoming-races-ics]')).toHaveCount(0);
+  await expect(page.locator('[data-download-registered-races-ics]')).toHaveCount(0);
+  await menu.locator('[data-mr-calendar-choice]').selectOption('1');
+  await expect(menu.locator('[data-mr-calendar-type="google"]')).toHaveAttribute('href',/20270815T070000Z/);
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races[0])).toMatchObject({raceDayChoice:'2027-08-15|prva',plannedKm:10});
 });

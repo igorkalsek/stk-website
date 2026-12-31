@@ -1,3 +1,4 @@
+import { personalRaceCalendar } from './utils-race-day.js';
 import { buildEnglishEventDetailPath, buildEventDetailPath, findAmbiguousRaceRows, getStableEventId, mapPublicRaceEvent, pickString, toApiRecords, type PublicRaceEvent } from './utils-event-detail.js';
 import { getSavedRaceKey, SAVED_RACE_STATUSES, type SavedRace, type SavedRaceStatus } from './utils-saved-races.js';
 import type { CompletedRaceSnapshot } from './utils-completed-snapshots.js';
@@ -66,9 +67,11 @@ export const groupPlannedRacesOnSameDay = <T extends SavedRaceResolution>(items:
       (savedRace.status !== 'planning' && savedRace.status !== 'registered') ||
       event.year !== savedRace.year || event.date !== savedRace.date || event.title !== savedRace.title ||
       !/^\d{4}-\d{2}-\d{2}$/.test(event.date)) return;
-    const group = dates.get(event.date) ?? new Map<string, T>();
+    const date=personalRaceCalendar(item,'sl').input?.date;
+    if(!date)return;
+    const group = dates.get(date) ?? new Map<string, T>();
     group.set(item.key, item);
-    dates.set(event.date, group);
+    dates.set(date, group);
   });
   return [...dates.entries()]
     .filter(([, races]) => races.size > 1)
