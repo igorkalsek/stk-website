@@ -2044,3 +2044,22 @@ for(const [path,width] of [['/moji-teki/',390],['/en/my-races/',1440]] as const)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
  });
 }
+
+test('pilot refuses a changed course between showing and confirming a suggestion', async ({page}) => {
+  await freezeLjubljanaDate(page,'2027-03-08');
+  const fixture=(row:string,datum:string,km:number,gain:number)=>({...races2026[0],row,datum,
+    naziv_prireditve:'Trail '+row,tip_podlage:'trail',razdalje_km:String(km),
+    opombe_javne:`Program disciplin: Test | ${km} km | ${datum} 09:00 | ${gain} m+`});
+  const fixtures=[fixture('610','2027-03-27',10,200),fixture('611','2027-09-19',17,583),fixture('612','2027-06-27',14,390)];
+  await mockMyRacesApis(page,{races2027:fixtures,additional2027:fixtures.map(e=>({leto:'2027',master_sheet:'2027',master_row:e.row,datum:e.datum,naziv_prireditve:e.naziv_prireditve,zanesljivost:'visoka'}))});
+  await seedV2SavedRaces(page,fixtures.slice(0,2).map((e,i)=>({version:2,eventId:'r000'+e.row,year:'2027',date:e.datum,title:e.naziv_prireditve,status:'planning',...(i?{seasonGoal:true as const}:{})})));
+  await page.goto('/moji-teki/?year=2027&plan=2');
+  await page.locator('[data-plan-gap] summary').click();
+  await expect(page.locator('[data-add]')).toBeEnabled();
+  const before=await readSavedRacesV2(page);
+  // The official programme changes after the comparison was rendered.
+  fixtures[2].opombe_javne=fixtures[2].opombe_javne.replace('390 m+','480 m+');
+  await page.locator('[data-add]').click();
+  await expect(page.locator('[data-gap-feedback]')).toContainText('Shranitev ni potrjena');
+  expect(await readSavedRacesV2(page)).toEqual(before);
+});

@@ -8,6 +8,7 @@ import '../styles/global.css';
 import { SOCIAL_PREVIEW_WIDTH, SOCIAL_PREVIEW_HEIGHT } from '../render-race-social-preview.mjs';
 import { getNavItems, type NavItem } from '../navigation';
 import { STK_SOCIAL_LINKS } from '../social-links';
+import { compactSearchTitle } from '../utils-seo-title.mjs';
 
 interface AlternateLink {
   lang: string;
@@ -126,7 +127,7 @@ const openGraphImageAlt = socialPreview?.alt ?? (lang === 'en' ? 'Slovenski Teka
     <meta name="twitter:card" content={socialPreview ? 'summary_large_image' : 'summary'} />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
-    <title>{pageTitle}</title>
+    <title>{compactSearchTitle(pageTitle)}</title>
     {siteIdentity && <script is:inline type="application/ld+json" set:html={JSON.stringify(siteIdentity)} />}
   </head>
   <body>

@@ -8,7 +8,7 @@ import { getRegistrationFeeBounds } from '../utils-registration-fees.js';
 
   import { filtersToAnalyticsJson, trackStkEvent, createFinderRecoveryJourney } from '../lib/stkAnalytics';
   import { attachAdditionalDataByMasterRow, fetchAdditionalEventData, renderAdditionalDataChips, type AdditionalEventData } from '../utils-additional';
-  import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, getRaceCalendarStartTime } from '../utils-calendar';
+  import { buildDisciplineCalendarChoices, type CalendarEventLinkInput, buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, getRaceCalendarStartTime } from '../utils-calendar';
   import { getStableEventId, mapPublicRaceEvent, normalizeFinderSearchText, normalizeSloveneText, parsePublicDateValue, toApiRecords, type PublicRaceEvent } from '../utils-event-detail';
   import { courseFacts, matchingCourses, type Course } from '../utils-course-facts.js';
   import { matchesRaceDistanceFilter } from '../utils-distance-filter';
@@ -438,8 +438,8 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     location?: string;
     noticeUrl?: string;
     registrationUrl?: string;
-  }): SecondaryMenuAction[] => {
-    const event = buildRaceFinderCalendarEventInput(locale, { title, date, startTime, location, noticeUrl, registrationUrl });
+  }, discipline?: CalendarEventLinkInput): SecondaryMenuAction[] => {
+    const event = discipline ?? buildRaceFinderCalendarEventInput(locale, { title, date, startTime, location, noticeUrl, registrationUrl });
     const googleUrl = buildGoogleCalendarEventUrl(event);
     const icsUrl = buildIcsDataUrl(event);
     const icsFilename = buildIcsFilename(event);
@@ -1091,7 +1091,17 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     const matches = filters.elevation || (filters.month || !filters.past && event.date < todayIsoDateInLjubljana()) && coursesFor(event).some(c => c.day && c.day !== event.date)
       ? finderCourses(event, filters) : [];
     const first = matches[0];
+    // A filter never mutates a bookmark. Only a unique, validated course may
+    // change the quick export. Multiple matches keep an explicit event label.
+    const options = first?.name && matches.length === 1
+      ? buildDisciplineCalendarChoices(event, locale.language).filter(c =>
+          c.name === (locale.language === 'en' ? first.englishName || first.name : first.name) &&
+          c.input.date === first.day && c.input.startTime === first.time)
+      : [];
+    const discipline = options.length === 1 ? options[0].input : undefined;
+    const listedDate = discipline?.date || event.date;
     const matchedCourse = first && [
+      matches.length > 1 ? (locale.language === 'en' ? '1 of ' : '1 od ') + matches.length : '',
       locale.language === 'en' ? first.englishName || first.name : first.name,
       formatRaceDistances(String(first.km), locale.language),
       first.gain !== undefined ? first.gain + ' m+' : '',
@@ -1118,7 +1128,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       location: event.place,
       noticeUrl: event.noticeUrl,
       registrationUrl: event.registrationUrl
-    });
+    }, discipline);
     const detailPath = buildDetailUrlWithFinderReturn(
       locale.buildDetailPath(event),
       locale.finderPath,
@@ -1146,6 +1156,10 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       ...registrationActions.map((action) => renderPrimaryActionLink(action, !registrationDeadlinePassed)),
       hasOfficialResults(event) ? renderOfficialResults(event, locale.language, analyticsPlacement, todayIsoDateInLjubljana()) : '',
     ].filter(Boolean).join('');
+    if (first?.name && !discipline) {
+      const prefix = locale.language === 'en' ? 'Event · ' : 'Prireditev · ';
+      calendarOptions.forEach(o => { o.html = o.html.replace('>', '>' + prefix); });
+    }
     const primaryDestinationKeys = new Set(registrationActions.map((action) => normalizeSecondaryDestination(action.url)).filter(Boolean));
     const secondaryActionCandidates: SecondaryMenuAction[] = [
       ...noticeActions.map((action) => ({ url: action.url, priority: 2, html: `<a${event.isPast ? '' : ' class="race-action-notice"'} href="${escapeHtml(action.url)}" target="_blank" rel="noopener noreferrer" data-analytics-link-type="${escapeHtml(action.analyticsType)}"><span class="action-icon">${renderActionIcon('notice')}</span><span>${escapeHtml(action.label)}</span></a>` })),
@@ -1174,7 +1188,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
         <div class="race-place-heading">
         <div>
         <div class="search-event-date search-event-row-date">
-          <time class="event-card-date" datetime="${escapeHtml(event.date)}" aria-label="${escapeHtml(formatDate(event.date))}">${escapeHtml(formatDateBadge(event.date))}</time>
+          <time class="event-card-date" datetime="${escapeHtml(listedDate)}" aria-label="${escapeHtml(formatDate(listedDate))}">${escapeHtml(formatDateBadge(listedDate))}</time>
           ${event.isPast ? `<span class="pill" data-past-race>${locale.pastLabel}</span>` : ''}
           ${familyLabel ? `<span class="pill pill-family search-event-family-badge">${renderActionIcon('family')}<span>${escapeHtml(familyLabel)}</span></span>` : ''}
         </div>

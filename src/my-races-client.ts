@@ -270,7 +270,7 @@ const renderFocusNext = (items: PlanItem[], language: Language, todayIso: string
     <option value="">${en?'Choose discipline':'Izberite disciplino'}</option>
     ${choices.map(c=>`<option value="${escapeHtml(c.key)}">${escapeHtml([c.label,c.day?formatDate(c.day,language):en?'Date pending':'Datum še ni znan',c.time].filter(Boolean).join(' · '))}</option>`).join('')}
   </select>`:'';
-  const compare=gap?`<details class="pg" data-plan-gap><summary><span>${en?'Find a race in between':'Poiščite vmesni tek'}</span><small>${en?'Compare courses':'Primerjaj proge'}</small></summary><div data-gap-box></div></details>`:'';
+  const compare=gap?`<details class="pg" data-plan-gap><summary><span>${en?'Find a race in between':'Poiščite vmesni tek'}</span><small>${en?'Compare courses':'Primerjajte proge'}</small></summary><div data-gap-box></div></details>`:'';
 
   const status = SAVED_RACE_STATUS_LABELS[language][item.savedRace.status];
   const when = unresolved ? (en?'Discipline date not confirmed':'Datum discipline ni potrjen') : choices.length > 1 && !choice ? (en?'Event begins: ':'Začetek prireditve: ')+formatDate(event.date,language) : choice && !choice.day ? (en?'Discipline date not confirmed':'Datum discipline ni potrjen') : formatDate(date,language);
@@ -279,7 +279,7 @@ const renderFocusNext = (items: PlanItem[], language: Language, todayIso: string
   ${renderRacePlaceThumbnail(event,language,escapeHtml)}
   <div class="mr-premium-next-top"><span>${en?'Next race':'Naslednji tek'}</span>${count&&!unresolved&&!(pick&&choices.some(c=>c.day!==event.date))?`<strong>${escapeHtml(count)}</strong>`:''}</div>
   <h2><a href="${escapeHtml(getSavedRaceDetailPath(event,language))}">${escapeHtml(event.title)}</a></h2>
-  <p>${escapeHtml([when,time,choice?.place||event.place].filter(Boolean).join(' · '))}</p>
+  <p>${escapeHtml([when,time,choice?.place|| (event.place ? (en?'Event location: ':'Kraj prireditve: ')+event.place : '')].filter(Boolean).join(' · '))}</p>
   <div class="pf-metrics"><b>${escapeHtml(status)}</b>${[distance,gain].filter(Boolean).map(f=>`<strong>${escapeHtml(f)}</strong>`).join('')}</div>
   ${choice&&choices.some(c=>c.key!==choice.key&&c.distance===choice.distance)?`<p>${escapeHtml(choice.rawName)}</p>`:''}
   <div class="pf-actions">${action}<a href="${escapeHtml(target)}" data-mr-premium-jump data-mr-card-id="${escapeHtml(getRaceCardId(item.key))}">${raceDayEligible(item,todayIso)?(en?'Race day':'Dan tekme'):(en?'View in plan':'Prikažite v načrtu')} →</a></div>

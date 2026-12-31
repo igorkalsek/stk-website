@@ -79,17 +79,17 @@ export function bindGap(
       from = initial.from,
       to = initial.to;
     const line = (s: typeof from, label: string, active = false) =>
-      `<li class="${active ? 'pg-middle' : ''}"><span><small>${label} · ${date(s.day)}</small><b>${esc(s.event.place)}</b></span><strong>${num(s.km)} km</strong><strong>${s.gain} m+</strong></li>`;
-    box.innerHTML = `<div class="pg-filters"><label>${en ? 'Minimum gap' : 'Najmanjši razmik'} <select data-gap-days>${[14, 28, 42].map((n) => `<option value="${n}" ${gap === n ? 'selected' : ''}>${n} ${en ? 'days' : 'dni'}</option>`).join('')}</select></label>
-    <label><input data-gap-kids type="checkbox" ${kids ? 'checked' : ''}> ${en ? 'Kids’ races' : 'Otroški teki'}</label></div>
-    ${skip.length ? `<button data-restore>${en ? 'Reset dates' : 'Vrni termine'} · ${skip.map(date).join(', ')}</button>` : ''}
+      `<li class="${active ? 'pg-middle' : ''}"><span><small>${label} · ${date(s.day)}</small><b>${esc(s.event.title)}</b>${s.event.place ? `<small>${esc(s.event.place)}</small>` : ''}</span><strong>${num(s.km)} km</strong><strong>${s.gain} m+</strong></li>`;
+    box.innerHTML = `<div class="pg-filters"><label>${en ? 'Minimum gap between races' : 'Najmanjši razmik med teki'} <select data-gap-days>${[14, 28, 42].map((n) => `<option value="${n}" ${gap === n ? 'selected' : ''}>${n} ${en ? 'days' : 'dni'}</option>`).join('')}</select></label>
+    <label><input data-gap-kids type="checkbox" ${kids ? 'checked' : ''}> ${en ? 'Events with kids’ races' : 'Prireditve z otroškimi teki'}</label></div>
+    ${skip.length ? `<button data-restore>${en ? 'Reset dates' : 'Ponastavite termine'} · ${skip.map(date).join(', ')}</button>` : ''}
     ${
       c && group && result
         ? `<h3><a href="${esc(getSavedRaceDetailPath(c.event, lang))}">${esc(c.event.title)} ↗</a></h3>
       <ol>${line(from, en ? 'Start' : 'Izhodišče')}${line(c, en ? 'Option' : 'Predlog', true)}${line(to, en ? 'Goal' : 'Glavni tek')}</ol>
       <p>${en ? `After ${seasonDays(from.day, c.day)} days, with ${seasonDays(c.day, to.day)} days to your goal. Both distance and climb fall between your races.` : `Po ${seasonDays(from.day, c.day)} dneh, še ${seasonDays(c.day, to.day)} dni do cilja. Razdalja in vzpon sta med obema tekoma.`}</p>
       ${group.length > 1 ? `<label class="pg-wave">${en ? 'Choose your start' : 'Izberite štart'}<select data-wave><option value="">${en ? 'Choose a wave' : 'Izberite val'}</option>${group.map((s, i) => `<option value="${i}">${s.time} · ${esc((en && s.en) || s.name)}</option>`).join('')}</select></label>` : `<p><b>${c.time}</b> · ${esc((en && c.en) || c.name)}</p>`}
-      <div class="pg-actions"><button data-add ${group.length > 1 ? 'disabled' : ''}>${en ? 'Add to plan' : 'Dodaj v načrt'}</button>
+      <div class="pg-actions"><button data-add ${group.length > 1 ? 'disabled' : ''}>${en ? 'Add to plan' : 'Dodajte v načrt'}</button>
       ${result.picks.length > 1 ? `<button data-next>${en ? 'Another course' : 'Druga proga'} · ${index + 1}/${result.picks.length}</button>` : ''}
       <button data-skip>${en ? 'Skip this date' : 'Takrat ne morem'}</button></div>
       <small>${en ? 'Planning only. Check availability with the organiser.' : 'Shranitev ni prijava. Prosta mesta preverite pri organizatorju.'}</small>`
