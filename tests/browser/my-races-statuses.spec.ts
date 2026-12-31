@@ -2015,3 +2015,32 @@ test('unknown selected date disables personal calendar exports without inventing
   await expect(menu.locator('[data-mr-calendar-type="google"]')).toHaveAttribute('href',/20270815T070000Z/);
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races[0])).toMatchObject({raceDayChoice:'2027-08-15|prva',plannedKm:10});
 });
+
+for(const [path,width] of [['/moji-teki/',390],['/en/my-races/',1440]] as const){
+ test('opt-in course comparison keeps the goal and only saves the chosen wave '+path,async({page})=>{
+  await freezeLjubljanaDate(page,'2027-03-08');
+  await page.setViewportSize({width,height:900});
+  const fixture=(row:string,datum:string,km:number,gain:number)=>({...races2026[0],row,datum,
+    naziv_prireditve:'Trail '+row,tip_podlage:'trail',razdalje_km:String(km),
+    opombe_javne:`Program disciplin: Test | ${km} km | ${datum} 09:00 | ${gain} m+`});
+  const fixtures=[fixture('610','2027-03-27',10,200),fixture('611','2027-09-19',17,583),fixture('612','2027-06-27',14,390)];
+  fixtures[2].opombe_javne='Štarti: Blue – 1. val | 14 km | 2027-06-27 09:00 | 390 m+; Blue – 2. val | 14 km | 2027-06-27 09:30 | 390 m+';
+  await mockMyRacesApis(page,{races2027:fixtures,additional2027:fixtures.map(e=>({leto:'2027',master_sheet:'2027',master_row:e.row,datum:e.datum,naziv_prireditve:e.naziv_prireditve,zanesljivost:'visoka'}))});
+  await seedV2SavedRaces(page,fixtures.slice(0,2).map((e,i)=>({version:2,eventId:'r000'+e.row,year:'2027',date:e.datum,title:e.naziv_prireditve,status:'planning',...(i?{seasonGoal:true as const}:{})})));
+  await page.goto(path+'?year=2027&plan=2');
+  await page.locator('[data-plan-gap] summary').click();
+  await expect(page.locator('[data-add]')).toBeDisabled();
+  await page.locator('[data-skip]').click();
+  await expect(page.locator('[data-add]')).toHaveCount(0);
+  await page.locator('[data-restore]').click();
+  await page.locator('[data-wave]').selectOption('1');
+  expect((await readSavedRacesV2(page)).races).toHaveLength(2);
+  await page.locator('[data-add]').click();
+  await expect(card(page,'2027:r000612')).toBeVisible();
+  const saved=(await readSavedRacesV2(page)).races;
+  expect(saved).toHaveLength(3);
+  expect(saved[0].raceDayChoice).toBe('2027-06-27|blue – 2. val');
+  expect(saved[2].seasonGoal).toBe(true);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+ });
+}

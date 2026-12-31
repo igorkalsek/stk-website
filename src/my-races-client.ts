@@ -1,3 +1,6 @@
+import {getRaceCalendarStartTime} from './utils-calendar.js';
+import {prepareGap,bindGap} from './plan-gap-view.js';
+import {courseFacts} from './utils-course-facts.js';
 
 import {accountPreviewEnabled,readyRunnerStorage,getRunnerStorage,isRunnerAccount,getRunnerAccount,getGuestStorage,runnerCall,settleRunnerStorage} from './account/runner-storage.js';
 import { effectiveRaceDayDate, raceDayDays, sortByRaceDayDate, raceDayChoices, raceDayEditionMatches, raceDayEligible, renderRaceDayPanel, renderCompletedTimeEditor, parseCompletedTime, formatCompletedTime, selectedRaceDayChoice, personalRaceCalendar, personalUpcomingRace } from './utils-race-day.js';
@@ -247,6 +250,40 @@ const renderPremiumNext = (items: PlanItem[], language: Language, todayIso: stri
   const when = unresolved ? (en?'Discipline date not confirmed':'Datum discipline ni potrjen') : choices.length > 1 && !choice ? (en?'Event begins: ':'Začetek prireditve: ')+formatDate(event.date,language) : choice && !choice.day ? (en?'Discipline date not confirmed':'Datum discipline ni potrjen') : formatDate(date,language);
   const target = raceDayEligible(item,todayIso) ? '#race-day' : '#'+getRaceCardId(item.key);
   return `<section class="mr-premium-next" aria-label="${en?'Your next race':'Vaš naslednji tek'}">${renderRacePlaceThumbnail(event,language,escapeHtml)}<div class="mr-premium-next-top"><span>${en?'Your next race':'Vaš naslednji tek'}</span>${count?`<strong>${escapeHtml(count)}</strong>`:''}</div><h2>${escapeHtml(event.title)}</h2><p>${escapeHtml([when,event.place,event.region].filter(Boolean).join(' · '))}</p><p class="mr-premium-next-meta">${escapeHtml([distance,status].filter(Boolean).join(' · '))}</p><div class="mr-premium-next-actions"><a class="button mr-premium-primary" href="${escapeHtml(target)}" data-mr-premium-jump data-mr-card-id="${escapeHtml(getRaceCardId(item.key))}">${raceDayEligible(item,todayIso)?(en?'Race day':'Dan tekme'):(en?'View in plan':'Prikažite v načrtu')} →</a><a class="button mr-premium-secondary" href="${escapeHtml(getSavedRaceDetailPath(event,language))}">${en?'Race details':'Podrobnosti'}</a></div></section>`;
+};
+
+const renderFocusNext = (items: PlanItem[], language: Language, todayIso: string, gap:boolean, hint:string) => {
+  const item = getNextSavedRace(sortByRaceDayDate(items));
+  if (!item || !raceDayEditionMatches(item)) return '';
+  const en = language === 'en', event = item.event;
+  const date = effectiveRaceDayDate(item);
+  const {choices,selected:choice,unresolved}=personalRaceCalendar(item,language);
+  const days = unresolved ? NaN : raceDayDays(date,todayIso);
+  const count = Number.isFinite(days) && days >= 0 ? (days === 0 ? (en?'Today':'Danes') : days === 1 ? (en?'Tomorrow':'Jutri') : en?`${days} days to go`:`Čez ${days} dni`) : '';
+  const course=courseFacts(event).find(c=>choice ? c.name===choice.rawName&&c.day===choice.day : !c.name&&c.day&&c.km===item.savedRace.plannedKm);
+  const km=choice?choice.distance:item.savedRace.plannedKm;
+  const distance=km&&!unresolved?formatMyRaceKm(km,language):'';
+  const gain=course?.gain===undefined?'':course.gain+' m+';
+  const time=choice?.time||course?.time||(!choices.length&&!unresolved?getRaceCalendarStartTime(event):undefined);
+  const pick=choices.length>1&&!choice && item.savedRace.raceDayChoice!=='none';
+  const action=pick?`<select data-focus-choice="${escapeHtml(item.key)}" aria-label="${en?'Choose discipline':'Izberite disciplino'}">
+    <option value="">${en?'Choose discipline':'Izberite disciplino'}</option>
+    ${choices.map(c=>`<option value="${escapeHtml(c.key)}">${escapeHtml([c.label,c.day?formatDate(c.day,language):en?'Date pending':'Datum še ni znan',c.time].filter(Boolean).join(' · '))}</option>`).join('')}
+  </select>`:'';
+  const compare=gap?`<details class="pg" data-plan-gap><summary><span>${en?'Find a race in between':'Poiščite vmesni tek'}</span><small>${en?'Compare courses':'Primerjaj proge'}</small></summary><div data-gap-box></div></details>`:'';
+
+  const status = SAVED_RACE_STATUS_LABELS[language][item.savedRace.status];
+  const when = unresolved ? (en?'Discipline date not confirmed':'Datum discipline ni potrjen') : choices.length > 1 && !choice ? (en?'Event begins: ':'Začetek prireditve: ')+formatDate(event.date,language) : choice && !choice.day ? (en?'Discipline date not confirmed':'Datum discipline ni potrjen') : formatDate(date,language);
+  const target = raceDayEligible(item,todayIso) ? '#race-day' : '#'+getRaceCardId(item.key);
+  return `<div class="plan-focus"><section class="mr-premium-next" aria-label="${en?'Your next race':'Vaš naslednji tek'}">
+  ${renderRacePlaceThumbnail(event,language,escapeHtml)}
+  <div class="mr-premium-next-top"><span>${en?'Next race':'Naslednji tek'}</span>${count&&!unresolved&&!(pick&&choices.some(c=>c.day!==event.date))?`<strong>${escapeHtml(count)}</strong>`:''}</div>
+  <h2><a href="${escapeHtml(getSavedRaceDetailPath(event,language))}">${escapeHtml(event.title)}</a></h2>
+  <p>${escapeHtml([when,time,choice?.place||event.place].filter(Boolean).join(' · '))}</p>
+  <div class="pf-metrics"><b>${escapeHtml(status)}</b>${[distance,gain].filter(Boolean).map(f=>`<strong>${escapeHtml(f)}</strong>`).join('')}</div>
+  ${choice&&choices.some(c=>c.key!==choice.key&&c.distance===choice.distance)?`<p>${escapeHtml(choice.rawName)}</p>`:''}
+  <div class="pf-actions">${action}<a href="${escapeHtml(target)}" data-mr-premium-jump data-mr-card-id="${escapeHtml(getRaceCardId(item.key))}">${raceDayEligible(item,todayIso)?(en?'Race day':'Dan tekme'):(en?'View in plan':'Prikažite v načrtu')} →</a></div>
+  <span role="status" data-focus-feedback></span></section>${hint}${compare}</div>`;
 };
 
 const premiumDiscoveryYear=(todayIso:string):PublicYear=>{
@@ -1401,12 +1438,35 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
       requiredYears.some(year => pendingRequiredRequests.has(`master:${year}`));
     const openDisclosures = new Set([...mount.querySelectorAll<HTMLDetailsElement>('[data-my-races-disclosure][open]')].map(item => item.dataset.myRacesDisclosure));
     if (statsMount) {statsMount.innerHTML = renderOverviewStats(resolved, selectedYear, todayIso, language, pendingRequiredRequests);statsMount.hidden=accountPreviewEnabled&&!isRunnerAccount()&&!saved.length;}
+    // Isolated pilot: existing paths, data model and member access stay unchanged.
+    const preview=new URLSearchParams(window.location.search).get('plan')==='2';
+    const focusReady=preview&&activeFilter==='all'&&!hasRequiredMasterFailure&&!pendingRequiredRequests.size&&allUpcoming.length>0;
+    const gapSource=focusReady?prepareGap(cardItems,payloads,additionalRowsByYear,todayIso):null;
+    const actionable=focusReady?upcoming.filter(i=>raceDayEditionMatches(i)&&i.savedRace.status!=='registered'):[];
+    const due=getUpcomingSavedRaceDeadlines({items:actionable,todayIso,windowDays:14,limit:1});
+    const hasChange=focusReady&&upcoming.some(i=>i.event&&!i.ambiguousMasterIdentity&&i.event.title===i.savedRace.title&&i.event.date!==i.savedRace.date);
+    const conflict=focusReady?groupPlannedRacesOnSameDay(upcoming)[0]:undefined;
+    const hint=!focusReady?'':hasChange?renderNextStepSummary(due,upcoming,labels,language):conflict?
+      `<a class="pf-warning" href="#${escapeHtml(getRaceCardId(conflict.races[0].key))}">${en?'Review races on the same day':'Preverite teke na isti dan'} · ${escapeHtml(formatDate(conflict.date,language))} →</a>`:
+      renderNextStepSummary(due,[],labels,language);
+    const hero=focusReady?renderFocusNext(allUpcoming,language,todayIso,Boolean(gapSource&&!hasChange&&!conflict&&!due.length),hint):'';
     if(premiumNext){
       const hasUnresolvedUpcoming=resolved.some(item=>!item.event&&item.savedRace.status!=='completed'&&(!item.savedRace.date||item.savedRace.date>=todayIso));
-      const markup=isRunnerAccount()?(renderPremiumNext(allUpcoming,language,todayIso)||(!allUpcoming.length&&!hasUnresolvedUpcoming&&!pendingRequiredRequests.size&&!hasRequiredMasterFailure?renderPremiumChallenge(language,premiumDiscoveryYear(todayIso)):'')):'';
+      const markup=hero||(isRunnerAccount()?(renderPremiumNext(allUpcoming,language,todayIso)||(!allUpcoming.length&&!hasUnresolvedUpcoming&&!pendingRequiredRequests.size&&!hasRequiredMasterFailure?renderPremiumChallenge(language,premiumDiscoveryYear(todayIso)):'')):'');
       if(premiumNext.dataset.markup!==markup){premiumNext.innerHTML=markup;premiumNext.dataset.markup=markup;}
       premiumNext.hidden=!markup||root.querySelector('[data-my-races-tab="plan"]')?.getAttribute('aria-selected')!=='true';
       observeRacePlaceThumbnails(premiumNext);
+      const disclosure=premiumNext.querySelector<HTMLElement>('[data-plan-gap]');
+      if(disclosure&&gapSource)bindGap(disclosure,gapSource,language,escapeHtml,(title)=>{
+        const feedback=root.querySelector<HTMLElement>('[data-sp-plan-feedback]');
+        if(feedback){
+          feedback.hidden=false;
+          feedback.textContent=(en?'Added to plan · ':'Dodano v načrt · ')+title;
+          feedback.tabIndex=-1;
+          feedback.focus();
+        }
+        void initMyRacesPage(root);
+      });
       const jump=premiumNext.querySelector<HTMLAnchorElement>('[data-mr-premium-jump]');
       if(jump)jump.onclick=e=>{
         e.preventDefault();
@@ -1422,7 +1482,8 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
       };
     }
     if(seasonOverview){
-      const markup=isRunnerAccount()?renderSeasonOverview(resolved,selectedYear,todayIso,language):'';
+      const overview=isRunnerAccount()?renderSeasonOverview(resolved,selectedYear,todayIso,language):'';
+      const markup=hero&&overview?`<details class="pf-season"><summary>${en?'Season progress':'Napredek sezone'} · ${selectedYear}</summary>${overview}</details>`:overview;
       if(seasonOverview.dataset.markup!==markup){seasonOverview.innerHTML=markup;seasonOverview.dataset.markup=markup;}
       seasonOverview.hidden=!markup||root.querySelector('[data-my-races-tab="plan"]')?.getAttribute('aria-selected')!=='true';
       if(isRunnerAccount()){const badge=dashboardBadge(resolved,selectedYear,todayIso,language);stateBadge(accountHost,badge?ACHIEVEMENT_NAMES[language][badge.key]:null);}
@@ -1474,7 +1535,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
         ${storageWarning}
         ${hasRequiredMasterFailure ? `<p class="notice warning">${labels.apiError}</p>` : ''}
         ${!isRunnerAccount()||allUpcoming.length?renderPlanStats(resolved, language, todayIso):''}
-        ${renderNextStepSummary(deadlines, upcoming, labels, language)}
+        ${hero?'':renderNextStepSummary(deadlines, upcoming, labels, language)}
 `;
       mount.querySelector<HTMLElement>('[data-my-races-plan-content]')!.innerHTML = `
         ${!filtered.length ? `<p>${labels.emptyFilter}</p>` : ''}
@@ -1510,6 +1571,19 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
       if(!result.persistent||isRunnerAccount()&&!await settleRunnerStorage())return false;
       const after=readSavedRaces(storage).state.races.find(r=>getSavedRaceKey(r)===item.key);
       return after?.raceDayChoice===value&&(verifiedKm===undefined||after.plannedKm===verifiedKm);
+    };
+    const focusChoice=premiumNext?.querySelector<HTMLSelectElement>('[data-focus-choice]');
+    if(focusChoice)focusChoice.onchange=async()=>{
+      const item=resolved.find(i=>i.key===focusChoice.dataset.focusChoice);
+      if(!item||!focusChoice.value)return;
+      if(await persistPersonalDiscipline(item,focusChoice.value,focusChoice)){
+        dispatchSavedRacesChanged();void initMyRacesPage(root);
+        premiumNext?.querySelector<HTMLElement>('[data-mr-premium-jump]')?.focus({preventScroll:true});
+      }else{
+        focusChoice.disabled=false;focusChoice.value='';
+        const feedback=premiumNext?.querySelector('[data-focus-feedback]');
+        if(feedback)feedback.textContent=en?'Selection not confirmed. Refresh first.':'Izbira ni potrjena. Najprej osvežite stran.';
+      }
     };
     mount.querySelectorAll<HTMLSelectElement>('[data-race-day-choice]').forEach(select=>select.addEventListener('change',()=>{
       const key=select.closest<HTMLElement>('[data-race-day-panel]')?.dataset.raceDayKey;
