@@ -1740,6 +1740,10 @@ for (const path of ['/en/find-races/', '/iskalnik-tekov/']) {
     await expect(card).toContainText('Kratka');
     await expect(card).toContainText('200 m+');
     await expect(card).toContainText('09:00');
+    const row = page.locator('[data-event-row="289"]');
+    await expect(row.locator('time.event-card-date')).toHaveAttribute('datetime','2027-07-01');
+    const ics = await row.locator('[data-analytics-calendar-type="ics"]').first().getAttribute('href');
+    expect(decodeURIComponent(ics!)).toContain('DTSTART:20270701T070000Z');
     await page.goto(url + 'over-1500');
     await expect(page.locator('[data-search-results] .search-empty-card')).toBeVisible();
     await expect(card).toHaveCount(0);
