@@ -559,7 +559,10 @@ test('removes individual chips and preserves direct filters distinct from quick 
 
 test('exercises production additional-data fields for direct filters', async ({ page }) => {
   await freezeFinderDate(page);
-  await openFinder(page, '/en/find-races/?fee=20&deadline=within-14&raceDay=1&route=1&elevation=max-800');
+  // A children's programme makes the aggregate gain ambiguous. Bind the gain to the adult course.
+  await mockFinderApis(page, { '2026': [{ ...races2026[0], opombe_javne: races2026[0].opombe_javne +
+    '\nProgram disciplin: Ljubljana 10K | 10 km | 2026-08-15 10:00 | 450 m+' }, ...races2026.slice(1)], '2027': races2027 });
+  await page.goto('/en/find-races/?fee=20&deadline=within-14&raceDay=1&route=1&elevation=max-800');
   await expect(page.locator('[data-filter="registration-fee"]')).toHaveValue('20');
   await expect(page.locator('[data-filter="deadline"]')).toHaveValue('within-14');
   await expect(page.locator('[data-filter="day-of-registration"]')).toBeChecked();
@@ -1723,5 +1726,22 @@ for (const [path, language] of [['/iskalnik-tekov/', 'sl'], ['/en/find-races/', 
     await expect(page.locator('.search-event-card')).toContainText('Bled Family Run');
     expect(new URL(page.url()).searchParams.get('q')).toBe('Bled');
     expect(new URL(page.url()).searchParams.has('month')).toBe(false);
+  });
+}
+
+for (const path of ['/en/find-races/', '/iskalnik-tekov/']) {
+  test('matches gain and start on the same course ' + path, async ({page}) => {
+    const festival = race('289', '2027-06-30', 'Two days', 'Kranj', 'Gorenjska', 'trail', '10;30',
+      'Štarti: Dolga | 30 km | 2027-06-30 08:00 | 1700 m+; Kratka | 10 km | 2027-07-01 09:00 | 200 m+');
+    await mockFinderApis(page, {'2026':races2026, '2027':[festival, ...races2027]});
+    const url = path + '?year=2027&distance=over-5-to-10&month=07&elevation=';
+    await page.goto(url + 'max-300');
+    const card = page.locator('[data-event-row="289"] [data-course-match]');
+    await expect(card).toContainText('Kratka');
+    await expect(card).toContainText('200 m+');
+    await expect(card).toContainText('09:00');
+    await page.goto(url + 'over-1500');
+    await expect(page.locator('[data-search-results] .search-empty-card')).toBeVisible();
+    await expect(card).toHaveCount(0);
   });
 }

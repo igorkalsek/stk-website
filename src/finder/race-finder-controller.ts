@@ -10,7 +10,8 @@ import { getRegistrationFeeBounds } from '../utils-registration-fees.js';
   import { attachAdditionalDataByMasterRow, fetchAdditionalEventData, renderAdditionalDataChips, type AdditionalEventData } from '../utils-additional';
   import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, getRaceCalendarStartTime } from '../utils-calendar';
   import { getStableEventId, mapPublicRaceEvent, normalizeFinderSearchText, normalizeSloveneText, parsePublicDateValue, toApiRecords, type PublicRaceEvent } from '../utils-event-detail';
-  import { getMaxRaceDistanceKm, matchesRaceDistanceFilter } from '../utils-distance-filter';
+  import { courseFacts, matchingCourses, type Course } from '../utils-course-facts.js';
+  import { matchesRaceDistanceFilter } from '../utils-distance-filter';
   import { hasExplicitFamilyOffer } from '../utils-home-stats';
   import { formatRaceDistances } from '../utils-distance-format';
   import { getRaceFinderResultDescription, getRaceSurfaceCategories, getRacePreferencePanelState, getRacePreferenceReasonLabels, isRacePreferenceActivation, rankRacesForPreferences, readRacePreferences, resetRacePreferences, summarizeRacePreferences, validateRacePreferences, writeRacePreferences, type RacePreferenceMatch, type RacePreferencePanelState, type RacePreferencesV1 } from '../utils-race-preferences';
@@ -275,17 +276,6 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       : { min: null, max: null };
   };
 
-  const parseElevationGain = (value: string) => {
-    if (!value) return null;
-    const normalized = value.trim().replace(',', '.').replace(/\s+/g, '');
-    if (!/^-?\d+(?:\.\d+)?$/.test(normalized)) return null;
-    const elevationGain = Number(normalized);
-    return Number.isFinite(elevationGain) ? elevationGain : null;
-  };
-
-  const getReliableElevationGain = (event: RaceEvent) =>
-    hasReliableAdditionalData(event.additionalData) ? parseElevationGain(event.additionalData.elevationGain) : null;
-
   const hasDayOfRegistration = (event: RaceEvent) =>
     hasReliableAdditionalData(event.additionalData) &&
     ['da', 'yes', 'true'].includes(event.additionalData.dayOfRegistration.toLocaleLowerCase('sl-SI').trim());
@@ -302,19 +292,6 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
 
     const limit = Number(filter);
     return Number.isFinite(limit) && min <= limit;
-  };
-
-  const matchesElevationFilter = (event: RaceEvent, filter: string) => {
-    if (!filter) return true;
-
-    const elevationGain = getReliableElevationGain(event);
-    if (elevationGain === null) return false;
-
-    if (filter === 'max-300') return elevationGain <= 300;
-    if (filter === 'max-800') return elevationGain <= 800;
-    if (filter === 'max-1500') return elevationGain <= 1500;
-    if (filter === 'over-1500') return elevationGain > 1500;
-    return true;
   };
 
   const addDaysToIsoDate = (value: string, days: number) => {
@@ -353,8 +330,6 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     return true;
   };
 
-  const getMaxKnownDistanceKm = (event: RaceEvent) => getMaxRaceDistanceKm(event.distances);
-
   const hasTrailChallengeName = (event: RaceEvent) => {
     const searchableName = `${event.title} ${event.naziv_prireditve}`
       .toLocaleLowerCase('sl-SI')
@@ -368,16 +343,14 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     return normalizedSurface.includes('trail') || normalizedSurface.includes('gorski') || normalizedSurface.includes('mountain');
   };
 
-  const matchesTrailChallengeQuickPick = (event: RaceEvent) => {
-    if (!isTrailOrMountainSurface(event.surface)) return false;
-
-    const maxDistanceKm = getMaxKnownDistanceKm(event);
-    const elevationGain = getReliableElevationGain(event);
-    return (
-      (maxDistanceKm !== null && maxDistanceKm >= 20) ||
-      (elevationGain !== null && elevationGain >= 800) ||
-      hasTrailChallengeName(event)
-    );
+  // The finder replaces event objects on enrichment. Do not retain facts from an earlier payload.
+  const facts = new WeakMap<RaceEvent, Course[]>();
+  const coursesFor = (event: RaceEvent) => {
+    const cached = facts.get(event);
+    if (cached) return cached;
+    const rows = courseFacts(event);
+    facts.set(event, rows);
+    return rows;
   };
 
   const compareNullableNumber = (a: number | null, b: number | null, direction: 'asc' | 'desc') => {
@@ -809,23 +782,39 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     };
   };
 
+  const finderCourses = (event: RaceEvent, filters: ReturnType<typeof getFilters>) => {
+    const theme = findRaceTheme(filters.theme);
+    return matchingCourses(coursesFor(event), {
+      elevation: filters.elevation, distance: filters.distance, month: filters.month,
+      themeKm: theme ? themeMatchingDistances(event.distances, theme) : [],
+      since: filters.past ? '' : todayIsoDateInLjubljana(),
+      challenge: filters.quickPick.split(',').includes('trail') && !hasTrailChallengeName(event)
+    });
+  };
+
   const matchesFinderEvent = (event: RaceEvent, filters: ReturnType<typeof getFilters>, deferAdditionalSelection: boolean) => {
     const theme = findRaceTheme(filters.theme);
-    if (theme && (!matchesRaceTheme(event,theme) || (!filters.past && event.date < todayIsoDateInLjubljana()))) return false;
+    if (theme && !matchesRaceTheme(event,theme)) return false;
     if (filters.results && !hasOfficialResults(event)) return false;
     if (event.isPast && (!filters.past || filters.deadlineFilter || filters.dayOfRegistration)) return false;
     if (filters.search && !event.searchText.some((text) => text.includes(normalizeFinderSearchText(filters.search)))) return false;
-    if (filters.month && event.month !== filters.month) return false;
+    const challenge = filters.quickPick.split(',').includes('trail');
+    if (challenge && !isTrailOrMountainSurface(event.surface)) return false;
+    const timed = coursesFor(event).some(c => c.day && c.day !== event.date);
+    if (filters.elevation || timed) {
+      if (ambiguousRows.has(event.row) || !finderCourses(event, filters).length) return false;
+    } else {
+      if (filters.month && event.month !== filters.month) return false;
+      if (challenge && !hasTrailChallengeName(event) && !matchingCourses(coursesFor(event), { distance: filters.distance, challenge: true }).length) return false;
+    }
     if (filters.region && event.region !== filters.region) return false;
     if (filters.surface && event.surface !== filters.surface) return false;
     if (!matchesRaceDistanceFilter(event.distances, filters.distance)) return false;
     if (!deferAdditionalSelection && filters.registrationFee && !matchesRegistrationFeeFilter(event, filters.registrationFee)) return false;
     if (!deferAdditionalSelection && filters.deadlineFilter && !matchesDeadlineFilter(event, filters.deadlineFilter)) return false;
-    if (!deferAdditionalSelection && filters.elevation && !matchesElevationFilter(event, filters.elevation)) return false;
     if (filters.family && !hasExplicitFamilyOffer(event.publicNotes)) return false;
     if (!deferAdditionalSelection && filters.dayOfRegistration && !hasDayOfRegistration(event)) return false;
     if (!deferAdditionalSelection && filters.route && !hasRouteData(event)) return false;
-    if (!deferAdditionalSelection && filters.quickPick.split(',').includes('trail') && !matchesTrailChallengeQuickPick(event)) return false;
     return true;
   };
 
@@ -901,7 +890,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
 
         return {
           ...event,
-          isPast: event.dateValue < today,
+          isPast: event.dateValue < today && !courseFacts(event).some(c => c.day && c.day >= todayIsoDateInLjubljana()),
           month: event.date.slice(5, 7),
           datum: event.date,
           searchText: [
@@ -1008,7 +997,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   };
   const populateFilters = () => {
     const events = getEventsInScope(directFinderState.past, directFinderState.results);
-    const months = [...new Set(events.map((event) => event.month))].sort();
+    const months = [...new Set(events.flatMap(event => [event.month, ...coursesFor(event).flatMap(c => c.day ? [c.day.slice(5, 7)] : [])]))].sort();
     const regions = [...new Set(events.map((event) => event.region).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sl-SI'));
     const surfaces = [...new Set(events.map((event) => event.surface).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sl-SI'));
 
@@ -1095,13 +1084,24 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       ? `<span data-nearby-distance>${nearby.approximate ? '≈ ' : ''}${escapeHtml(new Intl.NumberFormat(locale.dateLocale, { maximumFractionDigits: 1 }).format(nearby.distanceKm))} km ${locale.language === 'en' ? 'straight-line' : 'zračno'} · <span data-nearby-precision>${nearby.approximate ? (locale.language === 'en' ? 'Approximate location' : 'Približna lokacija') : (locale.language === 'en' ? 'Verified start' : 'Potrjen štart')}</span></span>`
       : '';
     const theme = findRaceTheme(directFinderState.theme);
+    const filters = getFilters();
+    const matches = filters.elevation || coursesFor(event).some(c => c.day && c.day !== event.date)
+      ? finderCourses(event, filters) : [];
+    const first = matches[0];
+    const matchedCourse = first && [
+      locale.language === 'en' ? first.englishName || first.name : first.name,
+      formatRaceDistances(String(first.km), locale.language),
+      first.gain !== undefined ? first.gain + ' m+' : '',
+      first.day ? formatDate(first.day) : '', first.time
+    ].filter(Boolean).join(' · ');
     const matchKm = theme ? themeMatchingDistances(event.distances,theme) : [];
     const matchLabel = matchKm.length ? formatRaceDistances(matchKm.join(';'),locale.language) : '';
     const metaItems = [
-      matchLabel && `<span class="theme-matching-distance" data-theme-matching-distance>${escapeHtml(matchLabel)}</span>`,
+      matchedCourse && `<span class="theme-matching-distance" data-course-match>${escapeHtml(matchedCourse)}</span>`,
+      !matchedCourse && matchLabel && `<span class="theme-matching-distance" data-theme-matching-distance>${escapeHtml(matchLabel)}</span>`,
       formattedSurface && `<span>${escapeHtml(formattedSurface)}</span>`,
-      event.distances && formatRaceDistances(event.distances, locale.language) !== matchLabel && `<span>${escapeHtml(formatRaceDistances(event.distances, locale.language))}</span>`,
-      event.startTime && `<span>${locale.startLabel} ${escapeHtml(formatStartTime(event.startTime))}</span>`,
+      !matchedCourse && event.distances && formatRaceDistances(event.distances, locale.language) !== matchLabel && `<span>${escapeHtml(formatRaceDistances(event.distances, locale.language))}</span>`,
+      !matchedCourse && event.startTime && `<span>${locale.startLabel} ${escapeHtml(formatStartTime(event.startTime))}</span>`,
       nearbyFact
     ].filter(Boolean).join('');
 
@@ -1124,7 +1124,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     );
     const familyLabel = event.kidsRaces ? (locale.language === 'en' ? 'Kids’ races' : 'Otroški teki')
       : event.familyFriendly ? locale.familyFriendlyLabel : '';
-    const additionalDataChips = renderAdditionalDataChips(event.additionalData, escapeHtml, { eventDate: event.date, eventId: event.id, eventName: event.title, language: locale.language, finderFacts: true, includeRoute: false, includeRegistrationTiming: !event.isPast });
+    const additionalDataChips = renderAdditionalDataChips(matchedCourse && event.additionalData ? { ...event.additionalData, elevationGain: '' } : event.additionalData, escapeHtml, { eventDate: event.date, eventId: event.id, eventName: event.title, language: locale.language, finderFacts: true, includeRoute: false, includeRegistrationTiming: !event.isPast });
     const routeAction = event.additionalData?.routeUrl
       ? { url: event.additionalData.routeUrl, priority: 3, html: `<a href="${escapeHtml(event.additionalData.routeUrl)}" target="_blank" rel="noopener noreferrer" data-stk-track="external-link" data-stk-action="trasa" data-stk-event-id="${escapeHtml(event.id)}" data-stk-event-name="${escapeHtml(event.title)}" data-stk-event-date="${escapeHtml(event.date)}" data-analytics-link-type="trasa">${locale.routeLabel}</a>` }
       : null;
