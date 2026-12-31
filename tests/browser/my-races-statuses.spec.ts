@@ -2028,6 +2028,7 @@ for(const [path,width] of [['/moji-teki/',390],['/en/my-races/',1440]] as const)
   await mockMyRacesApis(page,{races2027:fixtures,additional2027:fixtures.map(e=>({leto:'2027',master_sheet:'2027',master_row:e.row,datum:e.datum,naziv_prireditve:e.naziv_prireditve,zanesljivost:'visoka'}))});
   await seedV2SavedRaces(page,fixtures.slice(0,2).map((e,i)=>({version:2,eventId:'r000'+e.row,year:'2027',date:e.datum,title:e.naziv_prireditve,status:'planning',...(i?{seasonGoal:true as const}:{})})));
   await page.goto(path+'?year=2027&plan=2');
+  await expect(page.locator('[data-focus-planner]')).toHaveCount(0);
   await page.locator('[data-plan-gap] summary').click();
   await expect(page.locator('[data-add]')).toBeDisabled();
   await page.locator('[data-skip]').click();
@@ -2063,3 +2064,31 @@ test('pilot refuses a changed course between showing and confirming a suggestion
   await expect(page.locator('[data-gap-feedback]')).toContainText('Shranitev ni potrjena');
   expect(await readSavedRacesV2(page)).toEqual(before);
 });
+
+for (const [path,width,explicitGoal] of [['/moji-teki/',390,true],['/en/my-races/',1440,false]] as const) {
+  test('single road race pilot leads to the existing planner without saving '+path, async ({page}) => {
+    await freezeLjubljanaDate(page,'2027-01-02');
+    await page.setViewportSize({width,height:900});
+    const race={...races2026[0],row:'610',datum:'2027-05-15',naziv_prireditve:'Test Road Marathon',tip_podlage:'cesta',razdalje_km:'42.2',opombe_javne:'Štarti: Marathon | 42.2 km | 2027-05-15 09:00'};
+    await mockMyRacesApis(page,{races2027:[race]});
+    await seedV2SavedRaces(page,[{version:2,eventId:'r000610',year:'2027',date:race.datum,title:race.naziv_prireditve,status:'planning',plannedKm:42.2,...(explicitGoal?{seasonGoal:true as const}:{})}]);
+    await page.goto(path+'?year=2027');
+    await expect(card(page,'2027:r000610')).toBeVisible();
+    await expect(page.locator('[data-focus-planner]')).toHaveCount(0);
+    await page.goto(path+'?year=2027&plan=2');
+    const shortcut=page.locator('[data-focus-planner]');
+    await expect(shortcut).toBeVisible();
+    await expect(shortcut).toContainText(explicitGoal?'Načrtujte sezono okoli glavnega teka':'Plan around this race');
+    await expect(shortcut).toHaveAttribute('href',/view=planner.*plannerFrom=saved-race.*year=2027.*goal=r000610.*goalDate=2027-05-15.*plan=2/);
+    await expect(page.locator('[data-plan-gap]')).toHaveCount(0);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+    const before=await page.evaluate(()=>[localStorage.getItem('stkSavedRacesV2'),localStorage.getItem('stkSeasonPlannerV1')]);
+    await shortcut.click();
+    await expect(page.locator('.sp-quick-goal summary')).toContainText('Test Road Marathon');
+    expect(await page.evaluate(()=>[localStorage.getItem('stkSavedRacesV2'),localStorage.getItem('stkSeasonPlannerV1')])).toEqual(before);
+    expect(new URL(page.url()).searchParams.get('plan')).toBe('2');
+    await page.locator('[data-my-races-tab="plan"]').click();
+    await expect(shortcut).toBeVisible();
+    expect(new URL(page.url()).searchParams.get('plan')).toBe('2');
+  });
+}
