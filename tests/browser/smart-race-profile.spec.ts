@@ -18,7 +18,7 @@ for (const lang of ['sl', 'en'] as const) test(`Bing SEO: long race title and re
  const prefix=lang==='sl'?'/tek':'/en/races';
  await page.goto(`${prefix}/2026/r000244-28-gorski-tek-v-spomin-na-fabjana-furlana-na-nanos/`);
  const full=await page.locator('#event-detail-title').innerText();
- expect(await page.title()).toBe(`${full} | STK`);
+ expect(await page.title()).toBe(`${full} | ${lang==='sl'?'STK':'Run Slovenia'}`);
  expect((await page.title()).length).toBeLessThan(70);
  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content',`${full} | ${lang==='sl'?'Slovenski Tekaški Koledar':'Run Slovenia Race Calendar'}`);
  await expect(page.locator('img:not([alt])')).toHaveCount(0);

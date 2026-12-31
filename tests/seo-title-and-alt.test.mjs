@@ -17,7 +17,7 @@ test('Bing title candidates preserve the primary names and meet the 69-character
   for (const title of titles) {
     const compact = compactSearchTitle(title);
     assert.ok([...compact].length <= 69, compact);
-    assert.equal(compact.replace(/ \| STK$/, ''), title.replace(/ \| (Slovenski Tekaški Koledar|Run Slovenia Race Calendar)$/, ''));
+    assert.equal(compact.replace(/ \| (STK|Run Slovenia|STK EN|EN)$/, ''), title.replace(/ \| (Slovenski Tekaški Koledar|Run Slovenia Race Calendar)$/, ''));
   }
 });
 test('short titles and other deliberately authored titles are not rewritten; no event name is cut', () => {
@@ -26,6 +26,9 @@ test('short titles and other deliberately authored titles are not rewritten; no 
   assert.equal(compactSearchTitle('A'.repeat(65) + ' | Slovenski Tekaški Koledar'), 'A'.repeat(65));
   assert.equal(compactSearchTitle('A'.repeat(75) + ' | Run Slovenia Race Calendar'), 'A'.repeat(75));
   assert.equal(compactSearchTitle('A'.repeat(75) + ' | Other title'), 'A'.repeat(75) + ' | Other title');
+  assert.equal(compactSearchTitle('A'.repeat(55) + ' | Run Slovenia Race Calendar'), 'A'.repeat(55) + ' | STK EN');
+  assert.equal(compactSearchTitle('A'.repeat(55) + ' | Slovenski Tekaški Koledar'), 'A'.repeat(55) + ' | STK');
+  assert.equal(compactSearchTitle('A'.repeat(52) + ' | Run Slovenia Race Calendar'), 'A'.repeat(52) + ' | Run Slovenia');
 });
 test('only the HTML search title is compacted; social metadata remains unchanged', () => {
   const layout = read('src/layouts/BaseLayout.astro');
