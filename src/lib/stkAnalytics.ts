@@ -1,3 +1,4 @@
+import { FinderRecoveryJourney, type FinderPath, type RecoveryStage, RECOVERY_STORAGE, validHandoff, isRacePath } from '../finder/recovery-journey.js';
 import {isRunnerAudienceAction,runnerAudienceMode} from '../account/runner-audience-contract.js';
 import {isRunnerDetailFeature,type RunnerDetailFeature} from '../account/runner-feature-contract.js';
 type StkAnalyticsEventType =
@@ -234,6 +235,40 @@ const isStkAnalyticsOptedOut = () => {
 const canMeasureRunnerAudience = () => {
   try { return !!window.localStorage && window.localStorage.getItem(STK_ANALYTICS_OPT_OUT_KEY) !== 'true'; }
   catch { return false; }
+};
+
+let currentRecovery: {origin:FinderPath;journey:FinderRecoveryJourney}|undefined;
+const recoveryEnabled = () => typeof window!=='undefined'&&STK_CANONICAL_HOSTS.has(window.location.hostname)&&canMeasureRunnerAudience();
+const emitRecovery=(origin:FinderPath,stage:RecoveryStage)=>{
+  if(recoveryEnabled())trackStkEvent({event_type:'feature_interaction',page_path:origin,language:origin.startsWith('/en/')?'en':'sl',action_type:'finder_recovery_'+stage});
+};
+export const createFinderRecoveryJourney=(origin:FinderPath)=>{
+  const journey=new FinderRecoveryJourney(stage=>emitRecovery(origin,stage),Date.now,recoveryEnabled);
+  currentRecovery={origin,journey};
+  return journey;
+};
+const clearRecoveryHandoff=()=>{try{window.sessionStorage.removeItem(RECOVERY_STORAGE);}catch{}};
+const readRecoveryHandoff=()=>{
+  try{return recoveryEnabled()?validHandoff(JSON.parse(window.sessionStorage.getItem(RECOVERY_STORAGE)||'null'),window.location.pathname,Date.now()):null;}catch{return null;}
+};
+const carryRecoveryToProfile=(target:HTMLAnchorElement,event:MouseEvent)=>{
+  if(!currentRecovery||!recoveryEnabled()||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||target.target)return;
+  try{
+    const url=new URL(target.href,window.location.href);
+    if(url.origin!==window.location.origin||!isRacePath(url.pathname))return;
+    const expires=currentRecovery.journey.take();
+    if(expires)window.sessionStorage.setItem(RECOVERY_STORAGE,JSON.stringify({origin:currentRecovery.origin,destination:url.pathname,expires}));
+  }catch{}
+};
+const recordRecoveryOutcome=(payload:StkAnalyticsPayload)=>{
+  const stage=payload.event_type==='race_saved'?'saved':
+    payload.event_type==='external_link_clicked'&&['prijava','registration_click'].includes(payload.action_type||'')&&payload.target_url&&!isInternalStkNavigationTarget(payload.target_url)?'registration':null;
+  if(!stage||!recoveryEnabled())return;
+  if(payload.placement==='finder_results'&&currentRecovery&&currentRecovery.journey.take())emitRecovery(currentRecovery.origin,stage);
+  else if(payload.placement==='race_detail'){
+    const handoff=readRecoveryHandoff();clearRecoveryHandoff();
+    if(handoff)emitRecovery(handoff.origin,stage);
+  }
 };
 
 const cleanStkAnalyticsToggleParam = (url: URL) => {
@@ -558,7 +593,9 @@ export const trackStkEvent = (payload: StkAnalyticsPayload) => {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return;
 
   processStkAnalyticsToggleParam();
-  if (isStkAnalyticsOptedOut()) return;
+  if (isStkAnalyticsOptedOut()) {clearRecoveryHandoff();currentRecovery?.journey.reset();return;}
+  if(payload.event_type==='feature_interaction'&&payload.action_type?.startsWith('finder_recovery_')&&!recoveryEnabled())return;
+  recordRecoveryOutcome(payload);
   if(import.meta.env?.PUBLIC_STK_RUNNER_ACCOUNT_ENABLED==='true'&&import.meta.env?.PUBLIC_STK_RUNNER_PROFILE_ENABLED==='true'&&window.location.origin==='https://tekaski-koledar.si'&&
       canMeasureRunnerAudience()&&payload.placement==='my_races'&&isRunnerAudienceAction(payload.event_type)&&payload.runner_mode!==undefined){
     // Separate aggregate: only a fixed action and mode, no race, URL, identity or personal history.
@@ -707,6 +744,9 @@ export const initializeStkAnalyticsClickTracking = () => {
 
   processStkAnalyticsToggleParam();
 
+  if(!readRecoveryHandoff())clearRecoveryHandoff();
+  window.addEventListener?.('pagehide',()=>{if(isRacePath(window.location.pathname))clearRecoveryHandoff();currentRecovery?.journey.reset();});
+
   // Feature-specific actions share the existing capture listener. Record only
   // a fixed action code; do not send demo race URLs, mailto addresses or labels.
   const feature = (action_type:string) => trackStkEvent({event_type:'feature_interaction',action_type});
@@ -779,6 +819,7 @@ export const initializeStkAnalyticsClickTracking = () => {
     const placement = getPlacement(link);
     const rawHref = link.getAttribute('href') || '';
     if (/^\/(?:en\/races|tek)\/\d{4}\//.test(rawHref) && !link.target) {
+      if(placement==='finder_results')carryRecoveryToProfile(link,event);
       const eventType = placement === 'related_races' ? 'related_race_clicked' : 'event_card_clicked';
       trackStkEvent({ event_type: eventType, ...getEventContext(link), placement });
       return;
