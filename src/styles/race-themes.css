@@ -40,3 +40,8 @@
  .theme-page .theme-section-head>.button,.theme-page .theme-card-actions .button{min-height:44px}
  .theme-page .theme-card-top .race-card-bookmark{width:44px;height:44px;flex-basis:44px}
 }
+
+/* Permanent editorial entry without pushing the confirmed race list down. */
+.theme-return-row{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.theme-year-review{display:inline-flex;align-items:center;justify-content:flex-end;min-height:44px;margin:0 0 3px;color:#145e60;font-size:.81rem;font-weight:750;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.theme-return-row .theme-return{margin:0 0 3px}

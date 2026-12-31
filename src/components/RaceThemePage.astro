@@ -42,7 +42,7 @@ const guideLabels={ 'alps-soca':'Alps & Soča Valley', 'city-road':'City & road 
 <BaseLayout title={`${title} | STK`} description={intro} lang={lang} canonicalPath={themePath(theme,lang)} alternateLinks={[{lang:'sl',href:themePath(theme,'sl')},{lang:'en',href:themePath(theme,'en')}]} languageSwitchHref={themePath(theme,en?'sl':'en')} brandHref={en?'/en/':'/'} brandLabel={en?'Slovenski Tekaški Koledar – home':'Slovenski Tekaški Koledar – domov'} navLabel={en?'Main navigation':'Glavna navigacija'} menuLabel={en?'Menu':'Meni'}>
   <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData).replace(/</g,'\\u003c')} />
   <main class="container theme-page" data-race-theme={theme.key}>
-    <a class="theme-return" href={finder}>← {en?'Race finder':'Iskalnik tekov'}</a>
+    {theme.key==='calendar'?<div class="theme-return-row"><a class="theme-return" href={finder}>← {en?'Race finder':'Iskalnik tekov'}</a><a class="theme-year-review" href={en?'/en/running-races/2026-in-numbers/':'/teki/2026-v-stevilkah/'}>{en?'2026 in numbers':'2026 v številkah'} →</a></div>:<a class="theme-return" href={finder}>← {en?'Race finder':'Iskalnik tekov'}</a>}
     <header class="theme-hero">
       {hero && <img class="theme-hero-image" src={hero.src} alt={hero.alt} width="960" height="540" loading="eager" fetchpriority="high" decoding="async" />}
       <div class="theme-hero-copy"><span class="theme-kicker">{en?'RUN SLOVENIA':'SLOVENSKI TEKAŠKI KOLEDAR'} · 2027</span><h1>{title}</h1><p>{intro}</p><a class="button button-primary" href="#theme-races">{en?'Explore races':'Raziščite teke'} <span aria-hidden="true">↓</span></a></div>
