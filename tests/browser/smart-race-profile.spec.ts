@@ -12,3 +12,16 @@ for(const lang of ['sl','en'] as const)for(const width of [320,390,768,1440])tes
  }
  await page.goto(`${prefix}/2026/r000267-velenje-trail-2026/`);await expect(page.locator('[data-official-results] a')).toBeVisible();await expect(page.locator('.smart-profile-disclosure[open]')).toHaveCount(0);await expect(page.locator('[data-smart-transfer]')).toHaveCount(0);expect(errors).toEqual([]);
 });
+
+for (const lang of ['sl', 'en'] as const) test(`Bing SEO: long race title and real image labels ${lang}`, async ({page}) => {
+ await page.route('**/*', r=>new URL(r.request().url()).hostname==='127.0.0.1'&&r.request().method()==='GET'?r.continue():r.abort());
+ const prefix=lang==='sl'?'/tek':'/en/races';
+ await page.goto(`${prefix}/2026/r000244-28-gorski-tek-v-spomin-na-fabjana-furlana-na-nanos/`);
+ const full=await page.locator('#event-detail-title').innerText();
+ expect(await page.title()).toBe(`${full} | ${lang==='sl'?'STK':'Run Slovenia'}`);
+ expect((await page.title()).length).toBeLessThan(70);
+ await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content',`${full} | ${lang==='sl'?'Slovenski Tekaški Koledar':'Run Slovenia Race Calendar'}`);
+ await expect(page.locator('img:not([alt])')).toHaveCount(0);
+ await expect(page.locator('.footer-logo')).toHaveAttribute('alt','');
+ await expect(page.locator('[data-stk-place-ai] img')).toHaveAttribute('alt',/.+/);
+});
