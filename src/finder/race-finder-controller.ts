@@ -6,7 +6,7 @@ import { getOfficialResultLinks, renderOfficialResults } from '../utils-official
 import { dispatchFeatureDiscoveryHint } from '../feature-discovery-events.js';
 import { getRegistrationFeeBounds } from '../utils-registration-fees.js';
 
-  import { filtersToAnalyticsJson, trackStkEvent } from '../lib/stkAnalytics';
+  import { filtersToAnalyticsJson, trackStkEvent, createFinderRecoveryJourney } from '../lib/stkAnalytics';
   import { attachAdditionalDataByMasterRow, fetchAdditionalEventData, renderAdditionalDataChips, type AdditionalEventData } from '../utils-additional';
   import { buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, getRaceCalendarStartTime } from '../utils-calendar';
   import { getStableEventId, mapPublicRaceEvent, normalizeFinderSearchText, normalizeSloveneText, parsePublicDateValue, toApiRecords, type PublicRaceEvent } from '../utils-event-detail';
@@ -43,6 +43,7 @@ import { findAmbiguousRaceRows, observeRacePlaceThumbnails, renderRacePlaceThumb
   const API_BASE = 'https://stk-master-api.igor-kalsek.workers.dev';
   const initialUrlState = parseFinderUrlState(new URLSearchParams(window.location.search));
 export const initializeRaceFinder = (locale: RaceFinderLocale) => {
+  const recoveryJourney=createFinderRecoveryJourney(locale.finderPath);
   const activeYear = getPublicYearFromSearchParams(new URLSearchParams(window.location.search));
   const additionalDataEnabled = isAdditionalDataEnabledForYear(activeYear);
   const API_URL = `${API_BASE}${buildMasterApiPath(activeYear)}`;
@@ -626,6 +627,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     const suggestions = getFinderRecoverySuggestions(finderState, locale.language,
       (candidate) => filterFinderEvents(getFiltersForFinderState(candidate), false).length, available, FINDER_RECOVERY_LIMIT);
     if (!suggestions.some((candidate) => candidate.filter.kind === kind && candidate.replacement === value)) return;
+    recoveryJourney.select();
     if (searchUrlTimer) window.clearTimeout(searchUrlTimer);
     state.userInteracted = true;
     state.visibleCount = PAGE_SIZE;
@@ -638,7 +640,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     resultsTitle?.focus();
   };
 
-  const removeActiveFilterChip = (kind: string, value: string) => {
+  const removeActiveFilterChip = (kind: string, value: string, suggested=false) => {
     if (!isActiveFilterKind(kind)) {
       if (import.meta.env.DEV) console.warn('Invalid active filter chip kind', kind);
       return;
@@ -646,6 +648,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     if (searchUrlTimer) window.clearTimeout(searchUrlTimer);
     state.userInteracted = true;
     state.visibleCount = PAGE_SIZE;
+    if(suggested)recoveryJourney.select();
     const nextState = removeActiveFinderFilter(getFinderUrlStateForUrl(), kind, value);
     rebuildControlsFromFinderState(stateForYear(nextState, activeYear));
     renderResults();
@@ -1193,11 +1196,13 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const renderResults = () => {
     if (!state.apiAvailable) return;
     const filters = getFilters();
+    const recoverySignature=JSON.stringify({filters,nearby:nearbySelection});
     if (!nearbySelection || !getEventsInScope(filters.past, filters.results).length) nearbyUi?.updateUnlocated([]);
     const deferAdditionalSelection = additionalDataEnabled && state.additionalStatus !== 'ready' && usesAdditionalData(filters);
     updateAdvancedFiltersSummary(filters);
 
     if (filters.results && !state.events.some(hasOfficialResults)) {
+      recoveryJourney.reset();
       state.filtered = [];
       setStatus(locale.language === 'en' ? 'No verified results for this year yet.' : 'Za to leto še ni preverjenih rezultatov.');
       setCount(String(locale.messages.zeroCount));
@@ -1206,6 +1211,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       return;
     }
     if (!state.events.some((event) => filters.past || !event.isPast)) {
+      recoveryJourney.reset();
       setStatus(String(filters.past ? locale.messages.noEventsTitle : locale.messages.noEventsStatus));
       setCount(String(locale.messages.zeroCount));
       renderEmptyState(String(locale.messages.noEventsTitle), filters.past ? '' : String((locale.messages.noEventsMessage as (year: string | number) => string)(activeYear)), activeYear);
@@ -1288,6 +1294,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       });
     }
 
+    if(nearbySelection||deferAdditionalSelection||filters.sort==='my-races')recoveryJourney.reset();
     if (!count && nearbySelection) {
       updateQuickPickStates();
       const suggestion = deferAdditionalSelection ? null : suggestNextNearbyRadius(
@@ -1323,11 +1330,13 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
               FINDER_RECOVERY_LIMIT
             );
         renderFilterEmptyState(recoverySuggestions);
+        recoveryJourney.observe(recoverySignature,recoverySuggestions.length>0,0);
       }
       if (moreElement) moreElement.hidden = true;
       return;
     }
 
+    if(!nearbySelection&&!deferAdditionalSelection&&filters.sort!=='my-races')recoveryJourney.observe(recoverySignature,false,count);
     if (resultsElement) {
       const analyticsPlacement = personalizedRankingUsed ? 'personalized_results' : 'finder_results';
       resultsElement.innerHTML = visibleEvents.map((event) => renderEvent(event, analyticsPlacement)).join('');
@@ -1596,7 +1605,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     const replacementTarget = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-replace-recovery-filter]') : null;
     if (replacementTarget) applyFinderRecoveryReplacement(replacementTarget.dataset.replaceRecoveryFilter ?? '', replacementTarget.dataset.replaceRecoveryValue ?? '');
     const removeFilterTarget = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-remove-filter]') : null;
-    if (removeFilterTarget) removeActiveFilterChip(removeFilterTarget.dataset.removeFilter ?? '', removeFilterTarget.dataset.removeFilterValue ?? '');
+    if (removeFilterTarget) removeActiveFilterChip(removeFilterTarget.dataset.removeFilter ?? '', removeFilterTarget.dataset.removeFilterValue ?? '',Boolean(removeFilterTarget.closest('[data-recovery-actions]')));
     const editTarget = event.target instanceof Element ? event.target.closest('[data-edit-preferences]') : null;
     if (editTarget && editTarget !== editPreferencesButton) { previousPreferencePanelState = getRacePreferencePanelState({ preferences: racePreferences, editing: false }); preferencesEditing = true; syncPreferenceControls(); refreshPreferencePanel('form'); }
     const showAllTarget = event.target instanceof Element ? event.target.closest('[data-show-all-races]') : null;
