@@ -798,9 +798,12 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     if (filters.results && !hasOfficialResults(event)) return false;
     if (event.isPast && (!filters.past || filters.deadlineFilter || filters.dayOfRegistration)) return false;
     if (filters.search && !event.searchText.some((text) => text.includes(normalizeFinderSearchText(filters.search)))) return false;
-    const challenge = filters.quickPick.split(',').includes('trail');
+    const challenge = !deferAdditionalSelection && filters.quickPick.split(',').includes('trail');
     if (challenge && !isTrailOrMountainSurface(event.surface)) return false;
-    const timed = coursesFor(event).some(c => c.day && c.day !== event.date);
+    // A partial programme can omit km for some named starts. An event-level theme
+    // stays searchable until a date-specific or elevation match is requested.
+    const timed = coursesFor(event).some(c => c.day && c.day !== event.date) &&
+      (Boolean(filters.month) || !filters.past && event.date < todayIsoDateInLjubljana());
     if (filters.elevation || timed) {
       if (ambiguousRows.has(event.row) || !finderCourses(event, filters).length) return false;
     } else {
@@ -1085,7 +1088,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       : '';
     const theme = findRaceTheme(directFinderState.theme);
     const filters = getFilters();
-    const matches = filters.elevation || coursesFor(event).some(c => c.day && c.day !== event.date)
+    const matches = filters.elevation || (filters.month || !filters.past && event.date < todayIsoDateInLjubljana()) && coursesFor(event).some(c => c.day && c.day !== event.date)
       ? finderCourses(event, filters) : [];
     const first = matches[0];
     const matchedCourse = first && [
