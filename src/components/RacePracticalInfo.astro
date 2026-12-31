@@ -19,7 +19,7 @@ const fmt=(d:string)=>new Intl.DateTimeFormat(en?'en-GB':'sl-SI',{day:'numeric',
         {t.fee && <span class="smart-transfer-fee">{t.fee}</span>}
       </div>
       <p>{en?t.en:t.sl}</p>
-      <a class="registration-deadline-terms" href={t.url} target="_blank" rel="noopener noreferrer"><span>{en?'Official terms':'Uradni pogoji'}</span><span aria-hidden="true">↗</span></a>
+      <a class="registration-deadline-terms" data-stk-practical-action="practical_transfer" href={t.url} target="_blank" rel="noopener noreferrer"><span>{en?'Official terms':'Uradni pogoji'}</span><span aria-hidden="true">↗</span></a>
     </dd>
   </div>
 )}
@@ -27,7 +27,7 @@ const fmt=(d:string)=>new Intl.DateTimeFormat(en?'en-GB':'sl-SI',{day:'numeric',
   <section class="smart-arrival" data-race-upcoming-only aria-labelledby="smart-arrival-title">
     <h3 id="smart-arrival-title"><span class="action-icon" set:html={renderActionIcon('route')}></span>{en?'Plan your arrival':'Načrtujte prihod'}</h3>
     <div class="smart-arrival-list">
-      {practical.links.map(link=><a href={link.url} target="_blank" rel="noopener noreferrer" class="smart-arrival-link"><span class="action-icon" set:html={renderActionIcon(icons[link.kind])}></span><span><strong>{labels[link.kind]}</strong>{link[language]&&<small>{link[language]}</small>}</span><span aria-hidden="true">↗</span></a>)}
+      {practical.links.map(link=><a href={link.url} target="_blank" rel="noopener noreferrer" class="smart-arrival-link" data-stk-practical-action="practical_arrival"><span class="action-icon" set:html={renderActionIcon(icons[link.kind])}></span><span><strong>{labels[link.kind]}</strong>{link[language]&&<small>{link[language]}</small>}</span><span aria-hidden="true">↗</span></a>)}
     </div>
     <p>{(en?'Official sources · checked ':'Uradni viri · preverjeno ')+fmt(practical.checked)}</p>
   </section>

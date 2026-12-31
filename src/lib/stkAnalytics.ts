@@ -111,6 +111,7 @@ const MAX_FIELD_LENGTH = 500;
 const MAX_JSON_FIELD_LENGTH = 1000;
 const MAX_QUERY_LENGTH = 120;
 const STK_ANALYTICS_OPT_OUT_KEY = 'stkAnalyticsOptOut';
+const isPracticalAction = (value:unknown):value is 'practical_transfer'|'practical_arrival' => value==='practical_transfer'||value==='practical_arrival';
 const isStkAnalyticsDev = () => Boolean((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV);
 const STK_RELEASE_ID = typeof __STK_RELEASE_ID__ === 'string' && /^[0-9a-f]{12}$/.test(__STK_RELEASE_ID__)
   ? __STK_RELEASE_ID__
@@ -594,6 +595,15 @@ export const trackStkEvent = (payload: StkAnalyticsPayload) => {
 
   processStkAnalyticsToggleParam();
   if (isStkAnalyticsOptedOut()) {clearRecoveryHandoff();currentRecovery?.journey.reset();return;}
+  // Public practical clicks are one anonymous event in either runner mode. Never
+  // derive a race context, persist a URL or enter the account analytics route.
+  if(payload.event_type==='feature_interaction'&&isPracticalAction(payload.action_type)){
+    if(!canMeasureRunnerAudience()||!STK_CANONICAL_HOSTS.has(window.location.hostname)||!isRacePath(window.location.pathname))return;
+    const en=window.location.pathname.startsWith('/en/');
+    const practicalBody:StkAnalyticsBody=withReleaseContext({event_type:'feature_interaction',page_path:en?'/en/races/':'/tek/',language:en?'en':'sl',user_agent_group:getUserAgentGroup(),action_type:payload.action_type,placement:'unknown'});
+    try{sendBody(practicalBody);}catch{/* Analytics must never affect navigation. */}
+    return;
+  }
   if(payload.event_type==='feature_interaction'&&payload.action_type?.startsWith('finder_recovery_')&&!recoveryEnabled())return;
   recordRecoveryOutcome(payload);
   if(import.meta.env?.PUBLIC_STK_RUNNER_ACCOUNT_ENABLED==='true'&&import.meta.env?.PUBLIC_STK_RUNNER_PROFILE_ENABLED==='true'&&window.location.origin==='https://tekaski-koledar.si'&&
@@ -769,6 +779,13 @@ export const initializeStkAnalyticsClickTracking = () => {
   document.addEventListener('click', (event) => {
     const clickedElement = event.target instanceof Element ? event.target.closest<HTMLElement>('a[href], button[data-analytics-event-type], button[data-analytics-action-type]') : null;
     if (!clickedElement || clickedElement.hasAttribute?.('data-context-back-link')) return;
+
+    // Explicit practical links must not fall through to generic link inference.
+    if(clickedElement instanceof HTMLAnchorElement&&clickedElement.hasAttribute('data-stk-practical-action')){
+      const action=clickedElement.dataset.stkPracticalAction;
+      if(isPracticalAction(action))feature(action);
+      return;
+    }
 
     if (clickedElement.hasAttribute?.('data-run-with-locals') ||
         (/^\/en(?:\/run-slovenia\/(?:alps-soca|coast-karst-vipava|city-road))?\/?$/.test(window.location.pathname) &&
