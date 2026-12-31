@@ -270,6 +270,11 @@ const renderFocusNext = (items: PlanItem[], language: Language, todayIso: string
     <option value="">${en?'Choose discipline':'Izberite disciplino'}</option>
     ${choices.map(c=>`<option value="${escapeHtml(c.key)}">${escapeHtml([c.label,c.day?formatDate(c.day,language):en?'Date pending':'Datum še ni znan',c.time].filter(Boolean).join(' · '))}</option>`).join('')}
   </select>`:'';
+  // The compact pilot can take a runner with only one future race to the
+  // existing season planner; no goal or saved race is modified by this link.
+  const aroundPath = !gap && !raceDayEligible(item,todayIso) && (item.savedRace.seasonGoal || items.length === 1)
+    ? racePlannerPath(item.savedRace,language,todayIso) : null;
+  const aroundAction = aroundPath ? `<a data-focus-planner href="${escapeHtml(aroundPath+'&plan=2')}">${item.savedRace.seasonGoal ? (en?'Plan your season around your goal race':'Načrtujte sezono okoli glavnega teka') : (en?'Plan around this race':'Načrtujte okoli tega teka')} →</a>` : '';
   const compare=gap?`<details class="pg" data-plan-gap><summary><span>${en?'Find a race in between':'Poiščite vmesni tek'}</span><small>${en?'Compare courses':'Primerjajte proge'}</small></summary><div data-gap-box></div></details>`:'';
 
   const status = SAVED_RACE_STATUS_LABELS[language][item.savedRace.status];
@@ -282,7 +287,7 @@ const renderFocusNext = (items: PlanItem[], language: Language, todayIso: string
   <p>${escapeHtml([when,time,choice?.place|| (event.place ? (en?'Event location: ':'Kraj prireditve: ')+event.place : '')].filter(Boolean).join(' · '))}</p>
   <div class="pf-metrics"><b>${escapeHtml(status)}</b>${[distance,gain].filter(Boolean).map(f=>`<strong>${escapeHtml(f)}</strong>`).join('')}</div>
   ${choice&&choices.some(c=>c.key!==choice.key&&c.distance===choice.distance)?`<p>${escapeHtml(choice.rawName)}</p>`:''}
-  <div class="pf-actions">${action}<a href="${escapeHtml(target)}" data-mr-premium-jump data-mr-card-id="${escapeHtml(getRaceCardId(item.key))}">${raceDayEligible(item,todayIso)?(en?'Race day':'Dan tekme'):(en?'View in plan':'Prikažite v načrtu')} →</a></div>
+  <div class="pf-actions">${action}<a href="${escapeHtml(target)}" data-mr-premium-jump data-mr-card-id="${escapeHtml(getRaceCardId(item.key))}">${raceDayEligible(item,todayIso)?(en?'Race day':'Dan tekme'):(en?'View in plan':'Prikažite v načrtu')} →</a>${aroundAction}</div>
   <span role="status" data-focus-feedback></span></section>${hint}${compare}</div>`;
 };
 
