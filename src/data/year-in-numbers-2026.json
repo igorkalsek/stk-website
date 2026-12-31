@@ -1,0 +1,333 @@
+{
+  "asOf": "2026-12-31",
+  "all": {
+    "total": 307,
+    "results": 180,
+    "months": [
+      16,
+      17,
+      19,
+      25,
+      40,
+      41,
+      6,
+      21,
+      53,
+      23,
+      20,
+      26
+    ],
+    "types": {
+      "Cesta/trail": 31,
+      "Cesta": 92,
+      "Trail": 106,
+      "Gorski": 32,
+      "Ni podatka": 32,
+      "Stadion": 3,
+      "Oviratlon": 6,
+      "Stopnice": 4,
+      "Gorski/trail": 1
+    }
+  },
+  "regions": {
+    "Gorenjska": {
+      "total": 63,
+      "results": 29,
+      "months": [
+        9,
+        9,
+        5,
+        2,
+        7,
+        8,
+        0,
+        4,
+        6,
+        0,
+        5,
+        8
+      ],
+      "types": {
+        "Trail": 27,
+        "Cesta/trail": 6,
+        "Cesta": 15,
+        "Oviratlon": 2,
+        "Stadion": 1,
+        "Gorski": 8,
+        "Ni podatka": 4
+      }
+    },
+    "Goriška": {
+      "total": 25,
+      "results": 22,
+      "months": [
+        0,
+        1,
+        0,
+        2,
+        3,
+        5,
+        2,
+        2,
+        4,
+        3,
+        2,
+        1
+      ],
+      "types": {
+        "Trail": 14,
+        "Gorski": 7,
+        "Cesta/trail": 2,
+        "Gorski/trail": 1,
+        "Cesta": 1
+      }
+    },
+    "Jugovzhodna": {
+      "total": 20,
+      "results": 10,
+      "months": [
+        0,
+        0,
+        2,
+        1,
+        3,
+        3,
+        1,
+        2,
+        4,
+        0,
+        2,
+        2
+      ],
+      "types": {
+        "Trail": 10,
+        "Cesta": 7,
+        "Cesta/trail": 2,
+        "Ni podatka": 1
+      }
+    },
+    "Koroška": {
+      "total": 8,
+      "results": 6,
+      "months": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        3,
+        1,
+        1,
+        0,
+        1
+      ],
+      "types": {
+        "Cesta": 4,
+        "Cesta/trail": 2,
+        "Trail": 2
+      }
+    },
+    "Obalno-kraška": {
+      "total": 16,
+      "results": 12,
+      "months": [
+        1,
+        1,
+        6,
+        2,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        3,
+        1
+      ],
+      "types": {
+        "Stadion": 1,
+        "Trail": 7,
+        "Cesta": 6,
+        "Ni podatka": 1,
+        "Cesta/trail": 1
+      }
+    },
+    "Osrednjeslovenska": {
+      "total": 70,
+      "results": 36,
+      "months": [
+        1,
+        1,
+        1,
+        8,
+        11,
+        6,
+        0,
+        3,
+        20,
+        11,
+        3,
+        5
+      ],
+      "types": {
+        "Cesta": 21,
+        "Ni podatka": 15,
+        "Gorski": 11,
+        "Trail": 15,
+        "Cesta/trail": 6,
+        "Stopnice": 1,
+        "Oviratlon": 1
+      }
+    },
+    "Podravska": {
+      "total": 31,
+      "results": 22,
+      "months": [
+        0,
+        2,
+        1,
+        5,
+        4,
+        6,
+        2,
+        3,
+        5,
+        2,
+        0,
+        1
+      ],
+      "types": {
+        "Gorski": 2,
+        "Cesta": 13,
+        "Trail": 9,
+        "Cesta/trail": 3,
+        "Oviratlon": 1,
+        "Stopnice": 1,
+        "Ni podatka": 2
+      }
+    },
+    "Pomurska": {
+      "total": 4,
+      "results": 3,
+      "months": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "types": {
+        "Cesta": 3,
+        "Stopnice": 1
+      }
+    },
+    "Posavska": {
+      "total": 6,
+      "results": 2,
+      "months": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        2,
+        1,
+        0,
+        2
+      ],
+      "types": {
+        "Gorski": 1,
+        "Ni podatka": 2,
+        "Cesta": 3
+      }
+    },
+    "Primorsko-notranjska": {
+      "total": 10,
+      "results": 4,
+      "months": [
+        0,
+        1,
+        0,
+        1,
+        2,
+        2,
+        0,
+        1,
+        2,
+        0,
+        0,
+        1
+      ],
+      "types": {
+        "Cesta/trail": 1,
+        "Gorski": 2,
+        "Cesta": 3,
+        "Ni podatka": 1,
+        "Trail": 3
+      }
+    },
+    "Savinjska": {
+      "total": 43,
+      "results": 26,
+      "months": [
+        4,
+        2,
+        3,
+        1,
+        7,
+        6,
+        1,
+        1,
+        8,
+        3,
+        4,
+        3
+      ],
+      "types": {
+        "Cesta/trail": 8,
+        "Trail": 15,
+        "Cesta": 13,
+        "Ni podatka": 5,
+        "Gorski": 1,
+        "Stopnice": 1
+      }
+    },
+    "Zasavska": {
+      "total": 11,
+      "results": 8,
+      "months": [
+        1,
+        0,
+        1,
+        2,
+        0,
+        2,
+        0,
+        2,
+        1,
+        0,
+        1,
+        1
+      ],
+      "types": {
+        "Stadion": 1,
+        "Trail": 4,
+        "Cesta": 3,
+        "Oviratlon": 2,
+        "Ni podatka": 1
+      }
+    }
+  }
+}

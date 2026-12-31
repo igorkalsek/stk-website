@@ -1,0 +1,86 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/race-themes.css';
+import '../styles/year-in-numbers.css';
+import data from '../data/year-in-numbers-2026.json';
+import { SLOVENIA_STATISTICAL_REGIONS } from '../utils-slovenia-map';
+import { formatEnglishRegion, formatEnglishSurface } from '../utils-english';
+interface Props { lang: 'sl' | 'en' }
+const {lang}=Astro.props;
+const en=lang==='en';
+const slPath='/teki/2026-v-stevilkah/';
+const enPath='/en/running-races/2026-in-numbers/';
+const calendar=en?'/en/running-races/calendar-2027/':'/teki/koledar-2027/';
+const t=(sl:string,eng:string)=>en?eng:sl;
+const name=(region:string)=>en?formatEnglishRegion(region):region==='Jugovzhodna'?'Jugovzhodna Slovenija':region;
+const typeName=(type:string)=>type==='Ni podatka'?t('Ni podatka','Unknown'):en?formatEnglishSurface(type):type;
+const title=t('Slovenija teče v številkah','Slovenia running in numbers');
+const intro=t('Od gorskih poti do mestnih ulic. Odkrijte tekaško leto v vseh 12 regijah.','From mountain trails to city streets. Discover the running year across all 12 regions.');
+const months=Array.from({length:12},(_,i)=>new Intl.DateTimeFormat(en?'en-GB':'sl-SI',{month:'short',timeZone:'UTC'}).format(new Date(Date.UTC(2026,i,1))));
+const fullMonths=Array.from({length:12},(_,i)=>new Intl.DateTimeFormat(en?'en-GB':'sl-SI',{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2026,i,1))));
+const regions=Object.entries(data.regions).sort(([a],[b])=>name(a).localeCompare(name(b),lang));
+const scopes=[['',data.all] as const,...regions];
+const regionData=(sl:string)=>data.regions[(sl==='Jugovzhodna Slovenija'?'Jugovzhodna':sl) as keyof typeof data.regions];
+const fill=(n:number)=>n>=50?'#1b5865':n>=30?'#529397':n>=15?'#9ac2b9':'#d3e4d8';
+const sortedTypes=(scope:typeof data.all|typeof data.regions[keyof typeof data.regions])=>Object.entries(scope.types).filter((entry):entry is [string,number]=>typeof entry[1]==='number').sort((a,b)=>b[1]-a[1]);
+---
+<BaseLayout title={t('Slovenija teče – 2026 v številkah | STK','Slovenia running – 2026 in numbers | STK')} description={t('307 prireditev, 12 regij in ritem tekaškega leta 2026 v podatkih STK.','307 events, 12 regions and the rhythm of Slovenia’s 2026 running year in STK data.')} lang={lang} canonicalPath={en?enPath:slPath} alternateLinks={[{lang:'sl',href:slPath},{lang:'en',href:enPath}]} languageSwitchHref={en?slPath:enPath} brandHref={en?'/en/':'/'}>
+<main class="container theme-page year-numbers" data-year-numbers>
+  <a class="theme-return" href={calendar}>← {t('Teki po temah','Races by theme')}</a>
+  <header class="theme-hero year-hero">
+    <img class="theme-hero-image" src="/images/obzorje/C1650.webp" alt="" width="1650" height="550" loading="eager" fetchpriority="high" decoding="async" />
+    <div class="theme-hero-copy"><span class="theme-kicker">{t('Tekaško leto 2026','The running year 2026')}</span><h1>{title}.</h1><p>{intro}</p></div>
+  </header>
+  <section class="theme-stat-strip year-stat-strip" aria-label={t('Trije poudarki leta','Three highlights of the year')}>
+    <div><strong>{data.all.total}</strong><span>{t('prireditev v koledarju','events in the calendar')}</span></div>
+    <div><strong>{data.all.types.Trail}</strong><span>{t('trail prireditev','trail events')}</span></div>
+    <div><strong>{data.all.months[8]}</strong><span>{t('prireditev septembra','events in September')}</span></div>
+  </section>
+  <section aria-labelledby="year-map-heading">
+    <div class="year-section-heading"><h2 id="year-map-heading">{t('Tekaška Slovenija','Running Slovenia')}</h2><p>{t('Izberite regijo na zemljevidu.','Choose a region on the map.')}</p></div>
+    <div class="year-card year-map-grid">
+      <div class="year-map-box">
+        <svg viewBox="0 0 450 300" role="group" aria-label={t('Število prireditev po regijah','Number of events by region')}>
+          {SLOVENIA_STATISTICAL_REGIONS.map(r=>{const key=r.sl==='Jugovzhodna Slovenija'?'Jugovzhodna':r.sl;const n=regionData(r.sl).total;return <g class="year-region" data-year-region={key} role="button" tabindex="0" aria-pressed="false" aria-label={name(key)+': '+n}><path d={r.path} fill={fill(n)} vector-effect="non-scaling-stroke" /><text x={r.check[0]} y={r.check[1]} fill={n>=30?'#fff':'#104050'} text-anchor="middle" dominant-baseline="central">{n}</text><title>{name(key)}: {n}</title></g>})}
+        </svg>
+        <div class="year-legend"><span>{t('Prireditve:','Events:')}</span>{[[1,'1–14'],[15,'15–29'],[30,'30–49'],[50,'50+']].map(([n,label])=><span><i style={{background:fill(Number(n))}}></i>{label}</span>)}</div>
+      </div>
+      <div class="year-map-details">
+        <div class="year-select"><label for="year-region">{t('Regija','Region')}</label><select id="year-region" data-year-select><option value="">{t('Vsa Slovenija','All Slovenia')}</option>{regions.map(([r])=><option value={r}>{name(r)}</option>)}</select></div>
+        <div aria-live="polite">
+          {scopes.map(([r,scope])=><div data-year-scope={r} hidden={r!==''}>{r?<><h3>{name(r)}</h3><div class="year-region-count"><strong>{scope.total}</strong> {t('prireditev v koledarju','events in the calendar')}</div><p>{t('Največ prireditev: ','Most events: ')}{fullMonths.filter((_,i)=>scope.months[i]===Math.max(...scope.months)).join(', ')}.</p><div class="year-small-label">{t('Najpogostejše vrste','Most common types')}</div>{sortedTypes(scope).filter(([type])=>type!=='Ni podatka').slice(0,3).map(([type,n])=><div class="year-bar-row"><span>{typeName(type)}</span><div class="year-bar"><i style={{width:100*n/scope.total+'%'}}></i></div><strong>{n}</strong></div>)}</>:<><h3>{t('Od Prekmurja do Primorske','From Prekmurje to the coast')}</h3><p>{t('Največ prireditev v koledarju je bilo v osrednjeslovenski in gorenjski regiji. Izberite svojo regijo za podrobnosti.','Central Slovenia and Upper Carniola had the most listed events. Select your region for details.')}</p></>}</div>)}
+        </div>
+      </div>
+    </div>
+  </section>
+  <section aria-labelledby="year-month-heading">
+    <div class="year-section-heading"><h2 id="year-month-heading">{t('Kdaj smo tekli?','When did we run?')}</h2><p>{t('Tekaški koledar skozi mesece.','The race calendar month by month.')}</p></div>
+    <div class="year-card year-month-chart">
+      {scopes.map(([r,scope])=><div data-year-scope={r} hidden={r!==''}><h3>{r?name(r):t('Vsa Slovenija','All Slovenia')}</h3><div class="year-columns" aria-label={t('Prireditve po mesecih','Events by month')}>{scope.months.map((n,i)=><div class="year-column" role="img" aria-label={fullMonths[i]+': '+n} title={fullMonths[i]+': '+n}><div class:list={['year-column-fill',n===Math.max(...scope.months)&&'year-peak']} style={{height:Math.max(n===0?0:2,90*n/Math.max(...scope.months))+'%'}}><b>{n}</b></div><small>{months[i]}</small></div>)}</div><p>{r?t('Največ prireditev: ','Most events: ')+fullMonths.filter((_,i)=>scope.months[i]===Math.max(...scope.months)).join(', ')+'.':t('Največ prireditev septembra, sledita junij in maj.','September had the most events, followed by June and May.')}</p></div>)}
+    </div>
+    <details class="year-card year-optional"><summary>{t('Vrste tekov in uradni rezultati','Race types and official results')} <span aria-hidden="true">+</span></summary>
+      {scopes.map(([r,scope])=><div data-year-scope={r} hidden={r!==''}><p>{r?name(r):t('Vsa Slovenija','All Slovenia')}</p>{sortedTypes(scope).map(([type,n])=><div class="year-bar-row"><span>{typeName(type)}</span><div class="year-bar"><i style={{width:100*n/scope.total+'%'}}></i></div><strong>{n}</strong></div>)}<p class="year-results">{en?`${scope.results} of ${scope.total} profiles have a link to official results (${Math.round(scope.results/scope.total*100)}%).`:`${scope.results} od ${scope.total} profilov ima povezavo do uradnih rezultatov (${Math.round(scope.results/scope.total*100)} %).`}</p></div>)}
+    </details>
+  </section>
+  <aside class="year-next"><div><h2>{t('Pripravljeni na novo sezono?','Ready for a new season?')}</h2><p>{t('Raziščite potrjene teke 2027, shranite priljubljene in sestavite svojo sezono.','Explore confirmed 2027 races, save favourites and plan your season.')}</p></div><a class="button button-primary" href={calendar}>{t('Koledar 2027','2027 calendar')} →</a></aside>
+  <details class="year-source"><summary>{t('Kako so izračunane številke?','How are the figures calculated?')}</summary><p>{t('Vir: javni slovenski profili STK za 2026, posnetek 31. 12. 2026. Štejemo potrjene objavljene prireditve, ne disciplin ali udeležencev. Etape lig s samostojnim profilom se štejejo ločeno. Vključene so tudi prireditve z datumom 31. 12.; izvedba vseh ni neodvisno potrjena. Vrsta je navedena na ravni prireditve, mešane podlage in manjkajoči podatki so ločeni. Povezave do uradnih rezultatov niso število rezultatov ali tekačev. Podatki ne predstavljajo popisa vseh tekov v Sloveniji. Uvodna podoba je ilustrativna.','Source: public Slovenian STK profiles for 2026, snapshot dated 31 December 2026. Counts represent confirmed published events, not disciplines or participants. League stages with their own profile count separately. Events dated 31 December are included; not all events are independently confirmed to have taken place. Types are listed per event; mixed surfaces and missing data are separate. Links to official results are not counts of results or runners. The figures are not a census of all races in Slovenia. The hero image is illustrative.')}</p><p>{t('Zemljevid: Eurostat GISCO NUTS 2024, NUTS 3, 1:20 milijonov.','Map: Eurostat GISCO NUTS 2024, NUTS 3, 1:20 million.')}</p></details>
+</main>
+</BaseLayout>
+<script>
+  const root=document.querySelector<HTMLElement>('[data-year-numbers]');
+  const select=root?.querySelector<HTMLSelectElement>('[data-year-select]');
+  if(root&&select){
+    const show=(key:string)=>{
+      select.value=key;
+      root.querySelectorAll<HTMLElement>('[data-year-scope]').forEach(node=>{node.hidden=node.dataset.yearScope!==key});
+      root.querySelectorAll<SVGElement>('[data-year-region]').forEach(node=>{node.setAttribute('aria-pressed',String(node.dataset.yearRegion===key))});
+    };
+    select.addEventListener('change',()=>show(select.value));
+    root.querySelectorAll<SVGElement>('[data-year-region]').forEach(node=>{
+      const toggle=()=>show(node.dataset.yearRegion===select.value?'':node.dataset.yearRegion??'');
+      node.addEventListener('click',toggle);
+      node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}});
+    });
+    show(select.value);
+  }
+</script>

@@ -256,6 +256,10 @@ const expiresOn = (date: string) =>
         <span class="news-theme-copy"><strong>{en ? 'Races by theme' : 'Teki po temah'}<RaceThemesNewBadge en={en} /></strong><small>{en ? 'Trail, mountain and road races · 10K · half marathons' : 'Trail, gorski in cestni teki · 10 km · polmaratoni'}</small></span>
         <span class="news-theme-cta" aria-hidden="true"><span>{en ? 'Explore' : 'Raziščite'}</span> →</span>
       </a>}
+      {!archive && today >= '2026-12-31' && today < '2027-01-15' && <a class="news-year-review" data-year-review-until="2027-01-15" href={en?'/en/running-races/2026-in-numbers/':'/teki/2026-v-stevilkah/'}>
+        <span class="news-theme-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={icons.calendar}/></svg></span>
+        <span class="news-theme-copy"><strong>{en?'Slovenia running in numbers':'Slovenija teče v številkah'}</strong><small>{en?'2026 · 307 events · interactive map':'2026 · 307 prireditev · interaktivni zemljevid'}</small></span><span class="news-theme-cta" aria-hidden="true">→</span>
+      </a>}
       </Fragment>
     );
   })}
@@ -297,6 +301,8 @@ const expiresOn = (date: string) =>
     }
 
     let pending = Boolean(pinUntil && today < pinUntil);
+    const annualReview=document.querySelector<HTMLElement>('[data-year-review-until]');
+    if(annualReview){const active=today>='2026-12-31'&&today<(annualReview.dataset.yearReviewUntil??'');annualReview.hidden=!active;pending ||= active;}
     for (const badge of badges) {
       const { newsDate, newsExpiry } = badge.dataset;
       if (!newsDate || !newsExpiry) continue;
@@ -314,15 +320,16 @@ const expiresOn = (date: string) =>
 
 <style>
   .home-news { margin-top: 1.65rem; color: var(--ink); }
-  .news-theme-link { display:flex; align-items:center; gap:.8rem; margin:.75rem 0 0; min-height:72px; padding:.75rem .9rem; border:1px solid #bfd8cf; border-radius:14px; background:linear-gradient(112deg,#eef7f1,#f8fbf8); color:#154e58; text-decoration:none!important; }
+  .news-theme-link, .news-year-review { display:flex; align-items:center; gap:.8rem; margin:.75rem 0 0; min-height:72px; padding:.75rem .9rem; border:1px solid #bfd8cf; border-radius:14px; background:linear-gradient(112deg,#eef7f1,#f8fbf8); color:#154e58; text-decoration:none!important; }
   .news-theme-icon { flex:0 0 42px; height:42px; display:grid; place-items:center; color:#f7dfa9; background:#19464d; border-radius:11px; }
-  .news-theme-link .news-theme-icon svg { width:27px; height:27px; }
+  .news-theme-link .news-theme-icon svg, .news-year-review .news-theme-icon svg { width:27px; height:27px; }
+  .news-year-review[hidden] { display:none !important; }
   .news-theme-copy { flex:1 1 auto; min-width:0; }
   .news-theme-copy strong { display:block; font-size:clamp(1.02rem,2vw,1.15rem); line-height:1.25; }
   .news-theme-copy small { display:block; margin-top:.22rem; color:#37565e; font-size:.82rem; line-height:1.4; }
   .news-theme-cta { flex:0 0 auto; color:#0d6259; font-size:.9rem; font-weight:750; white-space:nowrap; }
-  .news-theme-link:hover { border-color:#0f716a; background:#e5f3ed; }
-  @media(max-width:480px) { .news-theme-link { gap:.6rem; padding:.65rem .7rem; } .news-theme-icon { flex-basis:36px; height:36px; } .news-theme-link .news-theme-icon svg { width:23px; height:23px; } .news-theme-cta span { display:none; } .news-theme-cta { font-size:1.1rem; } }
+  .news-theme-link:hover, .news-year-review:hover { border-color:#0f716a; background:#e5f3ed; }
+  @media(max-width:480px) { .news-theme-link, .news-year-review { gap:.6rem; padding:.65rem .7rem; } .news-theme-icon { flex-basis:36px; height:36px; } .news-theme-link .news-theme-icon svg { width:23px; height:23px; } .news-theme-cta span { display:none; } .news-theme-cta { font-size:1.1rem; } }
   .home-news h2 { font-size: clamp(1.25rem, 3vw, 1.6rem); margin: 0 0 .65rem; }
   .news-grid { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; }
   .news-grid .news-card {

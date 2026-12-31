@@ -24,6 +24,8 @@ export const STATIC_SITEMAP_PATHS = [
   '/en/for-organizers/',
   '/en/for-organizers/2027-race-dates/',
   ...themeSitemapPaths(),
+  '/teki/2026-v-stevilkah/',
+  '/en/running-races/2026-in-numbers/',
 ];
 
 type DetailStaticPath = { params: { year: string; slug: string } };

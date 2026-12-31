@@ -77,6 +77,7 @@ jobs:
       - run: npx playwright test tests/browser/ux-u01-u02.spec.ts --project=chromium
       - run: npx playwright test tests/browser/organizer-confirmed-races.spec.ts --project=chromium
       - run: npm run test:browser:home
+      - run: npx playwright test tests/browser/year-in-numbers.spec.ts --project=chromium
       - run: npx playwright test tests/browser/race-detail-contrast.spec.ts --project=chromium
       - run: npx playwright test tests/browser/kras-gpx-links.spec.ts --project=chromium
       - uses: actions/upload-artifact@v4
