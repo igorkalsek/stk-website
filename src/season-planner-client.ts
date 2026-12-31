@@ -1,3 +1,5 @@
+import { guidedMyRaces } from './utils-guided-my-races.js';
+import { courseFacts } from './utils-course-facts.js';
 import {getRunnerStorage,getRunnerAccount,getGuestStorage,runnerCall,settleRunnerStorage} from './account/runner-storage.js';
 import { attachAdditionalDataByMasterRow, fetchAdditionalEventData, type AdditionalEventData } from './utils-additional.js';
 import { getTodayIsoInLjubljana } from './utils-date.js';
@@ -105,6 +107,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
  const l=language==='sl'?sl:en, locale=language==='sl'?'sl-SI':'en-GB';
  const store=getRunnerStorage();
  const params=new URLSearchParams(location.search);
+ const guided=guidedMyRaces();
  const fromSeason=params.get('plannerFrom')==='season';
  const fromSaved=params.get('plannerFrom')==='saved-race';
  const imported=params.get('plannerFrom')==='finder'||fromSeason;
@@ -116,6 +119,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
  let pref=record?.pref ?? (imported?finderPrefs(defaults(today()),params,today()):defaults(today()));
  let catalog:Catalog|null=null, plan:PlannerPick[]=[], anchorKey=record?.anchor??'', snapshots:PlannerStamp[]=record?.picks??[], stale=false;
  let reopenCalendar=pref.mode==='calendar'&&Boolean(record);
+ let guidedStep=guided&&!record&&!fromSaved&&!imported?1:3;
  if(fromSeason)pref={...pref,from:1,to:12};
  const draftGoal=protectedGoal?(!record?.anchor?protectedSavedGoal:undefined):savedGoal;
  if(draftGoal&&isSupportedPublicYear(draftGoal.year)){
@@ -132,7 +136,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
    if(account.mode==='account'){try{const {r,v}=await runnerCall('profile');return r.ok&&getRunnerAccount().context===account.context?validateRacePreferences(v.profile?.preferences):null;}catch{return null;}}
    return account.mode==='guest'?readRacePreferences(getGuestStorage()).preferences:null;
  };
- const generated=()=>{if(plan.length&&!stale)trackRunnerFeature('planner_preview_generated');};
+ const generated=()=>{if((!guided||guidedStep===3)&&plan.length&&!stale)trackRunnerFeature('planner_preview_generated');};
  const markAccepted=()=>{if(accepted.size)for(const p of plan)if(accepted.has(p.key))excluded.add(p.key);};
  const photo=(p:PlannerPick)=>{
   const e=p.event;
@@ -216,17 +220,30 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     const key=pref.year+'-'+String(m).padStart(2,'0');
     return [{month:m,scheduled,past:key<today().slice(0,7),empty:!picks.length&&!scheduled.length},...picks];
   }):snapshots;
-  mount.innerHTML='<div class="sp-surface"><div class="sp-head"><h2 tabindex="-1" data-sp-heading>'+l.title+'</h2></div><div class="sp-plan-start"><div class="sp-modes" role="group" aria-label="'+l.mode+'">'+modeButton('short',l.shortMode)+modeButton('calendar',l.calendarMode)+'</div><p class="sp-mode-hint">'+(calendar?l.calendarHint:l.shortHint)+'</p>'+ (plannerPersonalPreferences(pref)?'<p class="sp-personal-hint">'+(language==='sl'?'Upoštevamo vaše shranjene želje. Izbrani pogoji imajo prednost.':'Your saved preferences guide suggestions. Explicit criteria take priority.')+'</p>':'')+
-   '</div><div class="sp-controls"><details class="sp-quick-goal"><summary>'+icon('target')+'<strong>'+(anchor?l.goal+': '+text(anchor.event.displayTitle):l.pickGoal)+'</strong>'+(anchor?'<span class="sp-change-goal">'+(language==='sl'?'Zamenjajte':'Change')+'</span>':'')+'</summary><form data-sp-goal-form><label>'+l.searchGoal+'<input type="search" data-sp-goal-search></label><label>'+l.goal+'<select name="quickGoal" size="4" required>'+goalOptions+'</select></label><button class="button button-secondary-light" type="submit">'+l.applyGoal+'</button></form></details>'+
-   '<details class="sp-choices"'+(edit?' open':'')+'><summary>'+icon('sliders')+'<strong>'+l.edit+'</strong><span>'+text(prefDescription)+'</span></summary><form data-sp-form><div class="sp-grid">'+
-   field(l.year,'year',optionYear)+field(l.from,'from',months(pref.from))+field(l.to,'to',months(pref.to))+
-   field(l.region,'region',option('',l.all,pref.region)+regionOptions().map(x=>option(x,x,pref.region)).join(''))+
-   field(l.km,'maxKm',[...new Set([0,5,10,15,20,30,42,60,100,pref.maxKm])].sort((a,b)=>a-b).map(k=>option(k,k?kmText(k):l.any,pref.maxKm)).join(''))+
+  const guidedSteps=guided?'<nav class="mg-steps" aria-label="'+(language==='sl'?'Koraki načrtovanja':'Planning steps')+'">'+[language==='sl'?'Način':'Mode',language==='sl'?'Cilj ali ritem':'Goal or schedule',language==='sl'?'Predlog':'Review'].map((name,i)=>'<span class="'+(guidedStep===i+1?'active':'')+'"'+(guidedStep===i+1?' aria-current="step"':'')+'><b>'+(i+1)+'</b> '+name+'</span>').join('')+'</nav>':'';
+  const guideLabels=guided&&pref.personal?.active?[
+    ...pref.personal.surfaceCategories.map(k=>({road:language==='sl'?'Cesta':'Road',trail:'Trail',mountain:language==='sl'?'Gorski':'Mountain'}[k])),
+    ...pref.personal.distanceBuckets.map(k=>({'up-to-5':'≤ 5 km','over-5-to-10':'5–10 km','over-10-to-half':'10–21 km','over-half-to-marathon':'21–42 km','ultra':'> 42 km'}[k])),
+    ...pref.personal.regions
+  ]:[];
+  const guidedPref=guided?'<p class="mg-pref-source">'+(plannerPersonalPreferences(pref)?(language==='sl'?'Upoštevamo vaše shranjene želje. Prilagoditve veljajo samo za ta načrt.':'Your saved preferences guide suggestions. Adjustments apply only to this plan.'):(language==='sl'?'Za osebne predloge lahko nastavite svoje tekaške želje.':'Set running preferences for personalized suggestions.'))+(guideLabels.length?' <strong>'+text(guideLabels.join(' · '))+'</strong>':'')+' <button type="button" class="sp-text" data-planner-action="preferences">'+(language==='sl'?'Moje želje':'My preferences')+'</button></p>':'';
+  if(guided&&guidedStep===1){
+    mount.innerHTML='<div class="sp-surface mg-wizard">'+guidedSteps+'<h2 tabindex="-1" data-sp-heading>'+(language==='sl'?'Kaj želite načrtovati?':'What would you like to plan?')+'</h2><p class="sp-lead">'+(language==='sl'?'Izberite pot, ki ustreza vašemu cilju.':'Choose the option that fits your goal.')+'</p>'+guidedPref+'<div class="mg-choice-grid"><button class="mg-action" data-planner-action="guided-mode" data-key="short"><span class="mg-icon">'+icon('target')+'</span><span><strong>'+(language==='sl'?'Imam glavni cilj':'I have a main goal')+'</strong><small>'+(language==='sl'?'Do trije teki okoli glavnega cilja.':'Up to three races around your main goal.')+'</small></span><i>›</i></button><button class="mg-action" data-planner-action="guided-mode" data-key="calendar"><span class="mg-icon">▦</span><span><strong>'+(language==='sl'?'Želim teči vsak mesec':'I want a race every month')+'</strong><small>'+l.calendarHint+'</small></span><i>›</i></button></div></div>';return;
+  }
+  if(guided&&guidedStep===2){
+    mount.innerHTML='<div class="sp-surface mg-wizard">'+guidedSteps+'<h2 tabindex="-1" data-sp-heading>'+(calendar?(language==='sl'?'Izberite obdobje sezone':'Choose the season period'):(language==='sl'?'Izberite glavni cilj svoje sezone':'Choose your main goal for the season'))+'</h2><p class="sp-lead">'+(calendar?(language==='sl'?'STK predlaga po en tek v prostem mesecu.':'STK suggests a race in each open month.'):(language==='sl'?'Okoli izbranega teka bomo predlagali druge primerne teke.':'We will suggest other suitable races around your goal.'))+'</p>'+guidedPref+(calendar?'<form data-sp-form><div class="sp-grid mg-period">'+field(l.year,'year',optionYear)+field(l.from,'from',months(pref.from))+field(l.to,'to',months(pref.to))+'</div><input type="hidden" name="maxKm" value="'+pref.maxKm+'"><input type="hidden" name="gap" value="'+pref.gap+'"><input type="hidden" name="surface" value="'+text(pref.surface)+'"><input type="hidden" name="region" value="'+text(pref.region)+'"><input type="hidden" name="bucket" value="'+text(pref.bucket)+'"><input type="hidden" name="query" value="'+text(pref.query)+'">'+(pref.family?'<input type="hidden" name="family" value="1">':'')+'<button type="submit" class="button button-primary">'+(language==='sl'?'Pokažite predlog':'Show suggestions')+'</button></form>':'<form data-sp-goal-form class="mg-goal-form"><label>'+l.searchGoal+'<input type="search" data-sp-goal-search placeholder="'+(language==='sl'?'Npr. Radenci':'e.g. Radenci')+'"></label><label>'+l.goal+'<select name="quickGoal" size="5" required>'+goalOptions+'</select></label><button class="button button-primary" type="submit">'+(language==='sl'?'Pokažite predlog':'Show suggestions')+'</button></form>')+'<button type="button" class="button button-secondary-light mg-back" data-planner-action="guided-back">'+(language==='sl'?'Nazaj':'Back')+'</button></div>';if(focus)mount.querySelector<HTMLElement>('[data-sp-heading]')?.focus();return;
+  }
+  mount.innerHTML='<div class="sp-surface'+(guided?' mg-review':'')+'">'+guidedSteps+'<div class="sp-head"><h2 tabindex="-1" data-sp-heading>'+(guided?(language==='sl'?'Vaš predlog sezone':'Your season suggestions'):l.title)+'</h2>'+(guided?'<button class="button button-small button-secondary-light" data-planner-action="guided-back">'+(language==='sl'?'Spremenite način':'Change mode')+'</button>':'')+'</div><div class="sp-plan-start"><div class="sp-modes" role="group" aria-label="'+l.mode+'">'+modeButton('short',l.shortMode)+modeButton('calendar',l.calendarMode)+'</div><p class="sp-mode-hint">'+(calendar?l.calendarHint:l.shortHint)+'</p>'+ (plannerPersonalPreferences(pref)?'<p class="sp-personal-hint">'+(language==='sl'?'Upoštevamo vaše shranjene želje. Izbrani pogoji imajo prednost.':'Your saved preferences guide suggestions. Explicit criteria take priority.')+'</p>':'')+
+   '</div><div class="sp-controls"><details class="sp-quick-goal"><summary>'+icon('target')+'<strong>'+(anchor?l.goal+': '+text(anchor.event.displayTitle):(guided&&calendar?(language==='sl'?'Neobvezno: glavni cilj':'Optional: goal race'):l.pickGoal))+'</strong>'+(anchor?'<span class="sp-change-goal">'+(language==='sl'?'Zamenjajte':'Change')+'</span>':'')+'</summary><form data-sp-goal-form><label>'+l.searchGoal+'<input type="search" data-sp-goal-search></label><label>'+l.goal+'<select name="quickGoal" size="4" required>'+goalOptions+'</select></label><button class="button button-secondary-light" type="submit">'+l.applyGoal+'</button></form></details>'+
+   '<details class="sp-choices"'+(edit?' open':'')+'><summary>'+icon('sliders')+'<strong>'+(guided?(language==='sl'?'Dodatne prilagoditve':'Additional adjustments'):l.edit)+'</strong><span>'+text(prefDescription)+'</span></summary><form data-sp-form><div class="sp-grid">'+
+   (guided?'<div class="mg-filter"><h3>▦ '+(language==='sl'?'Kdaj?':'When?')+'</h3>':'')+field(l.year,'year',optionYear)+field(l.from,'from',months(pref.from))+field(l.to,'to',months(pref.to))+(guided?'</div><div class="mg-filter"><h3>◎ '+(language==='sl'?'Kakšni teki?':'Which races?')+'</h3>':'')+
+   field(l.region,'region',option('',guided&&pref.personal?.regions.length?(language==='sl'?'Po mojih željah':'Use my preferences'):l.all,pref.region)+regionOptions().map(x=>option(x,x,pref.region)).join(''))+
+   field(guided?(language==='sl'?'Najdaljša razdalja':'Max distance'):l.km,'maxKm',[...new Set([0,5,10,15,20,30,42,60,100,pref.maxKm])].sort((a,b)=>a-b).map(k=>option(k,k?kmText(k):guided&&pref.personal?.distanceBuckets.length?(language==='sl'?'Po mojih željah':'Use my preferences'):l.any,pref.maxKm)).join(''))+
    (pref.bucket!=='all'?field(l.bucket,'bucket',DISTANCE_FILTER_VALUES.map((v,i)=>option(v,ranges[i],pref.bucket)).join('')):'')+
-   field(l.surface,'surface',option('',l.all,pref.surface)+surfaceOptions().map(x=>option(x,fmtSurface(x,language),pref.surface)).join(''))+
-   field(l.gap,'gap',[0,7,14,21,28].map(v=>option(v,v?String(v):l.any,pref.gap)).join(''))+
+   field(l.surface,'surface',option('',guided&&pref.personal?.surfaceCategories.length?(language==='sl'?'Po mojih željah':'Use my preferences'):l.all,pref.surface)+surfaceOptions().map(x=>option(x,fmtSurface(x,language),pref.surface)).join(''))+
+   (guided?'</div><div class="mg-filter"><h3>↔ '+(language==='sl'?'Kako pogosto?':'How often?')+'</h3>':'')+field(l.gap,'gap',[0,7,14,21,28].map(v=>option(v,v?String(v):l.any,pref.gap)).join(''))+
    (pref.query?'<label>'+l.query+'<input name="query" value="'+text(pref.query)+'" maxlength="120"></label>':'')+
-   '</div><div class="sp-checks">'+(calendar?'':checkbox(l.monthly,'monthly',pref.monthly))+checkbox(l.family,'family',pref.family)+'</div><button class="button button-primary" type="submit">'+l.make+'</button></form></details></div>'+
+   (guided?'<div class="sp-checks">'+(calendar?'':checkbox(l.monthly,'monthly',pref.monthly))+checkbox(l.family,'family',pref.family)+'</div></div></div>':'</div><div class="sp-checks">'+(calendar?'':checkbox(l.monthly,'monthly',pref.monthly))+checkbox(l.family,'family',pref.family)+'</div>')+'<button class="button button-primary" type="submit">'+(guided?(language==='sl'?'Prilagodite predlog':'Update suggestions'):l.make)+'</button></form></details></div>'+
    '<div class="sp-summary" aria-live="polite"><strong><span aria-hidden="true">✓</span> '+(language==='sl'?'Izbor: ':'Selected: ')+text(l.shortCount(selected.length))+'</strong><strong>'+ (known.length?text(kmText(known.reduce((sum,km)=>sum+km,0))):'–')+'</strong>'+(missing?'<small>'+(language==='sl'?'Brez razdalje: ':'Without distance: ')+missing+'</small>':'')+(calendar?'<small>'+(language==='sl'?'Pokriti meseci: ':'Months covered: ')+monthsCovered+'/'+(pref.to-pref.from+1)+'</small>':'')+'</div>'+
    (stale?'<div class="sp-warning" role="status">'+l.stale+' <button class="button button-secondary-light" data-planner-action="refresh">'+l.refresh+'</button>'+(anchorKey?' <button class="button button-secondary-light" data-planner-action="unlock">'+l.unpin+'</button>':'')+'</div>':'')+
    (currentNotice?'<p class="sp-message" role="status">'+text(currentNotice)+'</p>':'')+
@@ -240,14 +257,18 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     const changed=s.date!==p.event.date||!canRetainDistance(p.event,s.km);
     const prev=calendar?undefined:snapshots[i-1];
     const personalReasons=getRacePreferenceReasonLabels(plannerPickReasons(p,pref),language);
-    const reason=locked?l.locked:personalReasons.length?personalReasons.join(' · '):calendar?[p.event.surface&&fmtSurface(p.event.surface,language),p.event.region].filter(Boolean).join(' · ')||l.fits:prev?l.interval+': '+seasonDays(prev.date,s.date)+' '+l.day:l.fits;
+    const reason=locked?l.locked:personalReasons.length?personalReasons.join(' · '):guided?(calendar?(language==='sl'?'Zapolni prosti mesec':'Fills an open month'):prev?l.interval+': '+seasonDays(prev.date,s.date)+' '+l.day:(language==='sl'?'Ustreza obdobju in izbranim pogojem':'Matches the period and selected criteria')):calendar?[p.event.surface&&fmtSurface(p.event.surface,language),p.event.region].filter(Boolean).join(' · ')||l.fits:prev?l.interval+': '+seasonDays(prev.date,s.date)+' '+l.day:l.fits;
     const clashes=existing.filter(c=>c.key!==p.key&&plannerOverlap(c.date,p.event.date));
     const distances=plannerDistances(p.event,pref);
     const alreadyAccepted=accepted.has(p.key);
+    const courses=guided?courseFacts({...p.event,additionalData:catalog?.deadlines.get(p.key)??null}).filter(c=>c.km===p.km):[];
+    const gain=courses.length&&courses.every(c=>c.gain!==undefined&&Number.isFinite(c.gain)&&c.gain===courses[0].gain)?courses[0].gain:undefined;
+    const usefulDeadline=guided&&d.label!==l.noDeadline&&d.label!==l.failedDeadline;
+    const guidedFacts=guided?[fmtSurface(p.event.surface,language),p.event.region,].filter(Boolean).join(' · '):'';
     const displayDate=displayedPlanDate(s.key,s.date),dateUnconfirmed=alreadyAccepted&&savedCommitments.some(c=>c.key===s.key&&c.dateUnconfirmed);
     const distanceControl=distances.length>1&&!stale&&!alreadyAccepted?'<label class="sp-distance"><span class="sp-sr">'+l.distance+' · '+text(p.event.displayTitle)+'</span><select data-sp-distance data-key="'+text(p.key)+'">'+distances.map(k=>option(k,kmText(k),s.km??'')).join('')+'</select></label>':text(kmText(s.km));
     return '<li class="sp-race'+(locked?' sp-anchor':'')+'">'+(dateUnconfirmed?'<span class="sp-changed">'+(language==='sl'?'Datum discipline ni potrjen':'Discipline date not confirmed')+'</span>':'<time datetime="'+text(displayDate)+'">'+text(shortDate(displayDate))+'</time>') + photo(p) + '<div class="sp-race-info"><h3><a href="'+text(getSavedRaceDetailPath(p.event,language))+'">'+text(p.event.displayTitle)+'</a>'+(locked?'<span class="sp-goal"><span aria-hidden="true">★</span> <span>'+l.goal+'</span></span>':'')+'</h3><p>'+text(p.event.place)+' · '+distanceControl+(p.event.familyFriendly?' · '+l.familyLabel:'')+'</p>'+
-    '<small>'+text(reason)+' · <span data-sp-deadline data-key="'+text(p.key)+'">'+text(d.label)+'</span></small>'+(clashes.length?'<strong class="sp-changed">'+l.overlap+' '+clashes.map(c=>text(c.title)).join(', ')+'</strong>':'')+(changed?'<strong class="sp-changed">'+l.liveChanged+' · '+l.currentDate+': '+text(shortDate(p.event.date))+'</strong>':'')+'</div><div class="sp-row-actions">'+
+    '<small>'+text(reason)+(guidedFacts?' · '+text(guidedFacts):'')+(guided?'<span data-sp-gain data-key="'+text(p.key)+'">'+(gain!==undefined?' · '+gain+' m+':'')+'</span>':'')+' <span '+(guided&&!usefulDeadline?'class="mg-deadline-quiet"':'')+' data-sp-deadline data-key="'+text(p.key)+'">'+text(guided&& !usefulDeadline?'':d.label)+'</span></small>'+(clashes.length?'<strong class="sp-changed">'+l.overlap+' '+clashes.map(c=>text(c.title)).join(', ')+'</strong>':'')+(changed?'<strong class="sp-changed">'+l.liveChanged+' · '+l.currentDate+': '+text(shortDate(p.event.date))+'</strong>':'')+'</div><div class="sp-row-actions">'+
     (alreadyAccepted?'<span class="sp-accepted">✓ '+l.inPlan+'</span>':!stale?'<label class="sp-select-race"><input type="checkbox" data-sp-select data-key="'+text(p.key)+'" aria-label="'+text(l.selectRace+' · '+p.event.displayTitle)+'"'+(!excluded.has(p.key)?' checked':'')+'><span aria-hidden="true">'+(excluded.has(p.key)?l.notSelected:l.selected)+'</span></label>':'')+
     (!locked&&!stale&&!alreadyAccepted?'<button class="button button-secondary-light button-small sp-replace" data-planner-action="replace" data-key="'+text(p.key)+'"'+(calendar?' aria-label="'+text((language==='sl'?'Drug tek · ':'Another race · ')+fullMonth(plannerMonth(p.event.date)))+'"':'')+'>'+l.replace+'</button>':'')+
     (!stale&&!alreadyAccepted?'<details class="sp-more"><summary aria-label="'+text(l.more+' · '+p.event.displayTitle)+'"><span aria-hidden="true">⋯</span></summary><div class="sp-menu-actions"><button type="button" class="sp-text" data-planner-action="pin" data-key="'+text(p.key)+'">'+(locked?l.unpin:l.pin)+'</button><button type="button" class="sp-text" data-planner-action="accept" data-key="'+text(p.key)+'">'+l.addOnly+'</button><button type="button" class="sp-text" data-planner-action="remove" data-key="'+text(p.key)+'">'+l.remove+'</button></div></details>':'')+'</div></li>';
@@ -309,7 +330,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
       const anchored=goal&&current(goal)?pool.find(p=>p.key===goal.key):undefined;
       if(goal&&(!anchored||goal.date!==anchored.event.date||!canRetainDistance(anchored.event,goal.km)))matchSaved();
       else {build(pool,anchored&&goal?{...anchored,km:goal.km}:undefined);if(!revisit)generated();}
-    }else if(snapshots.length)matchSaved();else {build();if(!revisit)generated();}
+    }else if(snapshots.length)matchSaved();else if(!guided||guidedStep===3){build();if(!revisit)generated();}
     if(requestedProposal && plan.length && !stale)trackStkEvent({event_type:'season_plan_generated',placement:'my_races',runner_mode:getRunnerAccount().mode,results_count:plan.length});
     // A slow deadline source must not hold back the plan or rerender the
     // controls while the runner is choosing an alternative.
@@ -320,9 +341,10 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
         if(ev.additionalData?.reliability==='visoka')deadlines.set(plannerKey(ev),ev.additionalData);
       }
       catalog={events,deadlines,available:result.available};
+      if(guided)mount.querySelectorAll<HTMLElement>('[data-sp-gain]').forEach(node=>{const pick=plan.find(p=>p.key===node.dataset.key);if(!pick)return;const courses=courseFacts({...pick.event,additionalData:deadlines.get(pick.key)??null}).filter(c=>c.km===pick.km);const gain=courses.length&&courses.every(c=>c.gain!==undefined&&Number.isFinite(c.gain)&&c.gain===courses[0].gain)?courses[0].gain:undefined;node.textContent=gain!==undefined?' · '+gain+' m+':'';});
       mount.querySelectorAll<HTMLElement>('[data-sp-deadline]').forEach(node=>{
         const pick=plan.find(p=>p.key===node.dataset.key);
-        if(pick)node.textContent=ownerDeadline(pick).label;
+        if(pick){const label=ownerDeadline(pick).label;node.textContent=guided&&(label===l.noDeadline||label===l.failedDeadline)?'':label;}
       });
     });
    }catch{if(seq!==loadSeq)return;failed=true;}
@@ -357,10 +379,16 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
    const btn=e.target instanceof Element?e.target.closest<HTMLButtonElement>('[data-planner-action]'):null;
    if(!btn)return;const act=btn.dataset.plannerAction??'',key=btn.dataset.key??'';
    edit=Boolean(mount.querySelector('.sp-choices[open]'));
+   if(guided&&act==='preferences'){if(getRunnerAccount().mode==='account')document.querySelector('[data-runner-account]')?.dispatchEvent(new Event('stk:open-preferences'));else location.assign((language==='sl'?'/iskalnik-tekov/':'/en/find-races/')+'#finder-preferences');return;}
    if(act==='retry'){void loadYear(pref.year);return;}
    if(act==='close'){mount.querySelector<HTMLDialogElement>('dialog')?.close();return;}
    if(act==='open'){document.querySelector<HTMLButtonElement>('[data-my-races-tab="plan"]')?.click();return;}
    if(loading || saving || !catalog)return;
+   if(guided&&act==='guided-back'){guidedStep=1;render('[data-sp-heading]');return;}
+   if(guided&&act==='guided-mode'&&(key==='short'||key==='calendar')){
+     if(stale||anchorKey){if(anchorKey&&!confirm(language==='sl'?'Spremeniti način načrtovanja? Shranjeni teki ostanejo.':'Change planning mode? Saved races stay unchanged.'))return;}
+     anchorKey='';pref={...pref,mode:key,from:1,to:12};plan=[];snapshots=[];notice='';stale=false;edit=false;guidedStep=2;render('[data-sp-heading]');return;
+   }
    if(act==='mode'&&(key==='short'||key==='calendar')&&key!==(pref.mode??'short')){
      const pinned=plan.find(p=>p.key===anchorKey);
      pref={...pref,mode:key,...(key==='calendar'?{from:1,to:12}:{})};
@@ -458,7 +486,8 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     const pool=getPool(), prior=plan.find(p=>p.key===key), next=pool.find(p=>p.key===key);
     if(key&&!next)return;
     const pinned=next&&prior&&canRetainDistance(next.event,prior.km)?{...next,km:prior.km}:next;
-    anchorKey=pinned?.key??'';notice='';edit=false;build(pool,pinned);generated();if(anchorKey)excluded.delete(anchorKey);render('[data-sp-heading]');return;
+    anchorKey=pinned?.key??'';notice='';edit=false;
+    if(guided&&guidedStep===2&&pinned){const month=plannerMonth(pinned.event.date);pref={...pref,from:Math.max(1,month-3),to:Math.min(12,month+2)};guidedStep=3;build(getPool(),pinned);}else build(pool,pinned);generated();if(anchorKey)excluded.delete(anchorKey);render('[data-sp-heading]');return;
    }
    if(form.hasAttribute('data-sp-replacement')){
     const picked=alternatives[Number(values.get('choice'))];if(!picked||!values.has('choice')||stale)return;
@@ -479,12 +508,13 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
    if(requestedGoal&&(!pinned||!candidates.some(p=>p.key===pinned.key)||pinned.km!==null&&!plannerDistances(pinned.event,next).includes(pinned.km))) {
     edit=true;notice=l.anchorBlocked;form.querySelector('[data-sp-error]')?.remove();form.insertAdjacentHTML('beforeend','<p data-sp-error role="alert">'+text(notice)+'</p>');return;
    }
-   const changedYear=next.year!==pref.year;pref=next;notice='';edit=false;success=false;
+   const changedYear=next.year!==pref.year;pref=next;notice='';edit=false;success=false;if(guided)guidedStep=3;
    if(changedYear){catalog=null;plan=[];snapshots=[];anchorKey='';void loadYear(pref.year,false,true);return;}
    anchorKey=pinned?.key??'';build(candidates,pinned);generated();
    if(plan.length)trackStkEvent({event_type:'season_plan_generated',placement:'my_races',runner_mode:getRunnerAccount().mode,results_count:plan.length});
    render('[data-sp-heading]');
  });
+ if(guided)window.addEventListener('stk:preferences-saved',()=>{void personalPromise().then(p=>{pref={...pref,personal:p?.active?p:undefined};if(guidedStep===3){notice=language==='sl'?'Želje so posodobljene. Pripravite nov predlog, če jih želite uporabiti.':'Preferences updated. Build a new plan to use them.';}render();});});
  void loadYear(pref.year);
 }
 

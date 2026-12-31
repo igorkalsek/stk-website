@@ -1,0 +1,58 @@
+import { test, expect, type Page } from '@playwright/test';
+const API='https://stk-master-api.igor-kalsek.workers.dev';
+const V2='stkSavedRacesV2';
+const event=(row:number,date:string,title:string,km:string,surface='cesta')=>({row:String(row),datum:date,naziv_prireditve:title,kraj:'Test',regija:'Savinjska',tip_podlage:surface,razdalje_km:km,status_dogodka:'potrjeno',vidno_v_javnem_koledarju:'DA'});
+const older=event(111,'2026-09-10','Past Test Run','5;10');
+const entries=[event(401,'2027-03-20','March Trail','6;10','trail'),event(402,'2027-04-17','April Race','5;10'),event(403,'2027-05-15','May Goal','10;21.1;42.2'),event(404,'2027-06-12','June Run','10')];
+async function setup(page:Page){
+ await page.clock.setFixedTime(new Date('2027-01-02T10:00:00+01:00'));
+ await page.route(API+'/**',r=>r.fulfill({json:{data:new URL(r.request().url()).pathname==='/'?(new URL(r.request().url()).searchParams.get('year')==='2027'?entries:[older]):[]}}));
+ await page.route('https://script.google.com/**',r=>r.fulfill({status:204,body:''}));
+ await page.addInitScript(()=>localStorage.setItem('stkAnalyticsOptOut','true'));
+}
+for(const [width,language] of [[390,'sl'],[1440,'en']] as const)test('guided flow, compact filters, explicit save and protected bulk selection '+language,async({page})=>{
+ await setup(page);await page.setViewportSize({width,height:900});const en=language==='en',path=en?'/en/my-races/':'/moji-teki/';
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(String(e)));
+ await page.goto(path+'?year=2027&guided=1');
+ await expect(page.locator('[data-guided-actions] .mg-action')).toHaveCount(3);
+ await page.locator('[data-guided-plan]').click();
+ await expect(page.locator('.mg-steps [aria-current=step]')).toContainText('1');
+ await page.locator('[data-planner-action=guided-mode][data-key=short]').click();
+ await expect(page.locator('.mg-steps [aria-current=step]')).toContainText('2');
+ await page.locator('[data-sp-goal-search]').fill('May Goal');
+ await page.locator('[data-sp-goal-form] button[type=submit]').click();
+ await expect(page.locator('.mg-steps [aria-current=step]')).toContainText('3');
+ await expect(page.locator('.sp-anchor')).toContainText('May Goal');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')||'{"races":[]}').races.length)).toBe(0);
+ await page.locator('.sp-choices summary').click();await expect(page.locator('.mg-filter')).toHaveCount(3);
+ await page.locator('[data-sp-form] button[type=submit]').click();
+ await page.locator('[data-planner-action=save]').click();
+ await expect(page.locator('[data-my-races-tab=plan]')).toHaveAttribute('aria-selected','true');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races.length)).toBeGreaterThan(0);
+ await page.locator('[data-guided-past]').click();
+ await expect(page.locator('dialog[data-past-race-picker]')).toBeVisible();
+ await page.locator('dialog[data-past-race-picker]>select').selectOption('2026');
+ await expect(page.locator('dialog[data-past-race-picker]')).toBeVisible();
+ await page.locator('[data-past-race-search]').fill('Past Test Run');
+ await page.locator('[data-add-past-race]').click();
+ await page.locator('[data-mg-completed] select[name=km]').selectOption('5');
+ await page.locator('[data-mg-completed] input[name=time]').fill('00:25:00');
+ await page.locator('[data-mg-completed] button[type=submit]').click();
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races.find((r:any)=>r.status==='completed')?.completedTimeSeconds)).toBe(1500);
+ await page.locator('[data-my-races-tab=plan]').click();await page.locator('[data-guided-manage]').click();
+ await expect(page.locator('.mg-manage-list')).not.toContainText('Past Test Run');
+ await page.locator('[data-mg-all]').click();page.once('dialog',d=>d.accept());await page.locator('[data-mg-remove]').click();
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races.length)).toBe(1);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races[0].completedTimeSeconds)).toBe(1500);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ expect(errors).toEqual([]);
+});
+test('monthly guided flow generates only after period confirmation and default stays unchanged',async({page})=>{
+ await setup(page);await page.goto('/moji-teki/?view=planner');
+ await expect(page.locator('.sp-mode-button')).toHaveCount(2);await expect(page.locator('.mg-steps')).toHaveCount(0);
+ await page.goto('/moji-teki/?view=planner&guided=1');
+ await page.locator('[data-planner-action=guided-mode][data-key=calendar]').click();await expect(page.locator('.mg-steps [aria-current=step]')).toContainText('2');
+ await page.locator('[data-sp-form] select[name=from]').selectOption('3');await page.locator('[data-sp-form] select[name=to]').selectOption('5');
+ await page.locator('[data-sp-form] button[type=submit]').click();await expect(page.locator('.sp-race')).toHaveCount(3);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')||'{"races":[]}').races.length)).toBe(0);
+});
