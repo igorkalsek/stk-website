@@ -17,6 +17,7 @@ for(const l of languages)for(const width of [320,390,1440]){
    await expect(root.locator('[data-year-region][aria-pressed=true]')).toHaveAttribute('data-year-region',key);
    await expect(root.locator('[data-year-scope]:visible')).toHaveCount(2);
   }
+  await root.locator('[data-year-select]').selectOption('');
   const map=root.locator('[data-year-region="Gorenjska"]'); await map.focus();await page.keyboard.press('Enter');
   await expect(root.locator('[data-year-select]')).toHaveValue('Gorenjska');
   await expect(root.locator('.year-region-count:visible strong')).toHaveText('63');

@@ -42,7 +42,7 @@ const guideLabels={ 'alps-soca':'Alps & Soča Valley', 'city-road':'City & road 
 <BaseLayout title={`${title} | STK`} description={intro} lang={lang} canonicalPath={themePath(theme,lang)} alternateLinks={[{lang:'sl',href:themePath(theme,'sl')},{lang:'en',href:themePath(theme,'en')}]} languageSwitchHref={themePath(theme,en?'sl':'en')} brandHref={en?'/en/':'/'} brandLabel={en?'Slovenski Tekaški Koledar – home':'Slovenski Tekaški Koledar – domov'} navLabel={en?'Main navigation':'Glavna navigacija'} menuLabel={en?'Menu':'Meni'}>
   <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData).replace(/</g,'\\u003c')} />
   <main class="container theme-page" data-race-theme={theme.key}>
-    <a class="theme-return" href={finder}>← {en?'Race finder':'Iskalnik tekov'}</a>
+    {theme.key==='calendar'?<div class="theme-return-row"><a class="theme-return" href={finder}>← {en?'Race finder':'Iskalnik tekov'}</a><a class="theme-year-review" href={en?'/en/running-races/2026-in-numbers/':'/teki/2026-v-stevilkah/'}>{en?'2026 in numbers':'2026 v številkah'} →</a></div>:<a class="theme-return" href={finder}>← {en?'Race finder':'Iskalnik tekov'}</a>}
     <header class="theme-hero">
       {hero && <img class="theme-hero-image" src={hero.src} alt={hero.alt} width="960" height="540" loading="eager" fetchpriority="high" decoding="async" />}
       <div class="theme-hero-copy"><span class="theme-kicker">{en?'RUN SLOVENIA':'SLOVENSKI TEKAŠKI KOLEDAR'} · 2027</span><h1>{title}</h1><p>{intro}</p><a class="button button-primary" href="#theme-races">{en?'Explore races':'Raziščite teke'} <span aria-hidden="true">↓</span></a></div>
@@ -53,7 +53,6 @@ const guideLabels={ 'alps-soca':'Alps & Soča Valley', 'city-road':'City & road 
       <div><strong>{months.length}</strong><span>{en?'Months with races':'Mesecev s teki'}</span></div>
     </section>
     <RaceThemeLinks lang={lang} active={theme.key}/>
-    {theme.key==='calendar' && <aside class="theme-bottom" style="margin-top:0;margin-bottom:14px"><div><h2>{en?'2026 in numbers':'Slovenija teče v številkah'}</h2><p>{en?'Discover the previous running year on an interactive map.':'Odkrijte tekaško leto 2026 na interaktivnem zemljevidu.'}</p></div><a class="button button-secondary-light" href={en?'/en/running-races/2026-in-numbers/':'/teki/2026-v-stevilkah/'}>{en?'Explore 2026':'Raziščite 2026'} →</a></aside>}
     <section id="theme-races" class="theme-race-section" aria-labelledby="theme-race-heading">
       <div class="theme-section-head"><div><span class="theme-kicker">{en?'RACE DISCOVERY':'IZBOR TEKOV'}</span><h2 id="theme-race-heading">{en?'Upcoming races':'Prihodnji teki'}</h2><p>{en?'Confirmed public calendar · snapshot from':'Potrjen javni koledar · posnetek z dne'} <time datetime={today}>{displayDate}</time></p></div><a class="button button-secondary-light button-small" href={finder}>{en?'Refine selection':'Prilagodite izbor'} →</a></div>
       {months.length>0 && <nav class="theme-months" aria-label={en?'Jump to month':'Skok na mesec'}>{months.map(month=><a href={`#month-${month}`}>{monthName(month)}</a>)}</nav>}
