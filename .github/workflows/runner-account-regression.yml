@@ -4,6 +4,18 @@ on:
     paths:
       - 'src/account/**'
       - 'src/server/account/**'
+      - 'src/feedback/**'
+      - 'src/server/feedback/**'
+      - 'src/styles/feedback.css'
+      - 'src/components/MyFeedback.astro'
+      - 'src/components/RaceFeedback.astro'
+      - 'src/components/TermsOfDataUsePage.astro'
+      - 'src/pages/moji-teki.astro'
+      - 'src/pages/en/my-races/**'
+      - 'src/pages/tek/**'
+      - 'src/pages/en/races/**'
+      - 'src/my-races-client.ts'
+      - 'src/build-env.d.ts'
       - 'src/components/RunnerAccountPreview.astro'
       - 'src/components/MyRacesNewBadge.astro'
       - 'tests/account/**'
@@ -41,3 +53,27 @@ jobs:
         run: npm run test:account-public:browser
       - name: Guided My races, history consent and responsive profile
         run: node tests/account/my-races-guided.browser.mjs
+
+      - name: Build feedback-enabled synthetic candidate
+        env:
+          PUBLIC_STK_FEEDBACK_ENABLED: 'true'
+          PUBLIC_STK_FEEDBACK_OWNER_ENABLED: 'true'
+          PUBLIC_STK_FEEDBACK_ELIGIBLE_KEYS: '2026:257,2027:85'
+          PUBLIC_STK_GUIDED_DEFAULT: 'true'
+        run: npm run build
+      - name: Isolated feedback browser regressions (SL/EN, mobile and desktop)
+        run: |
+          node tests/account/feedback.browser.mjs
+          node tests/account/feedback-guest-mode.browser.mjs
+
+      - name: Build owner-only feedback candidate (public acquisition OFF)
+        env:
+          PUBLIC_STK_FEEDBACK_ENABLED: 'false'
+          PUBLIC_STK_FEEDBACK_OWNER_ENABLED: 'true'
+        run: npm run build
+      - name: Feedback owner rights with public acquisition OFF
+        env:
+          STK_TEST_FEEDBACK_OWNER_ONLY: '1'
+        run: |
+          node tests/account/feedback.browser.mjs
+          node tests/account/feedback-guest-mode.browser.mjs

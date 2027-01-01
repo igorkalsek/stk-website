@@ -1,0 +1,23 @@
+---
+import '../styles/feedback.css';
+import type {PublicRaceEvent} from '../utils-event-detail';
+import type {RelatedEditionLink} from '../utils-race-editions';
+import {EDITION_PAIRS} from '../data/race-edition-pairs';
+import {feedbackProfileEligible} from '../feedback/contract';
+interface Props {event:PublicRaceEvent; language:'sl'|'en'; editionLink?:RelatedEditionLink|null}
+const {event,language,editionLink}=Astro.props;
+const enabled=import.meta.env.PUBLIC_STK_FEEDBACK_ENABLED==='true'&&feedbackProfileEligible(import.meta.env.PUBLIC_STK_FEEDBACK_ELIGIBLE_KEYS,event.year,event.row);
+// The existing 1:1 resolver has already validated both endpoints. Never infer a pair from a similar name.
+const match=editionLink?.direction==='previous'&&EDITION_PAIRS.filter(p=>p.next.year===event.year&&p.next.row===event.row&&p.next.date===event.date&&p.next.naziv_prireditve===event.naziv_prireditve&&p.next.place===event.place&&p.next.region===event.region);
+const prior=match&&match.length===1?match[0].previous:null;
+const target=event;
+const priorIdentity=prior?JSON.stringify({year:Number(prior.year),row:Number(prior.row),date:prior.date,title:prior.naziv_prireditve,place:prior.place,region:prior.region}):undefined;
+---
+{enabled&&event.row&&<section class="info-card stk-feedback" id="race-feedback" data-feedback-profile
+  data-feedback-language={language} data-feedback-year={target.year} data-feedback-row={target.row}
+  data-feedback-date={target.date} data-feedback-title={target.naziv_prireditve}
+  data-feedback-place={target.place} data-feedback-region={target.region}
+  data-feedback-prior={prior?'true':'false'} data-feedback-prior-identity={priorIdentity} data-feedback-prior-href={prior?editionLink!.href:undefined} data-feedback-href={Astro.url.pathname} hidden></section>}
+<script>
+  if(document.querySelector('[data-feedback-profile]'))void import('../feedback/client').then(m=>m.initFeedbackSurfaces());
+</script>
