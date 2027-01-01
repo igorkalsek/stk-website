@@ -14,7 +14,8 @@ export const runnerCall=async(action:string,b?:object):Promise<{r:Response;v:Run
 export const getGuestStorage=():MinimalStorage|null=>{try{return window.localStorage;}catch{return null;}};
 type Mode='loading'|'guest'|'account'|'unavailable';
 const GUEST_OVERRIDE='stkAccountGuestMode';
-const guestOverride=()=>{try{return typeof window!=='undefined'&&window.sessionStorage.getItem(GUEST_OVERRIDE)==='true';}catch{return false;}};
+export const guestOverride=()=>{try{return typeof window!=='undefined'&&window.sessionStorage.getItem(GUEST_OVERRIDE)==='true';}catch{return false;}};
+export const hasRunnerSessionHint=hasSessionHint;
 export const clearGuestOverride=()=>{try{window.sessionStorage.removeItem(GUEST_OVERRIDE);}catch{}};
 let mode:Mode=accountPreviewEnabled&&!guestOverride()&&(!publicAccountEnabled||hasSessionHint())?'loading':'guest';
 let view:AccountView|null=null,context='',canDelete=false,working:ImportData|null=null;

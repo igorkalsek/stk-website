@@ -1,5 +1,5 @@
-import {parseFeedbackEntry,parseFeedbackWithdrawal,isFeedbackId} from '../../feedback/contract.js';
-import type {FeedbackStore} from '../feedback/store.js';
+import {parseFeedbackEntry,parseFeedbackWithdrawal,isFeedbackId,parseFeedbackIdentity} from '../../feedback/contract.js';
+import {FeedbackExportConflict,FeedbackExportLimit,type FeedbackStore} from '../feedback/store.js';
 import {classifyRunnerAudience,isRunnerAudienceAction,isRunnerAudienceMode,type RunnerAudienceAction,type RunnerAudienceMode} from '../../account/runner-audience-contract.js';
 import {ProfileStore} from './profile.js';
 import {parseContactChoices,parseRunnerDisplayName,validContactEmail,PROFILE_CONSENT_VERSION,PROFILE_NAME_CHOICE_VERSION} from '../../account/runner-profile-contract.js';
@@ -88,7 +88,7 @@ export function createAccountHandler(cfg:AccountConfig){
      const q=u.searchParams, keys=['action','year','row','date','title','place','region'];
      if([...q.keys()].some(k=>!keys.includes(k))||keys.some(k=>q.getAll(k).length!==1))return err('invalid_request',400);
      const year=q.get('year')!,row=q.get('row')!,date=q.get('date')!,title=q.get('title')!,place=q.get('place')!,region=q.get('region')!;
-     if(!/^20\d{2}$/.test(year)||!/^\d{1,6}$/.test(row)||Number(row)<2||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date.slice(0,4)!==year||!title||[title,place,region].some(v=>v.length>300))return err('invalid_request',400);
+     if(!/^20\d{2}$/.test(year)||!/^\d{1,6}$/.test(row)||!parseFeedbackIdentity({year:Number(year),row:Number(row),date,title,place,region}))return err('invalid_request',400);
      return json({ok:true,catalog:await cfg.feedback.catalog(Number(year),Number(row),date,title,place,region,now)});
     }
     const session=validToken(rawSession)?await cfg.store.lookup(await hash(rawSession),now):null;
@@ -100,7 +100,11 @@ export function createAccountHandler(cfg:AccountConfig){
      const page=await cfg.feedback.mine(session.account_id,await hash(rawSession),now,edition,after);if(!page)return err('session_changed',409);
      return json({ok:true,feedback:page.items,createEpoch:page.createEpoch,version:page.version,next:page.next,context:await hmac(cfg.subjectSecret,'write:'+rawSession)});
     }
-    if(a==='feedback-export'&&cfg.feedback)return json({ok:true,feedback:await cfg.feedback.exportMine(session.account_id,await hash(rawSession),now),context:await hmac(cfg.subjectSecret,'write:'+rawSession)});
+    if(a==='feedback-export'&&cfg.feedback){
+     const sh=await hash(rawSession),feedback=await cfg.feedback.exportMine(session.account_id,sh,now),context=await hmac(cfg.subjectSecret,'write:'+rawSession);
+     const active=await cfg.store.lookup(sh,cfg.now?cfg.now():Math.floor(Date.now()/SEC));if(active?.account_id!==session.account_id)return err('session_changed',409);
+     return json({ok:true,feedback,context});
+    }
     if(a==='profile'&&cfg.profile){return json({ok:true,profile:await cfg.profile.read(session.account_id)});}
     if(a!=='data'&&a!=='export')return err('not_found',404);
     const data=await cfg.store.read(session.account_id);if(!data)return err('sign_in_required',401);
@@ -114,7 +118,7 @@ export function createAccountHandler(cfg:AccountConfig){
    }
    if(request.method!=='POST')return err('method',405);
    if(request.headers.get('Origin')!==cfg.origin||request.headers.get('Sec-Fetch-Site')==='cross-site'||!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return err('origin',403);
-   let b:Record<string,unknown>|null;try{b=await body(request,a==='audience'?256:a.startsWith('feedback-')?2048:policy&&a==='start'?8192:ACCOUNT_MAX_BYTES+8000);}catch{return err('invalid_body',400);}if(!b)return err('invalid_body',400);
+   let b:Record<string,unknown>|null;try{b=await body(request,a==='audience'?256:a==='feedback-save'?4096:a.startsWith('feedback-')?2048:policy&&a==='start'?8192:ACCOUNT_MAX_BYTES+8000);}catch{return err('invalid_body',400);}if(!b)return err('invalid_body',400);
    if(a==='start'){
     if(policy){const allowed=await policy.authorizeStart(request,b,now);if(allowed==='invalid')return err('challenge_failed',400);if(allowed==='limited')return err('rate_limited',429);if(allowed!=='ok')return err('unavailable',503);}
     const browser=random(),state=random(),nonce=random(),verifier=random();
@@ -179,6 +183,6 @@ export function createAccountHandler(cfg:AccountConfig){
    if(!await cfg.store.update(session.account_id,revision,next,now,sh)){if(policy)await policy.onOutcome('conflict',now);return err('conflict',409);}
    if(policy){await policy.onOutcome(a as 'sync'|'import'|'status'|'remove',now);await policy.onActivity(session.account_id,now);}
    return json({ok:true,data:{...next,revision:revision+1} satisfies AccountView,context,canDelete:now-session.created_at<=900});
-  }catch{return err('unavailable',503);}
+  }catch(e){if(e instanceof FeedbackExportConflict)return err('session_changed',409);if(e instanceof FeedbackExportLimit)return err('export_limit',413);return err('unavailable',503);}
  };
 }

@@ -4,7 +4,8 @@ export const FEEDBACK_ANSWERS=['yes','qualified','no'] as const;
 export const FEEDBACK_TOPICS=['course','markings','aid','atmosphere','access','info'] as const;
 export type Answer=typeof FEEDBACK_ANSWERS[number];
 export type Topic=typeof FEEDBACK_TOPICS[number];
-export type FeedbackEntryInput={edition:string;snapshotVersion:string;course:string|null;answer:Answer;strength:Topic|null;improve:Topic|null;policyVersion:typeof FEEDBACK_POLICY_VERSION;declaration:true;consent:true;revision:number;generation:string|null;createEpoch:number};
+export type FeedbackIdentity={year:number;row:number;date:string;title:string;place:string;region:string};
+export type FeedbackEntryInput={source:FeedbackIdentity;edition:string;snapshotVersion:string;course:string|null;answer:Answer;strength:Topic|null;improve:Topic|null;policyVersion:typeof FEEDBACK_POLICY_VERSION;declaration:true;consent:true;revision:number;generation:string|null;createEpoch:number};
 export type FeedbackWithdrawal={edition:string;revision:number;generation:string};
 const exact=(v:unknown,keys:string[]):Record<string,unknown>|null=>{
  if(!v||typeof v!=='object'||Array.isArray(v))return null;
@@ -14,9 +15,15 @@ export const isFeedbackId=(x:unknown):x is string=>typeof x==='string'&&/^[A-Za-
 export const isAnswer=(x:unknown):x is Answer=>typeof x==='string'&&(FEEDBACK_ANSWERS as readonly string[]).includes(x);
 export const isTopic=(x:unknown):x is Topic=>typeof x==='string'&&(FEEDBACK_TOPICS as readonly string[]).includes(x);
 export const rev=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=0&&x<Number.MAX_SAFE_INTEGER;
+export function parseFeedbackIdentity(v:unknown):FeedbackIdentity|null{
+ const x=exact(v,['year','row','date','title','place','region']);
+ if(!x||!Number.isInteger(x.year)||Number(x.year)<2026||Number(x.year)>2099||!Number.isInteger(x.row)||Number(x.row)<2||Number(x.row)>999999||typeof x.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x.date)||x.date.slice(0,4)!==String(x.year)||typeof x.title!=='string'||!x.title||[x.title,x.place,x.region].some(v=>typeof v!=='string'||v.length>300))return null;
+ const n=Date.parse(x.date+'T00:00:00Z');if(!Number.isFinite(n)||new Date(n).toISOString().slice(0,10)!==x.date)return null;
+ return x as FeedbackIdentity;
+}
 export function parseFeedbackEntry(v:unknown):FeedbackEntryInput|null{
- const x=exact(v,['edition','snapshotVersion','course','answer','strength','improve','policyVersion','declaration','consent','revision','generation','createEpoch']);
- if(!x||!isFeedbackId(x.edition)||!isFeedbackId(x.snapshotVersion)||!(x.course===null||isFeedbackId(x.course))||!isAnswer(x.answer)||!(x.strength===null||isTopic(x.strength))||!(x.improve===null||isTopic(x.improve))||x.policyVersion!==FEEDBACK_POLICY_VERSION||x.declaration!==true||x.consent!==true||!rev(x.revision)||!rev(x.createEpoch)||(x.revision===0?x.generation!==null:!isFeedbackId(x.generation)))return null;
+ const x=exact(v,['source','edition','snapshotVersion','course','answer','strength','improve','policyVersion','declaration','consent','revision','generation','createEpoch']);
+ if(!x||!parseFeedbackIdentity(x.source)||!isFeedbackId(x.edition)||!isFeedbackId(x.snapshotVersion)||!(x.course===null||isFeedbackId(x.course))||!isAnswer(x.answer)||!(x.strength===null||isTopic(x.strength))||!(x.improve===null||isTopic(x.improve))||x.policyVersion!==FEEDBACK_POLICY_VERSION||x.declaration!==true||x.consent!==true||!rev(x.revision)||!rev(x.createEpoch)||(x.revision===0?x.generation!==null:!isFeedbackId(x.generation)))return null;
  return x as FeedbackEntryInput;
 }
 export function parseFeedbackWithdrawal(v:unknown):FeedbackWithdrawal|null{

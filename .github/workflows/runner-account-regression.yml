@@ -62,7 +62,9 @@ jobs:
           PUBLIC_STK_GUIDED_DEFAULT: 'true'
         run: npm run build
       - name: Isolated feedback browser regressions (SL/EN, mobile and desktop)
-        run: node tests/account/feedback.browser.mjs
+        run: |
+          node tests/account/feedback.browser.mjs
+          node tests/account/feedback-guest-mode.browser.mjs
 
       - name: Build owner-only feedback candidate (public acquisition OFF)
         env:
@@ -72,4 +74,6 @@ jobs:
       - name: Feedback owner rights with public acquisition OFF
         env:
           STK_TEST_FEEDBACK_OWNER_ONLY: '1'
-        run: node tests/account/feedback.browser.mjs
+        run: |
+          node tests/account/feedback.browser.mjs
+          node tests/account/feedback-guest-mode.browser.mjs

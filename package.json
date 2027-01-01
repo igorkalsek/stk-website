@@ -20,7 +20,7 @@
     "test:browser:nearby-private": "playwright test --config playwright.dev056.config.ts",
     "test:browser:nearby-release": "playwright test --config playwright.dev056-release.config.ts",
     "nearby:coverage": "tsc src/finder/nearby-production-index.ts src/utils-event-detail.ts src/utils-date.ts --outDir .cache/nearby-audit --module ES2022 --target ES2022 --moduleResolution Bundler --skipLibCheck && node scripts/dev056-nearby-coverage.mjs",
-    "test:account-public": "tsc src/build-env.d.ts src/server/account/public-account.ts src/lib/stkAnalytics.ts functions/api/runner-account.ts --outDir .cache/account-test --module ES2022 --target ES2022 --moduleResolution Bundler --skipLibCheck && node --test tests/account/public-account.test.mjs tests/account/feedback.test.mjs",
+    "test:account-public": "tsc src/build-env.d.ts src/server/account/public-account.ts src/lib/stkAnalytics.ts functions/api/runner-account.ts --outDir .cache/account-test --module ES2022 --target ES2022 --moduleResolution Bundler --skipLibCheck && node --test tests/account/public-account.test.mjs tests/account/feedback.test.mjs tests/account/feedback-stabilization.test.mjs",
     "test:account-public:browser": "node tests/account/public-account.browser.mjs"
   },
   "dependencies": {

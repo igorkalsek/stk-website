@@ -20,7 +20,7 @@ CREATE TABLE feedback_snapshot (
  year INTEGER NOT NULL CHECK(year BETWEEN 2026 AND 2099),
  master_row INTEGER NOT NULL CHECK(master_row>=2),
  title TEXT NOT NULL,
- event_date TEXT NOT NULL,
+ event_date TEXT NOT NULL CHECK(date(event_date,'+0 days') IS NOT NULL AND date(event_date,'+0 days')=event_date AND substr(event_date,1,4)=CAST(year AS TEXT)),
  event_place TEXT NOT NULL,
  event_region TEXT NOT NULL,
  sealed INTEGER NOT NULL DEFAULT 0 CHECK(sealed IN (0,1)),
@@ -43,7 +43,7 @@ CREATE TABLE feedback_alias (
  year INTEGER NOT NULL CHECK(year BETWEEN 2026 AND 2099),
  master_row INTEGER NOT NULL CHECK(master_row>=2),
  title TEXT NOT NULL,
- event_date TEXT NOT NULL,
+ event_date TEXT NOT NULL CHECK(date(event_date,'+0 days') IS NOT NULL AND date(event_date,'+0 days')=event_date AND substr(event_date,1,4)=CAST(year AS TEXT)),
  event_place TEXT NOT NULL,
  event_region TEXT NOT NULL,
  proof_url TEXT NOT NULL CHECK(length(proof_url)>0),
@@ -151,8 +151,9 @@ CREATE TRIGGER feedback_release_guard BEFORE INSERT ON feedback_release
   SELECT 1 FROM feedback_edition e JOIN feedback_snapshot s ON s.edition_uid=e.edition_uid AND s.snapshot_version=e.current_snapshot
   JOIN feedback_entry f ON f.edition_uid=e.edition_uid AND f.snapshot_version=s.snapshot_version
   WHERE e.edition_uid=NEW.edition_uid AND e.current_snapshot=NEW.snapshot_version AND e.data_version=NEW.data_version AND e.state='closed'
-  AND e.closes_at<=NEW.published_at AND e.completed_at<=NEW.published_at AND e.verified_at<=NEW.published_at AND e.verified_until>=NEW.valid_until AND s.sealed=1
+  AND e.closes_at<=NEW.published_at AND e.completed_at<=NEW.published_at AND e.verified_at>=e.completed_at AND e.verified_at<=NEW.published_at AND e.verified_until>=NEW.valid_until AND s.sealed=1
   AND f.state='accepted' AND f.policy_version=NEW.policy_version AND f.expires_at>NEW.published_at
+  AND NOT EXISTS(SELECT 1 FROM feedback_entry bad WHERE bad.edition_uid=e.edition_uid AND bad.snapshot_version=s.snapshot_version AND bad.state='accepted' AND (bad.created_at<e.opens_at OR bad.updated_at>=e.closes_at OR bad.updated_at>NEW.published_at OR bad.created_at>bad.updated_at))
   AND NOT EXISTS(SELECT 1 FROM feedback_entry old WHERE old.edition_uid=e.edition_uid AND old.snapshot_version=s.snapshot_version AND old.state='accepted' AND old.expires_at<=NEW.published_at)
   GROUP BY e.edition_uid HAVING count(*)>=20 AND SUM(f.answer='yes')>=5 AND count(*)-SUM(f.answer='yes')>=5 AND MIN(f.expires_at)>=NEW.valid_until
  )
