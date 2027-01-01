@@ -318,3 +318,11 @@
  .mr-guided .runner-account-preview[data-account-state="guest"] [data-account-controls] .runner-primary{width:auto;padding-inline:.65rem}
  .mr-guided .sp-save>.button{font-size:.77rem;padding-inline:.45rem}
 }
+
+/* Empty season: one clear achievement action, not empty statistics. */
+.mr-guided .ms-first-season{min-height:180px;align-items:center;background:linear-gradient(90deg,#103e48ee 12%,#14564fd9 63%,#103e4877),url('/images/obzorje/C900.webp') center 53%/cover}
+.mr-guided .ms-first-season p{max-width:48ch;color:#fff;line-height:1.55;margin:.55rem 0 1rem}
+.mr-guided .ms-first-season .button-primary{min-height:44px}
+@media(max-width:700px){.mr-guided .ms-first-season{min-height:0;padding:20px}}
+
+.mr-guided .ms-first-credit{display:block;color:#fff;font-size:.73rem;margin-top:8px;width:fit-content}

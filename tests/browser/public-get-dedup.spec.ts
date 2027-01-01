@@ -2,12 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 
 const API = 'https://stk-master-api.igor-kalsek.workers.dev';
 const baseline = process.env.STK_GET_BASELINE === '1';
-const race = (year: string, title = `Test ${year}`) => ({ row: '37', leto: year, datum: `${year}-12-20`, naziv_prireditve: title, kraj: 'Ljubljana', regija: 'Osrednjeslovenska', status_dogodka: 'potrjeno', vidno_v_javnem_koledarju: 'DA' });
+const race = (year: string, title = `Test ${year}`, day='20') => ({ row: '37', leto: year, datum: `${year}-12-${day}`, naziv_prireditve: title, kraj: 'Ljubljana', regija: 'Osrednjeslovenska', status_dogodka: 'potrjeno', vidno_v_javnem_koledarju: 'DA' });
 const saved = (years: string[]) => ({ version: 2, races: years.map(year => ({ version: 2, eventId: 'r000037', year, date: `${year}-12-20`, title: `Test ${year}`, status: 'following' })) });
 
 async function setup(page: Page, years: string[]) {
   const requests: string[] = [];
-  const control = { failure: '', title: '', holdMaster: null as Promise<void> | null, holdAdditional: null as Promise<void> | null };
+  const control = { failure: '', title: '', day:'20', holdMaster: null as Promise<void> | null, holdAdditional: null as Promise<void> | null };
   await page.clock.setFixedTime(new Date('2026-10-21T10:00:00Z'));
   await page.addInitScript(state => localStorage.setItem('stkSavedRacesV2', JSON.stringify(state)), saved(years));
   page.on('request', request => {
@@ -28,7 +28,7 @@ async function setup(page: Page, years: string[]) {
       if (control.failure === 'network') return route.abort('failed');
       if (control.failure === '503' || (control.failure === '2027' && year === '2027')) return route.fulfill({ status: 503, json: {} });
       if (control.failure === 'json') return route.fulfill({ contentType: 'application/json', body: '{' });
-      return route.fulfill({ json: { data: [race(year, control.title || undefined)] } });
+      return route.fulfill({ json: { data: [race(year, control.title || undefined,control.day)] } });
     }
     if (url.pathname === '/additional') {
       await control.holdAdditional;
@@ -92,10 +92,10 @@ for (const path of ['/', '/en/']) {
     await expect(page.locator('[data-my-stk-content]')).not.toBeEmpty();
     if (failure === 'additional' || failure === '2027') await expect(page.locator('.my-stk-next-card')).toContainText('Test 2026');
     control.failure = '';
-    control.title = 'Fresh response';
+    control.day = '21';
     const before = count('/');
     await change(page);
-    await expect(page.locator('.my-stk-next-card')).toContainText('Fresh response');
+    await expect(page.locator('.my-stk-next-meta')).toContainText(path==='/'?'21. december 2026':'21 December 2026');
     expect(count('/')).toBe(before + 1);
     await page.evaluate(() => {
       const state = JSON.parse(localStorage.getItem('stkSavedRacesV2')!);
@@ -117,9 +117,21 @@ for (const path of ['/', '/en/']) {
     release(); control.holdMaster = null;
     await expect(page.locator('.my-stk-status')).toHaveText(path === '/' ? 'Prijavljen' : 'Registered');
     await page.waitForLoadState('networkidle');
-    control.title = 'New revision';
+    control.day = '22';
     await change(page);
-    await expect(page.locator('.my-stk-next-card')).toContainText('New revision');
+    await expect(page.locator('.my-stk-next-meta')).toContainText(path==='/'?'22. december 2026':'22 December 2026');
+  });
+
+  test(`${path} reused row preserves the original reference on My STK`,async({page})=>{
+    const {control}=await setup(page,['2026']);await page.goto(path);
+    await expect(page.locator('.my-stk-next-card')).toContainText('Test 2026');
+    control.title='Different edition';await change(page);
+    const card=page.locator('.my-stk-next-card');
+    await expect(card.locator('[data-my-stk-edition-conflict]')).toBeVisible();
+    await expect(card).toContainText('Test 2026');
+    await expect(card).not.toContainText('Different edition');
+    await expect(card.locator('.my-stk-countdown,.my-stk-deadline')).toHaveCount(0);
+    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races[0].title)).toBe('Test 2026');
   });
 
   test(`${path} removing all saves while Master is delayed keeps onboarding`, async ({ page }) => {

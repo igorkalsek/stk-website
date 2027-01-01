@@ -1,6 +1,6 @@
 import { personalRaceCalendar } from './utils-race-day.js';
 import { buildEnglishEventDetailPath, buildEventDetailPath, findAmbiguousRaceRows, getStableEventId, mapPublicRaceEvent, pickString, toApiRecords, type PublicRaceEvent } from './utils-event-detail.js';
-import { getSavedRaceKey, SAVED_RACE_STATUSES, type SavedRace, type SavedRaceStatus } from './utils-saved-races.js';
+import { getSavedRaceKey, sameSavedRaceTitle, SAVED_RACE_STATUSES, type SavedRace, type SavedRaceStatus } from './utils-saved-races.js';
 import type { CompletedRaceSnapshot } from './utils-completed-snapshots.js';
 
 export type SavedRaceResolution = {
@@ -34,9 +34,17 @@ export const resolveSavedRaces = (savedRaces: SavedRace[], payloadsByYear: Recor
 
   return savedRaces.map((savedRace) => {
     const key = getSavedRaceKey(savedRace);
-    const event = eventByKey.get(key) ?? null;
+    const candidate = eventByKey.get(key);
+    // A changed title or duplicate row is a saved reference, never a new race.
+    // A same-title date change may be displayed as a possible reschedule, not used
+    // to rewrite the stored edition; repeated titles cannot prove rescheduling.
+    const sameTitle = candidate && sameSavedRaceTitle(savedRace.title,candidate.title);
+    const repeatedTitle = candidate && candidate.date !== savedRace.date &&
+      [...eventByKey.values()].some(e=>e!==candidate&&e.year===candidate.year&&sameSavedRaceTitle(e.title,candidate.title));
+    const conflict = ambiguousKeys.has(key) || Boolean(candidate && (!sameTitle || repeatedTitle));
+    const event = conflict ? null : candidate ?? null;
     const status = event && event.dateValue >= todayValue ? 'upcoming' : 'past-or-unresolved';
-    return { savedRace, event, key, status, ...(ambiguousKeys.has(key) ? { ambiguousMasterIdentity: true as const } : {}) };
+    return { savedRace, event, key, status, ...(conflict ? { ambiguousMasterIdentity: true as const } : {}) };
   });
 };
 

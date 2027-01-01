@@ -2,7 +2,7 @@ import { planFinderYear, planFinderReturn } from './utils-plan-finder-context.js
 import {accountPreviewEnabled,readyRunnerStorage,getRunnerStorage,getRunnerAccount,settleRunnerStorage} from './account/runner-storage.js';
 import { trackCompletionStamp } from './stamp-analytics.js';
 import { trackStkEvent } from './lib/stkAnalytics.js';
-import { savedRaceChangeConfirmation, hasRecordedAchievement, getSavedRaceStatus, isRaceSaved, isSavedRaceStatus, readSavedRaces, removeSavedRaceFromStorage, SAVED_RACE_STATUS_COPY, SAVED_RACE_STATUS_LABELS, setSavedRaceStatusInStorage, toggleSavedRaceInStorage, type MinimalStorage, type SavedRaceInput } from './utils-saved-races.js';
+import { savedRaceChangeConfirmation, hasRecordedAchievement, sameSavedRaceEdition, getSavedRaceStatus, isRaceSaved, isSavedRaceStatus, readSavedRaces, removeSavedRaceFromStorage, SAVED_RACE_STATUS_COPY, SAVED_RACE_STATUS_LABELS, setSavedRaceStatusInStorage, toggleSavedRaceInStorage, type MinimalStorage, type SavedRaceInput } from './utils-saved-races.js';
 import { dispatchSavedRacesChanged } from './saved-races-events.js';
 import { getEventDatePhase, isCompletionAllowed } from './utils-date.js';
 import { ensureCompletedRaceSnapshot, upsertCompletedRaceSnapshot } from './utils-completed-snapshots.js';
@@ -51,6 +51,15 @@ const getRace = (button: HTMLElement): SavedRaceInput | null => {
   const year = button.dataset.eventYear?.trim() ?? '';
   if (!eventId || !/^\d{4}$/.test(year)) return null;
   return { eventId, year, date: button.dataset.eventDate?.trim() ?? '', title: button.dataset.eventTitle?.trim() ?? '' };
+};
+
+const editionConflict = (state:ReturnType<typeof readSavedRaces>['state'],race:SavedRaceInput) =>
+  state.races.some(existing=>existing.year===race.year&&existing.eventId===race.eventId&&!sameSavedRaceEdition(existing,race));
+const showEditionConflict=(control:HTMLElement)=>{
+  const language=getLanguage(control),note=document.createElement('span');
+  note.className='muted-note';note.setAttribute('role','status');note.dataset.savedEditionConflict='true';
+  note.textContent=language==='en'?'The saved race no longer matches this edition. Manage the original in My races.':'Shranjeni tek se ne ujema s to izvedbo. Izvirni zapis uredite v Mojih tekih.';
+  control.parentElement?.querySelector('[data-saved-edition-conflict]')?.remove();control.after(note);
 };
 
 const buttonsForRace = (race: Pick<SavedRaceInput, 'eventId' | 'year'>) => Array.from(document.querySelectorAll<HTMLButtonElement>(`[data-saved-race-button][data-event-id="${CSS.escape(race.eventId)}"][data-event-year="${CSS.escape(race.year)}"]`));
@@ -145,6 +154,7 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
       const clickedRace = getRace(button);
       if (!clickedRace) return;
       const beforeState = readSavedRaces(getStorage()).state;
+      if(editionConflict(beforeState,clickedRace)){showEditionConflict(button);return;}
       const before = isRaceSaved(beforeState, clickedRace);
       const confirmation = before ? savedRaceChangeConfirmation(beforeState, clickedRace, null, getLanguage(button)) : null;
       if (confirmation && !window.confirm(confirmation)) return;
@@ -192,6 +202,7 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
       if (!changedRace) return;
       const beforeState = readSavedRaces(getStorage()).state;
       const beforeStatus = getSavedRaceStatus(beforeState, changedRace);
+      if(editionConflict(beforeState,changedRace)){setControlState(control,beforeStatus);showEditionConflict(control);return;}
       const nextStatus = control.value;
       if (nextStatus === (beforeStatus || '')) return;
       const confirmation = savedRaceChangeConfirmation(beforeState, changedRace, isSavedRaceStatus(nextStatus) ? nextStatus : null, getLanguage(control));

@@ -1621,16 +1621,19 @@ test.describe('season planner', () => {
   test('SL mobile locks a goal, confirms only one replacement, adds races without overwriting status and warns on revisit',async({page})=>{
     const moved={enabled:false};await setupPlanner(page,moved);
     await page.setViewportSize({width:390,height:900});
-    await page.addInitScript(()=>{ if(!localStorage.getItem('stkSavedRacesV2'))localStorage.setItem('stkSavedRacesV2',JSON.stringify({version:2,races:[{version:2,eventId:'r000403',year:'2027',date:'2027-05-22',title:'May Goal',status:'registered'}]})); });
+    await page.addInitScript(()=>{ if(!localStorage.getItem('stkSavedRacesV2'))localStorage.setItem('stkSavedRacesV2',JSON.stringify({version:2,races:[{version:2,eventId:'r000403',year:'2027',date:'2027-05-22',title:'May Goal',status:'registered',plannedKm:20}]})); });
     await page.goto('/moji-teki/');
     await expect(page.getByRole('tab',{name:'Moj načrt',exact:true})).toHaveAttribute('aria-selected','true');
     await page.getByRole('tab',{name:'Načrtovalnik'}).click();
     const planner=page.locator('#my-races-planner-panel');
-    await expect(planner.locator('.sp-race')).toHaveCount(3);
+    await expect(planner.locator('.sp-race')).toHaveCount(2);
+    await expect(planner.locator('.sp-race').filter({hasText:'May Goal'})).toHaveCount(0);
     await expect(planner.getByText('Rok prijave:',{exact:false}).first()).toBeVisible();
+    // Existing registered races are never automatic picks. Explicitly designate the goal.
+    await planner.locator('.sp-quick-goal > summary').click();
+    await planner.getByRole('searchbox',{name:'Poiščite tek po imenu ali kraju'}).fill('May Goal');
+    await planner.getByRole('button',{name:'Zamenjajte glavni tek'}).click();
     const goal=planner.locator('.sp-race').filter({hasText:'May Goal'});
-    await goal.locator('.sp-more summary').click();
-    await goal.getByRole('button',{name:'Določite kot glavni tek'}).click();
     await expect(goal.getByText('Glavni tek',{exact:true})).toBeVisible();
     await expect(goal.getByRole('button',{name:'Zamenjajte',exact:true})).toHaveCount(0);
     const april=planner.locator('.sp-race').filter({hasText:'April Trail'});
@@ -1652,6 +1655,7 @@ test.describe('season planner', () => {
     await expect(planPanel.locator('[data-season-goal]')).toContainText('Glavni tek');
     await expect(planPanel.locator('[data-planned-distance]')).toHaveCount(3);
     const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races);
+    expect(before.find((x:SavedRaceFixture)=>x.eventId==='r000403').plannedKm).toBe(20);
     expect(before.map((x:SavedRaceFixture)=>[x.eventId,x.status]).sort()).toEqual([['r000401','planning'],['r000403','registered'],['r000404','planning']]);
     // The chosen replacement is the race whose date changes.
     await page.route(API_HOST+'/?year=2027',r=>r.fulfill({json:{data:starts.map(x=>x.row==='404'?{...x,datum:'2027-03-27'}:x)}}));

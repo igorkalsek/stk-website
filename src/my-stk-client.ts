@@ -43,6 +43,10 @@ export const enrichMyStkWhenReady = async (
 };
 
 export const renderMyStkNextRace = (nextRace: ReturnType<typeof getNextSavedRace>, language: 'sl' | 'en', todayIso: string, finder: string) => {
+  if(nextRace?.ambiguousMasterIdentity&&!nextRace.event){
+    const en=language==='en',saved=nextRace.savedRace;
+    return '<div class="my-stk-next-title"><span class="action-icon">'+renderActionIcon('notice')+'</span><h3>'+escapeHtml(saved.title)+'</h3></div><p class="my-stk-next-meta">'+escapeHtml(saved.date)+' · <span class="my-stk-status">'+escapeHtml(statusLabel(saved.status,language))+'</span></p><p class="muted-note" data-my-stk-edition-conflict>'+(en?'The saved race no longer matches the calendar. Your original record is preserved.':'Shranjeni tek se ne ujema več s koledarjem. Izvirni zapis je ohranjen.')+'</p><a class="button button-small" href="'+(en?'/en/my-races/':'/moji-teki/')+'?year='+escapeHtml(saved.year)+'">'+(en?'Open plan':'Odprite načrt')+'</a>';
+  }
   if (!nextRace?.event) return `<p>${language === 'en' ? 'You do not have a next race yet.' : 'Nimate še naslednjega teka.'}</p><a href="${finder}">${language === 'en' ? 'Find your next race' : 'Poiščite naslednji tek'}</a>`;
   const event = nextRace.event;
   const raceDay = raceDayEligible(nextRace,todayIso);
@@ -96,7 +100,7 @@ export const initMyStk = async (root = document) => {
   const visitedRegionCount = getSloveniaMapRegions(regions, language).filter((region) => region.visited).length;
   const summary = getSeasonSummary(items, seasonYear);
   const achievements = getSeasonAchievements(items, seasonYear);
-  const nextRace = getNextSavedRace(sortByRaceDayDate(items.filter(item=>personalUpcomingRace(item,todayIso)).map(item=>({...item,status:'upcoming' as const}))));
+  const nextRace = getNextSavedRace(sortByRaceDayDate(items.filter(item=>personalUpcomingRace(item,todayIso)).map(item=>({...item,status:'upcoming' as const})))) ?? items.find(item=>item.ambiguousMasterIdentity&&item.savedRace.status!=='completed'&&item.savedRace.date>=todayIso) ?? null;
   const nomad = achievements.find((item) => item.key === 'nomad')!;
   const totalRegions = 12;
   const regionalCopy = visitedRegionCount === 0

@@ -49,3 +49,12 @@ test('guest transfer fills missing groups only; recommendation explains alternat
 test('default release can be enabled without parameter while explicit legacy override remains available',()=>{
  assert.equal(guidedMyRaces('',true),true);assert.equal(guidedMyRaces('?guided=0',true),false);assert.equal(guidedMyRaces('',false),false);assert.equal(guidedMyRaces('?guided=1',false),true);
 });
+
+test('family-only and mixed guest wishes transfer to an unconfigured profile, but not over established choices',()=>{
+ const family={...empty,familyFriendly:true,active:true};
+ assert.deepEqual(mergeMissingPreferences(empty,family),family);
+ const mixed={...family,surfaceCategories:['trail']};
+ assert.deepEqual(mergeMissingPreferences(empty,mixed),mixed);
+ const account={...empty,surfaceCategories:['road'],active:true};
+ assert.deepEqual(mergeMissingPreferences(account,mixed),account);
+});

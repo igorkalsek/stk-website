@@ -1,3 +1,4 @@
+import { getDisplayEventTitle } from './utils-events.js';
 import { parseRaceDistancesKm } from './utils-distance-filter.js';
 
 export const SAVED_RACES_STORAGE_KEY = 'stkSavedRacesV2';
@@ -26,6 +27,12 @@ export const SAVED_RACE_STATUS_COPY = {
 const emptyState = (): SavedRacesState => ({ version: 2, races: [] });
 const cleanText = (value: unknown, maxLength = 200) => typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
 export const getSavedRaceKey = (race: Pick<SavedRace, 'year' | 'eventId'>) => `${race.year}:${race.eventId}`;
+// Row keys locate an edition, but never by themselves establish its identity.
+export const sameSavedRaceTitle = (a: string, b: string) =>
+  Boolean(a.trim() && b.trim() && getDisplayEventTitle(a).normalize('NFC') === getDisplayEventTitle(b).normalize('NFC'));
+export const sameSavedRaceEdition = (a: Pick<SavedRace,'year'|'eventId'|'date'|'title'>, b: Pick<SavedRace,'year'|'eventId'|'date'|'title'>) =>
+  getSavedRaceKey(a) === getSavedRaceKey(b) && a.date === b.date && sameSavedRaceTitle(a.title,b.title);
+export const isPlanCommitment = (race: Pick<SavedRace,'status'>) => race.status === 'planning' || race.status === 'registered';
 export const isSavedRaceStatus = (value: unknown): value is SavedRaceStatus => typeof value === 'string' && SAVED_RACE_STATUSES.includes(value as SavedRaceStatus);
 
 const validateIdentity = (record: Record<string, unknown>) => {

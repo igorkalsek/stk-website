@@ -13,9 +13,9 @@ import { parseFinderUrlState } from './utils-finder-url-state.js';
 import { getSavedRaceDetailPath } from './utils-my-races.js';
 import { buildMasterApiPath, isSupportedPublicYear, SUPPORTED_PUBLIC_YEARS, type PublicYear } from './utils-public-year.js';
 import { buildRegistrationDeadlineViews } from './utils-registration-deadlines.js';
-import { buildPlannerPlan, monthlyPlannerPool, monthlyPlannerPreferences, plannerCommitments, plannerMonth, plannerOverlap, plannerAlternatives, plannerDistances, plannerKey, plannerPool, plannerGoalPool, plannerGoalPreferences, plannerPickDistances, plannerDisciplineChoices, plannerPickDate, plannerOrderDate, plannerPicksCompatible, plannerPickReasons, plannerPersonalPreferences, savePlannerRaces, seasonDays, sortPlannerPlan, type PlannerEvent, type PlannerPick, type PlannerPreferences, type PlannerStamp } from './utils-season-planner.js';
+import { buildPlannerPlan, monthlyPlannerPool, monthlyPlannerPreferences, plannerCommitments, planCommitmentDates, plannerMonth, plannerOverlap, plannerAlternatives, plannerDistances, plannerKey, plannerPool, plannerGoalPool, plannerGoalPreferences, plannerPickDistances, plannerDisciplineChoices, plannerPickDate, plannerOrderDate, plannerPicksCompatible, plannerPickReasons, plannerPersonalPreferences, savePlannerRaces, seasonDays, sortPlannerPlan, type PlannerEvent, type PlannerPick, type PlannerPreferences, type PlannerStamp } from './utils-season-planner.js';
 import { raceDayChoices } from './utils-race-day.js';
-import { readSavedRaces, type MinimalStorage } from './utils-saved-races.js';
+import { readSavedRaces, isPlanCommitment, sameSavedRaceEdition, type MinimalStorage } from './utils-saved-races.js';
 import { dispatchSavedRacesChanged } from './saved-races-events.js';
 import { hasExplicitFamilyOffer } from './utils-home-stats.js';
 import { trackStkEvent,trackRunnerFeature } from './lib/stkAnalytics.js';
@@ -40,7 +40,7 @@ const sl={
  overlap:'Isti vikend imate v Načrtu:', savedOverlap:'Nekateri shranjeni teki so isti dan ali isti vikend.',
  pickGoal:'Izberite glavni tek', searchGoal:'Poiščite tek po imenu ali kraju', applyGoal:'Zamenjajte glavni tek', noGoal:'Brez glavnega teka', goalSaved:'Že v Mojih tekih', distance:'Izbrana razdalja', selectRace:'Izberite za načrt', selected:'Izbrano', notSelected:'Ni izbrano', more:'Več dejanj', addOnly:'Dodajte samo ta tek', remove:'Odstranite predlog',
  title:'Predlog sezone', summary:'Izberite teke, ki jih želite dodati v Načrt.', edit:'Prilagodite sezono', make:'Pripravite predlog',
- goal:'Glavni tek', pin:'Določite kot glavni tek', unpin:'Odklenite', replace:'Zamenjajte', details:'Podrobnosti', close:'Zaprite', confirm:'Potrdite zamenjavo', save:(n:number)=>n===0?'Dodajte v načrt':`Dodajte ${n} ${n===1?'tek':n===2?'teka':n<5?'teke':'tekov'} v načrt`, open:'Odprite Načrt', saved:'Izbrani teki so v Načrtu. Njihovi obstoječi statusi se niso spremenili.', errorSave:'Shranjevanje ni uspelo. Preverite nastavitve brskalnika ali prostor za shranjene teke.',
+ goal:'Glavni tek', pin:'Določite kot glavni tek', unpin:'Odklenite', replace:'Zamenjajte', details:'Podrobnosti', close:'Zaprite', confirm:'Potrdite zamenjavo', save:(n:number)=>n===0?'Dodajte v načrt':`Dodajte ${n} ${n===1?'tek':n===2?'teka':n<5?'teke':'tekov'} v načrt`, open:'Odprite Načrt', saved:'Izbrani teki so v Načrtu. Prijavljeni teki ostanejo nespremenjeni.', errorSave:'Shranjevanje ni uspelo. Preverite nastavitve brskalnika ali prostor za shranjene teke.',
  year:'Leto', from:'Od meseca', to:'Do meseca', surface:'Podlaga', region:'Regija', km:'Najdaljša razdalja posameznega teka', bucket:'Razpon razdalje', gap:'Najmanj dni med teki', monthly:'Največ en tek na mesec', family:'Vsaj en družinam prijazen tek', query:'Iskalni izraz', all:'Vse', any:'Brez omejitve', length:'Razdalja ni objavljena',
  interval:'Razmik med teki', day:'dni', deadline:'Rok prijave', early:'Rok za cenejšo prijavo', expired:' (potekel)', noDeadline:'Rok ni objavljen', failedDeadline:'Rok trenutno ni preverljiv', note:'To ni prijava na tek.',
  loading:'Nalagamo potrjene teke …', error:'Koledarja ni bilo mogoče naložiti. Poskusite znova.', retry:'Poskusite znova', noMatch:'Ni tekov, ki bi ustrezali vsem željam. Poskusite razširiti obdobje, regijo ali razdaljo.', partial:'Za te želje je na voljo manj kot tri teke. Pogojev nismo spremenili.', invalid:'Končni mesec ne more biti pred začetnim.', anchorBlocked:'Glavni tek ne ustreza novim željam. Najprej ga odklenite ali ohranite prejšnje želje.',
@@ -56,7 +56,7 @@ const en:typeof sl={
  inPlan:'Already in Plan', emptyMonth:'No matching race', pastMonth:'This month has passed',
  overlap:'Already in Plan that weekend:', savedOverlap:'Some saved races fall on the same day or weekend.',
  pickGoal:'Choose a goal race', searchGoal:'Search by name or place', applyGoal:'Change goal race', noGoal:'No goal race', goalSaved:'In My races', distance:'Selected distance', selectRace:'Select for plan', selected:'Selected', notSelected:'Not selected', more:'More actions', addOnly:'Add only this race', remove:'Remove suggestion',
- title:'Season suggestions',summary:'Pick races that fit together.',edit:'Customize your season',make:'Build plan',goal:'Goal race',pin:'Make goal race',unpin:'Unlock',replace:'Replace',details:'Details',close:'Close',confirm:'Confirm replacement',save:(n:number)=>n===0?'Add to plan':`Add ${n} ${n===1?'race':'races'} to plan`,open:'View saved races',saved:'Plan saved. Previously saved races were not changed.',errorSave:'Could not save. Check browser storage or the saved-race limit.',
+ title:'Season suggestions',summary:'Pick races that fit together.',edit:'Customize your season',make:'Build plan',goal:'Goal race',pin:'Make goal race',unpin:'Unlock',replace:'Replace',details:'Details',close:'Close',confirm:'Confirm replacement',save:(n:number)=>n===0?'Add to plan':`Add ${n} ${n===1?'race':'races'} to plan`,open:'View saved races',saved:'Plan saved. Registered races were not changed.',errorSave:'Could not save. Check browser storage or the saved-race limit.',
  year:'Year',from:'From month',to:'To month',surface:'Surface',region:'Region',km:'Maximum km',bucket:'Distance range',gap:'Minimum days between races',monthly:'At most one race a month',family:'At least one family-friendly race',query:'Search term',all:'Any',any:'No limit',length:'Distance not published',
  interval:'Days between races',day:'days',deadline:'Registration deadline',early:'Early entry deadline',expired:' (passed)',noDeadline:'No published deadline',failedDeadline:'Deadline currently unavailable',note:'This does not register you for a race.',
  loading:'Loading confirmed races …',error:'The calendar could not be loaded. Please try again.',retry:'Try again',noMatch:'No races match all your preferences. Try widening the dates, region or distance.',partial:'Fewer than three races fit. Your preferences were not changed.',invalid:'The last month cannot be before the first.',anchorBlocked:'The goal race does not fit the new preferences. Unlock it first or keep your previous preferences.',
@@ -162,14 +162,24 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
  const commitments=()=>plannerCommitments(catalog?.events??[],pref,savedRaces());
  const suggestionPreferences=()=>monthlyPlannerPreferences(pref,today(),commitments());
  const getPool=()=>plannerPool(catalog?.events??[],pref,today(),savedRaces());
- const goalPool=()=>guided?plannerGoalPool(catalog?.events??[],pref,today()):getPool();
- const goalDistances=(event:PlannerEvent)=>plannerDistances(event,guided?plannerGoalPreferences(pref):pref).filter(k=>!guided||!variableCourseDistance(event,k));
+ const goalPool=()=>(guided?plannerGoalPool(catalog?.events??[],pref,today()):plannerPool(catalog?.events??[],pref,today(),savedRaces().filter(r=>!isPlanCommitment(r)))).filter(p=>{
+   const prior=savedRaces().find(r=>r.year+':'+r.eventId===p.key);
+   return !prior||prior.status!=='completed'&&sameSavedRaceEdition(prior,{year:p.event.year,eventId:p.key.split(':')[1],date:p.event.date,title:p.event.title});
+ });
+ const goalDistances=(event:PlannerEvent)=>{
+   const prior=savedRaces().find(r=>r.year+':'+r.eventId===plannerKey(event));
+   return plannerDistances(event,guided?plannerGoalPreferences(pref):pref).filter(k=>(!guided||!variableCourseDistance(event,k))&&(!prior||prior.status!=='registered'||prior.plannedKm===undefined||prior.plannedKm===k));
+ };
  const distancesFor=(pick:PlannerPick)=>pick.key===anchorKey?goalDistances(pick.event):plannerPickDistances(pick,pref);
- const hasSavedConflict=(p:PlannerPick)=>{const date=plannerPickDate(p);const busyKeys=new Set(savedRaces().filter(r=>r.status==='planning'||r.status==='registered').map(r=>r.year+':'+r.eventId));return !!date&&commitments().some(c=>busyKeys.has(c.key)&&c.key!==p.key&&c.date===date&&!c.dateUnconfirmed);};
- const includeGoal=(pool:PlannerPick[],pinned?:PlannerPick)=>guided&&pinned?[...pool.filter(p=>p.key!==pinned.key),pinned]:pool;
- const validPick=(p:PlannerPick)=>{const current=(p.key===anchorKey&&guided?goalPool():suggestions(getPool())).find(x=>x.key===p.key);return !!current&&(!p.raceDayChoice||plannerDisciplineChoices({...p,event:current.event}).some(c=>c.key===p.raceDayChoice))&&(p.km===null||distancesFor({...current,km:p.km}).includes(p.km))&&!hasSavedConflict(p)&&(!plannerPickDate(p)||plannerOrderDate(p)>=today());};
+ const savedPickConflict=(p:PlannerPick)=>{
+   const r=savedRaces().find(x=>x.year+':'+x.eventId===p.key);
+   return !!r&&(r.status==='completed'||!sameSavedRaceEdition(r,{year:p.event.year,eventId:p.key.split(':')[1],date:p.event.date,title:p.event.title})||r.status==='registered'&&(r.plannedKm!==undefined&&r.plannedKm!==p.km||r.raceDayChoice!==undefined&&r.raceDayChoice!==p.raceDayChoice));
+ };
+ const hasSavedConflict=(p:PlannerPick)=>{const date=plannerPickDate(p);return !!date&&[...planCommitmentDates(catalog?.events??[],savedRaces())].some(([key,dates])=>key!==p.key&&dates.has(date));};
+ const includeGoal=(pool:PlannerPick[],pinned?:PlannerPick)=>pinned?[...pool.filter(p=>p.key!==pinned.key),pinned]:pool;
+ const validPick=(p:PlannerPick)=>{const current=(p.key===anchorKey?goalPool():suggestions(getPool())).find(x=>x.key===p.key);return !!current&&(!p.raceDayChoice||plannerDisciplineChoices({...p,event:current.event}).some(c=>c.key===p.raceDayChoice))&&(p.km===null||distancesFor({...current,km:p.km}).includes(p.km))&&!savedPickConflict(p)&&!hasSavedConflict(p)&&(!plannerPickDate(p)||plannerOrderDate(p)>=today());};
  const suggestions=(pool:PlannerPick[], goal=anchorKey)=>pref.mode==='calendar'
-   ? monthlyPlannerPool(pool,pref,commitments(),new Set(savedRaces().map(r=>r.year+':'+r.eventId)),goal)
+   ? monthlyPlannerPool(pool,pref,commitments(),new Set(savedRaces().filter(r=>r.status!=='following').map(r=>r.year+':'+r.eventId)),goal)
    : pool;
  const canRetainDistance=(event:PlannerEvent,km:number|null)=>{
    const liveDistances=guided&&plannerKey(event)===anchorKey?goalDistances(event):plannerDistances(event,pref);
@@ -189,7 +199,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
  };
  const build=(pool=getPool(), pinned=plan.find(p=>p.key===anchorKey))=>{
    plan=buildPlannerPlan(suggestions(includeGoal(pool,pinned),pinned?.key),suggestionPreferences(),pinned);if(guided&&pinned&&!plan.length)plan=[pinned]; excluded.clear();markAccepted();
-   if(pref.mode==='calendar'&&pinned&&savedRaces().some(r=>r.year+':'+r.eventId===pinned.key))excluded.add(pinned.key);
+   if(pref.mode==='calendar'&&pinned&&savedRaces().some(r=>r.year+':'+r.eventId===pinned.key&&isPlanCommitment(r)))excluded.add(pinned.key);
    snapshots=plan.map(stamp); stale=false; success=false;
  };
  const option=(value:string|number,label:string|number,selected:string|number)=>'<option value="'+text(value)+'"'+(String(value)===String(selected)?' selected':'')+'>'+text(label)+'</option>';
@@ -372,7 +382,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     }else if(reopenCalendar){
       reopenCalendar=false;
       const goal=snapshots.find(s=>s.key===anchorKey), pool=getPool();
-      const anchored=goal&&current(goal)?pool.find(p=>p.key===goal.key):undefined;
+      const anchored=goal&&current(goal)?goalPool().find(p=>p.key===goal.key):undefined;
       if(goal&&(!anchored||goal.date!==anchored.event.date||!canRetainDistance(anchored.event,goal.km)))matchSaved();
       else {build(pool,anchored&&goal?{...anchored,km:goal.km}:undefined);if(!revisit)generated();}
     }else if(snapshots.length)matchSaved();else if(!guided||guidedStep===3){build();if(!revisit)generated();}
@@ -458,7 +468,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
    if(act==='unlock'&&stale){anchorKey='';notice='';render('[data-sp-heading]');return;}
    if(act==='refresh'){
     const pinned=plan.find(p=>p.key===anchorKey), pool=getPool();
-    if(anchorKey&&(!pinned||!guided&&(!pool.some(x=>x.key===anchorKey)||pinned.km!==null&&!plannerDistances(pinned.event,pref).includes(pinned.km)))) { notice=l.anchorBlocked;render('[data-sp-heading]');return; }
+    if(anchorKey&&(!pinned||!guided&&(!goalPool().some(x=>x.key===anchorKey)||pinned.km!==null&&!plannerDistances(pinned.event,pref).includes(pinned.km)))) { notice=l.anchorBlocked;render('[data-sp-heading]');return; }
     notice='';build(pool,pinned);generated();
     if(plan.length)trackStkEvent({event_type:'season_plan_generated',placement:'my_races',runner_mode:getRunnerAccount().mode,results_count:plan.length});
     render('[data-sp-heading]');return;
@@ -551,6 +561,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     if(guided&&next&&distances.length>1&&(!raw||!distances.includes(Number(raw)))){syncGoalDistance(form);form.querySelector<HTMLSelectElement>('[name=goalKm]')?.reportValidity();return;}
     const course=String(values.get('goalCourse')??'');
     const pinned=guided&&next&&raw&&distances.includes(Number(raw))?{...next,km:Number(raw),...(course?{raceDayChoice:course}:{})}:guided&&next&&distances.length===1?{...next,km:distances[0],...(course?{raceDayChoice:course}:{})}:next&&prior&&canRetainDistance(next.event,prior.km)?{...next,km:prior.km}:next;
+    if(guided&&pinned&&savedPickConflict(pinned)){notice=language==='sl'?'Ta tek je že v načrtu. Disciplino uredite na kartici teka.':'This race is already planned. Edit the discipline on its race card.';form.querySelector('[data-sp-error]')?.remove();form.insertAdjacentHTML('beforeend','<p data-sp-error role="alert">'+text(notice)+'</p>');return;}
     if(guided&&pinned&&hasSavedConflict(pinned)){notice=language==='sl'?'Na dan izbrane discipline je že drug tek v načrtu.':'Another race is planned on the selected discipline date.';form.querySelector('[data-sp-error]')?.remove();form.insertAdjacentHTML('beforeend','<p data-sp-error role="alert">'+text(notice)+'</p>');return;}
     anchorKey=pinned?.key??'';if(guided&&pinned){draftGoalKey=pinned.key;draftGoalKm=pinned.km===null?'':String(pinned.km);draftGoalChoice=pinned.raceDayChoice??'';draftGoalQuery=form.querySelector<HTMLInputElement>('[data-sp-goal-search]')?.value??'';}notice='';edit=false;
     if(guided&&guidedStep===2&&pinned){const month=plannerMonth(plannerOrderDate(pinned));pref={...pref,from:Math.max(1,month-3),to:Math.min(12,month+2)};guidedStep=3;build(getPool(),pinned);}else build(pool,pinned);generated();if(anchorKey)excluded.delete(anchorKey);render('[data-sp-heading]');return;

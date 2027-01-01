@@ -193,7 +193,7 @@ for(const [width,language] of [[320,'sl'],[1440,'en']] as const)test('premium gu
 });
 
 test('season map Finder link remains in guided view and returns to selected season',async({page})=>{
- await setup(page);await page.goto('/moji-teki/?year=2026&view=season&guided=1');
+ await setup(page);await page.addInitScript(()=>{if(!localStorage.getItem('stkSavedRacesV2'))localStorage.setItem('stkSavedRacesV2',JSON.stringify({version:2,races:[{version:2,eventId:'r000111',year:'2026',date:'2026-09-10',title:'Past Test Run',status:'completed',completedKm:5}]}));});await page.goto('/moji-teki/?year=2026&view=season&guided=1');
  const link=page.getByRole('link',{name:'Poišči prihodnje teke'});
  await expect(link).toBeVisible();
  await link.click();
@@ -205,14 +205,14 @@ test('season map Finder link remains in guided view and returns to selected seas
  await expect(page.locator('[data-my-races-tab=season]')).toHaveAttribute('aria-selected','true');
 });
 
-test('direct recommendation save keeps following status and production season layout for guests',async({page})=>{
+test('direct recommendation save keeps following status and compact empty season for guests',async({page})=>{
  await setup(page);await page.goto('/moji-teki/?year=2027&guided=1');
  await page.locator('.mg-pref-nudge [data-smart-edit]').click();const d=page.locator('dialog[data-smart-preferences]');
  await d.locator('input[name=surface][value=trail]').check();await d.locator('button[type=submit]').click();
  const save=page.locator('[data-smart-save-race]').first();await expect(save).toBeVisible();await save.click();
  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')||'{"races":[]}').races.map((r:any)=>r.status))).toEqual(['following']);
- await page.locator('[data-my-races-tab=season]').click();await expect(page.locator('.ms-plus .ms-map')).toBeVisible();await expect(page.locator('.ms-plus .ms-achievements')).toBeVisible();
- await expect(page.locator('.ms-plus .ms-history')).toBeVisible();
+ await page.locator('[data-my-races-tab=season]').click();await expect(page.locator('.ms-first-season')).toBeVisible();await expect(page.locator('.ms-plus .ms-map,.ms-plus .ms-achievements,.ms-plus .ms-history')).toHaveCount(0);
+ await expect(page.locator('[data-toggle-past-races]')).toBeVisible();
 });
 
 for(const [width,language] of [[390,'sl'],[1440,'en']] as const)test('release: discipline date, full-year goal choice and archive language continuity '+language,async({page})=>{

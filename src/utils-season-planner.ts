@@ -3,7 +3,7 @@ import { isDisciplineProgrammeLine, isStructuredStartLine } from './utils-race-d
 import { personalRaceCalendar, selectedRaceDayChoice, raceDayChoices, raceDayEditionMatches } from './utils-race-day.js';
 import { isDistanceInRange, parseRaceDistancesKm, type DistanceFilterValue } from './utils-distance-filter.js';
 import { getStableEventId, normalizeFinderSearchText, type PublicRaceEvent } from './utils-event-detail.js';
-import { MAX_SAVED_RACES, SAVED_RACES_STORAGE_KEY, getSavedRaceKey, isSavedRaceStatus, normalizeSavedRaceInput, readSavedRaces, validateSavedRace, type MinimalStorage, type SavedRace } from './utils-saved-races.js';
+import { MAX_SAVED_RACES, SAVED_RACES_STORAGE_KEY, getSavedRaceKey, isPlanCommitment, sameSavedRaceEdition, sameSavedRaceTitle, isSavedRaceStatus, normalizeSavedRaceInput, readSavedRaces, validateSavedRace, type MinimalStorage, type SavedRace } from './utils-saved-races.js';
 import {rankRacesForPreferences, validateRacePreferences, type RacePreferencesV1, type RacePreferenceReasonKey} from './utils-race-preferences.js';
 import type { PublicYear } from './utils-public-year.js';
 
@@ -64,17 +64,15 @@ const preferenceScore=(pick:PlannerPick,pref:PlannerPreferences)=>plannerPickRea
 
 export function plannerPool(events: PlannerEvent[], pref: PlannerPreferences, today: string, saved: SavedRace[]): PlannerPick[] {
   const busy = new Map<string, Set<string>>();
+  const savedByKey=new Map(saved.map(r=>[getSavedRaceKey(r),r]));
   const seen = new Set<string>();
-  const live=new Map(events.map(event=>[plannerKey(event),event]));
-  for (const race of saved) {
-    if (race.year !== pref.year || !['planning','registered'].includes(race.status)) continue;
-    const key=getSavedRaceKey(race),event=live.get(key);
-    const item={savedRace:race,event:event??null,key,status:'upcoming' as const};
-    const date=raceDayEditionMatches(item)?personalRaceCalendar(item,'sl').input?.date??race.date:race.date;
-    const set = busy.get(date) ?? new Set<string>(); set.add(key); busy.set(date, set);
+  for (const [key,dates] of planCommitmentDates(events,saved)) {
+    for(const date of dates){const set=busy.get(date)??new Set<string>();set.add(key);busy.set(date,set);}
   }
   return events.flatMap(event => {
     const key = plannerKey(event);
+    const existing=savedByKey.get(key);
+    if (existing && (existing.status!=='following' || !sameSavedRaceEdition(existing,{year:event.year,eventId:getStableEventId(event),date:event.date,title:event.title}))) return [];
     if (seen.has(key) || event.year !== pref.year || unavailableForAutomaticPlan(event)
         || pref.region && pref.region !== event.region || pref.surface && normalizeFinderSearchText(pref.surface) !== normalizeFinderSearchText(event.surface)
         || pref.query && !normalizeFinderSearchText([event.title,event.place,event.region].join(' ')).includes(normalizeFinderSearchText(pref.query))) return [];
@@ -89,16 +87,58 @@ export function plannerPool(events: PlannerEvent[], pref: PlannerPreferences, to
 
 export function plannerCommitments(events: PlannerEvent[], pref: PlannerPreferences, saved: SavedRace[]) {
   const live = new Map(events.map(event => [plannerKey(event), event]));
-  return saved.filter(race => race.year === pref.year && race.status !== 'completed')
+  return saved.filter(race => race.year === pref.year && isPlanCommitment(race))
     .map(race => {
       const key = getSavedRaceKey(race), event = live.get(key);
       // A reused row must not replace the identity of a saved race.
-      const match = event && normalizeFinderSearchText(event.naziv_prireditve) === normalizeFinderSearchText(race.title) ? event : undefined;
+      const match = event && sameSavedRaceTitle(event.title,race.title) && (event.date===race.date || !events.some(e=>e!==event&&e.year===event.year&&sameSavedRaceTitle(e.title,event.title))) ? event : undefined;
       const item={savedRace:race,event:match??null,key,status:'upcoming' as const};
       const personal=raceDayEditionMatches(item)?personalRaceCalendar(item,'sl'):undefined;
       const date=personal?.input?.date??match?.date??race.date;
       return { key, date, title: race.title, familyFriendly: match?.familyFriendly === true,...(personal?.unresolved?{dateUnconfirmed:true as const}:{}) };
     });
+}
+
+// Shared automatic recommendation rule for the planner, personal cards and
+// season/region discovery. A generic one-click proposal must not offer a race
+// with an uncertain course date or a collision with any actual commitment.
+export function planCommitmentDates(events:PlannerEvent[], saved:SavedRace[]):Map<string,Set<string>> {
+  const live=new Map(events.map(e=>[plannerKey(e),e])), map=new Map<string,Set<string>>();
+  for(const race of saved.filter(isPlanCommitment)){
+    const key=getSavedRaceKey(race),event=live.get(key),dates=new Set<string>();
+    const exact=event&&sameSavedRaceEdition(race,{year:event.year,eventId:getStableEventId(event),title:event.title,date:event.date});
+    if(exact&&event){
+      const item={savedRace:race,event,key,status:'upcoming' as const};
+      const calendar=personalRaceCalendar(item,'sl');
+      if(calendar.selected?.day)dates.add(calendar.selected.day);
+      else {
+        dates.add(event.date);
+        for(const c of raceDayChoices(event,'sl'))if(c.day)dates.add(c.day);
+      }
+    }else {
+      dates.add(race.date);
+      const savedDay=race.raceDayChoice?.split('|')[0];if(savedDay&&/^\d{4}-\d{2}-\d{2}$/.test(savedDay))dates.add(savedDay);
+      if(event&&sameSavedRaceTitle(race.title,event.title))dates.add(event.date);
+    }
+    map.set(key,dates);
+  }
+  return map;
+}
+export function availablePersonalRecommendations(events:PlannerEvent[], saved:SavedRace[], today:string):PlannerEvent[] {
+  const keys=new Set(saved.map(getSavedRaceKey));
+  const busy=new Set([...planCommitmentDates(events,saved).values()].flatMap(dates=>[...dates]));
+  return events.filter(event=>{
+    if(keys.has(plannerKey(event))||event.date<today||unavailableForAutomaticPlan(event)||busy.has(event.date))return false;
+    const distances=parseRaceDistancesKm(event.distances);
+    if(!distances.length)return !event.publicNotes?.split(/\r?\n/).some(isDisciplineProgrammeLine);
+    const eligible=distances.filter(km=>automaticCourseDistance(event,km,cachedChoices(event)));
+    if(!eligible.length)return false;
+    return eligible.every(km=>{
+      const pick=automaticPlannerPick({event,key:plannerKey(event),km},km);
+      const day=plannerPickDate(pick);
+      return !!day&&day>=today&&!busy.has(day);
+    });
+  });
 }
 
 export function monthlyPlannerPreferences(pref: PlannerPreferences, today: string, commitments: ReturnType<typeof plannerCommitments>): PlannerPreferences {
@@ -220,13 +260,21 @@ export function savePlannerRaces(storage: MinimalStorage | null, plan: PlannerPi
     if(keys.size!==raw.races.length)return {ok:false,added:0};
     const additions:SavedRace[]=[];
     const selectedGoal=plan.find(p=>p.key===goalKey);
+    const byKey=new Map<string,SavedRace>(raw.races.map((r:SavedRace)=>[getSavedRaceKey(r),r]));
     const updates=new Map<string,PlannerPick>();
     for(const p of plan){
       if(updates.has(p.key))return {ok:false,added:0};
       if(p.raceDayChoice&&!plannerDisciplineChoices(p).some(c=>c.key===p.raceDayChoice))return {ok:false,added:0};
-      const valid=normalizeSavedRaceInput({eventId:getStableEventId(p.event),year:p.event.year,date:p.event.date,title:p.event.naziv_prireditve,status:'planning',
+      const valid=normalizeSavedRaceInput({eventId:getStableEventId(p.event),year:p.event.year,date:p.event.date,title:p.event.title,status:'planning',
         ...(p.km!==null?{plannedKm:p.km}:{}), ...(p.raceDayChoice?{raceDayChoice:p.raceDayChoice}:{}), ...(p.key===selectedGoal?.key?{seasonGoal:true}:{})});
       if(!valid || getSavedRaceKey(valid)!==p.key)return {ok:false,added:0};
+      const prior=byKey.get(p.key);
+      if(prior){
+        if(!sameSavedRaceEdition(prior,valid)||prior.status==='completed'||prior.completedKm!==undefined||prior.completedTimeSeconds!==undefined)return {ok:false,added:0};
+        // A proposal cannot silently alter a commitment, including one made
+        // after the proposal was generated. Goal designation is metadata only.
+        if(isPlanCommitment(prior)&&!(prior.status==='planning'&&p.key===selectedGoal?.key)&&(prior.plannedKm!==undefined&&prior.plannedKm!==p.km||prior.raceDayChoice!==undefined&&prior.raceDayChoice!==p.raceDayChoice))return {ok:false,added:0};
+      }
       updates.set(p.key,p);
       if(!keys.has(p.key)) additions.push(valid);
     }
@@ -235,17 +283,18 @@ export function savePlannerRaces(storage: MinimalStorage | null, plan: PlannerPi
       const key=getSavedRaceKey(race), pick=updates.get(key);
       if(race.status==='completed'||(!pick&&race.year!==selectedGoal?.event.year))return race;
       const {seasonGoal,plannedKm,raceDayChoice,...base}=race;
+      if(isPlanCommitment(race)&&!(race.status==='planning'&&pick&&key===selectedGoal?.key))return {...race,...(selectedGoal&&key===selectedGoal.key?{seasonGoal:true as const}:selectedGoal&&race.year===selectedGoal.event.year?{seasonGoal:undefined}: {})};
       const km=pick?pick.km:plannedKm;
       const changedDistance=Boolean(pick&&km!==plannedKm);
       const resolved=pick?{savedRace:race,event:pick.event,key,status:'upcoming' as const}:undefined;
       const selected=resolved&&raceDayChoice&&raceDayEditionMatches(resolved)?selectedRaceDayChoice(resolved,raceDayChoices(resolved.event,'sl')):undefined;
       const preserveChoice=Boolean(raceDayChoice&&(!changedDistance||selected?.distance===km));
-      return {...base,...(pick?.raceDayChoice?{raceDayChoice:pick.raceDayChoice}:preserveChoice?{raceDayChoice}:{}),...(km!=null?{plannedKm:km}:{}),...(key===selectedGoal?.key?{seasonGoal:true}:!selectedGoal&&!pick&&seasonGoal?{seasonGoal:true}:{})};
+      return {...base,...(pick&&race.status==='following'?{status:'planning' as const}:{}),...(pick?.raceDayChoice?{raceDayChoice:pick.raceDayChoice}:preserveChoice?{raceDayChoice}:{}),...(km!=null?{plannedKm:km}:{}),...(key===selectedGoal?.key?{seasonGoal:true}:!selectedGoal&&!pick&&seasonGoal?{seasonGoal:true}:{})};
     });
     const next=JSON.stringify({...raw,races:[...additions,...existing]});
     if(next===source)return {ok:true,added:0};
     storage.setItem(SAVED_RACES_STORAGE_KEY,next);
-    return storage.getItem(SAVED_RACES_STORAGE_KEY)===next ? {ok:true,added:additions.length}:{ok:false,added:0};
+    return storage.getItem(SAVED_RACES_STORAGE_KEY)===next ? {ok:true,added:additions.length+raw.races.filter((race:SavedRace)=>race.status==='following'&&updates.has(getSavedRaceKey(race))).length}:{ok:false,added:0};
   }catch{return {ok:false,added:0};}
 }
 

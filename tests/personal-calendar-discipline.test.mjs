@@ -80,9 +80,9 @@ test('saved commitments and same-day advisory follow selected wave without chang
   let raw=JSON.stringify({version:2,races:[r.savedRace]});
   const storage={getItem:k=>k===SAVED_RACES_STORAGE_KEY?raw:null,setItem:(_k,v)=>{raw=v;}};
   const p={key:r.key,event:events[0],km:15};
-  assert.equal(savePlannerRaces(storage,[p]).ok,true);
-  assert.equal(JSON.parse(raw).races[0].raceDayChoice,undefined);
-  assert.equal(JSON.parse(raw).races[0].plannedKm,15);
+  assert.equal(savePlannerRaces(storage,[p]).ok,false);
+  assert.equal(JSON.parse(raw).races[0].raceDayChoice,wave);
+  assert.equal(JSON.parse(raw).races[0].plannedKm,30);
 });
 test('account payload validation preserves the same saved discipline without adding a field or changing edition identity',async()=>{
   const {parseImport}=await import('../.cache/dist-test/account/runner-account-contract.js');
