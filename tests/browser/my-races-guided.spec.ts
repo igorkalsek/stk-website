@@ -157,3 +157,46 @@ for(const [width,language] of [[320,'sl'],[1440,'en']] as const)test('guided Fin
  await page.goto((en?'/en/find-races/':'/iskalnik-tekov/')+'?year=2027');
  await expect(page.locator('[data-plan-finder-context]')).toHaveCount(0);
 });
+
+for(const [width,language] of [[320,'sl'],[1440,'en']] as const)test('premium guided portal retains photo and offers the single relevant action '+language,async({page})=>{
+ await setup(page);await page.setViewportSize({width,height:900});const en=language==='en',path=en?'/en/my-races/':'/moji-teki/';
+ await page.goto(path+'?year=2027&guided=1');
+ const hero=page.locator('.mr-premium-challenge');await expect(hero).toBeVisible();
+ await expect(hero.locator('[data-guided-actions] .mg-action')).toHaveCount(3);
+ expect(await hero.evaluate(e=>getComputedStyle(e).backgroundImage)).toContain('bovec-aerial-thumb.webp');
+ expect(await page.locator('.mr-obzorje-personal').evaluate(e=>getComputedStyle(e,'::before').backgroundImage)).toMatch(/C(?:900|1650)\.webp/);
+ await page.locator('[data-guided-actions] a').click();
+ await page.locator('[data-filter=search]').fill('March Trail');
+ await page.locator('[data-event-row="401"] [data-saved-race-button]').click();
+ await page.locator('[data-feature-hint-link]').click();
+ const saved=page.locator('article.mg-race-card');await expect(saved).toHaveCount(1);
+ await expect(page.locator('.mg-header-facts')).toContainText('1');
+ await expect(page.locator('[data-my-plan-summary]')).toHaveCount(0);
+ await expect(page.locator('.my-races-status-filters')).toBeHidden();
+ await expect(saved.locator('[data-race-day-panel]')).toHaveCount(0);
+ await saved.locator('[data-guided-plan-race]').click();
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races[0].status)).toBe('planning');
+ await expect(saved.locator('[data-guided-plan-race]')).toHaveCount(0);
+ await expect(saved.locator('[data-my-race-status-select]')).toHaveValue('planning');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ const backup=page.locator('[data-my-races-backup] details').first();
+ await expect(backup.locator('summary').first()).toContainText(en?'Export and manage data':'Izvoz in upravljanje podatkov');
+ await backup.locator('summary').first().click();
+ await expect(page.locator('[data-backup-export]')).toBeVisible();
+ // Export event listener remains attached after moving controls into existing disclosure.
+ const downloadPromise=page.waitForEvent('download');await page.locator('[data-download-upcoming-races-ics]').click();
+ const dl=await downloadPromise;expect(dl.suggestedFilename()).toMatch(/\.ics$/);
+});
+
+test('season map Finder link remains in guided view and returns to selected season',async({page})=>{
+ await setup(page);await page.goto('/moji-teki/?year=2026&view=season&guided=1');
+ const link=page.getByRole('link',{name:'Poišči prihodnje teke'});
+ await expect(link).toBeVisible();
+ await link.click();
+ expect(new URL(page.url()).searchParams.get('guided')).toBe('1');
+ expect(new URL(page.url()).searchParams.get('from_season')).toBe('2026');
+ await page.locator('[data-finder-return-season]').click();
+ expect(new URL(page.url()).searchParams.get('guided')).toBe('1');
+ expect(new URL(page.url()).searchParams.get('year')).toBe('2026');
+ await expect(page.locator('[data-my-races-tab=season]')).toHaveAttribute('aria-selected','true');
+});

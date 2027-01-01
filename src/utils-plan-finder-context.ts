@@ -12,10 +12,13 @@ export function planFinderReturn(language: 'sl' | 'en', year: string) {
 
 export function keepPlanFinderContext(href: string, search: string, origin: string) {
   const year = planFinderYear(search);
-  if (!year) return href;
+  const params=new URLSearchParams(search),season=guidedMyRaces(search)?params.get('from_season'):null;
+  const validSeason=season&&/^202[67]$/.test(season)?season:null;
+  if (!year&&!validSeason) return href;
   const url = new URL(href, origin);
   if (url.origin !== origin) return href;
   url.searchParams.set('guided', '1');
-  url.searchParams.set('from_plan', year);
+  if(year)url.searchParams.set('from_plan',year);
+  else if(validSeason)url.searchParams.set('from_season',validSeason);
   return url.pathname + url.search + url.hash;
 }

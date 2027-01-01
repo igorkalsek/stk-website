@@ -535,7 +535,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     let path=buildFinderUrl(locale.finderPath, { ...finderState, year }, window.location.origin);
     if(new URLSearchParams(location.search).get('guided')==='1')path+=(path.includes('?')?'&':'?')+'guided=1';
     path=keepPlanFinderContext(path,location.search,location.origin);
-    return fromSeason&&/^202[67]$/.test(fromSeason)?path+(path.includes('?')?'&':'?')+'from_season='+fromSeason:path;
+    if(fromSeason&&/^202[67]$/.test(fromSeason)){const url=new URL(path,location.origin);url.searchParams.set('from_season',fromSeason);return url.pathname+url.search;}return path;
   };
 
   const syncUrlFromControls = (finderState = getFinderUrlStateForUrl(), push = false) => {
@@ -573,12 +573,12 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     yearLinkElements.forEach((link) => {
       const year = link.dataset.yearLink === '2027' ? '2027' : '2026';
       link.href = buildFinderUrlForYear(locale.finderPath, finderState, year);
-      if(new URLSearchParams(location.search).get('guided')==='1'){const url=new URL(link.href);url.searchParams.set('guided','1');link.href=keepPlanFinderContext(url.href,location.search,location.origin);}
+      if(new URLSearchParams(location.search).get('guided')==='1'){const url=new URL(link.href);url.searchParams.set('guided','1');if(fromSeason&&/^202[67]$/.test(fromSeason))url.searchParams.set('from_season',fromSeason);link.href=keepPlanFinderContext(url.href,location.search,location.origin);}
     });
     languageSwitchLinks.forEach((link) => {
       const targetLanguage = link.getAttribute('hreflang') === 'en' ? 'en' : 'sl';
       link.href = buildFinderUrlForLanguage(finderState, targetLanguage);
-      if(new URLSearchParams(location.search).get('guided')==='1'){const url=new URL(link.href);url.searchParams.set('guided','1');link.href=keepPlanFinderContext(url.href,location.search,location.origin);}
+      if(new URLSearchParams(location.search).get('guided')==='1'){const url=new URL(link.href);url.searchParams.set('guided','1');if(fromSeason&&/^202[67]$/.test(fromSeason))url.searchParams.set('from_season',fromSeason);link.href=keepPlanFinderContext(url.href,location.search,location.origin);}
     });
   };
 

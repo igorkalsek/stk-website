@@ -235,6 +235,8 @@ export const initializeFinderReturnLinks = () => {
   });
 
   const year=planFinderYear(window.location.search);
+  const params=new URLSearchParams(window.location.search),season=params.get('guided')==='1'?params.get('from_season'):null;
+  if(season&&/^202[67]$/.test(season)){const nav=document.querySelector('.event-detail-breadcrumb');if(nav){const back=document.createElement('a');back.className='context-back-link';back.href=planFinderReturn(language,season)+'&view=season';back.textContent=language==='en'?'← Back to My season':'← Nazaj v Mojo sezono';nav.append(back);}}
   if(year){
     const nav=document.querySelector('.event-detail-breadcrumb');
     if(nav){const back=document.createElement('a');back.className='context-back-link';back.dataset.planFinderBack='';back.href=planFinderReturn(language,year);back.textContent=language==='en'?'← Back to My plan':'← Nazaj v Moj načrt';nav.append(back);}
