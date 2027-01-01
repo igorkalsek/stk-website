@@ -27,3 +27,18 @@
  .stk-feedback-own-row h3{margin:0}
  .stk-feedback-prior-link{display:inline-flex;min-height:44px;align-items:center}
  @media(max-width:360px){.stk-feedback-form .stk-feedback-choices label{font-size:.78rem}.stk-feedback-actions{gap:.35rem}}
+.stk-feedback-extras{margin:.75rem 0;border:1px solid #c9d9d4;border-radius:10px;padding:.65rem}
+.stk-feedback-extras summary{cursor:pointer;min-height:32px;font-weight:650}
+.stk-feedback-consent{display:flex;align-items:flex-start;gap:.6rem;line-height:1.35;margin:.65rem 0;font-size:.88rem}
+.stk-feedback-consent input{min-width:20px;min-height:20px}
+.stk-feedback-notice{background:#eef6f2;border-radius:8px;padding:.6rem}
+.stk-feedback-form{box-sizing:border-box}
+.stk-feedback-consent input{accent-color:#104050}
+@media(max-height:600px) and (max-width:500px){
+ .stk-feedback-form{padding:12px}
+ .stk-feedback-form h2{font-size:1.28rem}
+ .stk-feedback-form fieldset,.stk-feedback-extras{margin:.5rem 0}
+ .stk-feedback-extras{padding:.45rem}
+ .stk-feedback-form .stk-feedback-tag{margin:.35rem 0}
+ .stk-feedback-consent{margin:.45rem 0}
+}

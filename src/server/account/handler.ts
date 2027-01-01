@@ -1,4 +1,4 @@
-import {parseFeedbackEntry,parseFeedbackWithdrawal} from '../../feedback/contract.js';
+import {parseFeedbackEntry,parseFeedbackWithdrawal,isFeedbackId} from '../../feedback/contract.js';
 import type {FeedbackStore} from '../feedback/store.js';
 import {classifyRunnerAudience,isRunnerAudienceAction,isRunnerAudienceMode,type RunnerAudienceAction,type RunnerAudienceMode} from '../../account/runner-audience-contract.js';
 import {ProfileStore} from './profile.js';
@@ -26,7 +26,7 @@ export type PublicAccountPolicy={
  policyVersion:string;
  authorizeStart(request:Request,body:Record<string,unknown>,now:number):Promise<'ok'|'invalid'|'limited'|'unavailable'>;
  authorizeWrite(accountId:string,now:number):Promise<boolean>;
- authorizeFeedbackWrite?(accountId:string,now:number):Promise<boolean>;
+ authorizeFeedbackWrite?(accountId:string,now:number):Promise<number>;
  loginAllowed():boolean;
  onLogin(accountId:string,created:boolean,now:number,recordPolicy?:boolean):Promise<void>;
  onActivity(accountId:string,now:number):Promise<void>;
@@ -34,7 +34,7 @@ export type PublicAccountPolicy={
  track?(owner:string,kind:string,now:number):Promise<boolean>;
  trackAudience?(request:Request,kind:RunnerAudienceAction,mode:RunnerAudienceMode,now:number):Promise<boolean>;
 };
-export type AccountConfig={origin:string;store:AccountStore;provider:Provider;subjectSecret:string;localOnly?:boolean;publicPolicy?:PublicAccountPolicy;profile?:ProfileStore;feedback?:FeedbackStore};
+export type AccountConfig={origin:string;store:AccountStore;provider:Provider;subjectSecret:string;localOnly?:boolean;publicPolicy?:PublicAccountPolicy;profile?:ProfileStore;feedback?:FeedbackStore;now?:()=>number};
 export function createAccountHandler(cfg:AccountConfig){
  const secure=cfg.origin.startsWith('https://');
  if(!secure&&!(cfg.localOnly&&/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(cfg.origin)))throw Error('unsafe origin');
@@ -45,7 +45,7 @@ export function createAccountHandler(cfg:AccountConfig){
  const cb=cfg.origin+'/api/runner-account?action=callback';
  return async(request:Request):Promise<Response>=>{
   const u=new URL(request.url);if(u.origin!==cfg.origin||u.pathname!=='/api/runner-account')return err('not_found',404);
-  const a=u.searchParams.get('action')||'session',now=Math.floor(Date.now()/SEC),rawSession=cookie(request,sessionKey);
+  const a=u.searchParams.get('action')||'session',now=cfg.now?cfg.now():Math.floor(Date.now()/SEC),rawSession=cookie(request,sessionKey);
   try{
    if(request.method==='GET'){
     if(a==='callback'){
@@ -94,12 +94,22 @@ export function createAccountHandler(cfg:AccountConfig){
     const session=validToken(rawSession)?await cfg.store.lookup(await hash(rawSession),now):null;
     if(a==='session')return json({ok:true,signedIn:!!session},200,policy&&!session?[hint('',0)]:[]);
     if(!session)return err('sign_in_required',401);
-    if(a==='feedback-mine'&&cfg.feedback)return json({ok:true,feedback:await cfg.feedback.mine(session.account_id,await hash(rawSession),now),context:await hmac(cfg.subjectSecret,'write:'+rawSession)});
+    if(a==='feedback-mine'&&cfg.feedback){
+     const edition=u.searchParams.get('edition'),after=u.searchParams.get('after')||'';
+     if([...u.searchParams.keys()].some(k=>!['action','edition','after'].includes(k))||['edition','after'].some(k=>u.searchParams.getAll(k).length>1)||edition!==null&&!isFeedbackId(edition)||after&&!isFeedbackId(after)||edition&&after)return err('invalid_request',400);
+     const page=await cfg.feedback.mine(session.account_id,await hash(rawSession),now,edition,after);if(!page)return err('session_changed',409);
+     return json({ok:true,feedback:page.items,createEpoch:page.createEpoch,version:page.version,next:page.next,context:await hmac(cfg.subjectSecret,'write:'+rawSession)});
+    }
+    if(a==='feedback-export'&&cfg.feedback)return json({ok:true,feedback:await cfg.feedback.exportMine(session.account_id,await hash(rawSession),now),context:await hmac(cfg.subjectSecret,'write:'+rawSession)});
     if(a==='profile'&&cfg.profile){return json({ok:true,profile:await cfg.profile.read(session.account_id)});}
     if(a!=='data'&&a!=='export')return err('not_found',404);
     const data=await cfg.store.read(session.account_id);if(!data)return err('sign_in_required',401);
     if(policy)await policy.onActivity(session.account_id,now);
-    if(a==='export')return json({ok:true,version:1,races:data.races,snapshots:data.snapshots,...(cfg.profile?{profile:await cfg.profile.read(session.account_id)}:{}),...(cfg.feedback?{feedback:await cfg.feedback.mine(session.account_id,await hash(rawSession),now)}:{})});
+    if(a==='export'){
+     const exportPayload={ok:true,version:1,context:await hmac(cfg.subjectSecret,'write:'+rawSession),races:data.races,snapshots:data.snapshots,...(cfg.profile?{profile:await cfg.profile.read(session.account_id)}:{}),...(cfg.feedback?{feedback:await cfg.feedback.exportMine(session.account_id,await hash(rawSession),now)}:{})};
+     const active=await cfg.store.lookup(await hash(rawSession),cfg.now?cfg.now():Math.floor(Date.now()/SEC));if(active?.account_id!==session.account_id)return err('session_changed',409);
+     return json(exportPayload);
+    }
     return json({ok:true,data,context:await hmac(cfg.subjectSecret,'write:'+rawSession),canDelete:now-session.created_at<=900});
    }
    if(request.method!=='POST')return err('method',405);
@@ -138,15 +148,15 @@ export function createAccountHandler(cfg:AccountConfig){
     if(a==='feedback-save'){
      const x=parseFeedbackEntry(payload);if(!x)return err('invalid_request',422);
      if(!cfg.feedback.collecting)return err('closed',403);
-     if(policy&&(!policy.authorizeFeedbackWrite||!await policy.authorizeFeedbackWrite(session.account_id,now)))return err('rate_limited',429);
+     if(policy){const retry=policy.authorizeFeedbackWrite?await policy.authorizeFeedbackWrite(session.account_id,now):60;if(retry>0){const r=err('rate_limited',429);r.headers.set('Retry-After',String(retry));return r;}}
      const result=await cfg.feedback.save(session.account_id,sh,x,now);
-     if(result!=='ok')return err(result,result==='closed'?403:409);
+     if(typeof result==='string')return err(result,result==='closed'?403:409);return json({ok:true,mutation:result});
     }else{
      const x=parseFeedbackWithdrawal(payload);if(!x)return err('invalid_request',422);
      // Withdrawal must remain available when collection is disabled or write quota is exceeded.
      if(await cfg.feedback.withdraw(session.account_id,sh,x,now)!=='ok')return err('conflict',409);
     }
-    return json({ok:true,feedback:await cfg.feedback.mine(session.account_id,sh,now)});
+    return json({ok:true,withdrawn:true});
    }
    if(a==='logout'){await cfg.store.logout(sh);return json({ok:true},200,[ck(sessionKey,'',0),...(policy?[hint('',0)]:[])]);}
    if(policy&&a!=='delete'&&!await policy.authorizeWrite(session.account_id,now))return err('rate_limited',429);
