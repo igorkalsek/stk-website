@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPlannerPlan, monthlyPlannerPool, monthlyPlannerPreferences, plannerCommitments, plannerOverlap, plannerAlternatives, plannerPool, plannerPickReasons, plannerPersonalPreferences, savePlannerRaces } from '../.cache/dist-test/utils-season-planner.js';
+import { buildPlannerPlan, monthlyPlannerPool, monthlyPlannerPreferences, plannerCommitments, plannerOverlap, plannerAlternatives, plannerPool, plannerPickReasons, plannerPersonalPreferences, availablePersonalRecommendations, savePlannerRaces } from '../.cache/dist-test/utils-season-planner.js';
 import { SAVED_RACES_STORAGE_KEY, readSavedRaces, setSavedRaceStatusInStorage } from '../.cache/dist-test/utils-saved-races.js';
 const ev=(row,date,distances,familyFriendly=false,surface='trail')=>({row:String(row),year:'2027',date,distances,surface,naziv_prireditve:'Test '+row,title:'Test '+row,region:'Goriška',place:'Kraj',familyFriendly});
 const pref={year:'2027',from:3,to:5,surface:'trail',region:'',bucket:'all',maxKm:20,gap:14,monthly:true,family:false,query:''};
@@ -12,7 +12,7 @@ test('matched public pool respects filters, known distance, occupied dates and q
  assert.deepEqual(pool().map(p=>p.event.row),['1','4','2','3']);
  assert.deepEqual(pool({...pref,query:'test 4'}).map(x=>x.event.row),['4']);
  assert.deepEqual(pool(pref,[stamp(9,'registered')]).map(p=>p.event.row),['1','4','2']);
- assert.equal(pool(pref,[stamp(3,'registered')]).at(-1).event.row,'3');
+ assert.ok(!pool(pref,[stamp(3,'registered')]).some(p=>p.event.row==='3'));
  assert.equal(pool({...pref,maxKm:0}).some(x=>x.event.row==='5'&&x.km===null),true);
  assert.equal(plannerPool(events,pref,'2027-04-18',[]).length,1);
 });
@@ -39,7 +39,7 @@ test('saving adds planning races once and preserves existing raw entries and sta
  const storage=memory(JSON.stringify({version:2,races:[existing]}));
  const plan=buildPlannerPlan(pool(),pref);
  assert.deepEqual(savePlannerRaces(storage,plan),{ok:true,added:2});
- assert.deepEqual(JSON.parse(storage.getItem(SAVED_RACES_STORAGE_KEY)).races.at(-1),{...existing,plannedKm:plan.at(-1).km});
+ assert.deepEqual(JSON.parse(storage.getItem(SAVED_RACES_STORAGE_KEY)).races.at(-1),existing);
  const before=storage.getItem(SAVED_RACES_STORAGE_KEY);
  assert.deepEqual(savePlannerRaces(storage,plan),{ok:true,added:0});
  assert.equal(storage.getItem(SAVED_RACES_STORAGE_KEY),before);
@@ -185,4 +185,42 @@ test('a shared 11 km distance keeps the adult course rather than discarding it o
  const plan=buildPlannerPlan(plannerPool([row],pref,'2027-01-01',[]),pref);
  assert.equal(plan[0].raceDayChoice,'2027-04-18|glavni 11');
  assert.deepEqual(recommendationDay(row,11),{day:'2027-04-18',eventStart:false});
+});
+
+test('followed goals become planned and followed months remain available',()=>{
+ const y={...pref,mode:'calendar',from:3,to:3,gap:0};
+ const follow=stamp(1,'following','2027-03-27');
+ const storage=memory(JSON.stringify({version:2,races:[follow]}));
+ assert.equal(plannerCommitments(events,y,[follow]).length,0);
+ const ready=plannerPool(events,y,'2027-01-01',[follow]);
+ const offered=monthlyPlannerPool(ready,y,[],new Set());
+ assert.ok(offered.some(p=>p.key==='2027:r000001'));
+ const goal=offered.find(p=>p.key==='2027:r000001');
+ assert.equal(savePlannerRaces(storage,[goal],goal.key).ok,true);
+ const [race]=readSavedRaces(storage).state.races;assert.equal(race.status,'planning');assert.equal(race.seasonGoal,true);
+});
+test('stale proposal, registered discipline and reused identity fail atomically',()=>{
+ const pick=pool().at(-1), other=pool()[0];
+ for(const race of [{...stamp(3,'registered'),plannedKm:10},{...stamp(3,'planning'),plannedKm:10},{...stamp(3,'following'),title:'Old Different Race',date:'2027-05-21'},{...stamp(3,'completed'),completedKm:10}]){
+   const initial=JSON.stringify({version:2,races:[race]}),storage=memory(initial);
+   assert.equal(savePlannerRaces(storage,[other,pick],other.key).ok,false);
+   assert.equal(storage.getItem(SAVED_RACES_STORAGE_KEY),initial);
+ }
+ const registered={...stamp(3,'registered'),plannedKm:20};
+ const storage=memory(JSON.stringify({version:2,races:[registered]}));
+ assert.equal(savePlannerRaces(storage,[pick],pick.key).ok,true);
+ assert.deepEqual(readSavedRaces(storage).state.races,[{...registered,seasonGoal:true}]);
+});
+test('personal recommendation respects committed dates, not followed dates; restrictions are excluded',()=>{
+ const candidates=[ev(9,'2027-03-27','10'),ev(10,'2027-03-28','10'),{...ev(11,'2027-03-29','10'),publicNotes:'Splošne prijave so zaprte.'},...events];
+ const registered=stamp(1,'registered','2027-03-27');
+ assert.deepEqual(availablePersonalRecommendations(candidates,[registered],'2027-01-01').filter(e=>Number(e.row)>=9).map(e=>e.row),['10']);
+ assert.ok(availablePersonalRecommendations(candidates,[{...registered,status:'following'}],'2027-01-01').some(e=>e.row==='9'));
+});
+
+test('an explicitly selected planned goal can change distance, but a registered one cannot',()=>{
+ const pick=pool().at(-1), prior={...stamp(3,'planning'),plannedKm:10};
+ const storage=memory(JSON.stringify({version:2,races:[prior]}));
+ assert.equal(savePlannerRaces(storage,[pick],pick.key).ok,true);
+ assert.equal(readSavedRaces(storage).state.races[0].plannedKm,20);
 });

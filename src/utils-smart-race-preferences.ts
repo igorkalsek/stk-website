@@ -16,7 +16,7 @@ export function unmatchedPreferenceGroups(p:RacePreferencesV1,keys:RacePreferenc
 }
 // Import only explicitly missing groups. Existing preferences always win until a runner edits them.
 export function mergeMissingPreferences(current:RacePreferencesV1,local:RacePreferencesV1):RacePreferencesV1{
- const next={...current,distanceBuckets:current.distanceBuckets.length?current.distanceBuckets:local.distanceBuckets,surfaceCategories:current.surfaceCategories.length?current.surfaceCategories:local.surfaceCategories,regions:current.regions.length?current.regions:local.regions,familyFriendly:current.familyFriendly};
+ const next={...current,distanceBuckets:current.distanceBuckets.length?current.distanceBuckets:local.distanceBuckets,surfaceCategories:current.surfaceCategories.length?current.surfaceCategories:local.surfaceCategories,regions:current.regions.length?current.regions:local.regions,familyFriendly:current.active?current.familyFriendly:local.familyFriendly};
  return {...next,active:hasMeaningfulRacePreferences(next)};
 }
 export type HabitSuggestion={surface?:RacePreferenceSurfaceCategory;distance?:RacePreferenceDistanceBucket;region?:string;count:number;total:number;kind:'completed'|'saved'};

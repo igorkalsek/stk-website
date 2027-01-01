@@ -38,3 +38,6 @@ try{for(const [width,language] of [[320,'sl'],[390,'sl'],[768,'sl'],[1440,'sl'],
  await p.locator('[data-guided-actions] a').click();await p.locator('[data-race-preferences-panel][data-preferences-state="active"]').waitFor({state:'attached'});assert(await p.locator('input[data-preference-distance="up-to-5"]').isChecked());assert(!(await p.locator('input[data-preference-distance="ultra"]').isChecked()));assert.equal(writes,2);await p.locator('[data-smart-finder-mode=date]').click();assert.equal(writes,2);assert(profile.preferences.active);await p.locator('[data-smart-finder-mode=my-races]').click();assert.equal(writes,2);
  assert.deepEqual(errors,[]);await ctx.close();console.log(language+' '+width+' PASS: account profile, no writes, history consent and season');
 }}finally{await browser.close()}
+
+// Repeat the five targeted post-release audit scenarios on the same isolated candidate.
+await import("./my-races-stabilization.browser.mjs");

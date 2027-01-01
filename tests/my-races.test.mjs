@@ -6,7 +6,7 @@ import { getExportableUpcomingRaceEvents, getStorage, initMyRacesPage, rebuildPr
 import { attachAdditionalDataByMasterRow } from '../.cache/dist-test/utils-additional.js';
 import { getStableEventId } from '../.cache/dist-test/utils-event-detail.js';
 
-const saved = (eventId, year = '2026', date = `${year}-05-10`, title = 'Saved', status = 'following') => ({ version: 2, eventId, year, date, title, status });
+const saved = (eventId, year = '2026', date = `${year}-05-10`, title = 'Testni tek', status = 'following') => ({ version: 2, eventId, year, date, title, status });
 const apiEvent = ({ row = '173', year = '2026', date = `${year}-05-10`, title = 'Testni tek', status = 'potrjeno', visible = 'DA' } = {}) => ({ row, datum: date, naziv_prireditve: title, kraj: 'Kranj', regija: 'Gorenjska', status_dogodka: status, vidno_v_javnem_koledarju: visible, povezava_razpis: 'https://example.com/info', povezava_prijava: 'https://example.com/register' });
 
 describe('my races resolver', () => {
@@ -47,12 +47,12 @@ describe('my races resolver', () => {
   });
 
   it('sorts upcoming resolved races by date', () => {
-    const items = resolveSavedRaces([saved('r000002'), saved('r000001')], { 2026: [apiEvent({ row: '2', date: '2026-09-01' }), apiEvent({ row: '1', date: '2026-03-01' })] }, '2026-01-01');
+    const items = resolveSavedRaces([saved('r000002','2026','2026-09-01','Race B'), saved('r000001','2026','2026-03-01','Race A')], { 2026: [apiEvent({ row: '2', date: '2026-09-01',title:'Race B' }), apiEvent({ row: '1', date: '2026-03-01',title:'Race A' })] }, '2026-01-01');
     assert.deepEqual(sortResolvedSavedRaces(items).map((item) => item.key), ['2026:r000001', '2026:r000002']);
   });
 
   it('rebuilds deterministically from every loaded master and additional year', () => {
-    const races = [saved('r000101', '2026', '2026-08-15'), saved('r000201', '2027', '2027-08-15')];
+    const races = [saved('r000101', '2026', '2026-08-15','Race 2026'), saved('r000201', '2027', '2027-08-15','Race 2027')];
     const payloads = { 2026: [apiEvent({ row: '101', date: '2026-08-15', title: 'Race 2026' })], 2027: [apiEvent({ row: '201', year: '2027', date: '2027-08-15', title: 'Race 2027' })] };
     const row2026 = additional('2026-08-15', 'Race 2026', '2026-07-23', '', 'visoka', '101');
     const row2027 = { ...additional('2027-08-15', 'Race 2027', '2027-08-01', '', 'visoka', '201'), year: '2027', masterSheet: '2027' };
@@ -176,12 +176,12 @@ describe('my races ICS export event selection', () => {
 
   it('excludes completed and past races while including active upcoming statuses and deduplicating', () => {
     const items = resolveSavedRaces([
-      saved('r000171', '2026', '2026-05-08', 'Following saved', 'following'),
-      saved('r000172', '2026', '2026-05-09', 'Planning saved', 'planning'),
-      saved('r000173', '2026', '2026-05-10', 'Registered saved', 'registered'),
-      saved('r000174', '2026', '2026-05-11', 'Completed saved', 'completed'),
-      saved('r000175', '2026', '2025-05-12', 'Past saved', 'following'),
-      saved('r000172', '2026', '2026-05-09', 'Duplicate planning saved', 'planning')
+      saved('r000171', '2026', '2026-05-08', 'Following Export Run', 'following'),
+      saved('r000172', '2026', '2026-05-09', 'Planning Export Trail', 'planning'),
+      saved('r000173', '2026', '2026-05-10', 'Registered Export Race', 'registered'),
+      saved('r000174', '2026', '2026-05-11', 'Completed Export Race', 'completed'),
+      saved('r000175', '2026', '2025-05-12', 'Past Export Race', 'following'),
+      saved('r000172', '2026', '2026-05-09', 'Planning Export Trail', 'planning')
     ], { 2026: [
       apiEvent({ row: '171', date: '2026-05-08', title: 'Following Export Run' }),
       apiEvent({ row: '172', date: '2026-05-09', title: 'Planning Export Trail' }),
@@ -402,4 +402,15 @@ it('does not count planned or unknown race distances as completed kilometres', (
   assert.deepEqual(summarizeMyRaceDistances([planned, completed], 'completedKm'), { km: 10.4, missing: 1 });
   assert.deepEqual(summarizeMyRaceDistances([planned], 'completedKm'), { km: null, missing: 1 });
   assert.deepEqual(summarizeMyRaceDistances([completed], 'plannedKm'), { km: 25, missing: 0 });
+});
+
+it('retains the original record when a row is reused; same-title unique rescheduling is display-only',()=>{
+  const old=saved('r000173','2026','2026-05-10','Original','registered');
+  const original={...old,plannedKm:20};
+  const [mismatch]=resolveSavedRaces([original],{2026:[apiEvent({title:'Different',date:'2026-05-11'})]},'2026-01-01');
+  assert.equal(mismatch.event,null);assert.equal(mismatch.ambiguousMasterIdentity,true);assert.deepEqual(mismatch.savedRace,original);
+  const [postponed]=resolveSavedRaces([original],{2026:[apiEvent({title:'Original',date:'2026-06-11'})]},'2026-01-01');
+  assert.equal(postponed.event.date,'2026-06-11');assert.equal(postponed.savedRace.date,old.date);
+  const [ambiguous]=resolveSavedRaces([original],{2026:[apiEvent({title:'Original',date:'2026-06-11'}),apiEvent({row:'174',title:'Original',date:'2026-05-10'})]},'2026-01-01');
+  assert.equal(ambiguous.event,null);
 });
