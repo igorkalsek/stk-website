@@ -214,3 +214,25 @@ test('direct recommendation save keeps following status and production season la
  await page.locator('[data-my-races-tab=season]').click();await expect(page.locator('.ms-plus .ms-map')).toBeVisible();await expect(page.locator('.ms-plus .ms-achievements')).toBeVisible();
  await expect(page.locator('.ms-plus .ms-history')).toBeVisible();
 });
+
+for(const [width,language] of [[390,'sl'],[1440,'en']] as const)test('release: discipline date, full-year goal choice and archive language continuity '+language,async({page})=>{
+ await setup(page);await page.setViewportSize({width,height:900});const en=language==='en',path=en?'/en/my-races/':'/moji-teki/';
+ const burja={...event(87,'2027-01-09','Tek z Burjo 2027','14.8;23.3;115.1','trail'),opombe_javne:'Program disciplin: Bora Ultra | 115.1 km | 2027-01-09 19:00; Family | 14.8 km | 2027-01-10 10:00; Half | 23.3 km | 2027-01-10 09:30; Half – rekreativno | 23.3 km | 2027-01-11 10:00'};
+ const radenci={...event(999,'2027-05-15','Maraton treh src','42.2'),kraj:'Radenci'};
+ await page.route(API+'/**',r=>r.fulfill({json:{data:new URL(r.request().url()).pathname==='/'?(new URL(r.request().url()).searchParams.get('year')==='2027'?[burja,radenci,...entries]:[older]):[]}}));
+ await page.goto(path+'?year=2027&guided=1');await page.locator('[data-guided-plan]').click();await page.locator('[data-planner-action=guided-mode][data-key=short]').click();
+ await page.locator('[data-sp-goal-search]').fill('Burjo');await page.locator('[name=goalKm]').selectOption('14.8');await page.locator('[data-sp-goal-form] button[type=submit]').click();
+ await expect(page.locator('.sp-anchor time')).toHaveAttribute('datetime','2027-01-10');
+ await page.locator('[data-planner-action=guided-step][data-key="2"]').click();await page.locator('[name=goalKm]').selectOption('23.3');await expect(page.locator('[name=goalCourse]')).toBeVisible();await page.locator('[name=goalCourse]').selectOption('2027-01-11|half – rekreativno');await page.locator('[data-sp-goal-form] button[type=submit]').click();await expect(page.locator('.sp-anchor time')).toHaveAttribute('datetime','2027-01-11');
+ await page.locator('[data-planner-action=guided-step][data-key="2"]').click();await page.locator('[data-sp-goal-search]').fill('Radenci');await expect(page.locator('[name=quickGoal] option:not([hidden]):not([disabled])')).toHaveCount(1);
+ await page.locator('[data-sp-goal-form] button[type=submit]').click();await expect(page.locator('.sp-anchor')).toContainText('Maraton treh src');
+ await page.locator('[data-my-races-tab=season]').click();await page.locator('[data-my-season-year]').selectOption('2026');await expect(page.locator('[data-language-switch]').first()).toHaveAttribute('href',/year=2026/);
+ if(width===390)await page.getByRole('button',{name:'Meni'}).click();await page.locator('[data-language-switch]:visible').first().click();await expect(page.locator('[data-my-season-year]')).toHaveValue('2026');
+});
+
+test('direct archive race profile keeps season context on language change and return',async({page})=>{
+ await setup(page);await page.setViewportSize({width:1440,height:900});await page.goto('/tek/2026/r000257-celjski-mali-maraton/?guided=1&from_season=2026');
+ const l=page.locator('[data-language-switch]:visible').first();await expect(l).toHaveAttribute('href',/from_season=2026/);await l.click();
+ await expect(page.getByRole('link',{name:'← Back to My season'})).toHaveAttribute('href',/year=2026.*view=season/);
+ await page.getByRole('link',{name:'← Back to My season'}).click();await expect(page.locator('[data-my-season-year]')).toHaveValue('2026');
+});

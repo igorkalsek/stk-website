@@ -533,7 +533,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     const urlYear = new URLSearchParams(window.location.search).get('year');
     const year = isSupportedPublicYear(urlYear) ? finderState.year : undefined;
     let path=buildFinderUrl(locale.finderPath, { ...finderState, year }, window.location.origin);
-    if(new URLSearchParams(location.search).get('guided')==='1')path+=(path.includes('?')?'&':'?')+'guided=1';
+    const guidedOverride=new URLSearchParams(location.search).get('guided');if(guidedMyRaces()||guidedOverride==='0')path+=(path.includes('?')?'&':'?')+'guided='+(guidedOverride==='0'?'0':'1');
     path=keepPlanFinderContext(path,location.search,location.origin);
     if(fromSeason&&/^202[67]$/.test(fromSeason)){const url=new URL(path,location.origin);url.searchParams.set('from_season',fromSeason);return url.pathname+url.search;}return path;
   };
@@ -561,7 +561,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     if(guidedFinder)document.querySelectorAll<HTMLAnchorElement>('a[href]').forEach(a=>{const url=new URL(a.href,location.href);if(url.origin===location.origin&&/\/(moji-teki|my-races)\/$/.test(url.pathname)){url.searchParams.set('guided','1');if(!url.searchParams.has('year'))url.searchParams.set('year',activeYear);a.href=url.href;}});
     if (seasonPlannerLink) {
       const params = new URLSearchParams({ view: 'planner', plannerFrom: 'finder', year: activeYear });
-      if(new URLSearchParams(location.search).get('guided')==='1')params.set('guided','1');
+      if(guidedMyRaces())params.set('guided','1');
       for (const key of ['q', 'month', 'region', 'surface', 'distance'] as const) {
         const value = finderState[key];
         if (value && value !== 'all') params.set(key, value);
@@ -573,12 +573,12 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     yearLinkElements.forEach((link) => {
       const year = link.dataset.yearLink === '2027' ? '2027' : '2026';
       link.href = buildFinderUrlForYear(locale.finderPath, finderState, year);
-      if(new URLSearchParams(location.search).get('guided')==='1'){const url=new URL(link.href);url.searchParams.set('guided','1');if(fromSeason&&/^202[67]$/.test(fromSeason))url.searchParams.set('from_season',fromSeason);link.href=keepPlanFinderContext(url.href,location.search,location.origin);}
+      if(guidedMyRaces()){const url=new URL(link.href);url.searchParams.set('guided','1');if(fromSeason&&/^202[67]$/.test(fromSeason))url.searchParams.set('from_season',fromSeason);link.href=keepPlanFinderContext(url.href,location.search,location.origin);}
     });
     languageSwitchLinks.forEach((link) => {
       const targetLanguage = link.getAttribute('hreflang') === 'en' ? 'en' : 'sl';
       link.href = buildFinderUrlForLanguage(finderState, targetLanguage);
-      if(new URLSearchParams(location.search).get('guided')==='1'){const url=new URL(link.href);url.searchParams.set('guided','1');if(fromSeason&&/^202[67]$/.test(fromSeason))url.searchParams.set('from_season',fromSeason);link.href=keepPlanFinderContext(url.href,location.search,location.origin);}
+      if(guidedMyRaces()){const url=new URL(link.href);url.searchParams.set('guided','1');if(fromSeason&&/^202[67]$/.test(fromSeason))url.searchParams.set('from_season',fromSeason);link.href=keepPlanFinderContext(url.href,location.search,location.origin);}
     });
   };
 

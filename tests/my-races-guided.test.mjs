@@ -45,3 +45,7 @@ test('guest transfer fills missing groups only; recommendation explains alternat
  assert.equal(preferenceMatchDistance(match,local),8);
  assert.deepEqual(unmatchedPreferenceGroups(local,match.reasonKeys,'sl'),['druga ali neznana regija']);
 });
+
+test('default release can be enabled without parameter while explicit legacy override remains available',()=>{
+ assert.equal(guidedMyRaces('',true),true);assert.equal(guidedMyRaces('?guided=0',true),false);assert.equal(guidedMyRaces('',false),false);assert.equal(guidedMyRaces('?guided=1',false),true);
+});

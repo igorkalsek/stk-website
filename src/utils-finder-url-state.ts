@@ -1,3 +1,4 @@
+import {guidedMyRaces} from './utils-guided-my-races.js';
 import { keepPlanFinderContext, planFinderYear, planFinderReturn } from './utils-plan-finder-context.js';
 import { findRaceTheme, themeForPath, themePath, type RaceTheme } from './utils-race-themes.js';
 import { getCurrentPublicYear, isSupportedPublicYear, normalizePublicYear } from './utils-public-year.js';
@@ -235,16 +236,21 @@ export const initializeFinderReturnLinks = () => {
   });
 
   const year=planFinderYear(window.location.search);
-  const params=new URLSearchParams(window.location.search),season=params.get('guided')==='1'?params.get('from_season'):null;
+  const params=new URLSearchParams(window.location.search),season=guidedMyRaces()?params.get('from_season'):null;
   if(season&&/^202[67]$/.test(season)){const nav=document.querySelector('.event-detail-breadcrumb');if(nav){const back=document.createElement('a');back.className='context-back-link';back.href=planFinderReturn(language,season)+'&view=season';back.textContent=language==='en'?'← Back to My season':'← Nazaj v Mojo sezono';nav.append(back);}}
   if(year){
     const nav=document.querySelector('.event-detail-breadcrumb');
     if(nav){const back=document.createElement('a');back.className='context-back-link';back.dataset.planFinderBack='';back.href=planFinderReturn(language,year);back.textContent=language==='en'?'← Back to My plan':'← Nazaj v Moj načrt';nav.append(back);}
   }
-  if (!resolved.hasContext) return;
   const targetLanguage = language === 'en' ? 'sl' : 'en';
   const targetDetailPath = root?.dataset.finderLanguageDetailPath;
   if (!targetDetailPath) return;
+  if (!resolved.hasContext) {
+    if(year||season&&/^202[67]$/.test(season))document.querySelectorAll<HTMLAnchorElement>('a[href]').forEach(link=>{
+      const target=new URL(link.href,window.location.origin);if(target.origin===window.location.origin&&target.pathname===targetDetailPath)link.href=keepPlanFinderContext(target.href,window.location.search,window.location.origin);
+    });
+    return;
+  }
   const targetFinderPath = FINDER_PATHS[targetLanguage];
   const themePage = findRaceTheme(resolved.themePage);
   const targetFinderReturn = themePage ? themePath(themePage,targetLanguage) : keepPlanFinderContext(buildFinderUrl(targetFinderPath, resolved.state),window.location.search,window.location.origin);
