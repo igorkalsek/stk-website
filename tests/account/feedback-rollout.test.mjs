@@ -141,3 +141,24 @@ test('scheduled-only retention worker uses audited bounded operator, propagates 
   await assert.rejects(worker.scheduled({},{}),/MAINTENANCE_FAILED/);assert.equal(logs.at(-1).kind,'STK_FEEDBACK_MAINTENANCE_FAILED');assert(logs.every(x=>!Object.keys(x).some(k=>/account|response|token|sql/i.test(k))));
  }finally{t.db.close();}
 });
+
+test('discovery: only exact eligible public identities while collection is ready, no private data, and fail closed',async()=>{
+ const t=setup(),guest=new Map();try {
+  const request=async(env=t.env)=>await t.request(guest,'feedback-discovery',undefined,{env});
+  let r=await request();assert.equal(r.status,200);assert.match(r.headers.get('cache-control'),/no-store/);
+  let result=await r.json();assert.deepEqual(result,{ok:true,items:[t.past],validUntil:t.now+300});
+  assert.equal(guest.size,0);assert.equal((await t.request(guest,'feedback-discovery&extra=1')).status,400);
+  const a=new Map(),context=await t.login(a,'discovery-owner');assert.equal((await t.request(a,'feedback-save',t.draft(context))).status,200);
+  assert.equal((await t.request(a,'track',{kind:'feedback_form_open'})).status,200);
+  assert.equal((await t.request(a,'track',{kind:'feedback_form_open'},{env:{...t.env,STK_FEEDBACK_COLLECT:'false'}})).status,429);
+  assert.equal(t.db.prepare("SELECT total FROM runner_public_daily WHERE kind='public:feature_feedback_form_open'").get().total,1);
+  assert.deepEqual(await(await request()).json(),result);
+  assert.deepEqual((await(await request({...t.env,STK_FEEDBACK_COLLECT:'false'})).json()).items,[]);
+  assert.equal((await request({...t.env,STK_FEEDBACK_STORAGE_READY:'false'})).status,404);
+  t.db.prepare("UPDATE feedback_maintenance SET state='hold' WHERE singleton=1").run();
+  assert.deepEqual((await(await request()).json()).items,[]);
+  t.db.prepare("UPDATE feedback_maintenance SET state='ready' WHERE singleton=1").run();
+  t.setNow(t.now+10000);assert.deepEqual((await(await request()).json()).items,[]);
+  assert.equal(t.db.prepare('select count(*) n from feedback_entry').get().n,1);
+ }finally{t.db.close();}
+});

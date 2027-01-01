@@ -181,8 +181,8 @@ test('season goals are private by edition, validated, CAS protected, survive leg
 test('detailed Moj STK feature relay accepts fixed anonymous member codes and reports separate UTC windows',async()=>{const t=setup(),a=new Map();try{
  t.env.STK_RUNNER_PROFILE_ENABLED='true';const secret='detailed-aggregate-fixture-'.repeat(3);t.env.STK_RUNNER_METRICS_SECRET=secret;
  await t.login(a);const {RUNNER_DETAIL_FEATURES}=await import('../../.cache/account-test/src/account/runner-feature-contract.js');
- assert.equal(RUNNER_DETAIL_FEATURES.length,10);
- for(const kind of RUNNER_DETAIL_FEATURES)assert.equal((await t.request(a,'track',{kind})).status,200);
+ assert.equal(RUNNER_DETAIL_FEATURES.length,11);
+ for(const kind of RUNNER_DETAIL_FEATURES)assert.equal((await t.request(a,'track',{kind})).status,kind==='feedback_form_open'?429:200);
  assert.equal((await t.request(a,'track',{kind:'planner_preview_generated',race:'private'})).status,400);
  assert.equal((await t.request(a,'track',{kind:'anything_private'})).status,429);
  assert.equal((await t.request(new Map(),'track',{kind:'season_result_added'})).status,401);

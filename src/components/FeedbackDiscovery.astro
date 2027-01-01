@@ -1,0 +1,35 @@
+---
+import '../styles/feedback.css';
+interface Props { lang:'sl'|'en'; kind:'home'|'finder' }
+const {lang,kind}=Astro.props, en=lang==='en';
+const enabled=import.meta.env.PUBLIC_STK_FEEDBACK_ENABLED==='true';
+---
+{enabled && (kind==='home' ? <aside class="feedback-promo" data-feedback-discovery={kind} data-feedback-language={lang} hidden aria-label={en?'New: runner feedback':'Novo: izkušnje tekačev'}>
+  <div class="feedback-promo-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11.5a8 8 0 0 1-8 8H5l1.5-3.5A8 8 0 1 1 20 11.5Z"/><path d="m9 11 2 2 4-4"/></svg></div>
+  <div><span class="feedback-promo-kicker">{en?'NEW · RUNNER FEEDBACK':'NOVO · IZKUŠNJE TEKAČEV'}</span><h3>{en?'Your running experience counts':'Vaša tekaška izkušnja šteje'}</h3>
+  <p>{en?'Did you race? Tell us if you would recommend it. Help runners choose and improve future events. Your response stays private for now.':'Ste tekli? Povejte, ali bi tek priporočili. Pomagajte drugim izbrati pravi tek in izboljšati prihodnje prireditve. Vaš odziv za zdaj ostane zaseben.'}</p></div>
+  <a class="button button-small button-primary" data-feedback-discovery-link>{en?'Find your race →':'Poiščite svoj tek →'}</a>
+</aside> : <div class="feedback-finder-control" data-feedback-discovery={kind} data-feedback-language={lang} hidden>
+  <a class="button button-small button-secondary-light" data-feedback-discovery-link>{en?'Races you can review':'Teki za deljenje izkušenj'}</a>
+</div>)}
+<script>
+ import {watchDiscovery,discoveryFinderPath,type Discovery} from '../feedback/discovery.js';
+ document.querySelectorAll<HTMLElement>('[data-feedback-discovery]').forEach(host=>{
+  const link=host.querySelector<HTMLAnchorElement>('[data-feedback-discovery-link]'); if(!link)return;
+  const en=host.dataset.feedbackLanguage==='en';const kind=host.dataset.feedbackDiscovery;
+  let last:Discovery|undefined;const update=(d:Discovery)=>{last=d;
+    const params=new URLSearchParams(location.search), active=kind==='finder'&&params.get('feedback')==='1';
+    const years=d.items.map(i=>i.year).filter(y=>y===2026||y===2027);
+    if(active){
+      const year=params.get('year')==='2027'?2027:2026;
+      host.hidden=false;link.href=(en?'/en/find-races/':'/iskalnik-tekov/')+'?year='+year+'&past=1';
+      link.textContent=en?'Show all past races →':'Prikažite vse pretekle teke →';
+    }else{
+      host.hidden=!years.length;
+      if(years.length)link.href=discoveryFinderPath(en?'en':'sl',Math.max(...years));else link.removeAttribute('href');
+      if(kind==='finder')link.textContent=en?'Races you can review':'Teki za deljenje izkušenj';
+    }
+  };
+  watchDiscovery(update);window.addEventListener('stk:feedback-finder-state',()=>{if(last)update(last);});
+ });
+</script>

@@ -85,6 +85,10 @@ export function createAccountHandler(cfg:AccountConfig){
       return redirect(back+'?account='+(contactUnavailable?'contact-unavailable':'ready'),[ck(browserKey,'',0),ck(sessionKey,token,SESSION),...(policy?[hint('1',SESSION)]:[])]);
      }catch{return redirect(back+'?account=login-failed',[ck(browserKey,'',0)]);}
     }
+    if(a==='feedback-discovery'&&cfg.feedback){
+     if(u.searchParams.size!==1)return err('invalid_request',400);
+     return json({ok:true,...await cfg.feedback.discovery(now)});
+    }
     if(a==='feedback-catalog'&&cfg.feedback){
      const q=u.searchParams, keys=['action','year','row','date','title','place','region'];
      if([...q.keys()].some(k=>!keys.includes(k))||keys.some(k=>q.getAll(k).length!==1))return err('invalid_request',400);

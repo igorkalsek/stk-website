@@ -161,7 +161,7 @@ describe('finder pages share URL state wiring', () => {
       assert.match(page, /const applyPublicSortState = \(finderState: FinderUrlState, preservePersonalSort = true\)/);
       assert.match(page, /sortSelect\.value === 'my-races' &&[\s\S]*finderState\.sort === 'date'/);
       assert.match(page, /sortSelect\.value = finderState\.sort/);
-      assert.match(page, /applyPublicSortState\(finderState\)/);
+      assert.match(page, /applyPublicSortState\(finderState,!finderState\.feedback\)/);
       assert.doesNotMatch(page, /finderState\.sort !== 'date'\) sortSelect\.value/);
     }
   });

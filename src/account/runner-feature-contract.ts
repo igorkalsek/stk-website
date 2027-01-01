@@ -10,7 +10,8 @@ export const RUNNER_DETAIL_FEATURES = [
   'planner_preview_generated',
   'planner_race_replaced',
   'planner_race_accepted',
-  'planner_plan_applied'
+  'planner_plan_applied',
+  'feedback_form_open'
 ] as const;
 export type RunnerDetailFeature = typeof RUNNER_DETAIL_FEATURES[number];
 export const isRunnerDetailFeature = (value:unknown):value is RunnerDetailFeature =>
