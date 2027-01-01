@@ -864,7 +864,7 @@ export const renderSeason = (items: ReturnType<typeof resolveSavedRaces>, availa
     const guidance=!p.completedCount?'<div class="ms-nudge"><strong>'+(en?'Make your first memory':'Zabeležite svoj prvi tek')+'</strong><span>'+(en?'Add a past race to start collecting stamps.':'Dodajte pretekli tek in osvojite prvi žig.')+'</span><button type="button" class="button button-small" data-ms-open-past>'+(en?'Add a race':'Dodajte tek')+'</button></div>':missing?'<div class="ms-nudge"><strong>'+(missingWithResults?(en?'Official results are available':'Uradni rezultati so na voljo'):(en?'Complete your running history':'Dopolnite svojo tekaško zgodovino'))+'</strong><span>'+escapeHtml(missing.savedRace.title)+'</span><button type="button" class="button button-small" data-ms-jump="'+escapeHtml(missing.key)+'">'+(en?'Add result':'Dodajte rezultat')+'</button></div>':'';
     const shortcuts='<nav class="ms-quick-jumps" aria-label="'+(en?'Season shortcuts':'Bližnjice sezone')+'">'+[['achievements',en?'Achievements':'Dosežki','cup'],['milestones',en?'Milestones':'Mejniki','distances'],['results',en?'Results':'Rezultati','notice']].map(([key,label,icon])=>'<button type="button" data-ms-section="'+key+'">'+renderActionIcon(icon as Parameters<typeof renderActionIcon>[0])+'<span>'+label+'</span></button>').join('')+'</nav>';
     const picker='<'+(guidedMyRaces()?'dialog':'section')+' id="my-races-past-picker" class="past-race-picker" data-past-race-picker hidden><label>'+(en?'Search by race name or place':'Poiščite tek po imenu ali kraju')+'<input type="search" data-past-race-search></label><div data-past-race-results></div>'+(guidedMyRaces()?'<button type="button" data-past-close class="button button-secondary-light">'+(en?'Close':'Zaprite')+'</button></dialog>':'</section>');
-    return '<section class="my-season ms-plus" aria-labelledby="my-season-title"><div class="my-season-heading"><div class="my-season-title-group"><h2 id="my-season-title" tabindex="-1">'+(guidedMyRaces()?(en?'My season':'Moja sezona'):(en?'My running Slovenia':'Moja tekaška Slovenija'))+'</h2></div><button class="button button-small button-secondary-light" type="button" data-toggle-past-races aria-expanded="false" aria-controls="my-races-past-picker">'+(en?'Add a past race':'Dodajte pretekli tek')+'</button></div>'+picker+shortcuts+
+    return '<section class="my-season ms-plus" aria-labelledby="my-season-title"><div class="my-season-heading"><div class="my-season-title-group"><h2 id="my-season-title" tabindex="-1">'+(guidedMyRaces()?(en?'My season':'Moja sezona'):(en?'My running Slovenia':'Moja tekaška Slovenija'))+'</h2></div><button class="button button-small button-secondary-light" type="button" data-toggle-past-races aria-expanded="false" aria-controls="my-races-past-picker">'+(en?'Add a completed race':'Dodajte opravljen tek')+'</button></div>'+picker+shortcuts+
     '<section class="ms-hero"><div><span class="ms-kicker">'+(en?'Your season ':'Vaša sezona ')+year+'</span><h3>'+(guidedMyRaces()&&todayIso>=year+'-12-31'?(en?'Season overview':'Povzetek sezone'):p.completedCount?(en?'Your running rhythm':'Vaš tekaški ritem'):(en?'Your new season starts here.':'Vaša nova sezona se začenja.'))+'</h3>'+(guidedMyRaces()?'<div class="mg-season-metrics"><span><strong>'+p.completedCount+'</strong> '+(en?'completed':'opravljenih')+'</span><span><strong>'+(p.totalKm===null?'–':formatMyRaceKm(p.totalKm,language))+'</strong> '+(en?'recorded distance':'zabeležena razdalja')+'</span><span><strong>'+p.regional.size+'/12</strong> '+(en?'regions':'regij')+'</span></div>':'')+'<div class="ms-chart-legend"><span><i></i>'+year+'</span>'+(previous?'<span><i class="ms-legend-previous"></i>'+p.prevYear+' · '+(en?'same period':'enako obdobje')+'</span>':'')+'</div><div class="ms-chart">'+chart+'</div><p class="ms-chartnote">'+escapeHtml(comparison)+(p.knownDateCount<p.completedCount?' · '+p.knownDateCount+'/'+p.completedCount+(en?' with verified date':' s potrjenim datumom'):'')+'</p></div><div class="ms-goal" data-ms-goal-mount><span class="ms-kicker">'+(en?'Your goal':'Vaš cilj')+'</span><p>'+(en?'Preparing your season goal…':'Pripravljamo vaš sezonski cilj …')+'</p></div></section>'+guidance+
     '<section class="ms-card ms-achievements" data-ms-section-target="achievements" aria-labelledby="ms-achievements-heading"><div class="ms-card-head"><div><span class="ms-kicker">'+(en?'Running passport':'Tekaški potni list')+'</span><h3 id="ms-achievements-heading" tabindex="-1">'+(en?'Your achievements':'Vaši dosežki')+'</h3></div><span class="ms-count">'+achievements.filter(a=>a.achieved).length+'/'+achievements.length+'</span></div><div class="achievement-grid ms-achievement-gallery">'+achievementCards.join('')+'</div>'+(p.completedCount?'<button class="button button-small button-secondary-light season-share-summary" type="button" data-season-share-card="summary">'+renderActionIcon('share')+' '+(en?'Share season':'Delite sezono')+'</button>':'')+'</section>'+
     '<div class="ms-grid ms-progress-grid"><section class="ms-card" data-ms-section-target="milestones" aria-labelledby="ms-milestones-heading"><div class="ms-card-head"><div><span class="ms-kicker">'+(en?'Progress':'Tekaški napredek')+'</span><h3 id="ms-milestones-heading" tabindex="-1">'+(en?'Your running milestones':'Vaši tekaški mejniki')+'</h3></div></div><div class="ms-milestone-grid">'+(cards.length?cards.join(''):'<article class="ms-milestone ms-milestone-empty"><span class="ms-kicker">'+(en?'Your milestones':'Vaši mejniki')+'</span><strong>—</strong><small>'+(en?'Complete a race to begin.':'Opravite tek za prvi mejnik.')+'</small></article>')+repeatMarkup+'</div></section><section class="ms-card"><span class="ms-kicker">'+(en?'Your running profile':'Vaš tekaški profil')+'</span><h3>'+(en?'Variety of races':'Raznolikost tekov')+'</h3>'+diversity+'</section></div>'+
@@ -1025,6 +1025,7 @@ export const initMyRacesTabs = (root = document) => {
     if(premiumNext)premiumNext.hidden=selected!=='plan'||!premiumNext.firstElementChild;
     const seasonOverview=root.querySelector<HTMLElement>('[data-mr-season-overview]');if(seasonOverview)seasonOverview.hidden=selected!=='plan'||!seasonOverview.firstElementChild;
     tabs.forEach((tab) => { const active = tab === button; tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1; });
+    if(guidedMyRaces()){root.querySelector<HTMLElement>('.my-races-page')?.setAttribute('data-guided-view',selected);root.querySelectorAll<HTMLAnchorElement>('[data-language-switch]').forEach(a=>{const target=new URL(a.href);if(/\/(moji-teki|my-races)\/$/.test(target.pathname)){target.search=location.search;a.href=target.href;}});}
     document.dispatchEvent(new Event('stk:my-races-tab-changed'));
     if (selected === 'season') {
       const seasonMount = root.querySelector<HTMLElement>('[data-my-season-app]');
@@ -1073,6 +1074,8 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
   const mount = root.querySelector<HTMLElement>('[data-my-races-app]');
   if (!mount) return;
   if(accountPreviewEnabled)await readyRunnerStorage();
+  // Keep the active completion draft intact across background account/data refreshes.
+  if(guidedMyRaces()&&root.querySelector('dialog[data-past-race-picker][open]'))return;
   const isCurrentRender = beginMyRacesRender(mount);
   const language = mount.dataset.language === 'en' ? 'en' : 'sl';
   const guided = guidedMyRaces();
@@ -1158,6 +1161,9 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
   const failedMasterYears = requestCache.failedMasterYears;
   let pastEvents: NonNullable<ReturnType<typeof mapPublicRaceEvent>>[] = [];
   let pastEventsState: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
+  let pickerYear:PublicYear=guided&&selectedYear===todayIso.slice(0,4)&&todayIso.endsWith('-01-01')&&SUPPORTED_PUBLIC_YEARS.includes(String(Number(selectedYear)-1) as PublicYear)?String(Number(selectedYear)-1) as PublicYear:selectedYear;
+  let pastLoadSequence=0;
+  let pastSaving=false;
   // Keep the original lazy-loading contract: changing the season must not
   // fetch an unsaved year's Master or additional data until the picker opens.
   const requiredYears = [...new Set(saved.map((race) => race.year))].filter((year): year is PublicYear => SUPPORTED_PUBLIC_YEARS.includes(year as PublicYear));
@@ -1280,9 +1286,9 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
   const renderPastRacePickerResults = () => {
     const picker = root.querySelector<HTMLElement>('[data-past-race-picker]');
     const resultsMount = picker?.querySelector<HTMLElement>('[data-past-race-results]');
-    if (!picker || !resultsMount) return;
+    if (!picker || !resultsMount || (guided&&resultsMount.querySelector('[data-mg-completed]'))) return;
     if (pastEventsState === 'loading' || pastEventsState === 'idle') { resultsMount.innerHTML = `<p role="status">${escapeHtml(labels.pastLoading)}</p>`; return; }
-    if (pastEventsState === 'error') { resultsMount.innerHTML = `<p class="notice warning">${escapeHtml(labels.pastError)}</p>`; return; }
+    if (pastEventsState === 'error') { resultsMount.innerHTML = `<p class="notice warning">${escapeHtml(labels.pastError)}</p>${guided?'<button type="button" class="button button-secondary-light" data-past-retry>'+(language==='en'?'Try again':'Poskusite znova')+'</button>':''}`; resultsMount.querySelector('[data-past-retry]')?.addEventListener('click',()=>void loadPastEvents()); return; }
     const query = picker.querySelector<HTMLInputElement>('[data-past-race-search]')?.value ?? '';
     const q = query.trim().toLocaleLowerCase(language === 'en' ? 'en' : 'sl-SI');
     if(guided&&!q){resultsMount.innerHTML='<p>'+(language==='en'?'Enter a race name or location.':'Vpišite ime teka ali kraj.')+'</p>';return;}
@@ -1297,14 +1303,15 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
         const search=picker.querySelector<HTMLInputElement>('[data-past-race-search]');
         const kmChoices=[...new Set(parseRaceDistancesKm(event.distances))];
         resultsMount.innerHTML='<section class="mg-past-details"><h3>'+escapeHtml(event.title)+'</h3><p>'+escapeHtml(formatDate(event.date,language))+'</p><form data-mg-completed><label>'+(language==='en'?'Distance (optional)':'Razdalja (neobvezno)')+'<select name="km"><option value="">'+(language==='en'?'Not specified':'Brez izbire')+'</option>'+kmChoices.map(k=>'<option value="'+k+'"'+(kmChoices.length===1?' selected':'')+'>'+formatMyRaceKm(k,language)+'</option>').join('')+'</select></label><label>'+(language==='en'?'Personal time (optional)':'Osebni čas (neobvezno)')+'<input name="time" placeholder="hh:mm:ss" autocomplete="off"></label><p data-mg-completion-error role="status"></p><div class="mg-dialog-actions"><button type="button" class="button button-secondary-light" data-mg-past-back>'+(language==='en'?'Back':'Nazaj')+'</button><button type="submit" class="button button-primary">'+(language==='en'?'Save completed race':'Shranite opravljen tek')+'</button></div></form></section>';
-        resultsMount.querySelector('[data-mg-past-back]')?.addEventListener('click',()=>{renderPastRacePickerResults();search?.focus();});
+        resultsMount.querySelector<HTMLSelectElement>('select[name=km]')?.focus();
+        resultsMount.querySelector('[data-mg-past-back]')?.addEventListener('click',()=>{resultsMount.replaceChildren();renderPastRacePickerResults();search?.focus();});
         resultsMount.querySelector<HTMLFormElement>('form')?.addEventListener('submit',async e=>{
-          e.preventDefault();const form=e.currentTarget as HTMLFormElement,values=new FormData(form),raw=String(values.get('km')||''),km=raw?Number(raw):undefined,seconds=parseCompletedTime(String(values.get('time')||''));const error=form.querySelector<HTMLElement>('[data-mg-completion-error]')!;
+          e.preventDefault();if(pastSaving)return;const form=e.currentTarget as HTMLFormElement,values=new FormData(form),raw=String(values.get('km')||''),km=raw?Number(raw):undefined,seconds=parseCompletedTime(String(values.get('time')||''));const error=form.querySelector<HTMLElement>('[data-mg-completion-error]')!;
           if(!isCurrentRender()||Number.isNaN(seconds)||km!==undefined&&!kmChoices.includes(km)){error.textContent=language==='en'?'Check the entry.':'Preverite vnos.';return;}
           if(readSavedRaces(storage).state.races.length>=MAX_SAVED_RACES&&!isRaceSaved(readSavedRaces(storage).state,race)){error.textContent=language==='en'?'Saved race limit reached.':'Dosežena je omejitev shranjenih tekov.';return;}
-          if(picker instanceof HTMLDialogElement)picker.close();picker.hidden=true;
+          pastSaving=true;picker.querySelectorAll<HTMLInputElement|HTMLSelectElement|HTMLButtonElement>('input,select,button').forEach(b=>b.disabled=true);
           const success=saveRaceStatus(race,'completed',{...(km!==undefined?{completedKm:km}:{}),...(seconds!=null?{completedTimeSeconds:seconds}:{})});
-          const synced=success&&await settleRunnerStorage();if(synced){if(picker instanceof HTMLDialogElement)picker.close();picker.hidden=true;void initMyRacesPage(root);}else {if(picker.isConnected&&picker instanceof HTMLDialogElement){picker.hidden=false;picker.showModal();}if(error.isConnected)error.textContent=language==='en'?'Save not confirmed.':'Shranjevanje ni potrjeno.';}
+          const synced=success&&await settleRunnerStorage();pastSaving=false;if(synced){if(picker instanceof HTMLDialogElement)picker.close();picker.hidden=true;setSeasonYear(event.year as PublicYear);void initMyRacesPage(root);}else {picker.querySelectorAll<HTMLInputElement|HTMLSelectElement|HTMLButtonElement>('input,select,button').forEach(b=>b.disabled=false);if(error.isConnected)error.textContent=language==='en'?'Save not confirmed. Refresh before retrying.':'Shranjevanje ni potrjeno. Pred ponovitvijo osvežite stran.';}
         });return;
       }
       if (saveRaceStatus(race, 'completed')) {
@@ -1320,12 +1327,12 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     const toggle = root.querySelector<HTMLButtonElement>('[data-toggle-past-races]');
     if (!picker || !toggle) return;
     const search = picker.querySelector<HTMLInputElement>('[data-past-race-search]');
-    picker.dataset.pickerYear = selectedYear;
+    picker.dataset.pickerYear = guided?pickerYear:selectedYear;
     if(guided){
       picker.setAttribute('aria-label',language==='en'?'Add a completed race':'Dodajte opravljen tek');
       const select=document.createElement('select');select.setAttribute('aria-label',language==='en'?'Race year':'Leto teka');
-      select.innerHTML=SUPPORTED_PUBLIC_YEARS.map(y=>'<option value="'+y+'"'+(y===selectedYear?' selected':'')+'>'+y+'</option>').join('');
-      picker.prepend(select);select.addEventListener('change',()=>{const year=select.value as PublicYear;if(SUPPORTED_PUBLIC_YEARS.includes(year)&&year!==selectedYear){picker.dataset.pickerYear=year;setSeasonYear(year);void initMyRacesPage(root);}});
+      select.innerHTML=SUPPORTED_PUBLIC_YEARS.map(y=>'<option value="'+y+'"'+(y===pickerYear?' selected':'')+'>'+y+'</option>').join('');
+      picker.prepend(select);select.addEventListener('change',()=>{const year=select.value as PublicYear;if(SUPPORTED_PUBLIC_YEARS.includes(year)&&year!==pickerYear){pickerYear=year;picker.dataset.pickerYear=year;pastEvents=[];pastEventsState='idle';picker.querySelector('[data-past-race-results]')?.replaceChildren();void loadPastEvents();}});
     }
     const open = (userAction: boolean) => {
       picker.hidden = false;
@@ -1354,14 +1361,15 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
       }
     });
     if(guided&&picker instanceof HTMLDialogElement){
-      picker.addEventListener('close',()=>{picker.hidden=true;toggle.setAttribute('aria-expanded','false');});
-      picker.querySelector('[data-past-close]')?.addEventListener('click',()=>picker.close());
+      picker.addEventListener('cancel',e=>{if(pastSaving)e.preventDefault();});
+      picker.addEventListener('close',()=>{picker.hidden=true;toggle.setAttribute('aria-expanded','false');picker.querySelector('[data-past-race-results]')?.replaceChildren();void initMyRacesPage(root);});
+      picker.querySelector('[data-past-close]')?.addEventListener('click',()=>{if(!pastSaving)picker.close();});
     }
-    search?.addEventListener('input', renderPastRacePickerResults);
+    search?.addEventListener('input',()=>{if(pastSaving)return;if(guided)picker.querySelector('[data-past-race-results]')?.replaceChildren();renderPastRacePickerResults();});
   };
 
   const render = () => {
-    if (!isCurrentRender()) return;
+    if (!isCurrentRender() || (guided&&root.querySelector('dialog[data-past-race-picker][open]'))) return;
     const active = document.activeElement as HTMLElement | null;
     const activeCard = active?.closest<HTMLElement>('[data-key]');
     const activeInPicker = active?.closest('[data-past-race-picker]');
@@ -1383,13 +1391,15 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
       void initMyRacesPage(root);
     }, todayIso, isRunnerAccount());
     if(guided&&seasonMount){
+      if(todayIso.slice(0,4)>selectedYear)seasonMount.querySelector('.ms-discovery')?.remove();
+      if(!resolved.some(i=>i.savedRace.year===selectedYear&&i.savedRace.status==='completed'))seasonMount.querySelector('.ms-nudge [data-ms-open-past]')?.closest('.ms-nudge')?.remove();
       const map=seasonMount.querySelector('.ms-map'),ach=seasonMount.querySelector('.ms-achievements');
       if(map&&ach)ach.after(map);
       seasonMount.querySelector<HTMLButtonElement>('[data-mg-history-prefs]')?.addEventListener('click',e=>{const el=e.currentTarget as HTMLButtonElement;root.querySelector('[data-runner-account]')?.dispatchEvent(new CustomEvent('stk:history-preferences',{detail:{surface:el.dataset.historySurface,distance:el.dataset.historyDistance}}));});
       seasonMount.querySelector('[data-mg-profile-prefs]')?.addEventListener('click',()=>root.querySelector('[data-runner-account]')?.dispatchEvent(new Event('stk:open-preferences')));
     }
     bindPastRacePicker(previousPicker);
-    if(isRunnerAccount()&&seasonMount){bindSeasonPlus(seasonMount,resolved,selectedYear,getSeasonFinderRegions(payloads,todayIso),language,todayIso,(key,button)=>{void (async()=>{if(!isRunnerAccount()||!isCurrentRender())return;const event=getSeasonFinderRegions(payloads,todayIso).candidates.find(e=>e.year+':'+getStableEventId(e)===key);if(!event)return;const state=readSavedRaces(storage).state;const existing=state.races.find(r=>getSavedRaceKey(r)===key);if(existing||state.races.length>=MAX_SAVED_RACES)return;button.disabled=true;const original=button.textContent;button.textContent=language==='en'?'Saving…':'Shranjujemo …';const ok=saveRaceStatus({eventId:getStableEventId(event),year:event.year,date:event.date,title:event.title},'planning');if(ok&&await settleRunnerStorage()&&getSavedRaceStatus(readSavedRaces(storage).state,{eventId:getStableEventId(event),year:event.year})==='planning'){trackRunnerFeature('season_challenge_accepted');if(isCurrentRender())void initMyRacesPage(root);}else if(button.isConnected){button.textContent=original;button.disabled=false;const feedback=button.closest('section')?.querySelector<HTMLElement>('[data-ms-challenge-feedback]');if(feedback)feedback.textContent=language==='en'?'Plan not confirmed. Refresh before retrying.':'Načrt ni potrjen. Pred ponovitvijo osvežite stran.';}})();});if(guided&&todayIso>=selectedYear+'-12-31')seasonMount.querySelector('[data-ms-goal-mount]')?.remove();else if(profileEnabled)bindSeasonGoal(seasonMount,mount,language,selectedYear,resolved,todayIso,isCurrentRender,getSeasonFinderRegions(payloads,todayIso));else seasonMount.querySelector('[data-ms-goal-mount]')?.remove();}
+    if(isRunnerAccount()&&seasonMount){bindSeasonPlus(seasonMount,resolved,selectedYear,getSeasonFinderRegions(payloads,todayIso),language,todayIso,(key,button)=>{void (async()=>{if(!isRunnerAccount()||!isCurrentRender())return;const event=getSeasonFinderRegions(payloads,todayIso).candidates.find(e=>e.year+':'+getStableEventId(e)===key);if(!event)return;const state=readSavedRaces(storage).state;const existing=state.races.find(r=>getSavedRaceKey(r)===key);if(existing||state.races.length>=MAX_SAVED_RACES)return;button.disabled=true;const original=button.textContent;button.textContent=language==='en'?'Saving…':'Shranjujemo …';const ok=saveRaceStatus({eventId:getStableEventId(event),year:event.year,date:event.date,title:event.title},'planning');if(ok&&await settleRunnerStorage()&&getSavedRaceStatus(readSavedRaces(storage).state,{eventId:getStableEventId(event),year:event.year})==='planning'){trackRunnerFeature('season_challenge_accepted');if(isCurrentRender())void initMyRacesPage(root);}else if(button.isConnected){button.textContent=original;button.disabled=false;const feedback=button.closest('section')?.querySelector<HTMLElement>('[data-ms-challenge-feedback]');if(feedback)feedback.textContent=language==='en'?'Plan not confirmed. Refresh before retrying.':'Načrt ni potrjen. Pred ponovitvijo osvežite stran.';}})();});if(guided&&todayIso.slice(0,4)>selectedYear)seasonMount.querySelector('[data-ms-goal-mount]')?.remove();else if(profileEnabled)bindSeasonGoal(seasonMount,mount,language,selectedYear,resolved,todayIso,isCurrentRender,getSeasonFinderRegions(payloads,todayIso));else seasonMount.querySelector('[data-ms-goal-mount]')?.remove();}
     if(seasonMount)observeRacePlaceThumbnails(seasonMount);
     const achievementsDisclosure = seasonMount?.querySelector<HTMLDetailsElement>('.mr-other-achievements');
     if (achievementsDisclosure && achievementsOpen) achievementsDisclosure.open = true;
@@ -1489,7 +1499,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     const watchLoading = watchKinds.some(kind => watchCache[kind] === undefined) ||
       requiredYears.some(year => pendingRequiredRequests.has(`master:${year}`));
     const openDisclosures = new Set([...mount.querySelectorAll<HTMLDetailsElement>('[data-my-races-disclosure][open]')].map(item => item.dataset.myRacesDisclosure));
-    if (statsMount) {statsMount.innerHTML = renderOverviewStats(resolved, selectedYear, todayIso, language, pendingRequiredRequests);statsMount.hidden=accountPreviewEnabled&&!isRunnerAccount()&&!saved.length;}
+    if (statsMount) {statsMount.innerHTML = renderOverviewStats(resolved, selectedYear, todayIso, language, pendingRequiredRequests);statsMount.hidden=guided&&!saved.length||accountPreviewEnabled&&!isRunnerAccount()&&!saved.length;}
     // Isolated pilot: existing paths, data model and member access stay unchanged.
     const preview=guided||new URLSearchParams(window.location.search).get('plan')==='2';
     const focusReady=preview&&activeFilter==='all'&&!hasRequiredMasterFailure&&!pendingRequiredRequests.size&&allUpcoming.length>0;
@@ -1574,7 +1584,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
       let actions=host?.querySelector<HTMLElement>('[data-guided-actions]');
       if(host&&!actions){
         actions=document.createElement('section');actions.dataset.guidedActions='true';actions.className='mr-guided-actions';actions.setAttribute('aria-label',en?'What would you like to do?':'Kaj želite narediti?');
-        actions.innerHTML='<a class="mg-action" href="'+(en?'/en/find-races/':'/iskalnik-tekov/')+'"><span class="mg-icon">'+renderActionIcon('facts')+'</span><span><strong>'+(en?'Find a race':'Poiščite tek')+'</strong><small>'+(en?'Add a single upcoming race':'Dodajte posamezno prireditev')+'</small></span><i>›</i></a><button type="button" class="mg-action mg-main" data-guided-plan><span class="mg-icon">'+renderActionIcon('calendar')+'</span><span><strong>'+(en?'Plan your season':'Načrtujte sezono')+'</strong><small>'+(en?'Get a personalized race plan':'Pridobite predlog več tekov')+'</small></span><i>›</i></button><button type="button" class="mg-action" data-guided-past><span class="mg-icon">'+renderActionIcon('cup')+'</span><span><strong>'+(en?'Add a completed race':'Dodajte opravljen tek')+'</strong><small>'+(en?'Record a past achievement':'Zabeležite pretekli dosežek')+'</small></span><i>›</i></button>';
+        actions.innerHTML='<a class="mg-action" href="'+(en?'/en/find-races/':'/iskalnik-tekov/')+'?year='+selectedYear+'&guided=1"><span class="mg-icon">'+renderActionIcon('facts')+'</span><span><strong>'+(en?'Find a race':'Poiščite tek')+'</strong><small>'+(en?'Add a single upcoming race':'Dodajte posamezno prireditev')+'</small></span><i>›</i></a><button type="button" class="mg-action mg-main" data-guided-plan><span class="mg-icon">'+renderActionIcon('calendar')+'</span><span><strong>'+(en?'Plan your season':'Načrtujte sezono')+'</strong><small>'+(en?'Get a personalized race plan':'Pridobite predlog več tekov')+'</small></span><i>›</i></button><button type="button" class="mg-action" data-guided-past><span class="mg-icon">'+renderActionIcon('cup')+'</span><span><strong>'+(en?'Add a completed race':'Dodajte opravljen tek')+'</strong><small>'+(en?'Record a past achievement':'Zabeležite pretekli dosežek')+'</small></span><i>›</i></button>';
         host.prepend(actions);
         actions.querySelector('[data-guided-plan]')?.addEventListener('click',()=>root.querySelector<HTMLButtonElement>('[data-my-races-tab="planner"]')?.click());
         actions.querySelector('[data-guided-past]')?.addEventListener('click',()=>{root.querySelector<HTMLButtonElement>('[data-my-races-tab="season"]')?.click();root.querySelector<HTMLButtonElement>('[data-toggle-past-races]')?.click();});
@@ -1765,18 +1775,19 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
 
   async function loadPastEvents() {
     if (pastEventsState === 'loading' || pastEventsState === 'ready') return;
-    const masterWasLoaded = payloads[selectedYear] !== undefined;
+    const year=guided?pickerYear:selectedYear, sequence=++pastLoadSequence;
+    const masterWasLoaded = payloads[year] !== undefined;
     pastEventsState = 'loading';
     renderPastRacePickerResults();
     try {
-      const payload = await masterRequest(selectedYear);
-      if (!isCurrentRender()) return;
-      payloads[selectedYear] = payload;
-      pastEvents = toApiRecords(payload).map((record) => mapPublicRaceEvent(record, selectedYear, 0)).filter((event): event is NonNullable<typeof event> => Boolean(event && isCompletionAllowed(event.date, todayIso)));
+      const payload = await masterRequest(year);
+      if (!isCurrentRender()||sequence!==pastLoadSequence) return;
+      payloads[year] = payload;
+      pastEvents = toApiRecords(payload).map((record) => mapPublicRaceEvent(record, year, 0)).filter((event): event is NonNullable<typeof event> => Boolean(event && isCompletionAllowed(event.date, todayIso)));
       pastEventsState = 'ready';
-      if (!masterWasLoaded) reconcileWhenIdle();
+      if (!masterWasLoaded&&!guided) reconcileWhenIdle();
     } catch {
-      if (!isCurrentRender()) return;
+      if (!isCurrentRender()||sequence!==pastLoadSequence) return;
       pastEvents = [];
       pastEventsState = 'error';
     }

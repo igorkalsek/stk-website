@@ -515,7 +515,8 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const canonicalPathForState = (finderState = getFinderUrlStateForUrl()) => {
     const urlYear = new URLSearchParams(window.location.search).get('year');
     const year = isSupportedPublicYear(urlYear) ? finderState.year : undefined;
-    const path=buildFinderUrl(locale.finderPath, { ...finderState, year }, window.location.origin);
+    let path=buildFinderUrl(locale.finderPath, { ...finderState, year }, window.location.origin);
+    if(new URLSearchParams(location.search).get('guided')==='1')path+=(path.includes('?')?'&':'?')+'guided=1';
     return fromSeason&&/^202[67]$/.test(fromSeason)?path+(path.includes('?')?'&':'?')+'from_season='+fromSeason:path;
   };
 
@@ -541,6 +542,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     }
     if (seasonPlannerLink) {
       const params = new URLSearchParams({ view: 'planner', plannerFrom: 'finder', year: activeYear });
+      if(new URLSearchParams(location.search).get('guided')==='1')params.set('guided','1');
       for (const key of ['q', 'month', 'region', 'surface', 'distance'] as const) {
         const value = finderState[key];
         if (value && value !== 'all') params.set(key, value);
@@ -552,10 +554,12 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     yearLinkElements.forEach((link) => {
       const year = link.dataset.yearLink === '2027' ? '2027' : '2026';
       link.href = buildFinderUrlForYear(locale.finderPath, finderState, year);
+      if(new URLSearchParams(location.search).get('guided')==='1'){const url=new URL(link.href);url.searchParams.set('guided','1');link.href=url.href;}
     });
     languageSwitchLinks.forEach((link) => {
       const targetLanguage = link.getAttribute('hreflang') === 'en' ? 'en' : 'sl';
       link.href = buildFinderUrlForLanguage(finderState, targetLanguage);
+      if(new URLSearchParams(location.search).get('guided')==='1'){const url=new URL(link.href);url.searchParams.set('guided','1');link.href=url.href;}
     });
   };
 

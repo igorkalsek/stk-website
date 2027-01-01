@@ -25,3 +25,35 @@
 .mr-guided .ms-grid:has(.ms-discovery):not(:has(.ms-map)){grid-template-columns:1fr}
 .mr-guided .mg-history-profile .button{margin:.2rem .25rem .2rem 0}
 @media(min-width:681px){.mr-guided .mg-pref-nudge>div p{display:inline;margin-left:.5rem}.mr-guided .mg-pref-nudge .button{min-height:40px}}
+
+/* Stabilized hierarchy: labels wrap, controls remain compact at all widths. */
+.mr-guided .mg-review .sp-choices>summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.25rem .55rem}
+.mr-guided .mg-review .sp-choices>summary strong{min-width:0;white-space:normal;overflow:visible;text-overflow:clip}
+.mr-guided .mg-review .sp-choices>summary span{grid-column:2;grid-row:2;min-width:0;max-width:none;white-space:normal;overflow:visible;text-overflow:clip;text-align:left;overflow-wrap:anywhere}
+.mr-guided .mg-review .sp-choices>summary::after{grid-column:3;grid-row:1}
+.mr-guided .mg-review .sp-grid .sp-check{display:flex;align-items:center;min-height:44px;gap:.55rem;line-height:1.35}
+.mr-guided .mg-review .sp-grid .sp-check input{flex:0 0 20px;width:20px;height:20px;min-height:20px;margin:0;padding:0;accent-color:#175960}
+.mr-guided .mg-review .sp-grid select{overflow:hidden;text-overflow:ellipsis}
+.mr-guided .mg-goal-form [hidden],.mr-guided [data-mg-goal-distance][hidden]{display:none!important}
+.mr-guided .mg-review .sp-quick-goal summary strong{white-space:normal;overflow:visible;text-overflow:clip}
+.mr-guided[data-guided-view="planner"] [data-my-races-stats]{display:none}
+.mr-guided[data-guided-view="planner"] .mr-portal-subtitle{display:none}
+.mr-guided .sp-save{position:relative}
+.mg-dialog fieldset{margin:.65rem 0;border:1px solid #dce8df;border-radius:12px;padding:.4rem .65rem}
+.mg-dialog legend{font-weight:750;padding-inline:.3rem}
+.mr-guided [data-account-private] [data-profile-panel]>.runner-primary{position:sticky;bottom:0;z-index:2;box-shadow:0 -4px 12px #fff}
+@media(min-width:681px) and (max-width:900px){.mr-guided .mg-action{padding:.75rem .55rem;gap:.45rem}.mr-guided .mg-action .mg-icon{width:30px;height:30px}.mr-guided .mg-action i{display:none}}
+@media(max-width:570px){
+ .mr-guided .mg-review .sp-head{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:.35rem}
+ .mr-guided .mg-review .sp-head h2{line-height:1.15;overflow-wrap:normal}
+ .mr-guided .mg-review .sp-head .button{min-height:44px}
+ .mr-guided .mg-review .sp-choices>summary span{font-size:.77rem}
+ .mr-guided .runner-account-preview[data-account-state="member"] [data-account-private]{position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:88dvh;border-radius:18px 18px 0 0;padding:1rem 1rem max(1rem,env(safe-area-inset-bottom));box-shadow:0 -12px 55px #143f4466;z-index:11000;overscroll-behavior:contain}
+ .mr-guided .mg-dialog-actions>.button{min-height:44px}
+}
+.mr-guided .mg-review .sp-quick-goal summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.25rem .55rem}
+.mr-guided .mg-review .sp-quick-goal summary .sp-change-goal{grid-row:2;grid-column:2;justify-self:start;margin:0;max-width:none;overflow:visible;text-overflow:clip;white-space:normal}
+.mr-guided .mg-review .sp-quick-goal summary::after{grid-column:3;grid-row:1}
+.mr-guided [data-account-private]:has([data-account-profile-settings][open]) .mg-profile-identity-edit,
+.mr-guided [data-account-private]:has([data-account-profile-settings][open])>.runner-inline-actions{display:none}
+.mr-guided [data-account-private] [data-profile-panel]>.runner-primary{width:100%;min-height:44px}

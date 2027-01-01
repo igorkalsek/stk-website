@@ -8,7 +8,7 @@ const history=[event,event2,event3].map((r,i)=>({version:2,year:'2026',eventId:'
 const snapshots=[event,event2,event3].map((r,i)=>({version:1,eventId:history[i].eventId,year:'2026',date:r.datum,title:history[i].title,place:r.kraj,region:r.regija,surface:r.tip_podlage}));
 const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
 const browser=await chromium.launch({headless:true});const screenDir=process.env.STK_TEST_GUIDED_SCREENSHOTS;if(screenDir)await mkdir(screenDir,{recursive:true});
-try{for(const [width,language] of [[390,'sl'],[1440,'sl'],[390,'en'],[1440,'en']]){
+try{for(const [width,language] of [[320,'sl'],[390,'sl'],[768,'sl'],[1440,'sl'],[320,'en'],[390,'en'],[768,'en'],[1440,'en']]){
  const ctx=await browser.newContext({viewport:{width,height:900}});let profile={revision:0,displayName:'Tekač',seasonGoals:{},preferences:{version:1,distanceBuckets:[],surfaceCategories:[],regions:[],familyFriendly:false,active:false},email:null,alerts:false,news:false,consentVersion:null,consentAt:null};let writes=0,readCount=0;let races=history.map(r=>({...r}));let revision=0;const errors=[];
  await ctx.addCookies([{name:'__Host-stk-runner-hint',value:'1',domain:'tekaski-koledar.si',path:'/',secure:true}]);
  await ctx.route('**/*',async r=>{

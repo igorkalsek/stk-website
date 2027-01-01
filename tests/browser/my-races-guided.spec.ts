@@ -10,7 +10,7 @@ async function setup(page:Page){
  await page.route('https://script.google.com/**',r=>r.fulfill({status:204,body:''}));
  await page.addInitScript(()=>localStorage.setItem('stkAnalyticsOptOut','true'));
 }
-for(const [width,language] of [[390,'sl'],[1440,'en']] as const)test('guided flow, compact filters, explicit save and protected bulk selection '+language,async({page})=>{
+for(const [width,language] of [[320,'sl'],[390,'sl'],[768,'sl'],[1440,'sl'],[320,'en'],[390,'en'],[768,'en'],[1440,'en']] as const)test('guided flow, compact filters, explicit save and protected bulk selection '+language+' '+width,async({page})=>{
  await setup(page);await page.setViewportSize({width,height:900});const en=language==='en',path=en?'/en/my-races/':'/moji-teki/';
  const errors:string[]=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.goto(path+'?year=2027&guided=1');
@@ -20,11 +20,17 @@ for(const [width,language] of [[390,'sl'],[1440,'en']] as const)test('guided flo
  await page.locator('[data-planner-action=guided-mode][data-key=short]').click();
  await expect(page.locator('.mg-steps [aria-current=step]')).toContainText('2');
  await page.locator('[data-sp-goal-search]').fill('May Goal');
+ await expect(page.locator('[name=goalKm]')).toBeVisible();
+ await page.locator('[name=goalKm]').selectOption('10');
  await page.locator('[data-sp-goal-form] button[type=submit]').click();
  await expect(page.locator('.mg-steps [aria-current=step]')).toContainText('3');
  await expect(page.locator('.sp-anchor')).toContainText('May Goal');
+ await expect(page.locator('.sp-anchor [data-sp-distance]')).toHaveValue('10');
+ const change=page.locator('.sp-change-goal');expect(await change.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')||'{"races":[]}').races.length)).toBe(0);
  await page.locator('.sp-choices summary').click();await expect(page.locator('.mg-filter')).toHaveCount(3);
+ const check=await page.locator('.mg-filter input[type=checkbox]').first().boundingBox();expect(check?.width).toBeLessThanOrEqual(22);expect(check?.height).toBeLessThanOrEqual(22);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  await page.locator('[data-sp-form] button[type=submit]').click();
  await page.locator('[data-planner-action=save]').click();
  await expect(page.locator('[data-my-races-tab=plan]')).toHaveAttribute('aria-selected','true');
@@ -33,10 +39,14 @@ for(const [width,language] of [[390,'sl'],[1440,'en']] as const)test('guided flo
  await expect(page.locator('dialog[data-past-race-picker]')).toBeVisible();
  await page.locator('dialog[data-past-race-picker]>select').selectOption('2026');
  await expect(page.locator('dialog[data-past-race-picker]')).toBeVisible();
+ expect(new URL(page.url()).searchParams.get('year')).toBe('2027');
  await page.locator('[data-past-race-search]').fill('Past Test Run');
  await page.locator('[data-add-past-race]').click();
+ await expect(page.locator('[data-mg-completed]')).toBeVisible();
  await page.locator('[data-mg-completed] select[name=km]').selectOption('5');
  await page.locator('[data-mg-completed] input[name=time]').fill('00:25:00');
+ await page.waitForTimeout(100);
+ await expect(page.locator('[data-mg-completed] input[name=time]')).toHaveValue('00:25:00');
  await page.locator('[data-mg-completed] button[type=submit]').click();
  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races.find((r:any)=>r.status==='completed')?.completedTimeSeconds)).toBe(1500);
  await page.locator('[data-my-races-tab=plan]').click();await page.locator('[data-guided-manage]').click();
@@ -55,4 +65,20 @@ test('monthly guided flow generates only after period confirmation and default s
  await page.locator('[data-sp-form] select[name=from]').selectOption('3');await page.locator('[data-sp-form] select[name=to]').selectOption('5');
  await page.locator('[data-sp-form] button[type=submit]').click();await expect(page.locator('.sp-race')).toHaveCount(3);
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')||'{"races":[]}').races.length)).toBe(0);
+});
+
+test('guest preferences stay inside guided flow and save explicitly',async({page})=>{
+ await setup(page);await page.goto('/moji-teki/?year=2027&guided=1&view=planner');
+ await page.locator('[data-planner-action=guided-mode][data-key=short]').click();
+ await page.locator('[data-sp-goal-search]').fill('May Goal');
+ await page.locator('[name=goalKm]').selectOption('10');
+ await page.locator('[data-planner-action=preferences]').click();
+ const d=page.locator('dialog.mg-dialog');await expect(d).toBeVisible();
+ await d.locator('input[name=surface][value=trail]').check();
+ expect(await page.evaluate(()=>localStorage.getItem('stkRacePreferencesV1'))).toBeNull();
+ await d.locator('button[type=submit]').click();
+ await expect(d).toHaveCount(0);await expect(page.locator('[name=goalKm]')).toHaveValue('10');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkRacePreferencesV1')!).surfaceCategories)).toEqual(['trail']);
+ await expect(page.locator('[data-language-switch]').first()).toHaveAttribute('href',/guided=1/);
+ await page.locator('[data-sp-goal-form] button[type=submit]').click();await expect(page.locator('.sp-anchor')).toContainText('May Goal');
 });
