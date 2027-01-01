@@ -8,6 +8,7 @@ import {
   MAX_SAVED_RACES,
   SAVED_RACE_STATUSES,
   getSavedRaceStatus,
+  savedRaceChangeConfirmation,
   isSavedRaceStatus,
   inferCompletedRaceKm,
   addSavedRace,
@@ -178,10 +179,10 @@ const createFakeDocument = ({ buttons = [], controls = [] } = {}) => ({
   }
 });
 
-const setupSavedRaceUi = async ({ buttons = [], controls = [], storage = createMemoryStorage(), todayIso } = {}) => {
+const setupSavedRaceUi = async ({ buttons = [], controls = [], storage = createMemoryStorage(), todayIso, confirm = () => true } = {}) => {
   const payloads = [];
   const browserEvents = [];
-  globalThis.window = { localStorage: storage, location: { pathname: '/test/', search: '', href: 'https://tekaski-koledar.si/test/' }, setTimeout: (callback) => { callback(); return 0; }, dispatchEvent: (event) => { browserEvents.push(event.type); return true; } };
+  globalThis.window = { confirm, localStorage: storage, location: { pathname: '/test/', search: '', href: 'https://tekaski-koledar.si/test/' }, setTimeout: (callback) => { callback(); return 0; }, dispatchEvent: (event) => { browserEvents.push(event.type); return true; } };
   globalThis.document = createFakeDocument({ buttons, controls });
   globalThis.CSS = { escape: (value) => String(value) };
   globalThis.Option = class { constructor(text, value) { this.text = text; this.textContent = text; this.value = value; } };
@@ -370,6 +371,22 @@ describe('saved races UI interactions', () => {
     ]);
   });
 
+  it('dismisses destructive achievement changes without storage, analytics or event changes', async () => {
+    const button = new FakeButton(), select = new FakeSelect();
+    const storage = createMemoryStorage();
+    const original = state([{ ...race(), status: 'completed', completedKm: 6.2, completedTimeSeconds: 1500 }]);
+    storage.setItem(SAVED_RACES_STORAGE_KEY, JSON.stringify(original));
+    const confirmations = [];
+    const { browserEvents, payloads } = await setupSavedRaceUi({buttons:[button],controls:[select],storage,confirm:message=>{confirmations.push(message);return false;}});
+    button.click(); select.change('following'); select.change('');
+    assert.equal(confirmations.length, 3);
+    assert.deepEqual(readStoredState(storage), original);
+    assert.equal(select.value, 'completed');
+    assert.equal(button.getAttribute('aria-pressed'),'true');
+    assert.deepEqual(browserEvents, []);
+    assert.deepEqual(payloads, []);
+  });
+
   it('does not track a save or suggest a feature when saving fails to persist', async () => {
     const storage = createMemoryStorage();
     storage.setItem = () => { throw new Error('storage unavailable'); };
@@ -439,5 +456,24 @@ describe('completed race distance defaults', () => {
     const saved = state([{ ...race(), status: 'completed' }]);
     assert.equal(setSavedRaceStatus(saved, race(), 'completed', '10').races[0].completedKm, undefined);
     assert.equal(setSavedRaceStatus(state(), race(), 'registered', '10').races[0].completedKm, undefined);
+  });
+});
+
+describe('achievement protection for all saved-race surfaces', () => {
+  it('protects completed races from removal and downgrade in both languages', () => {
+    const saved = state([{ ...race(), status: 'completed', completedKm: 6.2, completedTimeSeconds: 1500 }]);
+    for (const language of ['sl', 'en']) {
+      assert.ok(savedRaceChangeConfirmation(saved, race(), null, language));
+      assert.ok(savedRaceChangeConfirmation(saved, race(), 'following', language));
+      assert.equal(savedRaceChangeConfirmation(saved, race(), 'completed', language), null);
+      assert.equal(savedRaceChangeConfirmation(saved, race('r000173', '2027'), null, language), null);
+    }
+  });
+  it('protects retained results after a status change and leaves ordinary bookmarks fast', () => {
+    const ordinary = state([race()]);
+    assert.equal(savedRaceChangeConfirmation(ordinary, race(), null, 'sl'), null);
+    for (const metrics of [{completedKm: 6.2}, {completedTimeSeconds: 1500}]) {
+      assert.ok(savedRaceChangeConfirmation(state([{...race(), ...metrics}]), race(), null, 'en'));
+    }
   });
 });

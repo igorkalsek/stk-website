@@ -51,3 +51,13 @@ test('DEV-066: arrival navigation in Dan tekme is not called a start',()=>{
   }
  }
 });
+
+test('a prominent discipline selector does not duplicate the selector inside race-day details',()=>{
+ const r=item(8,'2027-04-23');
+ for(const lang of ['sl','en']){
+  assert.match(renderRaceDayPanel(r,lang,'2027-04-23'),/data-race-day-choice/);
+  const html=renderRaceDayPanel(r,lang,'2027-04-23',true);
+  assert.doesNotMatch(html,/data-race-day-choice/);
+  assert.match(html,/data-race-day-panel/);
+ }
+});

@@ -254,3 +254,19 @@ for(const [width,language] of [[390,'sl'],[1440,'en']] as const)test('post-relea
  expect(back!.x).toBeLessThan(next!.x);expect(back!.y).toBeCloseTo(next!.y,0);
  await expect(page.locator('.sp-race').filter({hasText:'Markoton Backyard Ultra'})).toHaveCount(0);
 });
+
+for(const [width,language] of [[390,'sl'],[1440,'en']] as const)test('registered multi-distance race exposes one direct discipline choice '+language,async({page})=>{
+ await setup(page);await page.setViewportSize({width,height:900});
+ const multiday={...entries[2],opombe_javne:'Program disciplin: Short | 10 km | 2027-05-15 09:00; Half | 21.1 km | 2027-05-16 09:00; Full | 42.2 km | 2027-05-16 08:00'};
+ await page.route(API+'/**',r=>r.fulfill({json:{data:new URL(r.request().url()).pathname==='/'?(new URL(r.request().url()).searchParams.get('year')==='2027'?[multiday]:[older]):[]}}));
+ await page.addInitScript(()=>localStorage.setItem('stkSavedRacesV2',JSON.stringify({version:2,races:[{version:2,eventId:'r000403',year:'2027',date:'2027-05-15',title:'May Goal',status:'registered'}]})));
+ await page.goto((language==='en'?'/en/my-races/':'/moji-teki/')+'?year=2027&guided=1');
+ const card=page.locator('article[data-key="2027:r000403"]'),select=card.locator('[data-guided-course]');
+ await expect(select).toBeVisible();
+ await expect(card.locator('[data-race-day-choice],[data-mr-calendar-choice]')).toHaveCount(0);
+ const option=select.locator('option').filter({hasText:'21'}).first();
+ const value=await option.getAttribute('value')||'';
+ await select.selectOption(value);
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races[0].plannedKm)).toBe(21.1);
+ await expect(card.locator('[data-guided-course]')).toHaveValue(value);
+});

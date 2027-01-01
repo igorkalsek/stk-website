@@ -1,4 +1,4 @@
-import { getSavedRaceKey, type SavedRace } from './utils-saved-races.js';
+import { getSavedRaceKey, hasRecordedAchievement, type SavedRace } from './utils-saved-races.js';
 import { isDistanceInRange } from './utils-distance-filter.js';
 import { PREFERENCE_DISTANCE_BUCKETS } from './utils-race-preferences.js';
 // The reviewed branch preview can exercise the future default without changing production.
@@ -6,7 +6,7 @@ import { PREFERENCE_DISTANCE_BUCKETS } from './utils-race-preferences.js';
 export const guidedMyRaces = (search = typeof window !== 'undefined' ? window.location?.search ?? '' : '', defaultEnabled = typeof window!=='undefined'&&(import.meta.env?.PUBLIC_STK_GUIDED_DEFAULT==='true'||window.location?.hostname==='dot-moji-teki-guided-2026123.stk-website.pages.dev')) => {
  const override=new URLSearchParams(search).get('guided');return override==='1'||override!=='0'&&defaultEnabled;
 };
-export const canBulkRemoveRace=(race:SavedRace)=>race.status!=='completed'&&race.completedKm===undefined&&race.completedTimeSeconds===undefined;
+export const canBulkRemoveRace=(race:SavedRace)=>!hasRecordedAchievement(race);
 export function removeSelectedUncompleted(current:SavedRace[], keys:ReadonlySet<string>, expected:SavedRace[]){
  if(!keys.size)return null;
  const matches=current.filter(r=>keys.has(getSavedRaceKey(r)));
