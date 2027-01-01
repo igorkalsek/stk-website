@@ -1290,6 +1290,9 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       state.filtered = sortEvents(state.filtered, deferAdditionalSelection && additionalSorts.has(filters.sort) ? 'date' : filters.sort);
     }
 
+    if(guidedFinder&&resultsTitle)resultsTitle.textContent=personalizedRankingUsed?(locale.language==='en'?'Races for you':'Teki po vaših željah'):(locale.language==='en'?'Race selection':'Izbor tekov');
+    if(guidedFinder){const credit=document.querySelector<HTMLElement>('.finder-results-summary > .race-card-place-ai-notice');const column=resultsElement?.closest('.finder-results-column');if(credit&&column){credit.classList.add('mg-finder-credit');column.append(credit);}const planner=document.querySelector<HTMLElement>('.finder-results-summary > [data-finder-season-planner]');if(planner){planner.classList.add('mg-finder-plan-link');planner.closest('.finder-results-toolbar')?.append(planner);}}
+
     const filteredBeforeNearby = state.filtered;
     nearbyDistances.clear();
     if (nearbySelection) {
@@ -1327,12 +1330,12 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     const visibleCount = visibleEvents.length;
 
     const completeMatches=guidedFinder&&personalizedRankingUsed?state.filtered.filter(event=>preferenceMatches.get(event.id)?.reasonKeys.length===preferenceGroupCount(racePreferences)).length:0;
-    setCount(filters.sort === 'my-races' ? guidedFinder?(locale.language==='en'?completeMatches+' full · '+(count-completeMatches)+' partial matches':completeMatches+' popolnih · '+(count-completeMatches)+' delnih ujemanj'):String((locale.messages.myRacesCount as (count: string | number) => string)(count)) : count > visibleCount ? locale.formatVisibleResultCount(visibleCount, count) : locale.formatResultCount(count));
+    setCount(filters.sort === 'my-races' ? guidedFinder?(locale.language==='en'?completeMatches+' full · '+(count-completeMatches)+' partial matches':completeMatches+' ustreznih · '+(count-completeMatches)+' delnih ujemanj'):String((locale.messages.myRacesCount as (count: string | number) => string)(count)) : count > visibleCount ? locale.formatVisibleResultCount(visibleCount, count) : locale.formatResultCount(count));
     const statusMessage = filters.results ? (locale.language === 'en' ? 'Races with official results' : 'Teki z uradnimi rezultati') : filters.quickPick
       ? locale.messages.quickPickStatus
       : filters.deadlineFilter
         ? locale.messages.deadlineStatus
-        : filters.past ? locale.archiveResultsLabel : getRaceFinderResultDescription(filters.sort, preferenceLanguage);
+        : filters.past ? locale.archiveResultsLabel : guidedFinder&&personalizedRankingUsed ? '' : getRaceFinderResultDescription(filters.sort, preferenceLanguage);
     setStatus(String(
       state.additionalStatus === 'loading'
         ? locale.messages.additionalLoading
@@ -1457,7 +1460,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       if (resultsInput) resultsInput.disabled = false;
       renderResults();
       syncUrlFromControls();
-      if (resultsTitle?.dataset.liveResultsTitle) resultsTitle.textContent = resultsTitle.dataset.liveResultsTitle;
+      if (!guidedFinder&&resultsTitle?.dataset.liveResultsTitle) resultsTitle.textContent = resultsTitle.dataset.liveResultsTitle;
       if (finderControls) finderControls.inert = false;
       if (sortSelect) sortSelect.disabled = false;
       revealDiscoveryTarget();

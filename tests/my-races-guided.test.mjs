@@ -34,7 +34,8 @@ test('smart habit needs three distinct verified consistent records and never rep
  assert.equal(suggestRaceHabit(rows.map(x=>({...x,ambiguousMasterIdentity:true})),empty,'2027-01-01'),null);
  assert.deepEqual(suggestRaceHabit(rows,{...empty,surfaceCategories:['road']},'2027-01-01'),{surface:'trail',count:3,total:4,kind:'completed'});
  assert.deepEqual(suggestRaceHabit(rows,{...empty,surfaceCategories:['trail']},'2027-01-01'),{distance:'over-5-to-10',count:4,total:4,kind:'completed'});
- assert.equal(suggestRaceHabit(rows,{...empty,surfaceCategories:['trail'],distanceBuckets:['over-5-to-10']},'2027-01-01'),null);
+ assert.deepEqual(suggestRaceHabit(rows,{...empty,surfaceCategories:['trail'],distanceBuckets:['over-5-to-10']},'2027-01-01'),{region:'Zasavska',count:4,total:4,kind:'completed'});
+ assert.equal(suggestRaceHabit(rows,{...empty,surfaceCategories:['trail'],distanceBuckets:['over-5-to-10'],regions:['Zasavska']},'2027-01-01'),null);
 });
 test('guest transfer fills missing groups only; recommendation explains alternatives and chosen discipline',()=>{
  const current={...empty,surfaceCategories:['road'],active:true},local={...empty,surfaceCategories:['trail'],distanceBuckets:['over-5-to-10'],regions:['Zasavska'],active:true};

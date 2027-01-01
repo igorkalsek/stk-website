@@ -242,3 +242,55 @@
 .mr-guided .mg-completed-archive[open]>summary:before{transform:rotate(90deg)}
 
 .mr-guided .mr-season-overview .mr-season-chart{margin:.65rem 0 .45rem}.mr-guided .mr-season-overview .mr-month{height:52px}
+
+/* Review round: shared header, calm stepper, premium choice cards and production season composition. */
+.mr-guided[data-guided-view="planner"] [data-my-races-stats]{display:block}
+.mr-guided[data-guided-view="planner"] [data-my-races-stats][hidden]{display:none}
+.my-races-page.mr-guided .mr-personal-header .mr-portal-subtitle{font-size:clamp(1.48rem,3vw,2.25rem);line-height:1.12}
+.mr-guided .mr-obzorje-personal{width:100%;box-sizing:border-box}
+.mr-guided .mg-wizard,.mr-guided .mg-review{width:100%;max-width:none;box-sizing:border-box;margin-inline:auto}
+.mr-guided .mg-steps button{font:inherit;font-size:.86rem;text-align:left;background:transparent;border:0;border-top:3px solid #dfe9e3;padding:.5rem .3rem;color:#416964;display:flex;align-items:center;gap:.45rem;min-height:44px;border-radius:4px;cursor:pointer}
+.mr-guided .mg-steps button.active{border-color:#175960;color:#124752;font-weight:800}
+.mr-guided .mg-steps button:disabled{opacity:.52;cursor:default}
+.mr-guided .mg-steps button b{flex:none}
+.mr-guided .mg-pref-source{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;background:transparent;padding:0;margin:.7rem 0 1rem}
+.mr-guided .mg-pref-chip{display:inline-flex;align-items:center;border:1px solid #cce0d4;background:#e9f2ec;border-radius:999px;padding:.3rem .65rem;font-weight:700;color:#20544c}
+.mr-guided .mg-choice-grid .mg-action{display:grid;grid-template-columns:52px 1fr auto;min-height:128px;padding:1.15rem;border-radius:17px;background:linear-gradient(120deg,#e9f3ee,#fff);gap:1rem}
+.mr-guided .mg-choice-grid .mg-action:first-child{background:linear-gradient(120deg,#0d3d49,#226359);color:#fff;border-color:#1d625b;box-shadow:0 6px 16px #0e454528}
+.mr-guided .mg-choice-grid .mg-action:first-child small{color:#e0ede7}
+.mr-guided .mg-choice-grid .mg-action:first-child .mg-icon{background:#ffcf88;color:#143e45}
+.mr-guided .mg-choice-grid .mg-action .mg-icon{width:52px;height:52px;border-radius:14px}
+.mr-guided .mg-choice-grid .mg-action .mg-icon svg{width:30px;height:30px}
+.mr-guided .mg-choice-grid .mg-action strong{font-size:1.12rem}
+.mr-guided .mg-step-actions,.mr-guided .sp-save{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center;justify-content:space-between;margin-top:1rem}
+.mr-guided .mg-step-actions>.button,.mr-guided .sp-save>.button{width:auto;min-height:44px;flex:0 1 auto;margin:0;padding-inline:1rem}
+.mr-guided .sp-save small{flex:1 0 100%;text-align:right;font-size:.85rem}
+.mr-guided .mg-review .sp-plan-start{display:none}
+.mr-guided .mg-review .sp-controls:has(.sp-quick-goal[hidden]){grid-template-columns:1fr}
+.mr-guided .mg-review .sp-quick-goal[hidden],.mr-guided [data-guided-plan][hidden]{display:none!important}
+.mr-guided .mg-review .sp-races{border-left:2px solid #d8e6de;padding-left:clamp(.3rem,1vw,.8rem);margin-left:.3rem}
+.mr-guided .mg-review .sp-race{border-radius:16px;box-shadow:0 4px 12px #174b4908;background:white}
+.mr-guided .mg-review .sp-anchor{border-color:#dfb46f;background:#fff9ed}
+.mr-guided .mg-advanced-filter{border:1px solid #d5e5dc;border-radius:9px;padding:.45rem .6rem}
+.mr-guided .mg-advanced-filter summary{font-size:.87rem;font-weight:700;cursor:pointer;color:#285d57;min-height:30px}
+.mr-guided .runner-account-preview[data-account-state="member"] [data-account-private]{background:linear-gradient(150deg,#edf5ef,#fff 48%);border:1px solid #d2e3d9;border-radius:18px;padding:1rem;box-shadow:0 18px 45px #143f4433}
+.mr-guided [data-account-private] .runner-management{border:1px solid #d5e5dc;background:#fff;border-radius:10px;padding:.55rem .65rem;margin:.5rem 0}
+.mr-guided .mg-rec-save{margin:.45rem .55rem .6rem;min-height:38px;white-space:normal}
+.mr-guided .mr-recommendations li:has(.mg-rec-save){display:flex;flex-direction:column;justify-content:space-between}
+.mr-guided .mr-recommendations li:has(.mg-rec-save)>a{height:auto;flex:1}
+.mr-guided .ms-plus .ms-hero h3{color:white;font-size:clamp(1.18rem,2.4vw,1.65rem)}
+.mr-guided .ms-plus:has(.ms-hero:not(:has(.ms-goal))) .ms-hero{grid-template-columns:1fr}
+.mr-guided .ms-plus .ms-grid:has(.ms-map):not(:has(.ms-discovery)){grid-template-columns:1fr}
+.mr-guided .ms-plus .ms-card{padding:clamp(15px,2.1vw,25px)}
+@media (min-width:950px){.mr-guided [data-guided-populated="true"] .mr-guided-actions:has([data-guided-plan][hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.mr-guided .mg-steps button{font-size:.72rem;gap:.2rem;padding-inline:.1rem}.mr-guided .mg-steps button b{width:20px;height:20px}.mr-guided .mg-choice-grid .mg-action{min-height:96px;padding:.85rem;gap:.7rem}.mr-guided .mg-step-actions>.button,.mr-guided .sp-save>.button{font-size:.83rem;padding-inline:.65rem}}
+/* Profile: a distinct premium heading rather than a white settings sheet. */
+.mr-guided .runner-account-preview[data-account-state="member"] [data-account-private]{background:linear-gradient(180deg,#124b52 0 62px,#edf5ef 62px,#f9fcfa 100%);border-color:#b9d1c5}
+.mr-guided [data-account-private]>h3{color:#fff;margin:0 0 1.15rem;font-size:1.12rem;min-height:30px;display:flex;align-items:center}
+.mr-guided [data-account-private] .runner-profile-close{color:white;background:#ffffff13;border-color:#ffffff60;min-height:36px;font-size:.8rem}
+.mr-guided [data-account-private] .mg-profile-identity-edit,.mr-guided [data-account-private]>.runner-inline-actions .runner-primary{min-height:42px;width:100%;text-align:left;justify-content:flex-start;border-radius:10px;font-size:.92rem;margin:0 0 .4rem}
+.mr-guided [data-account-private]>.runner-inline-actions .runner-primary{background:white;color:#17474a;border:1px solid #c8dcd5}
+/* Astro scoped account CSS is more specific, so target the existing panel ID. */
+.my-races-page.mr-guided #runner-account-settings{background:linear-gradient(180deg,#124b52 0 62px,#edf5ef 62px,#f9fcfa 100%);border-color:#b9d1c5}
+.my-races-page.mr-guided #runner-account-settings>h3{color:#fff}
+.my-races-page.mr-guided #runner-account-settings .runner-profile-close{color:#fff;background:#ffffff13;border-color:#ffffff60}

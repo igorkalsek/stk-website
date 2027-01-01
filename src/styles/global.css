@@ -7649,3 +7649,6 @@ main.rg-detail, main.obzorje-profile > .event-detail-top-section { padding-top: 
 .guided-finder-context a {font-weight:750;color:#105f58;min-height:44px;display:inline-flex;align-items:center;}
 .guided-finder-context p {margin:0;color:#435c60;font-size:.94rem;flex:1 1 270px;}
 @media(max-width:600px){.guided-finder-context {gap:0;align-items:flex-start;padding-block:6px 12px;}.guided-finder-context p{flex-basis:100%;}}
+/* Guided finder: source credit and planner are secondary, outside the count. */
+.mg-finder-credit{margin:1rem 0;text-align:right;font-size:.76rem;opacity:.85}
+.mg-finder-plan-link{display:inline-flex;width:fit-content;margin:.4rem 0 0;font-size:.85rem}

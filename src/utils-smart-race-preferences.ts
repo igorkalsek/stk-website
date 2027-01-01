@@ -19,7 +19,7 @@ export function mergeMissingPreferences(current:RacePreferencesV1,local:RacePref
  const next={...current,distanceBuckets:current.distanceBuckets.length?current.distanceBuckets:local.distanceBuckets,surfaceCategories:current.surfaceCategories.length?current.surfaceCategories:local.surfaceCategories,regions:current.regions.length?current.regions:local.regions,familyFriendly:current.familyFriendly};
  return {...next,active:hasMeaningfulRacePreferences(next)};
 }
-export type HabitSuggestion={surface?:RacePreferenceSurfaceCategory;distance?:RacePreferenceDistanceBucket;count:number;total:number;kind:'completed'|'saved'};
+export type HabitSuggestion={surface?:RacePreferenceSurfaceCategory;distance?:RacePreferenceDistanceBucket;region?:string;count:number;total:number;kind:'completed'|'saved'};
 export function suggestRaceHabit(items:SavedRaceResolution[],p:RacePreferencesV1,today:string):HabitSuggestion|null{
  const seen=new Set<string>();
  const valid=items.flatMap(item=>{
@@ -45,5 +45,7 @@ export function suggestRaceHabit(items:SavedRaceResolution[],p:RacePreferencesV1
  // A new category is an explicit addition, never a replacement of existing preferences.
  if(surface&&!p.surfaceCategories.includes(surface.key))return{surface:surface.key,count:surface.count,total:sample.length,kind:sample===completed?'completed':'saved'};
  if(distance&&!p.distanceBuckets.includes(distance.key))return{distance:distance.key,count:distance.count,total:sample.length,kind:sample===completed?'completed':'saved'};
+ const regional=[...new Set(sample.map(x=>x.e.region).filter(Boolean))].map(region=>({region,count:sample.filter(x=>x.e.region===region).length})).sort((a,b)=>b.count-a.count);const region=regional[0];
+ if(region&&region.count>=3&&region.count/sample.length>=.75&&region.count>(regional[1]?.count??0)&&!p.regions.includes(region.region))return{region:region.region,count:region.count,total:sample.length,kind:sample===completed?'completed':'saved'};
  return null;
 }

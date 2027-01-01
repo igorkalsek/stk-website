@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 const API='https://stk-master-api.igor-kalsek.workers.dev';
 const V2='stkSavedRacesV2';
 const event=(row:number,date:string,title:string,km:string,surface='cesta')=>({row:String(row),datum:date,naziv_prireditve:title,kraj:'Test',regija:'Savinjska',tip_podlage:surface,razdalje_km:km,status_dogodka:'potrjeno',vidno_v_javnem_koledarju:'DA'});
-const older=event(111,'2026-09-10','Past Test Run','5;10');
+const older={...event(111,'2026-09-10','Past Test Run','5;10'),kraj:'Celje'};
 const entries=[event(401,'2027-03-20','March Trail','6;10','trail'),event(402,'2027-04-17','April Race','5;10'),event(403,'2027-05-15','May Goal','10;21.1;42.2'),event(404,'2027-06-12','June Run','10')];
 async function setup(page:Page){
  await page.clock.setFixedTime(new Date('2027-01-02T10:00:00+01:00'));
@@ -26,9 +26,13 @@ for(const [width,language] of [[320,'sl'],[390,'sl'],[768,'sl'],[1440,'sl'],[320
  await expect(page.locator('.mg-steps [aria-current=step]')).toContainText('3');
  await expect(page.locator('.sp-anchor')).toContainText('May Goal');
  await expect(page.locator('.sp-anchor [data-sp-distance]')).toHaveValue('10');
- const change=page.locator('.sp-change-goal');expect(await change.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await expect(page.locator('.sp-quick-goal')).toBeHidden();
+ await page.locator('[data-planner-action=guided-step][data-key="2"]').click();
+ await expect(page.locator('[name=goalKm]')).toHaveValue('10');
+ await page.locator('[data-planner-action=guided-step][data-key="3"]').click();
+ await expect(page.locator('.sp-anchor')).toContainText('May Goal');
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')||'{"races":[]}').races.length)).toBe(0);
- await page.locator('.sp-choices summary').click();await expect(page.locator('.mg-filter')).toHaveCount(3);
+ await page.locator('.sp-choices > summary').click();await expect(page.locator('.mg-filter')).toHaveCount(3);
  const check=await page.locator('.mg-filter input[type=checkbox]').first().boundingBox();expect(check?.width).toBeLessThanOrEqual(22);expect(check?.height).toBeLessThanOrEqual(22);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  await page.locator('[data-sp-form] button[type=submit]').click();
@@ -40,7 +44,7 @@ for(const [width,language] of [[320,'sl'],[390,'sl'],[768,'sl'],[1440,'sl'],[320
  await page.locator('dialog[data-past-race-picker]>select').selectOption('2026');
  await expect(page.locator('dialog[data-past-race-picker]')).toBeVisible();
  expect(new URL(page.url()).searchParams.get('year')).toBe('2027');
- await page.locator('[data-past-race-search]').fill('Past Test Run');
+ await page.locator('[data-past-race-search]').fill('Celje');
  await page.locator('[data-add-past-race]').click();
  await expect(page.locator('[data-mg-completed]')).toBeVisible();
  await page.locator('[data-mg-completed] select[name=km]').selectOption('5');
@@ -99,7 +103,7 @@ for(const [width,language] of [[320,'sl'],[1440,'en']] as const)test('smart gues
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')||'{"races":[]}').races.length)).toBe(0);
  await page.locator('[data-guided-actions] a').click();
  await expect(page.locator('[data-race-preferences-panel]')).toHaveAttribute('data-preferences-state','active');
- await expect(page.locator('[data-result-count]')).toContainText(en?'full':'popolnih');
+ await expect(page.locator('[data-result-count]')).toContainText(en?'full':'ustreznih');
  await page.locator('[data-smart-finder-mode=date]').click();
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkRacePreferencesV1')!).active)).toBe(true);
 });
@@ -199,4 +203,14 @@ test('season map Finder link remains in guided view and returns to selected seas
  expect(new URL(page.url()).searchParams.get('guided')).toBe('1');
  expect(new URL(page.url()).searchParams.get('year')).toBe('2026');
  await expect(page.locator('[data-my-races-tab=season]')).toHaveAttribute('aria-selected','true');
+});
+
+test('direct recommendation save keeps following status and production season layout for guests',async({page})=>{
+ await setup(page);await page.goto('/moji-teki/?year=2027&guided=1');
+ await page.locator('.mg-pref-nudge [data-smart-edit]').click();const d=page.locator('dialog[data-smart-preferences]');
+ await d.locator('input[name=surface][value=trail]').check();await d.locator('button[type=submit]').click();
+ const save=page.locator('[data-smart-save-race]').first();await expect(save).toBeVisible();await save.click();
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')||'{"races":[]}').races.map((r:any)=>r.status))).toEqual(['following']);
+ await page.locator('[data-my-races-tab=season]').click();await expect(page.locator('.ms-plus .ms-map')).toBeVisible();await expect(page.locator('.ms-plus .ms-achievements')).toBeVisible();
+ await expect(page.locator('.ms-plus .ms-history')).toBeVisible();
 });
