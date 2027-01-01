@@ -117,3 +117,6 @@ try{
   await ctx.close();t.db.close();
  }
 }finally{await browser.close();}
+
+// Run the promotion journey only for the feedback-enabled isolated candidate.
+if(!ownerOnly)await import("./feedback-discovery.browser.mjs");

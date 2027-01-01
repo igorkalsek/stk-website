@@ -72,6 +72,7 @@ function policy(db:Database,env:PublicAccountEnv,verify:NonNullable<Dependencies
   },
   onActivity:touch,
   async track(owner,kind,now){
+   if(kind==='feedback_form_open'&&(env.STK_FEEDBACK_STORAGE_READY!=='true'||env.STK_FEEDBACK_COLLECT!=='true'||env.STK_FEEDBACK_POLICY_APPROVED!==FEEDBACK_POLICY_VERSION))return false;
    if(env.STK_RUNNER_PROFILE_ENABLED!=='true'||(!['my_races','season','achievements','planner','results','race_day','preferences','registration_link','calendar','groups','search','profile_view'].includes(kind)&&!isRunnerDetailFeature(kind)))return false;
    const identity=await digest(rateKey,'track:'+Math.floor(now/60)+':'+owner);
    if(!await limit('feature-account',identity,now,60,30)||!await limit('feature-daily','all',now,86400,5000))return false;
@@ -110,7 +111,7 @@ export function createPublicAccountRoute(deps:Dependencies={}){
   const action=url.searchParams.get('action')||'session';
   const feedback=env.STK_FEEDBACK_STORAGE_READY==='true'?new FeedbackStore(db,env.STK_FEEDBACK_COLLECT==='true'&&env.STK_FEEDBACK_POLICY_APPROVED===FEEDBACK_POLICY_VERSION,env.STK_FEEDBACK_SUMMARIES==='true'&&env.STK_FEEDBACK_POLICY_APPROVED===FEEDBACK_POLICY_VERSION&&env.STK_FEEDBACK_PUBLIC_POLICY_APPROVED===FEEDBACK_POLICY_VERSION):undefined;
   if(action.startsWith('feedback-')&&!feedback)return reply(404,'disabled');
-  if(!['session','data','export','callback','start','import','sync','status','remove','logout','delete','profile','remove-account-email','track','audience','feedback-catalog','feedback-mine','feedback-export','feedback-save','feedback-withdraw'].includes(action))return reply(404,'not_found');
+  if(!['session','data','export','callback','start','import','sync','status','remove','logout','delete','profile','remove-account-email','track','audience','feedback-discovery','feedback-catalog','feedback-mine','feedback-export','feedback-save','feedback-withdraw'].includes(action))return reply(404,'not_found');
   if(url.searchParams.getAll('action').length>1)return reply(400,'invalid_request');
   // Existing sessions use an HttpOnly credential. A UI hint alone is never authentication.
   const handler=createAccountHandler({origin:PUBLIC_ACCOUNT_ORIGIN,store:new AccountStore(db),provider,subjectSecret:key,...(deps.now?{now:deps.now}:{}),...(feedback?{feedback}:{}),publicPolicy:policy(db,env,deps.verify||verifyTurnstile),...(env.STK_RUNNER_PROFILE_ENABLED==='true'?{profile:new ProfileStore(db,key)}:{})});

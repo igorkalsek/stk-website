@@ -333,7 +333,7 @@ describe('frontend analytics v3 contract', () => {
   });
 
   it('assigns placements for finder cards, related races, my races, and personalized results', () => {
-    assert.match(slFinder, /const personalizedRankingUsed = filters\.sort === 'my-races' && hasPreferences\(\)/);
+    assert.match(slFinder, /const personalizedRankingUsed = !filters\.feedback && filters\.sort === 'my-races' && hasPreferences\(\)/);
     assert.match(slFinder, /const analyticsPlacement = personalizedRankingUsed \? 'personalized_results' : 'finder_results'/);
     assert.match(slFinder, /renderEvent\(event, analyticsPlacement\)/);
     assert.match(slFinder, /data-analytics-placement="\$\{analyticsPlacement\}"/);

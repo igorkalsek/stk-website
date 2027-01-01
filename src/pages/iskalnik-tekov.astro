@@ -1,4 +1,5 @@
 ---
+import FeedbackDiscovery from "../components/FeedbackDiscovery.astro";
 import '../styles/obzorje-race-pages.css';
 import RaceThemeLinks from '../components/RaceThemeLinks.astro';
 import FinderRaceSnapshot from '../components/FinderRaceSnapshot.astro';
@@ -32,6 +33,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 
         <div class="finder-archive-control"><label class="checkbox-field finder-past-toggle"><input type="checkbox" name="past" data-filter="past" disabled /><span>Prikaži tudi pretekle teke</span></label><label class="checkbox-field finder-past-toggle finder-results-toggle"><input type="checkbox" name="results" data-filter="results" disabled /><span>Samo teki z rezultati</span></label></div>
+        <FeedbackDiscovery lang="sl" kind="finder" />
 
         <details class="finder-filter-panel" data-mobile-filter-panel>
           <summary><span>Filtri</span><span data-mobile-filter-count hidden></span></summary>

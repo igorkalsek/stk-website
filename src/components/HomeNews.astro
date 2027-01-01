@@ -1,4 +1,5 @@
 ---
+import FeedbackDiscovery from './FeedbackDiscovery.astro';
 import { OFFICIAL_RESULTS } from '../data/official-results.js';
 import RaceThemesNewBadge from './RaceThemesNewBadge.astro';
 import { getRaceSocialPreviewPath } from '../race-social-previews';
@@ -199,6 +200,7 @@ const expiresOn = (date: string) =>
 
 <section class="container home-news" aria-labelledby="home-news-title">
   <h2 id="home-news-title">{en ? 'What’s new in STK' : 'Novosti STK'}</h2>
+  <FeedbackDiscovery lang={lang} kind="home" />
   {groups.map(({ archive, items }) => {
     const Group = archive ? 'details' : 'div';
     return (

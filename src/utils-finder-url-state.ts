@@ -9,6 +9,7 @@ export type FinderSort = 'date' | 'registration-deadline' | 'registration-min' |
 export interface FinderUrlState {
   year: PublicFinderYear;
   theme?: RaceTheme['key'];
+  feedback?: true;
   q: string;
   month: string;
   region: string;
@@ -35,7 +36,7 @@ const ELEVATIONS = new Set(['max-300', 'max-800', 'max-1500', 'over-1500']);
 export const FINDER_QUICK_ORDER = ['deadlines-soon', 'budget', 'first-race', 'trail', 'kids', 'route'] as const;
 export const FINDER_RETURN_PARAM = 'from';
 const QUICK = new Set<string>(FINDER_QUICK_ORDER);
-const PARAM_ORDER = ['year', 'theme', 'q', 'month', 'region', 'surface', 'distance', 'fee', 'deadline', 'sort', 'past', 'results', 'family', 'raceDay', 'route', 'elevation', 'quick'] as const;
+const PARAM_ORDER = ['year', 'theme', 'q', 'month', 'region', 'surface', 'distance', 'fee', 'deadline', 'sort', 'past', 'results', 'feedback', 'family', 'raceDay', 'route', 'elevation', 'quick'] as const;
 const FINDER_PATHS = { sl: '/iskalnik-tekov/', en: '/en/find-races/' } as const;
 
 export const defaultFinderUrlState = (todayIso?: string): FinderUrlState => ({
@@ -83,7 +84,8 @@ export const parseFinderUrlState = (params: URLSearchParams, todayIso?: string):
   fee: oneOf(first(params, 'fee'), FEES),
   deadline: oneOf(first(params, 'deadline'), DEADLINES),
   sort: oneOf(first(params, 'sort'), SORTS, 'date') as FinderSort,
-  past: boolParam(params, 'past') || boolParam(params, 'results'),
+  past: boolParam(params, 'past') || boolParam(params, 'results') || boolParam(params,'feedback'),
+  ...(boolParam(params,'feedback') ? {feedback:true as const} : {}),
   results: boolParam(params, 'results'),
   family: boolParam(params, 'family'),
   raceDay: boolParam(params, 'raceDay'),
@@ -105,7 +107,8 @@ export const sanitizeFinderUrlState = (state: Partial<FinderUrlState>): FinderUr
     fee: oneOf(base.fee ?? '', FEES),
     deadline: oneOf(base.deadline ?? '', DEADLINES),
     sort: oneOf(base.sort ?? 'date', SORTS, 'date') as FinderSort,
-    past: Boolean(base.past || base.results),
+    past: Boolean(base.past || base.results || base.feedback),
+    ...(base.feedback===true ? {feedback:true as const} : {}),
     results: Boolean(base.results),
     family: Boolean(base.family),
     raceDay: Boolean(base.raceDay),
@@ -135,7 +138,8 @@ export const serializeFinderUrlState = (input: Partial<FinderUrlState>): URLSear
   if (state.deadline) values.deadline = state.deadline;
   if (state.sort && state.sort !== 'date') values.sort = state.sort;
   if (state.results) values.results = '1';
-  else if (state.past) values.past = '1';
+  else if (state.past && !state.feedback) values.past = '1';
+  if (state.feedback) values.feedback='1';
   if (state.family) values.family = '1';
   if (state.raceDay) values.raceDay = '1';
   if (state.route) values.route = '1';

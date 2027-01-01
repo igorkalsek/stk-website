@@ -1,3 +1,4 @@
+import {trackRunnerFeature} from '../lib/stkAnalytics.js';
 import {FEEDBACK_ANSWERS,FEEDBACK_TOPICS,FEEDBACK_POLICY_VERSION,isFeedbackId,isAnswer,isTopic,rev,parseFeedbackSummary,type Answer,type Topic,type FeedbackSummary} from './contract.js';
 import {guestOverride,hasRunnerSessionHint,readyRunnerStorage,getRunnerAccount} from '../account/runner-storage.js';
 type Lang='sl'|'en';
@@ -87,6 +88,7 @@ const recheckDialog=new WeakMap<HTMLDialogElement,()=>Promise<boolean>>();
 async function recheckOpenDialog(){const d=document.querySelector<HTMLDialogElement>('dialog.stk-feedback-form[open]');if(!d)return;try{const ok=await recheckDialog.get(d)?.();if(!ok&&d.open)d.close();}catch{if(d.open)d.close();}}
 function editForm(l:Lang,c:Catalogue,source:Identity,owned:Mine|undefined,user:User,onChange:(notice?:string)=>void){
  if(!privateAllowed()||document.querySelector('dialog.stk-feedback-form[open]'))return;
+ if(!owned)trackRunnerFeature('feedback_form_open');
  const d=dialogue(l,t(l,'Bi ta tek priporočili?','Would you recommend this race?'));
  recheckDialog.set(d,async()=>{const fresh=await mine(c.edition),x=fresh.items[0];return fresh.context===user.context&&(owned?x?.generation===owned.generation&&x.revision===owned.revision:!x&&fresh.createEpoch===user.createEpoch);});
  d.append(el('p',c.title+' · '+c.year));

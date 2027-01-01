@@ -26,6 +26,22 @@ export class FeedbackExportLimit extends Error{}
 export class FeedbackStore {
  constructor(private db:Database,readonly collecting:boolean,readonly summaries:boolean){}
  private q(sql:string,...args:unknown[]){return this.db.prepare(sql).bind(...args);}
+ // Discovery publishes only canonical event identities, never responses, counts or account data.
+ // The existing collection gate also applies to every item in this bounded projection.
+ async discovery(now:number):Promise<{items:FeedbackIdentity[];validUntil:number}>{
+  if(!this.collecting)return {items:[],validUntil:now};
+  const r=await this.q(`SELECT json_group_array(json_object('year',year,'row',master_row,'date',event_date,'title',title,'place',event_place,'region',event_region)) items,
+    MIN(expires) expires,COUNT(*) n FROM (
+    SELECT s.year,s.master_row,s.event_date,s.title,s.event_place,s.event_region,
+      MIN(e.closes_at,e.verified_until,(SELECT valid_until FROM feedback_maintenance WHERE singleton=1)) expires
+    FROM feedback_edition e JOIN feedback_snapshot s ON s.edition_uid=e.edition_uid AND s.snapshot_version=e.current_snapshot
+    WHERE ${editionOpen} ORDER BY s.year,s.master_row LIMIT 308)`,
+    now,now,now,now,now,day(now),now,now,now).first<{items:string;expires:number|null;n:number}>();
+  if(!r||r.n>307||!r.expires||r.expires<=now)return {items:[],validUntil:now};
+  const raw:unknown=JSON.parse(r.items);if(!Array.isArray(raw))return {items:[],validUntil:now};
+  const items=raw.map(parseFeedbackIdentity);if(items.some(x=>!x)||new Set(items.map(x=>x!.year+':'+x!.row)).size!==items.length)return {items:[],validUntil:now};
+  return {items:items as FeedbackIdentity[],validUntil:Math.min(r.expires,now+300)};
+ }
  async catalog(year:number,row:number,date:string,title:string,place:string,region:string,now:number){
   const source=parseFeedbackIdentity({year,row,date,title,place,region});if(!source)return null;
   // One SQLite statement: identity, state, disciplines and released cohort share a snapshot.

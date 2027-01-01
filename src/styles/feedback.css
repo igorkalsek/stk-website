@@ -42,3 +42,22 @@
  .stk-feedback-form .stk-feedback-tag{margin:.35rem 0}
  .stk-feedback-consent{margin:.45rem 0}
 }
+
+/* Quiet editorial announcement; does not displace any existing news card. */
+.feedback-promo[hidden],.feedback-finder-control[hidden],.feedback-completed-link[hidden]{display:none!important}
+.feedback-promo{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:14px;padding:18px 20px;margin:0 0 16px;border:1px solid #d6c6a1;border-radius:16px;background:linear-gradient(130deg,#fffaf0,#fff);color:#182a36}
+.feedback-promo-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#f1e5c7;color:#715420}
+.feedback-promo-icon svg{width:26px;height:26px}
+.feedback-promo-kicker{display:block;color:#715420;font-weight:700;font-size:.72rem;letter-spacing:.07em}
+.feedback-promo h3{margin:.2rem 0 .25rem;font-size:1.16rem;line-height:1.25}
+.feedback-promo p{margin:0;font-size:.92rem;line-height:1.45;max-width:68ch}
+.feedback-promo a{white-space:nowrap;align-self:center}
+.feedback-finder-control{margin:8px 0}
+.feedback-finder-control a{display:inline-flex;font-size:.85rem}
+.feedback-completed-link{display:inline-flex;align-items:center;margin:.45rem 0;color:#745820;font-weight:600;font-size:.85rem;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:640px){.feedback-promo{grid-template-columns:36px 1fr;padding:14px;gap:10px}.feedback-promo-icon{width:36px;height:36px}.feedback-promo a{grid-column:2;justify-self:start;white-space:normal}.feedback-promo h3{font-size:1.05rem}}
+/* A deliberate feedback search is an archive task, not a season plan. */
+[data-feedback-mode] .theme-explore-finder,[data-feedback-mode] .finder-archive-control,[data-feedback-mode] [data-finder-season-planner]{display:none!important}
+@media(max-width:640px){.feedback-promo{align-items:start}.feedback-promo-icon{margin-top:4px}}
+[data-feedback-mode] .search-event-row .search-event-primary-actions .search-detail-cta.button-primary{background:var(--gold,#ffd28b);border-color:#d6a957;color:#10313b}
+[data-feedback-mode] .search-event-row .search-event-primary-actions .search-detail-cta.button-primary:is(:hover,:focus-visible){background:#ffc36a;border-color:#967037}
