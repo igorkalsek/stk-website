@@ -82,3 +82,42 @@ test('guest preferences stay inside guided flow and save explicitly',async({page
  await expect(page.locator('[data-language-switch]').first()).toHaveAttribute('href',/guided=1/);
  await page.locator('[data-sp-goal-form] button[type=submit]').click();await expect(page.locator('.sp-anchor')).toContainText('May Goal');
 });
+
+for(const [width,language] of [[320,'sl'],[1440,'en']] as const)test('smart guest onboarding shows immediate personal recommendations and preserves temporary all-races switch '+language,async({page})=>{
+ await setup(page);await page.setViewportSize({width,height:900});const en=language==='en';
+ await page.goto((en?'/en/my-races/':'/moji-teki/')+'?year=2027&guided=1');
+ await expect(page.locator('.mg-pref-nudge')).toBeVisible();
+ await page.locator('.mg-pref-nudge [data-smart-edit]').click();
+ const d=page.locator('dialog[data-smart-preferences]');await expect(d).toBeVisible();
+ await d.locator('input[name=surface][value=trail]').check();
+ await d.locator('input[name=distance][value=over-5-to-10]').check();
+ expect(await page.evaluate(()=>localStorage.getItem('stkRacePreferencesV1'))).toBeNull();
+ await d.locator('button[type=submit]').click();
+ await expect(page.locator('[data-guided-smart] .mr-recommendations')).toBeVisible();
+ await expect(page.locator('[data-guided-smart] .mr-recommendations li')).toHaveCount(3);
+ await expect(page.locator('[data-guided-smart] .mg-recommendation-match').first()).toBeVisible();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')||'{"races":[]}').races.length)).toBe(0);
+ await page.locator('[data-guided-actions] a').click();
+ await expect(page.locator('[data-race-preferences-panel]')).toHaveAttribute('data-preferences-state','active');
+ await page.locator('[data-smart-finder-mode=date]').click();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkRacePreferencesV1')!).active)).toBe(true);
+});
+test('skip smart guest onboarding is respected; no preferences are written',async({page})=>{
+ await setup(page);await page.goto('/moji-teki/?year=2027&guided=1');
+ await page.locator('.mg-pref-nudge [data-mg-skip]').click();
+ await expect(page.locator('.mg-pref-nudge')).toHaveCount(0);await page.reload();
+ await expect(page.locator('[data-guided-smart] [data-smart-edit]')).toBeVisible();
+ await expect(page.locator('.mg-pref-nudge')).toHaveCount(0);
+ expect(await page.evaluate(()=>localStorage.getItem('stkRacePreferencesV1'))).toBeNull();
+});
+test('smart habit adds a newly observed preference only after one explicit click and keeps existing choices',async({page})=>{
+ await setup(page);
+ await page.addInitScript(()=>{localStorage.setItem('stkRacePreferencesV1',JSON.stringify({version:1,distanceBuckets:[],surfaceCategories:['trail'],regions:[],familyFriendly:false,active:true}));localStorage.setItem('stkSavedRacesV2',JSON.stringify({version:2,races:[{version:2,year:'2027',eventId:'r000402',title:'April Race',date:'2027-04-17',status:'planning',plannedKm:10},{version:2,year:'2027',eventId:'r000403',title:'May Goal',date:'2027-05-15',status:'planning',plannedKm:10},{version:2,year:'2027',eventId:'r000404',title:'June Run',date:'2027-06-12',status:'registered',plannedKm:10}]}));});
+ await page.goto('/moji-teki/?year=2027&guided=1');
+ await expect(page.locator('[data-smart-habit]')).toBeVisible();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkRacePreferencesV1')!).surfaceCategories)).toEqual(['trail']);
+ const before=await page.evaluate(()=>localStorage.getItem('stkSavedRacesV2'));
+ await page.locator('[data-smart-habit]').click();
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('stkRacePreferencesV1')!).surfaceCategories)).toEqual(['trail','road']);
+ expect(await page.evaluate(()=>localStorage.getItem('stkSavedRacesV2'))).toBe(before);
+});

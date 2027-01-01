@@ -1,5 +1,7 @@
+import { guidedMyRaces } from '../utils-guided-my-races.js';
+import { readSmartPreferences, saveSmartPreferences, type PreferenceContext } from '../account/smart-preferences-client.js';
 import { findRaceTheme, matchesRaceTheme, themePath, themeMatchingDistances } from '../utils-race-themes.js';
-import {runnerCall, publicAccountEnabled} from '../account/runner-storage.js';
+import {runnerCall, publicAccountEnabled,getRunnerAccount} from '../account/runner-storage.js';
 import {parseProfilePreferences} from '../account/runner-profile-contract.js';
 import { formatEnglishRegion } from '../utils-english';
 import { getOfficialResultLinks, renderOfficialResults } from '../utils-official-results.js';
@@ -119,7 +121,10 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const preferenceDistanceInputs = [...document.querySelectorAll<HTMLInputElement>('[data-preference-distance]')];
   const preferenceSurfaceInputs = [...document.querySelectorAll<HTMLInputElement>('[data-preference-surface]')];
   const preferenceFamilyInput = document.querySelector<HTMLInputElement>('[data-preference-family]');
-  const accountPreferenceView=import.meta.env?.PUBLIC_STK_RUNNER_PROFILE_ENABLED==='true'&&publicAccountEnabled&&new URLSearchParams(window.location.search).get('account_preferences')==='1';
+  const guidedFinder=guidedMyRaces();
+  let smartPreferenceBase:PreferenceContext|null=null;
+  let accountPreferenceView=import.meta.env?.PUBLIC_STK_RUNNER_PROFILE_ENABLED==='true'&&publicAccountEnabled&&(new URLSearchParams(window.location.search).get('account_preferences')==='1'||guidedFinder&&getRunnerAccount().mode!=='guest');
+  let guidedFinderReady=!guidedFinder||!accountPreferenceView;
   const initialPreferenceRead = (() => { if(accountPreferenceView)return readRacePreferences(null); try { return readRacePreferences(window.localStorage); } catch { return readRacePreferences(null); } })();
   let racePreferences: RacePreferencesV1 = initialPreferenceRead.preferences;
   let preferencesPersistent = initialPreferenceRead.persistent;
@@ -540,6 +545,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
         returnTheme.textContent = locale.language === 'en' ? `← Back to ${theme.labelEn}` : `← Nazaj na ${theme.labelSl}`;
       }
     }
+    if(guidedFinder)document.querySelectorAll<HTMLAnchorElement>('a[href]').forEach(a=>{const url=new URL(a.href,location.href);if(url.origin===location.origin&&/\/(moji-teki|my-races)\/$/.test(url.pathname)){url.searchParams.set('guided','1');if(!url.searchParams.has('year'))url.searchParams.set('year',activeYear);a.href=url.href;}});
     if (seasonPlannerLink) {
       const params = new URLSearchParams({ view: 'planner', plannerFrom: 'finder', year: activeYear });
       if(new URLSearchParams(location.search).get('guided')==='1')params.set('guided','1');
@@ -966,6 +972,13 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     if (activatePreferencesButton) { activatePreferencesButton.hidden = state !== 'inactive'; activatePreferencesButton.textContent = locale.showRacesForMeLabel; }
     if (editPreferencesButton) { editPreferencesButton.hidden = state === 'editing'; editPreferencesButton.textContent = hasSaved ? locale.editPreferencesShortLabel : locale.setPreferencesLabel; editPreferencesButton.setAttribute('aria-expanded', String(state === 'editing')); }
     if (showAllPreferencesButton) showAllPreferencesButton.hidden = state !== 'active';
+    if(guidedFinder&&resultsElement){
+      let smartSwitch=document.querySelector<HTMLElement>('[data-smart-finder-switch]');
+      if(!smartSwitch){smartSwitch=document.createElement('div');smartSwitch.dataset.smartFinderSwitch='true';smartSwitch.className='smart-finder-switch';smartSwitch.setAttribute('role','group');smartSwitch.setAttribute('aria-label',locale.language==='en'?'Race recommendations':'Priporočila tekov');smartSwitch.innerHTML='<button type="button" data-smart-finder-mode="my-races">'+(locale.language==='en'?'Races for me':'Teki zame')+'</button><button type="button" data-smart-finder-mode="date">'+(locale.language==='en'?'All races':'Vsi teki')+'</button>';resultsElement.before(smartSwitch);
+      smartSwitch.querySelectorAll<HTMLButtonElement>('button').forEach(button=>button.addEventListener('click',()=>{if(!sortSelect||!hasPreferences())return;const mode=button.dataset.smartFinderMode;sortSelect.value=mode==='my-races'?'my-races':'date';persistPreferenceActiveState(mode==='my-races');preferencesEditing=false;refreshPreferencePanel();resetVisibleResults();}));}
+      smartSwitch.hidden=!hasSaved;
+      smartSwitch.querySelectorAll<HTMLButtonElement>('button').forEach(button=>button.setAttribute('aria-pressed',String((racePreferences.active?'my-races':'date')===button.dataset.smartFinderMode)));
+    }
     if (resetPreferencesButton) { resetPreferencesButton.hidden = state !== 'inactive'; resetPreferencesButton.textContent = locale.resetLabel; }
     if (cancelPreferencesButton) cancelPreferencesButton.hidden = state !== 'editing';
     if (resetPreferencesFormButton) resetPreferencesFormButton.hidden = state !== 'editing' || !hasSaved;
@@ -993,7 +1006,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const persistPreferenceActiveState = (active: boolean) => {
     const validated = validateRacePreferences({ ...racePreferences, active });
     if (!validated) return;
-    persistRacePreferences(validated);
+    if(guidedFinder){racePreferences=validated;}else persistRacePreferences(validated);
   };
   const populatePreferenceRegions = () => {
     if (!preferenceRegionList) return;
@@ -1467,10 +1480,10 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     resetVisibleResults();
   });
 
-  savePreferencesButton?.addEventListener('click', () => {
+  savePreferencesButton?.addEventListener('click', async () => {
     const next = collectPreferenceControls(true);
     if (!next || (!next.distanceBuckets.length && !next.surfaceCategories.length && !next.regions.length && !next.familyFriendly)) { setPreferenceMessage(String(locale.messages.choosePreference)); return; }
-    persistRacePreferences(next);
+    if(!guidedFinder||!accountPreferenceView)persistRacePreferences(next);else {if(!guidedFinderReady||smartPreferenceBase?.mode!=='account'){setPreferenceMessage(locale.language==='en'?'Profile unavailable.':'Profil ni dosegljiv.');return;}if(savePreferencesButton.disabled)return;savePreferencesButton.disabled=true;const saved=await saveSmartPreferences(smartPreferenceBase,next);savePreferencesButton.disabled=false;if(!saved){setPreferenceMessage(locale.language==='en'?'Save not confirmed. Reload and retry.':'Shranjevanje ni potrjeno. Osvežite in poskusite znova.');return;}racePreferences=saved;preferencesPersistent=true;smartPreferenceBase=await readSmartPreferences();}
     preferencesEditing = false;
     setPreferenceMessage(preferencesPersistent ? String(locale.messages.preferencesSaved) : String(locale.messages.preferencesSessionOnly));
     if (sortSelect) sortSelect.value = 'my-races';
@@ -1514,9 +1527,10 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     syncPreferenceControls();
     setPreferencePanelState(previousPreferencePanelState, 'edit');
   });
-  const resetPreferenceFeature = () => {
-    resetRacePreferences(getStorage());
-    racePreferences = validateRacePreferences({ version: 1, distanceBuckets: [], surfaceCategories: [], regions: [], familyFriendly: false, active: false })!;
+  const resetPreferenceFeature = async () => {
+    const empty=validateRacePreferences({ version: 1, distanceBuckets: [], surfaceCategories: [], regions: [], familyFriendly: false, active: false })!;
+    if(guidedFinder&&accountPreferenceView){if(!smartPreferenceBase||smartPreferenceBase.mode!=='account'||!await saveSmartPreferences(smartPreferenceBase,empty)){setPreferenceMessage(locale.language==='en'?'Reset not confirmed.':'Ponastavitev ni potrjena.');return;}smartPreferenceBase=await readSmartPreferences();}else resetRacePreferences(getStorage());
+    racePreferences = empty;
     preferencesPersistent = false;
     preferencesEditing = false;
     if (sortSelect?.value === 'my-races') sortSelect.value = 'date';
@@ -1683,6 +1697,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   updateDerivedFinderLinks(initialUrlState);
   syncPreferenceControls();
   refreshPreferencePanel();
-  if(accountPreferenceView){void(async()=>{try{const {r,v}=await runnerCall('profile');const profile=r.ok?parseProfilePreferences(v.profile?.preferences):null;if(profile){racePreferences=profile;preferencesPersistent=true;syncPreferenceControls();refreshPreferencePanel();}}catch{}finally{void loadEvents();}})();}else loadEvents();
+  if(guidedFinder&&accountPreferenceView){void(async()=>{try{smartPreferenceBase=await readSmartPreferences();if(smartPreferenceBase){accountPreferenceView=smartPreferenceBase.mode==='account';racePreferences=smartPreferenceBase.preferences;preferencesPersistent=true;syncPreferenceControls();refreshPreferencePanel();}}finally{guidedFinderReady=true;void loadEvents();}})();}
+  else if(accountPreferenceView){void(async()=>{try{const {r,v}=await runnerCall('profile');const profile=r.ok?parseProfilePreferences(v.profile?.preferences):null;if(profile){racePreferences=profile;preferencesPersistent=true;syncPreferenceControls();refreshPreferencePanel();}}catch{}finally{void loadEvents();}})();}else loadEvents();
 
 };
