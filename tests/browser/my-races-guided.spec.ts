@@ -99,6 +99,7 @@ for(const [width,language] of [[320,'sl'],[1440,'en']] as const)test('smart gues
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')||'{"races":[]}').races.length)).toBe(0);
  await page.locator('[data-guided-actions] a').click();
  await expect(page.locator('[data-race-preferences-panel]')).toHaveAttribute('data-preferences-state','active');
+ await expect(page.locator('[data-result-count]')).toContainText(en?'full':'popolnih');
  await page.locator('[data-smart-finder-mode=date]').click();
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkRacePreferencesV1')!).active)).toBe(true);
 });
@@ -120,4 +121,12 @@ test('smart habit adds a newly observed preference only after one explicit click
  await page.locator('[data-smart-habit]').click();
  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('stkRacePreferencesV1')!).surfaceCategories)).toEqual(['trail','road']);
  expect(await page.evaluate(()=>localStorage.getItem('stkSavedRacesV2'))).toBe(before);
+});
+test('guided Finder does not claim another discipline matches an explicit distance filter',async({page})=>{
+ await setup(page);await page.setViewportSize({width:1440,height:900});
+ await page.addInitScript(()=>localStorage.setItem('stkRacePreferencesV1',JSON.stringify({version:1,distanceBuckets:['over-5-to-10'],surfaceCategories:['road'],regions:[],familyFriendly:false,active:true})));
+ await page.goto('/iskalnik-tekov/?year=2027&guided=1&distance=over-10-to-half');
+ await expect(page.locator('[data-smart-finder-mode=my-races]')).toBeVisible();
+ const card=page.locator('[data-search-results] article').filter({hasText:'May Goal'});
+ await expect(card).toBeVisible();await expect(card).toContainText('Alternativa');await expect(card).not.toContainText('Ustrezna razdalja: 10');
 });

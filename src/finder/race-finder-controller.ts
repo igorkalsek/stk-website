@@ -1,3 +1,4 @@
+import { preferenceGroupCount, preferenceMatchDistance, unmatchedPreferenceGroups } from '../utils-smart-race-preferences.js';
 import { guidedMyRaces } from '../utils-guided-my-races.js';
 import { readSmartPreferences, saveSmartPreferences, type PreferenceContext } from '../account/smart-preferences-client.js';
 import { findRaceTheme, matchesRaceTheme, themePath, themeMatchingDistances } from '../utils-race-themes.js';
@@ -13,7 +14,7 @@ import { getRegistrationFeeBounds } from '../utils-registration-fees.js';
   import { buildDisciplineCalendarChoices, type CalendarEventLinkInput, buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, getRaceCalendarStartTime } from '../utils-calendar';
   import { getStableEventId, mapPublicRaceEvent, normalizeFinderSearchText, normalizeSloveneText, parsePublicDateValue, toApiRecords, type PublicRaceEvent } from '../utils-event-detail';
   import { courseFacts, matchingCourses, type Course } from '../utils-course-facts.js';
-  import { matchesRaceDistanceFilter } from '../utils-distance-filter';
+  import { matchesRaceDistanceFilter, parseRaceDistancesKm } from '../utils-distance-filter';
   import { hasExplicitFamilyOffer } from '../utils-home-stats';
   import { formatRaceDistances } from '../utils-distance-format';
   import { getRaceFinderResultDescription, getRaceSurfaceCategories, getRacePreferencePanelState, getRacePreferenceReasonLabels, isRacePreferenceActivation, rankRacesForPreferences, readRacePreferences, resetRacePreferences, summarizeRacePreferences, validateRacePreferences, writeRacePreferences, type RacePreferenceMatch, type RacePreferencePanelState, type RacePreferencesV1 } from '../utils-race-preferences';
@@ -1137,7 +1138,10 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
 
 
     const preferenceReasonLabels = preferenceMatch ? getRacePreferenceReasonLabels(preferenceMatch.reasonKeys, locale.language) : [];
-    const preferenceReasons = preferenceReasonLabels.length ? `<div class="preference-reasons" aria-label="${locale.preferenceReasonsAriaLabel}">${preferenceReasonLabels.map((reason) => `<span class="pill preference-reason-pill">${escapeHtml(reason)}</span>`).join('')}</div>` : '';
+    const missing=guidedFinder&&preferenceMatch?unmatchedPreferenceGroups(racePreferences,preferenceMatch.reasonKeys,locale.language):[];
+    const matchKmSmart=guidedFinder&&preferenceMatch?preferenceMatchDistance(preferenceMatch,racePreferences):undefined;
+    const smartLabel=guidedFinder&&preferenceMatch?(missing.length?(locale.language==='en'?'Alternative: ':'Alternativa: ')+missing.join(', '):(locale.language==='en'?'Matches all preferences':'Ustreza vsem željam')):'';
+    const preferenceReasons = preferenceReasonLabels.length ? `<div class="preference-reasons" aria-label="${locale.preferenceReasonsAriaLabel}">${smartLabel?`<span class="pill ${missing.length?'smart-partial-pill':'preference-reason-pill'}">${escapeHtml(smartLabel)}</span>`:''}${matchKmSmart!==undefined?`<span class="pill preference-reason-pill">${escapeHtml((locale.language==='en'?'Preferred course: ':'Ustrezna razdalja: ')+formatRaceDistances(String(matchKmSmart),locale.language))}</span>`:''}${(!guidedFinder||missing.length?preferenceReasonLabels:[]).map((reason) => `<span class="pill preference-reason-pill">${escapeHtml(reason)}</span>`).join('')}</div>` : '';
     const calendarOptions = event.isPast ? [] : renderCalendarOptions({
       title: event.title,
       date: event.date,
@@ -1256,11 +1260,18 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     state.filtered = filterFinderEvents(filters, deferAdditionalSelection);
     preferenceMatches.clear();
     let personalizedResultsSignature = '';
+    const rankEvents=()=>guidedFinder?state.filtered.map(event=>{
+      const timed=coursesFor(event).some(c=>c.day&&c.day!==event.date)&&(Boolean(filters.month)||!filters.past&&event.date<todayIsoDateInLjubljana());
+      const theme=findRaceTheme(filters.theme),themeKm=theme?themeMatchingDistances(event.distances,theme):[];
+      const eligible=filters.elevation||timed?finderCourses(event,filters).map(c=>c.km):parseRaceDistancesKm(event.distances).filter(k=>matchesRaceDistanceFilter(String(k),filters.distance)&&(!themeKm.length||themeKm.includes(k)));
+      return {...event,distances:eligible.join(';')};
+    }):state.filtered;
     const personalizedRankingUsed = filters.sort === 'my-races' && hasPreferences();
     if (personalizedRankingUsed) {
-      const matches = rankRacesForPreferences({ events: state.filtered as any, preferences: racePreferences });
+      const matches = rankRacesForPreferences({ events: rankEvents() as any, preferences: racePreferences });
+      const originals=new Map(state.filtered.map(event=>[event.id,event]));
       matches.forEach((match) => preferenceMatches.set(match.event.id, match));
-      state.filtered = matches.map((match) => match.event as unknown as RaceEvent);
+      state.filtered = matches.map((match) => originals.get(match.event.id)!).filter(Boolean);
       personalizedResultsSignature = JSON.stringify({ filters: { ...filters, search: '' }, results: matches.map((match) => match.event.id) });
     } else {
       state.filtered = sortEvents(state.filtered, deferAdditionalSelection && additionalSorts.has(filters.sort) ? 'date' : filters.sort);
@@ -1302,7 +1313,8 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     const visibleEvents = state.filtered.slice(0, state.visibleCount);
     const visibleCount = visibleEvents.length;
 
-    setCount(filters.sort === 'my-races' ? String((locale.messages.myRacesCount as (count: string | number) => string)(count)) : count > visibleCount ? locale.formatVisibleResultCount(visibleCount, count) : locale.formatResultCount(count));
+    const completeMatches=guidedFinder&&personalizedRankingUsed?state.filtered.filter(event=>preferenceMatches.get(event.id)?.reasonKeys.length===preferenceGroupCount(racePreferences)).length:0;
+    setCount(filters.sort === 'my-races' ? guidedFinder?(locale.language==='en'?completeMatches+' full · '+(count-completeMatches)+' partial matches':completeMatches+' popolnih · '+(count-completeMatches)+' delnih ujemanj'):String((locale.messages.myRacesCount as (count: string | number) => string)(count)) : count > visibleCount ? locale.formatVisibleResultCount(visibleCount, count) : locale.formatResultCount(count));
     const statusMessage = filters.results ? (locale.language === 'en' ? 'Races with official results' : 'Teki z uradnimi rezultati') : filters.quickPick
       ? locale.messages.quickPickStatus
       : filters.deadlineFilter
