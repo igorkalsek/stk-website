@@ -1,5 +1,9 @@
+import { planFinderYear, planFinderReturn, keepPlanFinderContext } from '../utils-plan-finder-context.js';
+import { preferenceGroupCount, preferenceMatchDistance, unmatchedPreferenceGroups } from '../utils-smart-race-preferences.js';
+import { guidedMyRaces } from '../utils-guided-my-races.js';
+import { readSmartPreferences, saveSmartPreferences, type PreferenceContext } from '../account/smart-preferences-client.js';
 import { findRaceTheme, matchesRaceTheme, themePath, themeMatchingDistances } from '../utils-race-themes.js';
-import {runnerCall, publicAccountEnabled} from '../account/runner-storage.js';
+import {runnerCall, publicAccountEnabled,getRunnerAccount} from '../account/runner-storage.js';
 import {parseProfilePreferences} from '../account/runner-profile-contract.js';
 import { formatEnglishRegion } from '../utils-english';
 import { getOfficialResultLinks, renderOfficialResults } from '../utils-official-results.js';
@@ -11,7 +15,7 @@ import { getRegistrationFeeBounds } from '../utils-registration-fees.js';
   import { buildDisciplineCalendarChoices, type CalendarEventLinkInput, buildGoogleCalendarEventUrl, buildIcsDataUrl, buildIcsFilename, buildOutlookCalendarEventUrl, getRaceCalendarStartTime } from '../utils-calendar';
   import { getStableEventId, mapPublicRaceEvent, normalizeFinderSearchText, normalizeSloveneText, parsePublicDateValue, toApiRecords, type PublicRaceEvent } from '../utils-event-detail';
   import { courseFacts, matchingCourses, type Course } from '../utils-course-facts.js';
-  import { matchesRaceDistanceFilter } from '../utils-distance-filter';
+  import { matchesRaceDistanceFilter, parseRaceDistancesKm } from '../utils-distance-filter';
   import { hasExplicitFamilyOffer } from '../utils-home-stats';
   import { formatRaceDistances } from '../utils-distance-format';
   import { getRaceFinderResultDescription, getRaceSurfaceCategories, getRacePreferencePanelState, getRacePreferenceReasonLabels, isRacePreferenceActivation, rankRacesForPreferences, readRacePreferences, resetRacePreferences, summarizeRacePreferences, validateRacePreferences, writeRacePreferences, type RacePreferenceMatch, type RacePreferencePanelState, type RacePreferencesV1 } from '../utils-race-preferences';
@@ -70,6 +74,16 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const seasonPlannerLink = document.querySelector<HTMLAnchorElement>('[data-finder-season-planner]');
   const returnSeason=document.querySelector<HTMLAnchorElement>('[data-finder-return-season]');
   const fromSeason=new URLSearchParams(location.search).get('from_season');
+  const fromPlan=planFinderYear(location.search);
+  if(fromPlan){
+    const hero=document.querySelector<HTMLElement>('.finder-hero');
+    if(hero){
+      const bar=document.createElement('div');bar.className='container guided-finder-context';bar.dataset.planFinderContext='';
+      const back=document.createElement('a');back.className='context-back-link';back.href=planFinderReturn(locale.language,fromPlan);back.textContent=locale.language==='en'?'← Back to My plan':'← Nazaj v Moj načrt';
+      const text=document.createElement('p');text.textContent=locale.language==='en'?'To add a race to My races, select the bookmark beside its name.':'Za dodajanje teka v Moje teke kliknite zaznamek ob imenu teka.';
+      bar.append(back,text);hero.insertAdjacentElement('afterend',bar);
+    }
+  }
   if(returnSeason&&fromSeason&&/^202[67]$/.test(fromSeason)){returnSeason.hidden=false;returnSeason.href=(locale.language==='en'?'/en/my-races/':'/moji-teki/')+'?view=season&year='+fromSeason;}
   const countElement = document.querySelector<HTMLElement>('[data-result-count]');
   const formElement = document.querySelector<HTMLFormElement>('[data-search-form]');
@@ -119,7 +133,10 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const preferenceDistanceInputs = [...document.querySelectorAll<HTMLInputElement>('[data-preference-distance]')];
   const preferenceSurfaceInputs = [...document.querySelectorAll<HTMLInputElement>('[data-preference-surface]')];
   const preferenceFamilyInput = document.querySelector<HTMLInputElement>('[data-preference-family]');
-  const accountPreferenceView=import.meta.env?.PUBLIC_STK_RUNNER_PROFILE_ENABLED==='true'&&publicAccountEnabled&&new URLSearchParams(window.location.search).get('account_preferences')==='1';
+  const guidedFinder=guidedMyRaces();
+  let smartPreferenceBase:PreferenceContext|null=null;
+  let accountPreferenceView=import.meta.env?.PUBLIC_STK_RUNNER_PROFILE_ENABLED==='true'&&publicAccountEnabled&&(new URLSearchParams(window.location.search).get('account_preferences')==='1'||guidedFinder&&getRunnerAccount().mode!=='guest');
+  let guidedFinderReady=!guidedFinder||!accountPreferenceView;
   const initialPreferenceRead = (() => { if(accountPreferenceView)return readRacePreferences(null); try { return readRacePreferences(window.localStorage); } catch { return readRacePreferences(null); } })();
   let racePreferences: RacePreferencesV1 = initialPreferenceRead.preferences;
   let preferencesPersistent = initialPreferenceRead.persistent;
@@ -515,8 +532,10 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const canonicalPathForState = (finderState = getFinderUrlStateForUrl()) => {
     const urlYear = new URLSearchParams(window.location.search).get('year');
     const year = isSupportedPublicYear(urlYear) ? finderState.year : undefined;
-    const path=buildFinderUrl(locale.finderPath, { ...finderState, year }, window.location.origin);
-    return fromSeason&&/^202[67]$/.test(fromSeason)?path+(path.includes('?')?'&':'?')+'from_season='+fromSeason:path;
+    let path=buildFinderUrl(locale.finderPath, { ...finderState, year }, window.location.origin);
+    const guidedOverride=new URLSearchParams(location.search).get('guided');if(guidedMyRaces()||guidedOverride==='0')path+=(path.includes('?')?'&':'?')+'guided='+(guidedOverride==='0'?'0':'1');
+    path=keepPlanFinderContext(path,location.search,location.origin);
+    if(fromSeason&&/^202[67]$/.test(fromSeason)){const url=new URL(path,location.origin);url.searchParams.set('from_season',fromSeason);return url.pathname+url.search;}return path;
   };
 
   const syncUrlFromControls = (finderState = getFinderUrlStateForUrl(), push = false) => {
@@ -539,8 +558,10 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
         returnTheme.textContent = locale.language === 'en' ? `← Back to ${theme.labelEn}` : `← Nazaj na ${theme.labelSl}`;
       }
     }
+    if(guidedFinder)document.querySelectorAll<HTMLAnchorElement>('a[href]').forEach(a=>{const url=new URL(a.href,location.href);if(url.origin===location.origin&&/\/(moji-teki|my-races)\/$/.test(url.pathname)){url.searchParams.set('guided','1');if(!url.searchParams.has('year'))url.searchParams.set('year',activeYear);a.href=url.href;}});
     if (seasonPlannerLink) {
       const params = new URLSearchParams({ view: 'planner', plannerFrom: 'finder', year: activeYear });
+      if(guidedMyRaces())params.set('guided','1');
       for (const key of ['q', 'month', 'region', 'surface', 'distance'] as const) {
         const value = finderState[key];
         if (value && value !== 'all') params.set(key, value);
@@ -552,10 +573,12 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     yearLinkElements.forEach((link) => {
       const year = link.dataset.yearLink === '2027' ? '2027' : '2026';
       link.href = buildFinderUrlForYear(locale.finderPath, finderState, year);
+      if(guidedMyRaces()){const url=new URL(link.href);url.searchParams.set('guided','1');if(fromSeason&&/^202[67]$/.test(fromSeason))url.searchParams.set('from_season',fromSeason);link.href=keepPlanFinderContext(url.href,location.search,location.origin);}
     });
     languageSwitchLinks.forEach((link) => {
       const targetLanguage = link.getAttribute('hreflang') === 'en' ? 'en' : 'sl';
       link.href = buildFinderUrlForLanguage(finderState, targetLanguage);
+      if(guidedMyRaces()){const url=new URL(link.href);url.searchParams.set('guided','1');if(fromSeason&&/^202[67]$/.test(fromSeason))url.searchParams.set('from_season',fromSeason);link.href=keepPlanFinderContext(url.href,location.search,location.origin);}
     });
   };
 
@@ -962,6 +985,13 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     if (activatePreferencesButton) { activatePreferencesButton.hidden = state !== 'inactive'; activatePreferencesButton.textContent = locale.showRacesForMeLabel; }
     if (editPreferencesButton) { editPreferencesButton.hidden = state === 'editing'; editPreferencesButton.textContent = hasSaved ? locale.editPreferencesShortLabel : locale.setPreferencesLabel; editPreferencesButton.setAttribute('aria-expanded', String(state === 'editing')); }
     if (showAllPreferencesButton) showAllPreferencesButton.hidden = state !== 'active';
+    if(guidedFinder&&resultsElement){
+      let smartSwitch=document.querySelector<HTMLElement>('[data-smart-finder-switch]');
+      if(!smartSwitch){smartSwitch=document.createElement('div');smartSwitch.dataset.smartFinderSwitch='true';smartSwitch.className='smart-finder-switch';smartSwitch.setAttribute('role','group');smartSwitch.setAttribute('aria-label',locale.language==='en'?'Race recommendations':'Priporočila tekov');smartSwitch.innerHTML='<button type="button" data-smart-finder-mode="my-races">'+(locale.language==='en'?'Races for me':'Teki zame')+'</button><button type="button" data-smart-finder-mode="date">'+(locale.language==='en'?'All races':'Vsi teki')+'</button>';resultsElement.before(smartSwitch);
+      smartSwitch.querySelectorAll<HTMLButtonElement>('button').forEach(button=>button.addEventListener('click',()=>{if(!sortSelect||!hasPreferences())return;const mode=button.dataset.smartFinderMode;sortSelect.value=mode==='my-races'?'my-races':'date';persistPreferenceActiveState(mode==='my-races');preferencesEditing=false;refreshPreferencePanel();resetVisibleResults();}));}
+      smartSwitch.hidden=!hasSaved;
+      smartSwitch.querySelectorAll<HTMLButtonElement>('button').forEach(button=>button.setAttribute('aria-pressed',String((racePreferences.active?'my-races':'date')===button.dataset.smartFinderMode)));
+    }
     if (resetPreferencesButton) { resetPreferencesButton.hidden = state !== 'inactive'; resetPreferencesButton.textContent = locale.resetLabel; }
     if (cancelPreferencesButton) cancelPreferencesButton.hidden = state !== 'editing';
     if (resetPreferencesFormButton) resetPreferencesFormButton.hidden = state !== 'editing' || !hasSaved;
@@ -989,7 +1019,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const persistPreferenceActiveState = (active: boolean) => {
     const validated = validateRacePreferences({ ...racePreferences, active });
     if (!validated) return;
-    persistRacePreferences(validated);
+    if(guidedFinder){racePreferences=validated;}else persistRacePreferences(validated);
   };
   const populatePreferenceRegions = () => {
     if (!preferenceRegionList) return;
@@ -1120,7 +1150,10 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
 
 
     const preferenceReasonLabels = preferenceMatch ? getRacePreferenceReasonLabels(preferenceMatch.reasonKeys, locale.language) : [];
-    const preferenceReasons = preferenceReasonLabels.length ? `<div class="preference-reasons" aria-label="${locale.preferenceReasonsAriaLabel}">${preferenceReasonLabels.map((reason) => `<span class="pill preference-reason-pill">${escapeHtml(reason)}</span>`).join('')}</div>` : '';
+    const missing=guidedFinder&&preferenceMatch?unmatchedPreferenceGroups(racePreferences,preferenceMatch.reasonKeys,locale.language):[];
+    const matchKmSmart=guidedFinder&&preferenceMatch?preferenceMatchDistance(preferenceMatch,racePreferences):undefined;
+    const smartLabel=guidedFinder&&preferenceMatch?(missing.length?(locale.language==='en'?'Alternative: ':'Alternativa: ')+missing.join(', '):(locale.language==='en'?'Matches all preferences':'Ustreza vsem željam')):'';
+    const preferenceReasons = preferenceReasonLabels.length ? `<div class="preference-reasons" aria-label="${locale.preferenceReasonsAriaLabel}">${smartLabel?`<span class="pill ${missing.length?'smart-partial-pill':'preference-reason-pill'}">${escapeHtml(smartLabel)}</span>`:''}${matchKmSmart!==undefined?`<span class="pill preference-reason-pill">${escapeHtml((locale.language==='en'?'Preferred course: ':'Ustrezna razdalja: ')+formatRaceDistances(String(matchKmSmart),locale.language))}</span>`:''}${(!guidedFinder||missing.length?preferenceReasonLabels:[]).map((reason) => `<span class="pill preference-reason-pill">${escapeHtml(reason)}</span>`).join('')}</div>` : '';
     const calendarOptions = event.isPast ? [] : renderCalendarOptions({
       title: event.title,
       date: event.date,
@@ -1133,7 +1166,8 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       locale.buildDetailPath(event),
       locale.finderPath,
       getFinderUrlStateForUrl(),
-      window.location.origin
+      window.location.origin,
+      window.location.search
     );
     const familyLabel = event.kidsRaces ? (locale.language === 'en' ? 'Kids’ races' : 'Otroški teki')
       : event.familyFriendly ? locale.familyFriendlyLabel : '';
@@ -1239,15 +1273,25 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     state.filtered = filterFinderEvents(filters, deferAdditionalSelection);
     preferenceMatches.clear();
     let personalizedResultsSignature = '';
+    const rankEvents=()=>guidedFinder?state.filtered.map(event=>{
+      const timed=coursesFor(event).some(c=>c.day&&c.day!==event.date)&&(Boolean(filters.month)||!filters.past&&event.date<todayIsoDateInLjubljana());
+      const theme=findRaceTheme(filters.theme),themeKm=theme?themeMatchingDistances(event.distances,theme):[];
+      const eligible=filters.elevation||timed?finderCourses(event,filters).map(c=>c.km):parseRaceDistancesKm(event.distances).filter(k=>matchesRaceDistanceFilter(String(k),filters.distance)&&(!themeKm.length||themeKm.includes(k)));
+      return {...event,distances:eligible.join(';')};
+    }):state.filtered;
     const personalizedRankingUsed = filters.sort === 'my-races' && hasPreferences();
     if (personalizedRankingUsed) {
-      const matches = rankRacesForPreferences({ events: state.filtered as any, preferences: racePreferences });
+      const matches = rankRacesForPreferences({ events: rankEvents() as any, preferences: racePreferences });
+      const originals=new Map(state.filtered.map(event=>[event.id,event]));
       matches.forEach((match) => preferenceMatches.set(match.event.id, match));
-      state.filtered = matches.map((match) => match.event as unknown as RaceEvent);
+      state.filtered = matches.map((match) => originals.get(match.event.id)!).filter(Boolean);
       personalizedResultsSignature = JSON.stringify({ filters: { ...filters, search: '' }, results: matches.map((match) => match.event.id) });
     } else {
       state.filtered = sortEvents(state.filtered, deferAdditionalSelection && additionalSorts.has(filters.sort) ? 'date' : filters.sort);
     }
+
+    if(guidedFinder&&resultsTitle)resultsTitle.textContent=personalizedRankingUsed?(locale.language==='en'?'Races for you':'Teki po vaših željah'):(locale.language==='en'?'Race selection':'Izbor tekov');
+    if(guidedFinder){const credit=document.querySelector<HTMLElement>('.finder-results-summary > .race-card-place-ai-notice');const column=resultsElement?.closest('.finder-results-column');if(credit&&column){credit.classList.add('mg-finder-credit');column.append(credit);}const planner=document.querySelector<HTMLElement>('.finder-results-summary > [data-finder-season-planner]');if(planner){planner.classList.add('mg-finder-plan-link');planner.closest('.finder-results-toolbar')?.append(planner);}}
 
     const filteredBeforeNearby = state.filtered;
     nearbyDistances.clear();
@@ -1285,12 +1329,13 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     const visibleEvents = state.filtered.slice(0, state.visibleCount);
     const visibleCount = visibleEvents.length;
 
-    setCount(filters.sort === 'my-races' ? String((locale.messages.myRacesCount as (count: string | number) => string)(count)) : count > visibleCount ? locale.formatVisibleResultCount(visibleCount, count) : locale.formatResultCount(count));
+    const completeMatches=guidedFinder&&personalizedRankingUsed?state.filtered.filter(event=>preferenceMatches.get(event.id)?.reasonKeys.length===preferenceGroupCount(racePreferences)).length:0;
+    setCount(filters.sort === 'my-races' ? guidedFinder?(locale.language==='en'?completeMatches+' full · '+(count-completeMatches)+' partial matches':completeMatches+' ustreznih · '+(count-completeMatches)+' delnih ujemanj'):String((locale.messages.myRacesCount as (count: string | number) => string)(count)) : count > visibleCount ? locale.formatVisibleResultCount(visibleCount, count) : locale.formatResultCount(count));
     const statusMessage = filters.results ? (locale.language === 'en' ? 'Races with official results' : 'Teki z uradnimi rezultati') : filters.quickPick
       ? locale.messages.quickPickStatus
       : filters.deadlineFilter
         ? locale.messages.deadlineStatus
-        : filters.past ? locale.archiveResultsLabel : getRaceFinderResultDescription(filters.sort, preferenceLanguage);
+        : filters.past ? locale.archiveResultsLabel : guidedFinder&&personalizedRankingUsed ? '' : getRaceFinderResultDescription(filters.sort, preferenceLanguage);
     setStatus(String(
       state.additionalStatus === 'loading'
         ? locale.messages.additionalLoading
@@ -1415,7 +1460,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       if (resultsInput) resultsInput.disabled = false;
       renderResults();
       syncUrlFromControls();
-      if (resultsTitle?.dataset.liveResultsTitle) resultsTitle.textContent = resultsTitle.dataset.liveResultsTitle;
+      if (!guidedFinder&&resultsTitle?.dataset.liveResultsTitle) resultsTitle.textContent = resultsTitle.dataset.liveResultsTitle;
       if (finderControls) finderControls.inert = false;
       if (sortSelect) sortSelect.disabled = false;
       revealDiscoveryTarget();
@@ -1463,10 +1508,10 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     resetVisibleResults();
   });
 
-  savePreferencesButton?.addEventListener('click', () => {
+  savePreferencesButton?.addEventListener('click', async () => {
     const next = collectPreferenceControls(true);
     if (!next || (!next.distanceBuckets.length && !next.surfaceCategories.length && !next.regions.length && !next.familyFriendly)) { setPreferenceMessage(String(locale.messages.choosePreference)); return; }
-    persistRacePreferences(next);
+    if(!guidedFinder||!accountPreferenceView)persistRacePreferences(next);else {if(!guidedFinderReady||smartPreferenceBase?.mode!=='account'){setPreferenceMessage(locale.language==='en'?'Profile unavailable.':'Profil ni dosegljiv.');return;}if(savePreferencesButton.disabled)return;savePreferencesButton.disabled=true;const saved=await saveSmartPreferences(smartPreferenceBase,next);savePreferencesButton.disabled=false;if(!saved){setPreferenceMessage(locale.language==='en'?'Save not confirmed. Reload and retry.':'Shranjevanje ni potrjeno. Osvežite in poskusite znova.');return;}racePreferences=saved;preferencesPersistent=true;smartPreferenceBase=await readSmartPreferences();}
     preferencesEditing = false;
     setPreferenceMessage(preferencesPersistent ? String(locale.messages.preferencesSaved) : String(locale.messages.preferencesSessionOnly));
     if (sortSelect) sortSelect.value = 'my-races';
@@ -1510,9 +1555,10 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     syncPreferenceControls();
     setPreferencePanelState(previousPreferencePanelState, 'edit');
   });
-  const resetPreferenceFeature = () => {
-    resetRacePreferences(getStorage());
-    racePreferences = validateRacePreferences({ version: 1, distanceBuckets: [], surfaceCategories: [], regions: [], familyFriendly: false, active: false })!;
+  const resetPreferenceFeature = async () => {
+    const empty=validateRacePreferences({ version: 1, distanceBuckets: [], surfaceCategories: [], regions: [], familyFriendly: false, active: false })!;
+    if(guidedFinder&&accountPreferenceView){if(!smartPreferenceBase||smartPreferenceBase.mode!=='account'||!await saveSmartPreferences(smartPreferenceBase,empty)){setPreferenceMessage(locale.language==='en'?'Reset not confirmed.':'Ponastavitev ni potrjena.');return;}smartPreferenceBase=await readSmartPreferences();}else resetRacePreferences(getStorage());
+    racePreferences = empty;
     preferencesPersistent = false;
     preferencesEditing = false;
     if (sortSelect?.value === 'my-races') sortSelect.value = 'date';
@@ -1679,6 +1725,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   updateDerivedFinderLinks(initialUrlState);
   syncPreferenceControls();
   refreshPreferencePanel();
-  if(accountPreferenceView){void(async()=>{try{const {r,v}=await runnerCall('profile');const profile=r.ok?parseProfilePreferences(v.profile?.preferences):null;if(profile){racePreferences=profile;preferencesPersistent=true;syncPreferenceControls();refreshPreferencePanel();}}catch{}finally{void loadEvents();}})();}else loadEvents();
+  if(guidedFinder&&accountPreferenceView){void(async()=>{try{smartPreferenceBase=await readSmartPreferences();if(smartPreferenceBase){accountPreferenceView=smartPreferenceBase.mode==='account';racePreferences=smartPreferenceBase.preferences;preferencesPersistent=true;syncPreferenceControls();refreshPreferencePanel();}}finally{guidedFinderReady=true;void loadEvents();}})();}
+  else if(accountPreferenceView){void(async()=>{try{const {r,v}=await runnerCall('profile');const profile=r.ok?parseProfilePreferences(v.profile?.preferences):null;if(profile){racePreferences=profile;preferencesPersistent=true;syncPreferenceControls();refreshPreferencePanel();}}catch{}finally{void loadEvents();}})();}else loadEvents();
 
 };

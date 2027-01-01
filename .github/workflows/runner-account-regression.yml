@@ -39,3 +39,5 @@ jobs:
       - run: npm run build
       - name: Isolated synthetic browser signup and account (SL/EN, three widths)
         run: npm run test:account-public:browser
+      - name: Guided My races, history consent and responsive profile
+        run: node tests/account/my-races-guided.browser.mjs

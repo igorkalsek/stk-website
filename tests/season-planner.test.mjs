@@ -139,3 +139,18 @@ test('default distance chooses a substantive option instead of a short dash; exp
  const base={...pref,maxKm:0};const plan=buildPlannerPlan(plannerPool(options,base,'2027-01-01',[]),base);assert.deepEqual(plan.map(p=>p.km),[5,7,12]);
  const short={...base,maxKm:2};const limited=buildPlannerPlan(plannerPool(options,short,'2027-01-01',[]),short);assert(limited.length&&limited.every(p=>p.km<=2));
 });
+
+test('multi-day planner computes discipline date without changing edition identity or guessing unknown waves',async()=>{
+ const {plannerPickDate,plannerDisciplineChoices,plannerPicksCompatible,plannerGoalPool,plannerGoalPreferences}=await import('../.cache/dist-test/utils-season-planner.js');
+ const burja={...ev(87,'2027-01-09','14.8;23.3;115.1'),publicNotes:'Program disciplin: Bora Ultra | 115.1 km | 2027-01-09 19:00; Family | 14.8 km | 2027-01-10 10:00; Half | 23.3 km | 2027-01-10 09:30; Half – rekreativno | 23.3 km | 2027-01-11 10:00'};
+ const base={...pref,from:1,to:2,surface:'',maxKm:0,monthly:false,gap:1};
+ const road={...ev(610,'2027-05-15','42.2',false,'cesta'),publicNotes:'Štarti: Marathon | 42.2 km | 2027-05-15 09:00'};assert.equal(plannerPickDate({event:road,key:'2027:r000610',km:42.2}),'2027-05-15');
+ const pick={event:burja,key:'2027:r000087',km:14.8};
+ assert.equal(plannerPickDate(pick),'2027-01-10');assert.equal(plannerPickDate({...pick,km:115.1}),'2027-01-09');assert.equal(plannerPickDate({...pick,km:23.3}),null);
+ const choice=plannerDisciplineChoices({...pick,km:23.3}).find(c=>c.day==='2027-01-11');assert(choice);
+ const chosen={...pick,km:23.3,raceDayChoice:choice.key};assert.equal(plannerPickDate(chosen),'2027-01-11');
+ const same={event:ev(1,'2027-01-10','10'),key:'2027:r000001',km:10};assert.equal(plannerPicksCompatible(pick,same,base),false);assert.equal(plannerPicksCompatible({...pick,km:115.1},same,base),true);
+ const later={...ev(2,'2027-05-15','42.2',false,'cesta'),place:'Radenci'};
+ assert.deepEqual(plannerGoalPool([burja,later],{...pref,from:1,to:3,surface:'trail',maxKm:5},'2027-01-01').map(x=>x.event.row),['87','2']);assert.equal(plannerGoalPreferences(pref).maxKm,0);
+ const stored=memory();assert.equal(savePlannerRaces(stored,[chosen],chosen.key).ok,true);const saved=readSavedRaces(stored).state.races[0];assert.equal(saved.date,burja.date);assert.equal(saved.raceDayChoice,choice.key);assert.equal(saved.plannedKm,23.3);
+});

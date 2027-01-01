@@ -1,0 +1,300 @@
+/* Guided pilot. Styles are scoped to guided=1; established public programme stays intact. */
+.mr-guided .mr-guided-actions,.mr-guided .mg-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;margin:0 0 .9rem}
+.mr-guided .mg-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin:1rem 0}
+.mr-guided .mg-action{display:flex;align-items:center;text-align:left;gap:.65rem;width:100%;min-width:0;padding:1rem .75rem;border-radius:14px;border:1px solid #c8dcd5;background:white;color:#17474a;font:inherit;text-decoration:none;box-shadow:0 3px 12px #0f47490b;cursor:pointer}
+.mr-guided .mg-action:hover,.mr-guided .mg-action:focus-visible{outline:2px solid #e6a848;outline-offset:2px}
+.mr-guided .mg-action .mg-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:#dcece6;color:#124e52;font-size:1.2rem}
+.mg-icon svg{width:21px;height:21px}.mg-action strong,.mg-action small{display:block;line-height:1.3}.mg-action strong{font-weight:800}.mg-action small{font-size:.77rem;margin-top:.24rem;color:#486963}.mg-action i{font-style:normal;margin-left:auto;font-size:1.35rem}
+.mr-guided .mg-action.mg-main{background:#ffcf80;border-color:#ffcf80}.mr-guided .mg-main .mg-icon{background:#fff5da}
+.mg-pref-nudge{display:flex;gap:.8rem;align-items:center;border:1px solid #cdded5;border-radius:14px;background:#edf5ee;padding:.8rem;margin-block:.6rem;color:#143f43}.mg-pref-nudge div{flex:1}.mg-pref-nudge p{font-size:.85rem;margin:.25rem 0}
+.mg-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-bottom:1.2rem}.mg-steps span{font-size:.8rem;color:#52706a;border-top:3px solid #dfe9e3;padding:.45rem 0}.mg-steps .active{color:#174f53;border-color:#175960;font-weight:800}.mg-steps b{display:inline-grid;place-items:center;border-radius:50%;width:24px;height:24px;background:#e6efe9}.mg-steps .active b{background:#175960;color:white}
+.mg-wizard h2{font-size:clamp(1.35rem,3vw,2rem);line-height:1.18;margin:.2rem 0}.mg-wizard{max-width:900px;margin-inline:auto;min-height:250px}.mg-pref-source{font-size:.85rem;color:#496961;background:#edf4ef;border-radius:9px;padding:.4rem .65rem;margin:.75rem 0}.mg-wizard .mg-back{margin-top:.7rem}.mg-goal-form{display:grid;gap:.6rem}.mg-goal-form label{display:grid;gap:.2rem;font-weight:650;font-size:.86rem}.mg-goal-form :is(input,select){border:1px solid #c0d5cc;background:white;border-radius:9px;padding:.6rem;color:#164b4a;font:inherit;min-width:0;width:100%}.mg-period{margin-bottom:.8rem}
+.mg-review .sp-modes{display:none}.mg-review .sp-plan-start{margin:.4rem 0}.mg-review .sp-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem}.mg-review .mg-filter{border:1px solid #dce8df;border-radius:12px;background:white;padding:.7rem;min-width:0;display:grid;gap:.45rem}.mg-filter h3{margin:0;color:#204e51;font-size:.95rem}.mg-filter .sp-checks{display:grid;margin:0}.mg-review .sp-distance select{font-weight:800}.mg-review .sp-race-info small{color:#496d65}.mg-review .sp-race-info [data-sp-deadline]{color:#8c5217;font-weight:650}.mg-deadline-quiet:empty{display:none}
+.mg-dialog,.mr-guided dialog.past-race-picker{position:fixed;inset:0;margin:auto;padding:1.25rem;width:min(560px,calc(100vw - 24px));max-height:85dvh;overflow:auto;background:white;color:#143f43;border:1px solid #d2e3d8;border-radius:18px;box-shadow:0 20px 70px #112c3540;z-index:11000}.mg-dialog::backdrop,.mr-guided dialog.past-race-picker::backdrop{background:#153a4066}.mg-dialog h2{font-size:1.35rem;margin:0}.mg-dialog p{font-size:.9rem}.mg-dialog-actions{display:flex;justify-content:flex-end;gap:.5rem;flex-wrap:wrap;margin-top:.75rem}.mg-manage-list{max-height:42dvh;overflow:auto;margin:.5rem 0}.mg-select-row{display:flex;gap:.65rem;align-items:center;min-height:44px;padding:.5rem;border-bottom:1px solid #dae7de;cursor:pointer}.mg-select-row small{display:block;color:#56746c;font-size:.76rem}.mg-select-row input{width:20px;height:20px;accent-color:#175960}
+.mr-guided dialog.past-race-picker [data-past-race-results]{max-height:54dvh;overflow:auto}.mr-guided dialog.past-race-picker [data-past-close]{margin-top:.75rem}.mr-guided dialog.past-race-picker>label{display:grid;gap:.4rem;font-weight:700}.mr-guided dialog.past-race-picker input[type=search]{min-height:44px;border:1px solid #b6cec4;border-radius:9px;padding:.5rem}
+.mr-guided .ms-map{margin-block:1rem}.mg-season-metrics{display:flex;flex-wrap:wrap;gap:.55rem;margin:.7rem 0}.mg-season-metrics span{padding:.5rem .7rem;border-radius:10px;background:#ffffff16;font-size:.8rem}.mg-season-metrics strong{display:block;font-size:1.15rem}.mg-history-profile{margin:.6rem 0 0}.mg-history-profile p{margin:.4rem 0;font-size:.85rem}.mg-history-profile small{color:#53716a}
+.mr-guided:has(.runner-account-preview[data-account-state="member"]) .mr-obzorje-personal{overflow:visible;z-index:4}.mr-guided .mr-obzorje-personal::before,.mr-guided .mr-obzorje-personal::after{border-radius:22px;clip-path:inset(0 round 22px)}
+.mr-guided .runner-account-preview[data-account-state="member"] [data-account-private]{position:absolute;top:66px;right:17px;width:min(390px,calc(100% - 34px));max-height:min(75dvh,650px);overflow:auto;margin:0;background:#fff;color:#16444a;padding:1rem;box-shadow:0 18px 45px #143f4433;z-index:9}.mr-guided [data-account-private] .runner-profile-close{float:right;padding:.25rem .55rem;min-height:38px;font-size:.8rem}.mr-guided [data-account-private] h3{color:#143f43;margin-top:.25rem}
+@media(max-width:680px){.mr-guided .mr-guided-actions,.mr-guided .mg-choice-grid,.mg-review .sp-grid{grid-template-columns:1fr;gap:.4rem}.mr-guided .mg-action{padding:.7rem .75rem}.mg-pref-nudge{flex-wrap:wrap}.mg-pref-nudge div{flex-basis:100%}.mg-steps span{font-size:.7rem}.mr-guided .runner-account-preview[data-account-state="member"] [data-account-private]{width:calc(100% - 14px);right:7px;top:65px;max-height:72dvh}}
+.mg-past-details label{display:grid;gap:.3rem;margin:.5rem 0;font-weight:650}.mg-past-details :is(input,select),.mr-guided dialog.past-race-picker>select{min-height:44px;border:1px solid #b6cec4;border-radius:9px;padding:.5rem;background:#fff;color:#164b4a;font:inherit;width:100%;margin-bottom:.4rem}
+.mr-guided .mr-guided-actions,.mr-guided .mg-pref-nudge{grid-column:1/-1}
+.mr-guided .mg-pref-nudge{margin:0 0 .75rem;padding:.65rem .85rem}
+.mr-guided .mg-pref-nudge>div{min-width:0}
+.mr-guided .mg-pref-nudge>div p{margin:.05rem 0}
+.mr-guided .mg-pref-nudge .button{flex:none}
+.mr-guided .ms-grid:has(.ms-discovery):not(:has(.ms-map)){grid-template-columns:1fr}
+.mr-guided .mg-history-profile .button{margin:.2rem .25rem .2rem 0}
+@media(min-width:681px){.mr-guided .mg-pref-nudge>div p{display:inline;margin-left:.5rem}.mr-guided .mg-pref-nudge .button{min-height:40px}}
+
+/* Stabilized hierarchy: labels wrap, controls remain compact at all widths. */
+.mr-guided .mg-review .sp-choices>summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.25rem .55rem}
+.mr-guided .mg-review .sp-choices>summary strong{min-width:0;white-space:normal;overflow:visible;text-overflow:clip}
+.mr-guided .mg-review .sp-choices>summary span{grid-column:2;grid-row:2;min-width:0;max-width:none;white-space:normal;overflow:visible;text-overflow:clip;text-align:left;overflow-wrap:anywhere}
+.mr-guided .mg-review .sp-choices>summary::after{grid-column:3;grid-row:1}
+.mr-guided .mg-review .sp-grid .sp-check{display:flex;align-items:center;min-height:44px;gap:.55rem;line-height:1.35}
+.mr-guided .mg-review .sp-grid .sp-check input{flex:0 0 20px;width:20px;height:20px;min-height:20px;margin:0;padding:0;accent-color:#175960}
+.mr-guided .mg-review .sp-grid select{overflow:hidden;text-overflow:ellipsis}
+.mr-guided .mg-goal-form [hidden],.mr-guided [data-mg-goal-distance][hidden]{display:none!important}
+.mr-guided .mg-review .sp-quick-goal summary strong{white-space:normal;overflow:visible;text-overflow:clip}
+.mr-guided[data-guided-view="planner"] [data-my-races-stats]{display:none}
+.mr-guided[data-guided-view="planner"] .mr-portal-subtitle{display:none}
+.mr-guided .sp-save{position:relative}
+.mg-dialog fieldset{margin:.65rem 0;border:1px solid #dce8df;border-radius:12px;padding:.4rem .65rem}
+.mg-dialog legend{font-weight:750;padding-inline:.3rem}
+.mr-guided [data-account-private] [data-profile-panel]>.runner-primary{position:sticky;bottom:0;z-index:2;box-shadow:0 -4px 12px #fff}
+@media(min-width:681px) and (max-width:900px){.mr-guided .mg-action{padding:.75rem .55rem;gap:.45rem}.mr-guided .mg-action .mg-icon{width:30px;height:30px}.mr-guided .mg-action i{display:none}}
+@media(max-width:570px){
+ .mr-guided .mg-review .sp-head{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:.35rem}
+ .mr-guided .mg-review .sp-head h2{line-height:1.15;overflow-wrap:normal}
+ .mr-guided .mg-review .sp-head .button{min-height:44px}
+ .mr-guided .mg-review .sp-choices>summary span{font-size:.77rem}
+ .mr-guided .runner-account-preview[data-account-state="member"] [data-account-private]{position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:88dvh;border-radius:18px 18px 0 0;padding:1rem 1rem max(1rem,env(safe-area-inset-bottom));box-shadow:0 -12px 55px #143f4466;z-index:11000;overscroll-behavior:contain}
+ .mr-guided .mg-dialog-actions>.button{min-height:44px}
+}
+.mr-guided .mg-review .sp-quick-goal summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.25rem .55rem}
+.mr-guided .mg-review .sp-quick-goal summary .sp-change-goal{grid-row:2;grid-column:2;justify-self:start;margin:0;max-width:none;overflow:visible;text-overflow:clip;white-space:normal}
+.mr-guided .mg-review .sp-quick-goal summary::after{grid-column:3;grid-row:1}
+.mr-guided [data-account-private]:has([data-account-profile-settings][open]) .mg-profile-identity-edit,
+.mr-guided [data-account-private]:has([data-account-profile-settings][open])>.runner-inline-actions{display:none}
+.mr-guided [data-account-private] [data-profile-panel]>.runner-primary{width:100%;min-height:44px}
+.mg-smart-dialog{max-height:88dvh}.mg-smart-dialog fieldset{margin:.5rem 0;padding:.6rem;border-color:#dbe8df}.mg-smart-dialog details{border:1px solid #dbe8df;border-radius:12px;padding:.6rem;margin:.5rem 0}.mg-smart-dialog summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}.mg-smart-chips{display:flex;flex-wrap:wrap;gap:.4rem}.mg-smart-chip{position:relative;display:inline-flex;align-items:center;gap:.35rem;min-height:44px;cursor:pointer;border:1px solid #bcd6cc;background:#f8fbf8;border-radius:10px;padding:.35rem .65rem;font-size:.88rem;color:#17474a}.mg-smart-chip:has(input:checked){background:#dcece6;border-color:#2d7975;font-weight:750}.mg-smart-chip:has(input:focus-visible){outline:2px solid #bd751c;outline-offset:2px}.mg-smart-chip input{inline-size:18px;block-size:18px;accent-color:#175960;flex:none}.mg-smart-family{margin-top:.3rem}.mg-smart-dialog .mg-dialog-actions{position:sticky;bottom:-1px;background:white;padding:.5rem 0;z-index:2}.mg-smart-dialog .mg-dialog-actions .button{min-height:44px}.mr-guided [data-guided-smart]{grid-column:1/-1}.mr-guided .mg-recommendation-match{font-weight:750;color:#164b4a}.mr-guided .mg-recommendation-partial{color:#78500e;font-weight:650}.mr-guided .mr-recommendations .mg-recommendation-note{font-size:.83rem;color:#486963}.mr-guided .mg-smart-summary{font-weight:700;color:#194b4a}.mr-guided .mg-pref-nudge .mg-smart-controls{display:flex;flex-wrap:wrap;gap:.4rem;flex:none}.mr-guided .mg-smart-controls .button{min-height:44px}.mr-guided .mg-smart-section{margin:0 0 .75rem}.mr-guided .mg-smart-section [data-mr-recommendations]{margin:0}.mg-pref-nudge[hidden]{display:none!important}.mr-guided [data-guided-smart] .mr-recommendations ul{margin:.3rem 0}.mr-guided .mg-action small{overflow-wrap:normal}
+@media(max-width:570px){.mg-smart-dialog .mg-dialog-actions .button{flex:1}.mr-guided .mg-pref-nudge .mg-smart-controls{width:100%;flex-wrap:wrap}}
+.mg-smart-recommendation-collapse{border:1px solid #d5e5dc;border-radius:12px;padding:.5rem .75rem;background:#fff}.mg-smart-recommendation-collapse>summary{min-height:44px;display:flex;align-items:center;font-weight:750;color:#17474a;cursor:pointer}.mg-smart-recommendation-collapse>summary::after{content:"›";margin-left:auto}.mg-smart-recommendation-collapse[open]>summary::after{transform:rotate(90deg)}
+@media(min-width:900px){.mr-guided [data-guided-smart] .mr-recommendations ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;margin:.75rem 0}.mr-guided [data-guided-smart] .mr-recommendations li{border:1px solid #d6e5df;border-radius:12px;background:#f8fbf9;min-width:0}.mr-guided [data-guided-smart] .mr-recommendations li a{height:100%;padding:.75rem;align-items:flex-start}.mr-guided [data-guided-smart] .mr-recommendations li img{width:63px;height:53px}.mr-guided [data-guided-smart] .mr-recommendations li strong{font-size:.93rem;line-height:1.3}}
+
+/* Obzorje C / premium guided portal. One design for guests and members;
+   authentication affects data and controls, never visual quality. */
+.mr-guided {--mg-ink:#103e49;--mg-muted:#526b70;--mg-border:#d9e7df;--mg-gold:#ffba59;}
+.mr-guided :is(input,select,button,textarea){font-family:inherit}
+.my-races-page.mr-guided .mr-personal-header{padding:0;margin:0 0 14px!important;background:none;box-shadow:none}
+.my-races-page.mr-guided .mr-obzorje-personal{display:block;position:relative;isolation:isolate;border-radius:22px;padding:clamp(16px,2.4vw,27px);background:#083744;color:#fff;box-shadow:0 12px 30px #08374421;margin:0;overflow:visible}
+.my-races-page.mr-guided .mr-obzorje-personal::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#082f3a 13%,#0a3846ee 37%,#0a384682 67%,#0a384640 100%),linear-gradient(0deg,#082f3afe 3%,#082f3a45 80%),url('/images/obzorje/C1650.webp') right 18% / 64% auto no-repeat;background-color:#083744;border-radius:22px}
+.my-races-page.mr-guided .mr-obzorje-personal::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-radial-gradient(ellipse at 2% 2%,transparent 0 25px,#b6d5bd13 26px 27px,transparent 28px 43px);mask-image:linear-gradient(90deg,black,transparent 48%);border-radius:22px}
+.my-races-page.mr-guided .mr-obzorje-personal h1{font-size:.76rem!important;line-height:1.35;letter-spacing:.13em;text-transform:uppercase;color:#c9e2d9;font-weight:800;margin:0 0 .45rem!important;padding:0}
+.mr-guided .mr-portal-mark{display:none!important}
+.my-races-page.mr-guided .mr-obzorje-personal .mr-portal-subtitle{display:block!important;color:white;font-size:clamp(1.48rem,3vw,2.25rem);font-weight:780;line-height:1.12;letter-spacing:-.04em;margin:0;padding-inline-end:0;max-width:min(100%,670px)}
+.my-races-page.mr-guided:has([data-account-state="member"]) .mr-portal-subtitle{padding-inline-end:clamp(44px,15vw,160px)}
+.mr-guided .mg-header-facts{display:flex;flex-wrap:wrap;gap:.45rem 1.1rem;margin-top:.85rem;color:#e5f1ed;align-items:center;font-size:.88rem}
+.mr-guided .mg-header-facts>span{display:inline-flex;gap:.4rem;align-items:center;min-height:32px}
+.mr-guided .mg-header-facts .action-icon{color:#ffd18d;width:24px;height:24px;display:grid;place-items:center}
+.mr-guided .mg-header-facts svg{width:18px;height:18px}.mr-guided .mg-header-facts strong{font-size:1.05rem;color:#fff}
+.my-races-page.mr-guided .my-races-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px;border:1px solid #c9dcd4;background:#e6f0e9;border-radius:15px;width:100%;margin-block:12px!important}
+.my-races-page.mr-guided .my-races-tabs button{min-width:0;min-height:44px;justify-content:center;white-space:normal;font-weight:750;font-size:.92rem;border-radius:10px;padding:.5rem .3rem}
+.my-races-page.mr-guided .my-races-tabs button[aria-selected="true"]{background:#104050;color:white;box-shadow:0 2px 6px #08374433}
+.mr-guided [data-my-races-panel="plan"]{display:flex;flex-direction:column;gap:14px}
+.mr-guided [data-my-races-panel][hidden]{display:none!important}
+.mr-guided [data-my-races-panel="plan"]>.mr-dashboard-overview{display:grid;grid-template-columns:1fr;gap:14px;margin:0!important;align-items:stretch}
+.mr-guided [data-my-races-panel="plan"] .mr-dashboard-overview:has(>[data-mr-premium-next]:not([hidden])):has(>[data-mr-season-overview]:not([hidden])){grid-template-columns:1fr}
+.mr-guided .mr-premium-challenge{border-radius:20px;min-height:220px;padding:clamp(19px,2.6vw,32px);background:linear-gradient(100deg,#083744f2 4%,#083744bc 54%,#08374435),url('/images/places/ai/bovec-aerial-thumb.webp') center 53%/cover}
+.mr-guided .mr-premium-challenge h2{font-size:clamp(1.6rem,2.55vw,2.15rem);line-height:1.12;letter-spacing:-.035em;color:white;margin:.3rem 0 .65rem}
+.mr-guided .mr-premium-challenge p{font-size:1rem;color:#eff8f5;max-width:38ch;line-height:1.5;margin:0}
+.mr-guided .mr-premium-next-top>span{border:0;background:#ffffff1a;color:#ffcf88;letter-spacing:.085em}
+.mr-guided [data-guided-action-slot] .mr-guided-actions{display:flex;flex-wrap:wrap;gap:8px;margin:1.15rem 0 .2rem}
+.mr-guided [data-guided-action-slot] .mg-action{width:auto;min-height:44px;flex:0 1 auto;padding:.6rem .8rem;border-radius:11px;color:#fff;background:#ffffff16;border:1px solid #ffffff50;box-shadow:none;order:2}
+.mr-guided [data-guided-action-slot] .mg-action.mg-main{order:1;background:var(--mg-gold);border-color:var(--mg-gold);color:#10313b;font-weight:750;flex:0 1 auto}
+.mr-guided [data-guided-action-slot] .mg-action :is(small,i,.mg-icon){display:none}
+.mr-guided .mr-challenge-credit{color:#eef8f3;margin:.35rem 0 0}
+.mr-guided .mr-season-overview{border-radius:20px;padding:clamp(17px,2vw,24px);box-shadow:0 7px 22px #0837440a;min-width:0}
+.mr-guided .mr-season-heading h2{font-size:1.15rem;font-weight:780}
+.mr-guided .mg-season-start{display:flex;align-items:center;gap:12px;color:#4d6869;margin:1rem 0}
+.mr-guided .mg-season-start>span{width:52px;height:52px;flex:none;border-radius:14px;background:#fff0d6;color:#9e681b;display:grid;place-items:center}
+.mr-guided .mg-season-start svg{width:26px;height:26px}.mr-guided .mg-season-start p{margin:0;font-size:.93rem;line-height:1.45}
+.mr-guided .mg-season-start~.mr-season-caption{display:none}
+.mr-guided .mr-month-bar:not([data-month-count="0"]){background:linear-gradient(180deg,#ffc169,#daa44e)}
+.mr-guided [data-my-races-panel="plan"]>.mr-guided-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0;grid-column:1/-1}
+.mr-guided [data-my-races-panel="plan"]>.mr-guided-actions .mg-action{width:auto;flex:0 1 auto;min-height:44px;padding:.45rem .75rem;border-radius:11px;box-shadow:none;background:#fff}
+.mr-guided [data-my-races-panel="plan"]>.mr-guided-actions .mg-action :is(small,i){display:none}
+.mr-guided [data-my-races-panel="plan"]>.mr-guided-actions .mg-icon{width:25px;height:25px;background:transparent}
+.mr-guided [data-my-races-panel="plan"]>.mr-guided-actions .mg-icon svg{width:18px;height:18px}
+.mr-guided [data-my-races-panel="plan"]>.mr-guided-actions .mg-action strong{font-size:.92rem}
+.mr-guided [data-my-races-panel="plan"]>.mr-guided-actions .mg-main{background:#e8f1ec}
+.mr-guided .mg-smart-section{margin:0;min-width:0;display:grid;gap:12px}
+.mr-guided .mg-smart-section .mg-pref-nudge{display:grid;gap:.6rem;border-radius:18px;padding:16px;background:#edf5ee;margin:0}
+.mr-guided .mg-smart-section .mg-pref-nudge>div p{display:block;margin:.4rem 0 0;line-height:1.45;font-size:.92rem}
+.mr-guided .mg-smart-section .mg-pref-nudge>div strong{font-size:1.05rem}
+.mr-guided .mg-smart-section .mg-smart-controls{display:flex;flex-wrap:wrap;gap:7px}
+.mr-guided .mg-smart-section .mg-smart-controls .button{min-height:44px;font-size:.9rem}
+.mr-guided .mg-smart-section .mr-recommendations{margin:0;background:white;box-shadow:0 6px 16px #10405008}
+.mr-guided .mg-smart-section .mr-recommendations ul{display:block;margin:.5rem 0}
+.mr-guided .mg-smart-section .mr-recommendations li{border:0;border-top:1px solid #edf1ed;border-radius:0;background:none}
+.mr-guided .mg-smart-section .mr-recommendations li a{padding:.68rem 0;align-items:center;height:auto}
+.mr-guided .mg-smart-section .mr-recommendations li strong{font-size:.95rem;line-height:1.35}
+.mr-guided .mg-smart-section .mr-recommendations li small{font-size:.8rem}
+.mr-guided .my-races-app{margin:0;min-width:0}
+.mr-guided .my-races-empty{border-radius:18px;padding:18px;box-shadow:0 5px 16px #103e4908}
+.mr-guided .my-races-empty h2{font-size:1.18rem;line-height:1.3}
+.mr-guided .my-races-empty p{font-size:.93rem;color:var(--mg-muted)}
+.mr-guided [data-my-races-plan-top]{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin:0}
+.mr-guided .my-races-status-filters{display:flex;flex-wrap:wrap;gap:6px;margin:.25rem 0 .6rem}
+.mr-guided .my-races-status-filter{min-height:44px;border-radius:999px!important;padding:.45rem .7rem!important;font-size:.87rem!important}
+.mr-guided .my-races-status-filter[hidden],.mr-guided [data-my-races-status-count][hidden]{display:none!important}
+.mr-guided .my-race-agenda{padding:0;list-style:none;margin:.5rem 0}
+.mr-guided .my-race-agenda-item{padding:0;margin:0 0 12px;min-width:0}
+.mr-guided .my-race-axis-marker,.mr-guided .my-race-agenda::before{display:none!important}
+.mr-guided .my-race-month{font-size:.8rem;letter-spacing:.06em;margin:.4rem 0;color:var(--mg-muted)}
+.mr-guided .mg-race-card{border:1px solid var(--mg-border);border-radius:19px;padding:0!important;overflow:visible;min-width:0;box-shadow:0 7px 24px #103e490b;background:white;margin:0}
+.mr-guided .mg-race-visual{display:grid;grid-template-columns:108px minmax(0,1fr);gap:14px;align-items:center;position:relative;min-width:0;padding:14px 15px 0}
+.mr-guided .mg-race-visual>.race-place-thumbnail,.mr-guided .mg-race-visual>.mr-card-fallback{height:88px;width:108px;object-fit:cover;border-radius:12px;max-width:100%;display:block}
+.mr-guided .mg-race-copy{min-width:0}
+.mr-guided .mg-race-copy h3{margin:0 0 4px;font-size:1.2rem;line-height:1.25;color:var(--mg-ink);letter-spacing:-.025em}
+.mr-guided .mg-race-copy h3 a{color:inherit;text-decoration:none}
+.mr-guided .mg-race-copy p{margin:3px 0;font-size:.92rem;line-height:1.4;color:var(--mg-muted)}
+.mr-guided .mg-race-copy .mg-race-distance{font-weight:720;color:#245a54}
+.mr-guided .mg-featured-race .mg-race-visual{isolation:isolate;display:flex;align-items:flex-end;min-height:174px;padding:21px;border-radius:18px 18px 0 0;overflow:hidden;background:#104050}
+.mr-guided .mg-featured-race .mg-race-visual::before{content:'';position:absolute;inset:0;background:linear-gradient(85deg,#0b3342f7,#0b3342bd 57%,#0b33423b);z-index:-1}
+.mr-guided .mg-featured-race .mg-race-visual>.race-place-thumbnail{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;border-radius:0}
+.mr-guided .mg-featured-race .mg-race-visual>.mr-card-fallback{position:absolute;right:16px;top:15px;z-index:-2;width:95px;height:95px;object-fit:contain;opacity:.5}
+.mr-guided .mg-featured-race .mg-race-copy h3{font-size:clamp(1.4rem,2.4vw,2rem);color:white;line-height:1.12}
+.mr-guided .mg-featured-race .mg-race-copy p{color:#e8f4ef}
+.mr-guided .mg-featured-race .mg-race-copy .mg-race-distance{color:#ffd48d}
+.mr-guided .mg-race-kicker{display:inline-block;font-size:.75rem;font-weight:780;text-transform:uppercase;letter-spacing:.09em;color:#ffcf88;background:#ffffff18;padding:.35rem .55rem;border-radius:8px;margin-bottom:.65rem}
+.mr-guided .mg-race-body{padding:13px 15px 15px}
+.mr-guided .mg-race-status{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:.89rem;color:#306057}
+.mr-guided .mg-race-status select{min-height:44px;width:auto;max-width:100%;padding:.4rem .65rem;border-radius:10px;font-size:.92rem;background:#edf5ef;border:1px solid #c9e0d4;color:#123e49}
+.mr-guided .mg-race-primary{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:8px 0}
+.mr-guided .mg-race-primary .button{min-height:44px;border-radius:10px;font-size:.92rem;font-weight:750}
+.mr-guided .mg-race-detail{font-size:.9rem;font-weight:700;color:#285d59;text-decoration:none;padding:10px 0}
+.mr-guided .mg-card-tools,.mr-guided .mg-race-day{border-top:1px solid #e6eee8;margin-top:8px}
+.mr-guided .mg-card-tools>summary,.mr-guided .mg-race-day>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:.5rem;color:var(--mg-ink);font-weight:700;font-size:.92rem}
+.mr-guided .mg-card-tools>summary::before,.mr-guided .mg-race-day>summary::before{content:'›';font-size:1.25rem}
+.mr-guided .mg-card-tools[open]>summary::before,.mr-guided .mg-race-day[open]>summary::before{transform:rotate(90deg)}
+.mr-guided .mg-card-tools-content{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:0 0 .5rem;min-width:0}
+.mr-guided .mg-card-tools-content>a{font-weight:700;font-size:.9rem;color:var(--mg-ink)}
+.mr-guided .mg-card-tools-content .race-calendar-menu{flex-basis:100%}
+.mr-guided .mg-card-tools-content .race-calendar-menu[open]{width:100%}
+.mr-guided .mg-card-tools-content .race-calendar-actions{position:static;width:100%;min-width:0}
+.mr-guided .mg-card-tools-content button{min-height:44px}
+.mr-guided .mg-race-card .my-race-deadlines{margin:8px 0;padding:9px 11px;font-size:.88rem;border-radius:10px}
+.mr-guided .mg-race-card .my-race-deadlines h4{font-size:.9rem}
+.mr-guided .mg-race-card .rd-panel{margin:0;padding:9px 0}
+.mr-guided .mg-wizard{max-width:900px;margin:0 auto;border:1px solid var(--mg-border);border-radius:20px;box-shadow:0 7px 22px #08374408;padding:clamp(16px,2.5vw,25px)}
+.mr-guided .mg-wizard h2,.mr-guided .mg-review h2{font-size:clamp(1.45rem,2.55vw,1.9rem);line-height:1.2;letter-spacing:-.025em;color:var(--mg-ink)}
+.mr-guided :is(.mg-wizard,.mg-review) .mg-action small,.mr-guided .mg-pref-source{font-size:.9rem}
+.mr-guided .mg-goal-form label,.mr-guided .mg-filter label{font-size:.92rem}
+.mr-guided .mg-wizard :is(input,select),.mr-guided .mg-review :is(input:not([type="checkbox"]),select),.mr-guided [data-my-season-app] select{font:inherit;font-size:.95rem;min-height:44px}
+.mr-guided [data-guided-view="planner"] .mr-portal-subtitle{display:block}
+.mr-guided[data-guided-view="planner"] .mr-personal-header .mr-portal-subtitle{font-size:clamp(1.25rem,2.3vw,1.8rem)}
+.mr-guided .mg-review .sp-race-info small,.mr-guided .mg-review .sp-mode-hint{font-size:.88rem}
+.mr-guided [data-my-season-app] h2{font-size:clamp(1.4rem,2.3vw,1.8rem);color:var(--mg-ink)}
+.mr-guided [data-my-season-app] h3{font-size:1.15rem;color:var(--mg-ink)}
+.mr-guided [data-my-season-app] .ms-card,.mr-guided [data-my-season-app] .my-season-section{border-radius:18px}
+.mr-guided [data-my-races-update-status-mount] p{font-size:.8rem;margin:.15rem 0;color:#526b70}
+@media(min-width:950px){
+ .mr-guided [data-my-races-panel="plan"]{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(0,1fr);align-items:start;gap:14px}
+ .mr-guided [data-my-races-panel="plan"]>.mr-dashboard-overview{grid-column:1/-1;grid-template-columns:minmax(0,1.58fr) minmax(0,1fr)!important;grid-row:1}
+ .mr-guided [data-my-races-panel="plan"]>.my-races-app{grid-row:2;grid-column:1}
+ .mr-guided [data-my-races-panel="plan"]>.mg-smart-section{grid-row:2;grid-column:2}
+ .mr-guided [data-my-races-panel="plan"][data-guided-populated="true"]>.mr-guided-actions{grid-row:1;grid-column:1/-1}
+ .mr-guided [data-my-races-panel="plan"][data-guided-populated="true"]>.my-races-app{grid-row:2/span 2;grid-column:1}
+ .mr-guided [data-my-races-panel="plan"][data-guided-populated="true"]>.mr-dashboard-overview{grid-row:2;grid-column:2;grid-template-columns:1fr!important}
+ .mr-guided [data-my-races-panel="plan"][data-guided-populated="true"]>.mg-smart-section{grid-row:3;grid-column:2}
+ .mr-guided [data-my-races-panel="plan"]>[data-sp-plan-feedback]:not([hidden]){grid-column:1/-1;grid-row:auto}
+ .mr-guided [data-my-races-panel="plan"]>.race-card-place-ai-notice{grid-column:1/-1}
+}
+@media(max-width:949px){
+ .mr-guided [data-my-races-panel="plan"][data-guided-populated="true"]>.mr-guided-actions{order:0}
+ .mr-guided [data-my-races-panel="plan"][data-guided-populated="true"]>.my-races-app{order:1}
+ .mr-guided [data-my-races-panel="plan"][data-guided-populated="true"]>.mr-dashboard-overview{order:2}
+ .mr-guided [data-my-races-panel="plan"]>.mg-smart-section{order:3}
+ .mr-guided [data-my-races-panel="plan"]>.race-card-place-ai-notice{order:4}
+}
+@media(max-width:520px){
+ .my-races-page.mr-guided .mr-obzorje-personal{padding:15px 14px;border-radius:18px}
+ .my-races-page.mr-guided .mr-obzorje-personal::before{background-image:linear-gradient(90deg,#082f3a 4%,#0a3846e8 43%,#0a38467c 78%,#0a384650),linear-gradient(0deg,#082f3afe,#082f3a48 90%),url('/images/obzorje/C900.webp');background-size:auto,auto,auto 100%;background-position:right,right,77% center}
+ .my-races-page.mr-guided .my-races-tabs button{font-size:.82rem!important;gap:.25rem}
+ .mr-guided .mg-header-facts{gap:4px 12px;margin-top:8px}
+ .mr-guided .mr-premium-challenge{padding:17px}
+ .mr-guided [data-guided-action-slot] .mg-action.mg-main{width:100%}
+ .mr-guided [data-guided-action-slot] .mg-action{font-size:.88rem;min-height:44px}
+ .mr-guided [data-my-races-panel="plan"]>.mr-guided-actions .mg-action{flex:1 1 43%;padding:.45rem .55rem}
+ .mr-guided [data-my-races-panel="plan"]>.mr-guided-actions .mg-main{flex:1 1 43%}
+ .mr-guided .mg-race-visual{grid-template-columns:78px minmax(0,1fr);gap:11px}
+ .mr-guided .mg-race-visual>.race-place-thumbnail{width:78px;height:78px}
+ .mr-guided .mg-featured-race .mg-race-visual{min-height:155px;padding:17px}
+ .mr-guided .mg-race-card .mg-race-primary .button{flex:0 1 auto;width:auto}
+ .mr-guided .mg-race-copy h3{font-size:1.12rem}
+ .mr-guided .mg-race-copy p{font-size:.85rem}
+ .mr-guided .mg-race-status select{max-width:100%;font-size:.9rem}
+ .mr-guided .mg-card-tools-content .race-calendar-actions{grid-template-columns:1fr}
+}
+.mr-guided .my-races-status-filters[hidden]{display:none!important}
+.mr-guided .mg-right-rail{display:grid;gap:14px;min-width:0;align-content:start}
+.mr-guided .mg-right-rail>.mr-dashboard-overview{display:grid;grid-template-columns:1fr!important;margin:0!important;gap:12px}
+.mr-guided .mg-season-start~.mr-overview-badge{display:none}
+.mr-guided .mg-smart-section .mg-pref-nudge .button-primary{background:#e2eee6;color:#184d4b;border:1px solid #9fc2ad;box-shadow:none}
+.mr-guided .mg-watch-quiet{border-top:1px solid #dfe9e3;margin:.8rem 0;color:#526b70;font-size:.86rem}
+.mr-guided .mg-watch-quiet>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650}
+.mr-guided .mg-watch-quiet>summary::before{content:'›';margin-right:.5rem;font-size:1.15rem}
+.mr-guided .mg-race-card .mg-race-primary .button-primary{background:#ffbb5d;border-color:#ffbb5d;color:#113e49;box-shadow:none}
+@media(min-width:950px){
+ .mr-guided [data-my-races-panel="plan"][data-guided-populated="true"]>.mg-right-rail{grid-row:2;grid-column:2}
+ .mr-guided [data-my-races-panel="plan"][data-guided-populated="true"]>.my-races-app{grid-row:2;grid-column:1}
+ .mr-guided [data-my-races-panel="plan"][data-guided-populated="false"]>.mg-smart-section{display:contents}
+ .mr-guided [data-my-races-panel="plan"][data-guided-populated="false"]>.mg-smart-section>.mr-recommendations{grid-column:2;grid-row:2/span 2;align-self:start}
+ .mr-guided [data-my-races-panel="plan"][data-guided-populated="false"]>.mg-smart-section>.mg-pref-nudge,.mr-guided [data-my-races-panel="plan"][data-guided-populated="false"]>.mg-smart-section>[data-smart-edit]{grid-column:1;grid-row:3;align-self:start}
+}
+@media(max-width:949px){.mr-guided [data-my-races-panel="plan"][data-guided-populated="true"]>.mg-right-rail{order:2}}
+.mr-guided .mg-personal-course{display:grid;gap:5px;margin:10px 0;color:#315d57;font-size:.92rem;font-weight:700}
+.mr-guided .mg-personal-course select{min-height:44px;border:1px solid #b9d1c5;border-radius:10px;padding:.5rem .65rem;background:#fff;color:#103e49;font:inherit;width:100%;min-width:0}
+.mr-guided .mg-completed-archive{border:1px solid #dce8df;border-radius:14px;padding:8px 13px;background:white;margin:10px 0}
+.mr-guided .mg-completed-archive>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:.94rem;font-weight:750;color:#16434b}
+.mr-guided .mg-completed-archive>summary:before{content:'›';font-size:1.2rem;margin-right:8px}
+.mr-guided .mg-completed-archive[open]>summary:before{transform:rotate(90deg)}
+
+.mr-guided .mr-season-overview .mr-season-chart{margin:.65rem 0 .45rem}.mr-guided .mr-season-overview .mr-month{height:52px}
+
+/* Review round: shared header, calm stepper, premium choice cards and production season composition. */
+.mr-guided[data-guided-view="planner"] [data-my-races-stats]{display:block}
+.mr-guided[data-guided-view="planner"] [data-my-races-stats][hidden]{display:none}
+.my-races-page.mr-guided .mr-personal-header .mr-portal-subtitle{font-size:clamp(1.48rem,3vw,2.25rem);line-height:1.12}
+.mr-guided .mr-obzorje-personal{width:100%;box-sizing:border-box}
+.mr-guided .mg-wizard,.mr-guided .mg-review{width:100%;max-width:none;box-sizing:border-box;margin-inline:auto}
+.mr-guided .mg-steps button{font:inherit;font-size:.86rem;text-align:left;background:transparent;border:0;border-top:3px solid #dfe9e3;padding:.5rem .3rem;color:#416964;display:flex;align-items:center;gap:.45rem;min-height:44px;border-radius:4px;cursor:pointer}
+.mr-guided .mg-steps button.active{border-color:#175960;color:#124752;font-weight:800}
+.mr-guided .mg-steps button:disabled{opacity:.52;cursor:default}
+.mr-guided .mg-steps button b{flex:none}
+.mr-guided .mg-pref-source{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;background:transparent;padding:0;margin:.7rem 0 1rem}
+.mr-guided .mg-pref-chip{display:inline-flex;align-items:center;border:1px solid #cce0d4;background:#e9f2ec;border-radius:999px;padding:.3rem .65rem;font-weight:700;color:#20544c}
+.mr-guided .mg-choice-grid .mg-action{display:grid;grid-template-columns:52px 1fr auto;min-height:128px;padding:1.15rem;border-radius:17px;background:linear-gradient(120deg,#e9f3ee,#fff);gap:1rem}
+.mr-guided .mg-choice-grid .mg-action:first-child{background:linear-gradient(120deg,#0d3d49,#226359);color:#fff;border-color:#1d625b;box-shadow:0 6px 16px #0e454528}
+.mr-guided .mg-choice-grid .mg-action:first-child small{color:#e0ede7}
+.mr-guided .mg-choice-grid .mg-action:first-child .mg-icon{background:#ffcf88;color:#143e45}
+.mr-guided .mg-choice-grid .mg-action .mg-icon{width:52px;height:52px;border-radius:14px}
+.mr-guided .mg-choice-grid .mg-action .mg-icon svg{width:30px;height:30px}
+.mr-guided .mg-choice-grid .mg-action strong{font-size:1.12rem}
+.mr-guided .mg-step-actions,.mr-guided .sp-save{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center;justify-content:space-between;margin-top:1rem}
+.mr-guided .mg-step-actions>.button,.mr-guided .sp-save>.button{width:auto;min-height:44px;flex:0 1 auto;margin:0;padding-inline:1rem}
+.mr-guided .sp-save small{flex:1 0 100%;text-align:right;font-size:.85rem}
+.mr-guided .mg-review .sp-plan-start{display:none}
+.mr-guided .mg-review .sp-controls:has(.sp-quick-goal[hidden]){grid-template-columns:1fr}
+.mr-guided .mg-review .sp-quick-goal[hidden],.mr-guided [data-guided-plan][hidden]{display:none!important}
+.mr-guided .mg-review .sp-races{border-left:2px solid #d8e6de;padding-left:clamp(.3rem,1vw,.8rem);margin-left:.3rem}
+.mr-guided .mg-review .sp-race{border-radius:16px;box-shadow:0 4px 12px #174b4908;background:white}
+.mr-guided .mg-review .sp-anchor{border-color:#dfb46f;background:#fff9ed}
+.mr-guided .mg-advanced-filter{border:1px solid #d5e5dc;border-radius:9px;padding:.45rem .6rem}
+.mr-guided .mg-advanced-filter summary{font-size:.87rem;font-weight:700;cursor:pointer;color:#285d57;min-height:30px}
+.mr-guided .runner-account-preview[data-account-state="member"] [data-account-private]{background:linear-gradient(150deg,#edf5ef,#fff 48%);border:1px solid #d2e3d9;border-radius:18px;padding:1rem;box-shadow:0 18px 45px #143f4433}
+.mr-guided [data-account-private] .runner-management{border:1px solid #d5e5dc;background:#fff;border-radius:10px;padding:.55rem .65rem;margin:.5rem 0}
+.mr-guided .mg-rec-save{margin:.45rem .55rem .6rem;min-height:38px;white-space:normal}
+.mr-guided .mr-recommendations li:has(.mg-rec-save){display:flex;flex-direction:column;justify-content:space-between}
+.mr-guided .mr-recommendations li:has(.mg-rec-save)>a{height:auto;flex:1}
+.mr-guided .ms-plus .ms-hero h3{color:white;font-size:clamp(1.18rem,2.4vw,1.65rem)}
+.mr-guided .ms-plus:has(.ms-hero:not(:has(.ms-goal))) .ms-hero{grid-template-columns:1fr}
+.mr-guided .ms-plus .ms-grid:has(.ms-map):not(:has(.ms-discovery)){grid-template-columns:1fr}
+.mr-guided .ms-plus .ms-card{padding:clamp(15px,2.1vw,25px)}
+@media (min-width:950px){.mr-guided [data-guided-populated="true"] .mr-guided-actions:has([data-guided-plan][hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.mr-guided .mg-steps button{font-size:.72rem;gap:.2rem;padding-inline:.1rem}.mr-guided .mg-steps button b{width:20px;height:20px}.mr-guided .mg-choice-grid .mg-action{min-height:96px;padding:.85rem;gap:.7rem}.mr-guided .mg-step-actions>.button,.mr-guided .sp-save>.button{font-size:.83rem;padding-inline:.65rem}}
+/* Profile: a distinct premium heading rather than a white settings sheet. */
+.mr-guided .runner-account-preview[data-account-state="member"] [data-account-private]{background:linear-gradient(180deg,#124b52 0 62px,#edf5ef 62px,#f9fcfa 100%);border-color:#b9d1c5}
+.mr-guided [data-account-private]>h3{color:#fff;margin:0 0 1.15rem;font-size:1.12rem;min-height:30px;display:flex;align-items:center}
+.mr-guided [data-account-private] .runner-profile-close{color:white;background:#ffffff13;border-color:#ffffff60;min-height:36px;font-size:.8rem}
+.mr-guided [data-account-private] .mg-profile-identity-edit,.mr-guided [data-account-private]>.runner-inline-actions .runner-primary{min-height:42px;width:100%;text-align:left;justify-content:flex-start;border-radius:10px;font-size:.92rem;margin:0 0 .4rem}
+.mr-guided [data-account-private]>.runner-inline-actions .runner-primary{background:white;color:#17474a;border:1px solid #c8dcd5}
+/* Astro scoped account CSS is more specific, so target the existing panel ID. */
+.my-races-page.mr-guided #runner-account-settings{background:linear-gradient(180deg,#124b52 0 62px,#edf5ef 62px,#f9fcfa 100%);border-color:#b9d1c5}
+.my-races-page.mr-guided #runner-account-settings>h3{color:#fff}
+.my-races-page.mr-guided #runner-account-settings .runner-profile-close{color:#fff;background:#ffffff13;border-color:#ffffff60}
+
+/* A named wave is a separate choice only when the selected distance has multiple starts. */
+.mg-review .sp-course{display:block;max-width:100%;margin-top:.25rem}
+.mg-review .sp-course select{width:100%;max-width:100%;text-overflow:ellipsis}

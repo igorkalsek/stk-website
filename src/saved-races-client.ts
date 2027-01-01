@@ -1,4 +1,5 @@
-import {accountPreviewEnabled,readyRunnerStorage,getRunnerStorage,getRunnerAccount} from './account/runner-storage.js';
+import { planFinderYear, planFinderReturn } from './utils-plan-finder-context.js';
+import {accountPreviewEnabled,readyRunnerStorage,getRunnerStorage,getRunnerAccount,settleRunnerStorage} from './account/runner-storage.js';
 import { trackCompletionStamp } from './stamp-analytics.js';
 import { trackStkEvent } from './lib/stkAnalytics.js';
 import { getSavedRaceStatus, isRaceSaved, isSavedRaceStatus, readSavedRaces, removeSavedRaceFromStorage, SAVED_RACE_STATUS_COPY, SAVED_RACE_STATUS_LABELS, setSavedRaceStatusInStorage, toggleSavedRaceInStorage, type MinimalStorage, type SavedRaceInput } from './utils-saved-races.js';
@@ -17,6 +18,32 @@ const getStorage = (): MinimalStorage | null => {
   return getRunnerStorage();
 };
 
+// A deliberate, contextual save is not a generic discovery prompt.
+async function showPlanSaveFeedback(race: SavedRaceInput, language: Language) {
+  const year=planFinderYear(window.location?.search ?? '');
+  if(!year)return false;
+  const ok=await settleRunnerStorage();
+  if(!ok||!isRaceSaved(readSavedRaces(getStorage()).state,race))return true;
+  const hint=document.querySelector<HTMLElement>('[data-feature-action-hint]');
+  if(!hint)return true;
+  const message=hint.querySelector<HTMLElement>('[data-feature-hint-message]');
+  const link=hint.querySelector<HTMLAnchorElement>('[data-feature-hint-link]');
+  if(!message||!link)return true;
+  const save=hint.querySelector<HTMLButtonElement>('[data-feature-hint-save]');
+  if(save)save.hidden=true;
+  const en=language==='en';
+  message.textContent=en?'Race added to My races.':'Tek je dodan v Moje teke.';
+  link.textContent=en?'Return to My plan':'Vrnite se v Moj načrt';
+  link.href=planFinderReturn(language,race.year===year?year:race.year);
+  link.hidden=false;hint.hidden=false;
+  hint.dataset.planSavedRace=race.year+':'+race.eventId;
+  return true;
+}
+function clearPlanSaveFeedback(race:SavedRaceInput){
+  if(!planFinderYear(window.location?.search ?? ''))return;
+  const hint=document.querySelector<HTMLElement>('[data-feature-action-hint]');
+  if(hint?.dataset.planSavedRace===race.year+':'+race.eventId){hint.hidden=true;delete hint.dataset.planSavedRace;}
+}
 const getLanguage = (button: HTMLElement): Language => button.dataset.language === 'en' ? 'en' : 'sl';
 const getPlacement = (button: HTMLElement) => button.dataset.analyticsPlacement || (typeof button.closest === 'function' ? button.closest<HTMLElement>('[data-analytics-placement]')?.dataset.analyticsPlacement : '') || 'unknown';
 const getRace = (button: HTMLElement): SavedRaceInput | null => {
@@ -132,7 +159,8 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
         placement: getPlacement(button)
       });
       dispatchSavedRacesChanged();
-      if (result.saved) dispatchFeatureDiscoveryHint('saved', clickedRace);
+      if (result.saved) { if(planFinderYear(window.location?.search ?? ''))void showPlanSaveFeedback(clickedRace,getLanguage(button));else dispatchFeatureDiscoveryHint('saved', clickedRace); }
+      else clearPlanSaveFeedback(clickedRace);
     });
   });
   root.querySelectorAll<HTMLSelectElement>('[data-race-status-control]').forEach((control) => {
@@ -186,12 +214,13 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
             feedback.hidden = false;
             message.textContent = (en ? 'Stamp added' : 'Žig je dodan') + distance + '.';
           } else if (nextStatus === 'completed') dispatchFeatureDiscoveryHint('completed');
-          else if (!beforeStatus) dispatchFeatureDiscoveryHint('saved', changedRace);
+          else if (!beforeStatus) {if(planFinderYear(window.location?.search ?? ''))void showPlanSaveFeedback(changedRace,getLanguage(control));else dispatchFeatureDiscoveryHint('saved', changedRace);}
         }
       } else {
         const result = removeSavedRaceFromStorage(getStorage(), changedRace);
         if (!result.persistent) return;
         syncRaceControls(changedRace, false, null);
+        clearPlanSaveFeedback(changedRace);
         if (beforeStatus) trackStkEvent({ event_type: 'race_unsaved', event_id: changedRace.eventId, event_name: changedRace.title, event_date: changedRace.date, event_year: changedRace.year, language: getLanguage(control), placement: getPlacement(control) });
         if (beforeStatus && !getSavedRaceStatus(readSavedRaces(getStorage()).state, changedRace)) dispatchSavedRacesChanged();
       }
