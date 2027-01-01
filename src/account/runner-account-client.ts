@@ -52,7 +52,7 @@ export function initRunnerAccountPreview(root:ParentNode=document){
  const localHint=host.querySelector<HTMLElement>('[data-account-local-hint]');
  const updateGuestHint=()=>{if(!localHint)return;localHint.hidden=host.dataset.accountState!=='guest'||readSavedRaces(getGuestStorage()).state.races.length===0;};
  window.addEventListener('stk:saved-races-changed',updateGuestHint);
- function guest(){clear();host.dataset.accountState='guest';host.hidden=false;updateGuestHint();if(description)description.textContent=t('Teke lahko shranjujete tudi brez računa. Brezplačen račun vam odpre napredne možnosti.','Save races without an account or unlock advanced features with a free account.');
+ function guest(){clear();host.dataset.accountState='guest';host.hidden=false;updateGuestHint();const accountTitle=host.querySelector<HTMLElement>('[data-account-title]');if(accountTitle)accountTitle.textContent=guidedMyRaces()?t('Vaši teki na vseh napravah','Your races on every device'):t('Odklenite celoten Moj STK. Brezplačno.','Unlock all of My STK. Free.');if(description)description.textContent=guidedMyRaces()?t('Teke lahko shranjujete tudi brez računa.','Save races without an account.'):t('Teke lahko shranjujete tudi brez računa. Brezplačen račun vam odpre napredne možnosti.','Save races without an account or unlock advanced features with a free account.');
   buttons.append(button(t('Nadaljujte z Googlom','Continue with Google'),()=>{
    if(!isPublic){void login();return;}if(priv.querySelector('[data-public-login]'))return;priv.hidden=false;
    const panel=elm('div',undefined,'runner-row runner-signup-panel');panel.dataset.publicLogin='true';

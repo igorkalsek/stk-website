@@ -154,3 +154,35 @@ test('multi-day planner computes discipline date without changing edition identi
  assert.deepEqual(plannerGoalPool([burja,later],{...pref,from:1,to:3,surface:'trail',maxKm:5},'2027-01-01').map(x=>x.event.row),['87','2']);assert.equal(plannerGoalPreferences(pref).maxKm,0);
  const stored=memory();assert.equal(savePlannerRaces(stored,[chosen],chosen.key).ok,true);const saved=readSavedRaces(stored).state.races[0];assert.equal(saved.date,burja.date);assert.equal(saved.raceDayChoice,choice.key);assert.equal(saved.plannedKm,23.3);
 });
+
+test('automatic proposals omit confirmed restricted events and age-only or lap-only disciplines, not unknown registrations',async()=>{
+ const {plannerGoalPool,plannerPickDistances}=await import('../.cache/dist-test/utils-season-planner.js');
+ const m={...ev(80,'2027-03-19','6.7'),publicNotes:'Backyard ultra: 6,7 km na krog. Splošne prijave so zaprte. Udeležba je možna le na povabilo organizatorja.\nProgram disciplin: Krog na uro | 6.7 km | 2027-03-19 18:00'};
+ const h={...ev(81,'2027-04-17','1.3;1.9;2.8;6.6;7;12'),publicNotes:'Štarti: Razglednih 12 | 12 km | 2027-04-17 10:00 | 778 m+; Turističnih 6 | 6,6 km | 2027-04-17 10:15 | 133 m+; Mladinska 7 | 7 km | 2027-04-17 10:45 | 457 m+; Hrastkov tek | 1,3 km | 2027-04-17 11:00 | otroški tek; HT – blatna proga | 2,8 km | 2027-04-17 11:30 | otroški tek; HT – mlečna proga | 1,9 km | 2027-04-17 11:45 | otroški tek'};
+ const open={...ev(82,'2027-05-01','10'),publicNotes:'Prijave še niso odprte.'};
+ const lap={...ev(83,'2027-04-18','5.5'),publicNotes:'5,5 km je dolžina kroga, ne predpisana razdalja. Poljubno število krogov, največ tri ure.\nProgram disciplin: Krog – poljubno število | 5.5 km | 2027-04-18 08:00'};
+ const rows=[m,h,open,lap];const all=plannerPool(rows,{...pref,maxKm:10},'2027-01-01',[]);
+ assert.deepEqual(all.map(p=>p.event.row),['81','82']);
+ assert.deepEqual(plannerPickDistances(all[0],{...pref,maxKm:10}),[6.6]);
+ const goals=plannerGoalPool(rows,pref,'2027-01-01');
+ assert.equal(goals.length,4);assert.equal(goals.find(x=>x.event.row==='80').km,null);
+ const manual=plannerGoalPool([m],pref,'2027-01-01')[0];assert.equal(manual.km,null);
+ assert.ok(buildPlannerPlan([...all,manual],pref,manual).some(p=>p.key===manual.key));
+});
+test('recommendation date is bound to the displayed course, with honest ambiguity and legacy fallback',async()=>{
+ const {recommendationDay,automaticCourseDistance,unavailableForAutomaticPlan}=await import('../.cache/dist-test/utils-race-recommendation.js');
+ const b={...ev(87,'2027-01-09','5.5;14.8;23.3;115.1'),publicNotes:'Program disciplin: Bora Ultra | 115.1 km | 2027-01-09 19:00; Borin | 5.5 km | 2027-01-10 predvidoma 10:00; Family | 14.8 km | 2027-01-10 10:00; Half | 23.3 km | 2027-01-10 09:30; Half – rekreativno | 23.3 km | 2027-01-11 10:00'};
+ assert.deepEqual(recommendationDay(b,5.5),{day:'2027-01-10',eventStart:false});
+ assert.deepEqual(recommendationDay(b,23.3),{day:null,eventStart:false});
+ assert.deepEqual(recommendationDay(b),{day:'2027-01-09',eventStart:true});
+ assert.deepEqual(recommendationDay(ev(20,'2027-05-12','10'),10),{day:'2027-05-12',eventStart:false});
+ assert.equal(automaticCourseDistance({...b,publicNotes:'Štarti: Mladinska 7 | 7 km | 2027-01-09 09:00; Glavni | 10 km | 2027-01-09 10:00',distances:'7;10'},7),false);
+ assert.equal(unavailableForAutomaticPlan({...b,publicNotes:'Prijave bodo odprte pozneje.'}),false);
+});
+test('a shared 11 km distance keeps the adult course rather than discarding it or assigning youth',async()=>{
+ const {recommendationDay}=await import('../.cache/dist-test/utils-race-recommendation.js');
+ const row={...ev(90,'2027-04-17','11'),publicNotes:'Štarti: Mladinska 11 | 11 km | 2027-04-17 10:00 | otroški tek; Glavni 11 | 11 km | 2027-04-18 10:00'};
+ const plan=buildPlannerPlan(plannerPool([row],pref,'2027-01-01',[]),pref);
+ assert.equal(plan[0].raceDayChoice,'2027-04-18|glavni 11');
+ assert.deepEqual(recommendationDay(row,11),{day:'2027-04-18',eventStart:false});
+});
