@@ -22,3 +22,7 @@ The existing #472 read-only discovery, exact identity acceptance, private collec
 - No extra service, storage, permissions, schedule or cost.
 
 After approved production publication: audit the end-to-end runner journeys across SL/EN, mobile and desktop, focusing on feedback prompts after genuine completion or results viewing. Evaluate only contextually relevant, non-repeating prompts with clear runner benefit and existing private safeguards. No new public scores, notifications, outreach or social posts without separate scope/approval. Measure aggregate adoption on 14 January and then over 6–8 active weeks rather than infer actual value immediately.
+
+### CI overlap correction
+
+The public GET deduplication suite exposed homepage behavior when a Master row is reused. Keep the original saved reference visible on Moj STK with an explicit mismatch warning and a safe link back to its year, without a countdown or registration deadline from the wrong event. The existing request-refresh tests now exercise a same-title date revision rather than asserting that an unrelated title replaces a saved event. An additional SL/EN browser scenario checks that a reused row does not overwrite the original save or show the new event.
