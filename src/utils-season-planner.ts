@@ -21,7 +21,10 @@ export function plannerDisciplineChoices(p:PlannerPick, language:'sl'|'en'='sl')
 }
 export function plannerPickDate(p:PlannerPick):string|null {
   const all=cachedChoices(p.event);
-  if(!all.length)return (p.event.publicNotes||'').split(/\r?\n/).some(line=>isDisciplineProgrammeLine(line)||isStructuredStartLine(line))?null:p.event.date;
+  if(!all.length){const lines=(p.event.publicNotes||'').split(/\r?\n/);const count=parseRaceDistancesKm(p.event.distances).length;
+    // A one-distance legacy start line may omit course metadata, but the verified edition date remains usable. A structured multi-course programme must not invent a discipline date.
+    return lines.some(isDisciplineProgrammeLine)||count>1&&lines.some(isStructuredStartLine)?null:p.event.date;
+  }
   const choices=plannerDisciplineChoices(p);
   if(p.raceDayChoice)return choices.find(c=>c.key===p.raceDayChoice)?.day??null;
   if(!choices.length||choices.some(c=>!c.day))return null;

@@ -144,6 +144,7 @@ test('multi-day planner computes discipline date without changing edition identi
  const {plannerPickDate,plannerDisciplineChoices,plannerPicksCompatible,plannerGoalPool,plannerGoalPreferences}=await import('../.cache/dist-test/utils-season-planner.js');
  const burja={...ev(87,'2027-01-09','14.8;23.3;115.1'),publicNotes:'Program disciplin: Bora Ultra | 115.1 km | 2027-01-09 19:00; Family | 14.8 km | 2027-01-10 10:00; Half | 23.3 km | 2027-01-10 09:30; Half – rekreativno | 23.3 km | 2027-01-11 10:00'};
  const base={...pref,from:1,to:2,surface:'',maxKm:0,monthly:false,gap:1};
+ const road={...ev(610,'2027-05-15','42.2',false,'cesta'),publicNotes:'Štarti: Marathon | 42.2 km | 2027-05-15 09:00'};assert.equal(plannerPickDate({event:road,key:'2027:r000610',km:42.2}),'2027-05-15');
  const pick={event:burja,key:'2027:r000087',km:14.8};
  assert.equal(plannerPickDate(pick),'2027-01-10');assert.equal(plannerPickDate({...pick,km:115.1}),'2027-01-09');assert.equal(plannerPickDate({...pick,km:23.3}),null);
  const choice=plannerDisciplineChoices({...pick,km:23.3}).find(c=>c.day==='2027-01-11');assert(choice);
