@@ -1,3 +1,4 @@
+import { keepPlanFinderContext, planFinderYear, planFinderReturn } from './utils-plan-finder-context.js';
 import { findRaceTheme, themeForPath, themePath, type RaceTheme } from './utils-race-themes.js';
 import { getCurrentPublicYear, isSupportedPublicYear, normalizePublicYear } from './utils-public-year.js';
 
@@ -165,11 +166,12 @@ export const buildDetailUrlWithFinderReturn = (
   detailPath: string,
   finderPath: string,
   state: Partial<FinderUrlState>,
-  origin = 'https://tekaski-koledar.si'
+  origin = 'https://tekaski-koledar.si',
+  planContext = ''
 ): string => {
   const detailUrl = new URL(detailPath, origin);
-  detailUrl.searchParams.set(FINDER_RETURN_PARAM, buildFinderReturnUrl(finderPath, state));
-  return `${detailUrl.pathname}${detailUrl.search}${detailUrl.hash}`;
+  detailUrl.searchParams.set(FINDER_RETURN_PARAM, keepPlanFinderContext(buildFinderReturnUrl(finderPath, state),planContext,origin));
+  return keepPlanFinderContext(`${detailUrl.pathname}${detailUrl.search}${detailUrl.hash}`,planContext,origin);
 };
 
 export type ResolvedFinderReturn = {
@@ -206,7 +208,7 @@ export const resolveFinderReturnUrl = (
     candidate.searchParams.set('year', detailYear);
     const state = parseFinderUrlState(candidate.searchParams);
     return {
-      href: buildFinderUrl(pathname, state),
+      href: keepPlanFinderContext(buildFinderUrl(pathname, state),candidate.search,origin),
       hasContext: true,
       state
     };
@@ -232,17 +234,22 @@ export const initializeFinderReturnLinks = () => {
     }
   });
 
+  const year=planFinderYear(window.location.search);
+  if(year){
+    const nav=document.querySelector('.event-detail-breadcrumb');
+    if(nav){const back=document.createElement('a');back.className='context-back-link';back.dataset.planFinderBack='';back.href=planFinderReturn(language,year);back.textContent=language==='en'?'← Back to My plan':'← Nazaj v Moj načrt';nav.append(back);}
+  }
   if (!resolved.hasContext) return;
   const targetLanguage = language === 'en' ? 'sl' : 'en';
   const targetDetailPath = root?.dataset.finderLanguageDetailPath;
   if (!targetDetailPath) return;
   const targetFinderPath = FINDER_PATHS[targetLanguage];
   const themePage = findRaceTheme(resolved.themePage);
-  const targetFinderReturn = themePage ? themePath(themePage,targetLanguage) : buildFinderUrl(targetFinderPath, resolved.state);
+  const targetFinderReturn = themePage ? themePath(themePage,targetLanguage) : keepPlanFinderContext(buildFinderUrl(targetFinderPath, resolved.state),window.location.search,window.location.origin);
   document.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((link) => {
     const target = new URL(link.href, window.location.origin);
     if (target.origin !== window.location.origin || target.pathname !== targetDetailPath) return;
     target.searchParams.set(FINDER_RETURN_PARAM, targetFinderReturn);
-    link.href = `${target.pathname}${target.search}${target.hash}`;
+    link.href = keepPlanFinderContext(`${target.pathname}${target.search}${target.hash}`,window.location.search,window.location.origin);
   });
 };

@@ -130,3 +130,30 @@ test('guided Finder does not claim another discipline matches an explicit distan
  const card=page.locator('[data-search-results] article').filter({hasText:'May Goal'});
  await expect(card).toBeVisible();await expect(card).toContainText('Alternativa');await expect(card).not.toContainText('Ustrezna razdalja: 10');
 });
+
+for(const [width,language] of [[320,'sl'],[1440,'en']] as const)test('guided Find a race keeps context and offers direct return after verified save '+language,async({page})=>{
+ await setup(page);await page.setViewportSize({width,height:900});const en=language==='en',path=en?'/en/my-races/':'/moji-teki/';
+ await page.goto(path+'?year=2027&guided=1');
+ await page.locator('[data-guided-actions] a.mg-action').click();
+ const bar=page.locator('[data-plan-finder-context]');
+ await expect(bar).toBeVisible();
+ await expect.poll(async()=>{const u=new URL((await bar.locator('a').getAttribute('href'))!,page.url());return u.pathname+u.search;}).toBe(path+'?year=2027&guided=1');
+ await page.locator('[data-filter=search]').fill('March Trail');
+ await expect(page.locator('[data-event-row="401"]')).toBeVisible();
+ expect(new URL(page.url()).searchParams.get('from_plan')).toBe('2027');
+ await expect(page.locator('[data-language-switch]').first()).toHaveAttribute('href',/from_plan=2027/);
+ const card=page.locator('[data-event-row="401"]');
+ await expect(card.locator('.search-event-title-link')).toHaveAttribute('href',/from_plan=2027/);
+ await card.locator('[data-saved-race-button]').click();
+ const hint=page.locator('[data-feature-action-hint]');
+ await expect(hint).toBeVisible();
+ await expect(hint.locator('[data-feature-hint-link]')).toHaveAttribute('href',path+'?year=2027&guided=1');
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races.length)).toBe(1);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ await hint.locator('[data-feature-hint-link]').click();
+ await expect(page.locator('[data-my-races-tab=plan]')).toHaveAttribute('aria-selected','true');
+ await expect(page.locator('[data-my-races-app]')).toContainText('March Trail');
+ expect(new URL(page.url()).searchParams.get('guided')).toBe('1');
+ await page.goto((en?'/en/find-races/':'/iskalnik-tekov/')+'?year=2027');
+ await expect(page.locator('[data-plan-finder-context]')).toHaveCount(0);
+});

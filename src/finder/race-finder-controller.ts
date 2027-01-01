@@ -1,3 +1,4 @@
+import { planFinderYear, planFinderReturn, keepPlanFinderContext } from '../utils-plan-finder-context.js';
 import { preferenceGroupCount, preferenceMatchDistance, unmatchedPreferenceGroups } from '../utils-smart-race-preferences.js';
 import { guidedMyRaces } from '../utils-guided-my-races.js';
 import { readSmartPreferences, saveSmartPreferences, type PreferenceContext } from '../account/smart-preferences-client.js';
@@ -73,6 +74,16 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const seasonPlannerLink = document.querySelector<HTMLAnchorElement>('[data-finder-season-planner]');
   const returnSeason=document.querySelector<HTMLAnchorElement>('[data-finder-return-season]');
   const fromSeason=new URLSearchParams(location.search).get('from_season');
+  const fromPlan=planFinderYear(location.search);
+  if(fromPlan){
+    const hero=document.querySelector<HTMLElement>('.finder-hero');
+    if(hero){
+      const bar=document.createElement('div');bar.className='container guided-finder-context';bar.dataset.planFinderContext='';
+      const back=document.createElement('a');back.className='context-back-link';back.href=planFinderReturn(locale.language,fromPlan);back.textContent=locale.language==='en'?'← Back to My plan':'← Nazaj v Moj načrt';
+      const text=document.createElement('p');text.textContent=locale.language==='en'?'To add a race to My races, select the bookmark beside its name.':'Za dodajanje teka v Moje teke kliknite zaznamek ob imenu teka.';
+      bar.append(back,text);hero.insertAdjacentElement('afterend',bar);
+    }
+  }
   if(returnSeason&&fromSeason&&/^202[67]$/.test(fromSeason)){returnSeason.hidden=false;returnSeason.href=(locale.language==='en'?'/en/my-races/':'/moji-teki/')+'?view=season&year='+fromSeason;}
   const countElement = document.querySelector<HTMLElement>('[data-result-count]');
   const formElement = document.querySelector<HTMLFormElement>('[data-search-form]');
@@ -523,6 +534,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     const year = isSupportedPublicYear(urlYear) ? finderState.year : undefined;
     let path=buildFinderUrl(locale.finderPath, { ...finderState, year }, window.location.origin);
     if(new URLSearchParams(location.search).get('guided')==='1')path+=(path.includes('?')?'&':'?')+'guided=1';
+    path=keepPlanFinderContext(path,location.search,location.origin);
     return fromSeason&&/^202[67]$/.test(fromSeason)?path+(path.includes('?')?'&':'?')+'from_season='+fromSeason:path;
   };
 
@@ -561,12 +573,12 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     yearLinkElements.forEach((link) => {
       const year = link.dataset.yearLink === '2027' ? '2027' : '2026';
       link.href = buildFinderUrlForYear(locale.finderPath, finderState, year);
-      if(new URLSearchParams(location.search).get('guided')==='1'){const url=new URL(link.href);url.searchParams.set('guided','1');link.href=url.href;}
+      if(new URLSearchParams(location.search).get('guided')==='1'){const url=new URL(link.href);url.searchParams.set('guided','1');link.href=keepPlanFinderContext(url.href,location.search,location.origin);}
     });
     languageSwitchLinks.forEach((link) => {
       const targetLanguage = link.getAttribute('hreflang') === 'en' ? 'en' : 'sl';
       link.href = buildFinderUrlForLanguage(finderState, targetLanguage);
-      if(new URLSearchParams(location.search).get('guided')==='1'){const url=new URL(link.href);url.searchParams.set('guided','1');link.href=url.href;}
+      if(new URLSearchParams(location.search).get('guided')==='1'){const url=new URL(link.href);url.searchParams.set('guided','1');link.href=keepPlanFinderContext(url.href,location.search,location.origin);}
     });
   };
 
@@ -1154,7 +1166,8 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       locale.buildDetailPath(event),
       locale.finderPath,
       getFinderUrlStateForUrl(),
-      window.location.origin
+      window.location.origin,
+      window.location.search
     );
     const familyLabel = event.kidsRaces ? (locale.language === 'en' ? 'Kids’ races' : 'Otroški teki')
       : event.familyFriendly ? locale.familyFriendlyLabel : '';

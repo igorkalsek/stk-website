@@ -7643,3 +7643,9 @@ main.rg-detail, main.obzorje-profile > .event-detail-top-section { padding-top: 
 .smart-finder-switch{display:flex;gap:.35rem;margin:.5rem 0 .7rem;padding:.3rem;border:1px solid #c8dcd5;border-radius:12px;background:#edf5ee;max-width:23rem}
 .smart-finder-switch[hidden]{display:none!important}.smart-finder-switch button{flex:1;min-width:0;min-height:44px;border:1px solid transparent;border-radius:9px;background:transparent;color:#17474a;font:inherit;font-weight:750;cursor:pointer}.smart-finder-switch button[aria-pressed=true]{background:#104650;color:#fff}.smart-finder-switch button:focus-visible{outline:2px solid #c38332;outline-offset:1px}
 .smart-partial-pill{background:#fff1d4!important;color:#754d12!important;border-color:#e0c58d!important}
+
+/* Guided entry from My plan: a single unobtrusive instruction, not extra card copy. */
+.guided-finder-context {display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap;padding-block:12px;margin-block:0 12px;border-block-start:1px solid #dce7e5;}
+.guided-finder-context a {font-weight:750;color:#105f58;min-height:44px;display:inline-flex;align-items:center;}
+.guided-finder-context p {margin:0;color:#435c60;font-size:.94rem;flex:1 1 270px;}
+@media(max-width:600px){.guided-finder-context {gap:0;align-items:flex-start;padding-block:6px 12px;}.guided-finder-context p{flex-basis:100%;}}
