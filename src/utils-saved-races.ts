@@ -145,6 +145,22 @@ export const isRaceSaved = (state: SavedRacesState, race: Pick<SavedRace, 'year'
 };
 export const getSavedRaceStatus = (state: SavedRacesState, race: Pick<SavedRace, 'year' | 'eventId'>): SavedRaceStatus | null => validateSavedRacesState(state)?.races.find((savedRace) => getSavedRaceKey(savedRace) === getSavedRaceKey(race))?.status ?? null;
 
+// Consistent protection across every user-facing saved-race removal / status control.
+export const hasRecordedAchievement = (race: SavedRace) =>
+  race.status === 'completed' || race.completedKm !== undefined || race.completedTimeSeconds !== undefined;
+
+export function savedRaceChangeConfirmation(state: SavedRacesState, race: Pick<SavedRace, 'year' | 'eventId'>, next: SavedRaceStatus | null, language: 'sl' | 'en'): string | null {
+  const existing = state.races.find(item => getSavedRaceKey(item) === getSavedRaceKey(race));
+  if (!existing || !hasRecordedAchievement(existing)) return null;
+  if (next === null) return language === 'en'
+    ? 'Remove this race and its recorded achievement or result?'
+    : 'Odstranite tek in njegov shranjeni dosežek ali rezultat?';
+  if (existing.status === 'completed' && next !== 'completed') return language === 'en'
+    ? 'Change this completed race and remove it from your achievements?'
+    : 'Spremenite status opravljenega teka? Ne bo več med dosežki.';
+  return null;
+}
+
 export const addSavedRace = (state: SavedRacesState, race: SavedRaceInput): SavedRacesState => {
   const validRace = normalizeSavedRaceInput(race);
   const validState = validateSavedRacesState(state) ?? emptyState();

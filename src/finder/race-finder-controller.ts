@@ -1,3 +1,5 @@
+import { raceDayChoices } from '../utils-race-day.js';
+import { recommendationDay, automaticCourseDistance, automaticCourseDistances, ageRestrictedCourse, unavailableForAutomaticPlan } from '../utils-race-recommendation.js';
 import { planFinderYear, planFinderReturn, keepPlanFinderContext } from '../utils-plan-finder-context.js';
 import { preferenceGroupCount, preferenceMatchDistance, unmatchedPreferenceGroups } from '../utils-smart-race-preferences.js';
 import { guidedMyRaces } from '../utils-guided-my-races.js';
@@ -1128,8 +1130,13 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
           c.name === (locale.language === 'en' ? first.englishName || first.name : first.name) &&
           c.input.date === first.day && c.input.startTime === first.time)
       : [];
-    const discipline = options.length === 1 ? options[0].input : undefined;
-    const listedDate = discipline?.date || event.date;
+    const filteredDiscipline = options.length === 1 ? options[0].input : undefined;
+    const preferredKm=guidedFinder&&preferenceMatch?preferenceMatchDistance(preferenceMatch,racePreferences):undefined;
+    const matchKmSmart=preferredKm!==undefined&&automaticCourseDistance(event,preferredKm)?preferredKm:undefined;
+    const smartDay=matchKmSmart!==undefined?recommendationDay(event,matchKmSmart):undefined;
+    const smartChoices=!first&&matchKmSmart!==undefined?raceDayChoices(event,locale.language).filter(c=>c.distance===matchKmSmart&&!ageRestrictedCourse(c)):[];
+    const discipline=filteredDiscipline??(smartChoices.length===1?smartChoices[0].calendar:undefined);
+    const listedDate = discipline?.date || (!first&&smartDay?.day) || event.date;
     const matchedCourse = first && [
       matches.length > 1 ? (locale.language === 'en' ? '1 of ' : '1 od ') + matches.length : '',
       locale.language === 'en' ? first.englishName || first.name : first.name,
@@ -1151,9 +1158,8 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
 
     const preferenceReasonLabels = preferenceMatch ? getRacePreferenceReasonLabels(preferenceMatch.reasonKeys, locale.language) : [];
     const missing=guidedFinder&&preferenceMatch?unmatchedPreferenceGroups(racePreferences,preferenceMatch.reasonKeys,locale.language):[];
-    const matchKmSmart=guidedFinder&&preferenceMatch?preferenceMatchDistance(preferenceMatch,racePreferences):undefined;
     const smartLabel=guidedFinder&&preferenceMatch?(missing.length?(locale.language==='en'?'Alternative: ':'Alternativa: ')+missing.join(', '):(locale.language==='en'?'Matches all preferences':'Ustreza vsem željam')):'';
-    const preferenceReasons = preferenceReasonLabels.length ? `<div class="preference-reasons" aria-label="${locale.preferenceReasonsAriaLabel}">${smartLabel?`<span class="pill ${missing.length?'smart-partial-pill':'preference-reason-pill'}">${escapeHtml(smartLabel)}</span>`:''}${matchKmSmart!==undefined?`<span class="pill preference-reason-pill">${escapeHtml((locale.language==='en'?'Preferred course: ':'Ustrezna razdalja: ')+formatRaceDistances(String(matchKmSmart),locale.language))}</span>`:''}${(!guidedFinder||missing.length?preferenceReasonLabels:[]).map((reason) => `<span class="pill preference-reason-pill">${escapeHtml(reason)}</span>`).join('')}</div>` : '';
+    const preferenceReasons = preferenceReasonLabels.length ? `<div class="preference-reasons" aria-label="${locale.preferenceReasonsAriaLabel}">${smartLabel?`<span class="pill ${missing.length?'smart-partial-pill':'preference-reason-pill'}">${escapeHtml(smartLabel)}</span>`:''}${matchKmSmart!==undefined?`<span class="pill preference-reason-pill">${escapeHtml((locale.language==='en'?'Preferred course: ':'Ustrezna razdalja: ')+formatRaceDistances(String(matchKmSmart),locale.language)+' · '+(smartDay?.day?formatDate(smartDay.day):(locale.language==='en'?'Discipline date not confirmed':'Datum discipline ni potrjen')))}</span>`:''}${(!guidedFinder||missing.length?preferenceReasonLabels:[]).map((reason) => `<span class="pill preference-reason-pill">${escapeHtml(reason)}</span>`).join('')}</div>` : '';
     const calendarOptions = event.isPast ? [] : renderCalendarOptions({
       title: event.title,
       date: event.date,
@@ -1190,7 +1196,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       ...registrationActions.map((action) => renderPrimaryActionLink(action, !registrationDeadlinePassed)),
       hasOfficialResults(event) ? renderOfficialResults(event, locale.language, analyticsPlacement, todayIsoDateInLjubljana()) : '',
     ].filter(Boolean).join('');
-    if (first?.name && !discipline) {
+    if ((first?.name || smartDay) && !discipline) {
       const prefix = locale.language === 'en' ? 'Event · ' : 'Prireditev · ';
       calendarOptions.forEach(o => { o.html = o.html.replace('>', '>' + prefix); });
     }
@@ -1223,6 +1229,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
         <div>
         <div class="search-event-date search-event-row-date">
           <time class="event-card-date" datetime="${escapeHtml(listedDate)}" aria-label="${escapeHtml(formatDate(listedDate))}">${escapeHtml(formatDateBadge(listedDate))}</time>
+          ${smartDay&&!first&&!smartDay.day?`<span class="pill">${locale.language==='en'?'Event starts':'Začetek prireditve'}</span>`:''}
           ${event.isPast ? `<span class="pill" data-past-race>${locale.pastLabel}</span>` : ''}
           ${familyLabel ? `<span class="pill pill-family search-event-family-badge">${renderActionIcon('family')}<span>${escapeHtml(familyLabel)}</span></span>` : ''}
         </div>
@@ -1273,11 +1280,12 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     state.filtered = filterFinderEvents(filters, deferAdditionalSelection);
     preferenceMatches.clear();
     let personalizedResultsSignature = '';
-    const rankEvents=()=>guidedFinder?state.filtered.map(event=>{
+    const rankEvents=()=>guidedFinder?state.filtered.filter(event=>filters.past||!unavailableForAutomaticPlan(event)).map(event=>{
       const timed=coursesFor(event).some(c=>c.day&&c.day!==event.date)&&(Boolean(filters.month)||!filters.past&&event.date<todayIsoDateInLjubljana());
       const theme=findRaceTheme(filters.theme),themeKm=theme?themeMatchingDistances(event.distances,theme):[];
       const eligible=filters.elevation||timed?finderCourses(event,filters).map(c=>c.km):parseRaceDistancesKm(event.distances).filter(k=>matchesRaceDistanceFilter(String(k),filters.distance)&&(!themeKm.length||themeKm.includes(k)));
-      return {...event,distances:eligible.join(';')};
+      const recommendable=new Set(automaticCourseDistances(event));
+      return {...event,distances:eligible.filter(k=>recommendable.has(k)).join(';')};
     }):state.filtered;
     const personalizedRankingUsed = filters.sort === 'my-races' && hasPreferences();
     if (personalizedRankingUsed) {

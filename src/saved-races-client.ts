@@ -2,7 +2,7 @@ import { planFinderYear, planFinderReturn } from './utils-plan-finder-context.js
 import {accountPreviewEnabled,readyRunnerStorage,getRunnerStorage,getRunnerAccount,settleRunnerStorage} from './account/runner-storage.js';
 import { trackCompletionStamp } from './stamp-analytics.js';
 import { trackStkEvent } from './lib/stkAnalytics.js';
-import { getSavedRaceStatus, isRaceSaved, isSavedRaceStatus, readSavedRaces, removeSavedRaceFromStorage, SAVED_RACE_STATUS_COPY, SAVED_RACE_STATUS_LABELS, setSavedRaceStatusInStorage, toggleSavedRaceInStorage, type MinimalStorage, type SavedRaceInput } from './utils-saved-races.js';
+import { savedRaceChangeConfirmation, hasRecordedAchievement, getSavedRaceStatus, isRaceSaved, isSavedRaceStatus, readSavedRaces, removeSavedRaceFromStorage, SAVED_RACE_STATUS_COPY, SAVED_RACE_STATUS_LABELS, setSavedRaceStatusInStorage, toggleSavedRaceInStorage, type MinimalStorage, type SavedRaceInput } from './utils-saved-races.js';
 import { dispatchSavedRacesChanged } from './saved-races-events.js';
 import { getEventDatePhase, isCompletionAllowed } from './utils-date.js';
 import { ensureCompletedRaceSnapshot, upsertCompletedRaceSnapshot } from './utils-completed-snapshots.js';
@@ -144,7 +144,10 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
       event.stopPropagation();
       const clickedRace = getRace(button);
       if (!clickedRace) return;
-      const before = isRaceSaved(readSavedRaces(getStorage()).state, clickedRace);
+      const beforeState = readSavedRaces(getStorage()).state;
+      const before = isRaceSaved(beforeState, clickedRace);
+      const confirmation = before ? savedRaceChangeConfirmation(beforeState, clickedRace, null, getLanguage(button)) : null;
+      if (confirmation && !window.confirm(confirmation)) return;
       const result = toggleSavedRaceInStorage(getStorage(), clickedRace);
       if (before === result.saved) return;
       syncRaceControls(clickedRace, result.saved, result.saved ? 'following' : null);
@@ -190,14 +193,17 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
       const beforeState = readSavedRaces(getStorage()).state;
       const beforeStatus = getSavedRaceStatus(beforeState, changedRace);
       const nextStatus = control.value;
+      if (nextStatus === (beforeStatus || '')) return;
+      const confirmation = savedRaceChangeConfirmation(beforeState, changedRace, isSavedRaceStatus(nextStatus) ? nextStatus : null, getLanguage(control));
+      if (confirmation && !window.confirm(confirmation)) { setControlState(control, beforeStatus); return; }
       if (nextStatus && isSavedRaceStatus(nextStatus)) {
         if (nextStatus === 'completed' && !isCompletionAllowed(changedRace.date)) { setControlState(control, beforeStatus); return; }
         const oldRace = readSavedRaces(getStorage()).state.races.find(saved => saved.year === changedRace.year && saved.eventId === changedRace.eventId);
         const sameEdition = !oldRace || (oldRace.date === changedRace.date && oldRace.title === changedRace.title);
-        const result = setSavedRaceStatusInStorage(getStorage(), changedRace, nextStatus, sameEdition ? control.dataset.eventDistances : undefined);
+        const result = setSavedRaceStatusInStorage(getStorage(), oldRace && !sameEdition && hasRecordedAchievement(oldRace) ? oldRace : changedRace, nextStatus, sameEdition ? control.dataset.eventDistances : undefined);
         if (!result.persistent) { setControlState(control, beforeStatus); return; }
         syncRaceControls(changedRace, true, nextStatus);
-        ensureCompletedSnapshotForControl(control, changedRace, nextStatus, true);
+        if (sameEdition) ensureCompletedSnapshotForControl(control, changedRace, nextStatus, true);
         if (!beforeStatus) trackStkEvent({ event_type: 'race_saved', event_id: changedRace.eventId, event_name: changedRace.title, event_date: changedRace.date, event_year: changedRace.year, language: getLanguage(control), placement: getPlacement(control) });
         const verified = readSavedRaces(getStorage()).state.races.find(saved => saved.year === changedRace.year && saved.eventId === changedRace.eventId);
         if (beforeStatus !== nextStatus && verified?.status === nextStatus) {
@@ -218,7 +224,7 @@ export const initSavedRaceButtons = (root: ParentNode = document) => {
         }
       } else {
         const result = removeSavedRaceFromStorage(getStorage(), changedRace);
-        if (!result.persistent) return;
+        if (!result.persistent) { setControlState(control, beforeStatus); return; }
         syncRaceControls(changedRace, false, null);
         clearPlanSaveFeedback(changedRace);
         if (beforeStatus) trackStkEvent({ event_type: 'race_unsaved', event_id: changedRace.eventId, event_name: changedRace.title, event_date: changedRace.date, event_year: changedRace.year, language: getLanguage(control), placement: getPlacement(control) });

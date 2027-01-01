@@ -1,3 +1,4 @@
+import { automaticCourseDistance, automaticDisciplineChoice, unavailableForAutomaticPlan, variableCourseDistance } from './utils-race-recommendation.js';
 import { isDisciplineProgrammeLine, isStructuredStartLine } from './utils-race-detail-view.js';
 import { personalRaceCalendar, selectedRaceDayChoice, raceDayChoices, raceDayEditionMatches } from './utils-race-day.js';
 import { isDistanceInRange, parseRaceDistancesKm, type DistanceFilterValue } from './utils-distance-filter.js';
@@ -30,10 +31,14 @@ export function plannerPickDate(p:PlannerPick):string|null {
   if(!choices.length||choices.some(c=>!c.day))return null;
   const days=new Set(choices.map(c=>c.day!));return days.size===1?[...days][0]:null;
 }
+export function automaticPlannerPick(p:PlannerPick,km:number):PlannerPick {
+ const choice=automaticDisciplineChoice(p.event,km,cachedChoices(p.event));
+ return {...p,km,raceDayChoice:choice};
+}
 export const plannerOrderDate=(p:PlannerPick)=>plannerPickDate(p)??p.event.date;
 const byDate = (a: PlannerPick, b: PlannerPick) => plannerOrderDate(a).localeCompare(plannerOrderDate(b)) || a.key.localeCompare(b.key);
 export function plannerGoalPool(events:PlannerEvent[],pref:PlannerPreferences,today:string):PlannerPick[]{
- return events.filter(e=>e.year===pref.year&&(e.date>=today||cachedChoices(e).some(c=>c.day&&c.day>=today))).map(event=>({event,key:plannerKey(event),km:plannerDistances(event,plannerGoalPreferences(pref)).at(-1)??null})).sort(byDate);
+ return events.filter(e=>e.year===pref.year&&(e.date>=today||cachedChoices(e).some(c=>c.day&&c.day>=today))).map(event=>({event,key:plannerKey(event),km:plannerDistances(event,plannerGoalPreferences(pref)).filter(k=>!variableCourseDistance(event,k,cachedChoices(event))).at(-1)??null})).sort(byDate);
 }
 export const plannerGoalPreferences=(pref:PlannerPreferences):PlannerPreferences=>({...pref,from:1,to:12,surface:'',region:'',bucket:'all',maxKm:0,query:'',family:false});
 export const plannerPickDistances=(p:PlannerPick,pref:PlannerPreferences)=>plannerDistances(p.event,pref).filter(k=>!p.eligibleKms||p.eligibleKms.includes(k));
@@ -70,15 +75,15 @@ export function plannerPool(events: PlannerEvent[], pref: PlannerPreferences, to
   }
   return events.flatMap(event => {
     const key = plannerKey(event);
-    if (seen.has(key) || event.year !== pref.year
+    if (seen.has(key) || event.year !== pref.year || unavailableForAutomaticPlan(event)
         || pref.region && pref.region !== event.region || pref.surface && normalizeFinderSearchText(pref.surface) !== normalizeFinderSearchText(event.surface)
         || pref.query && !normalizeFinderSearchText([event.title,event.place,event.region].join(' ')).includes(normalizeFinderSearchText(pref.query))) return [];
     const validDate=(p:PlannerPick)=>{const date=plannerPickDate(p);if(!date)return false;const m=plannerMonth(date),commits=busy.get(date);return date>=today&&m>=pref.from&&m<=pref.to&&(!commits||commits.size===1&&commits.has(key));};
     const distances = plannerDistances(event,pref);
-    const eligible=distances.filter(km=>validDate({event,key,km}));
+    const eligible=distances.filter(km=>automaticCourseDistance(event,km,cachedChoices(event))&&validDate(automaticPlannerPick({event,key,km},km)));
     if (!eligible.length && (distances.length||pref.maxKm||pref.bucket!=='all'||!validDate({event,key,km:null}))) return [];
     seen.add(key);
-    return [{ event, key, km: eligible.at(-1) ?? null, eligibleKms:eligible }];
+    const pick={event,key,km:eligible.at(-1)??null,eligibleKms:eligible};return [pick.km===null?pick:automaticPlannerPick(pick,pick.km)];
   }).sort(byDate);
 }
 
@@ -112,8 +117,8 @@ export function monthlyPlannerPool(pool: PlannerPick[], pref: PlannerPreferences
   return pool.flatMap(p=>{
     if(p.key===anchorKey)return [p];if(savedKeys.has(p.key))return [];
     const fits=(x:PlannerPick)=>{const date=plannerPickDate(x);return !!date&&!commitments.some(c=>plannerMonth(c.date)===plannerMonth(date)||plannerOverlap(c.date,date)||Math.abs(seasonDays(c.date,date))<pref.gap);};
-    const distances=plannerPickDistances(p,pref),eligible=distances.filter(km=>fits({...p,km,raceDayChoice:undefined}));
-    if(eligible.length)return [{...p,km:eligible.at(-1)!,eligibleKms:eligible}];
+    const distances=plannerPickDistances(p,pref),eligible=distances.filter(km=>fits(automaticPlannerPick(p,km)));
+    if(eligible.length)return [automaticPlannerPick({...p,eligibleKms:eligible},eligible.at(-1)!)];
     return !distances.length&&fits(p)?[p]:[];
   });
 }
@@ -136,9 +141,9 @@ function chooseDistance(pick: PlannerPick, pref: PlannerPreferences, index: numb
   if (!options.length) return pick;
   const max = anchor?.km ?? (pref.maxKm || 0);
   // No inferred fitness or progression without an explicitly selected distance.
-  if(!max)return {...pick,km:options[0]};
+  if(!max)return automaticPlannerPick(pick,options[0]);
   const target = max * (anchor && plannerOrderDate(pick) >= plannerOrderDate(anchor) ? .65 : [0.52,0.68,0.86][Math.min(2,index)]);
-  return {...pick, km: options.reduce((a,b) => Math.abs(a-target) <= Math.abs(b-target) ? a : b)};
+  return automaticPlannerPick(pick, options.reduce((a,b) => Math.abs(a-target) <= Math.abs(b-target) ? a : b));
 }
 
 // A bounded search (three picks or one per month). A state keeps the best prefix per endpoint,
@@ -192,7 +197,7 @@ export function plannerAlternatives(plan: PlannerPick[], replaceKey: string, poo
     .filter(p=>!pref.family || p.event.familyFriendly || kept.some(k=>k.event.familyFriendly))
     .flatMap(p=> {
       const km=plannerPickDistances(p,pref);
-      const choices:PlannerPick[]=km.filter(n=>p.key!==old.key||n!==old.km).map(n=>({...p,km:n,raceDayChoice:undefined}));if(!km.length&&p.key!==old.key)choices.push({...p,km:null,raceDayChoice:undefined});
+      const choices:PlannerPick[]=km.filter(n=>p.key!==old.key||n!==old.km).map(n=>automaticPlannerPick(p,n));if(!km.length&&p.key!==old.key)choices.push({...p,km:null,raceDayChoice:undefined});
       return choices.filter(x=>(pref.mode!=='calendar'||plannerMonth(plannerOrderDate(x))===plannerMonth(plannerOrderDate(old)))&&!kept.some(k=>!compatible(k,x,pref))).sort((a,b)=>Math.abs((a.km??0)-(old.km??0))-Math.abs((b.km??0)-(old.km??0))).slice(0,1);
     })
     .sort((a,b)=>Number(plannerMonth(plannerOrderDate(a))!==plannerMonth(plannerOrderDate(old)))-Number(plannerMonth(plannerOrderDate(b))!==plannerMonth(plannerOrderDate(old)))

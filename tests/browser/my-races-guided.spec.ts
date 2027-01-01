@@ -236,3 +236,37 @@ test('direct archive race profile keeps season context on language change and re
  await expect(page.getByRole('link',{name:'← Back to My season'})).toHaveAttribute('href',/year=2026.*view=season/);
  await page.getByRole('link',{name:'← Back to My season'}).click();await expect(page.locator('[data-my-season-year]')).toHaveValue('2026');
 });
+
+for(const [width,language] of [[390,'sl'],[1440,'en']] as const)test('post-release: matched course date, valid goal navigation and save direction '+language,async({page})=>{
+ await setup(page);await page.setViewportSize({width,height:844});const en=language==='en',path=en?'/en/my-races/':'/moji-teki/';
+ const burja={...event(87,'2027-01-09','Tek z Burjo 2027','5.5;115.1','trail'),opombe_javne:'Program disciplin: Bora Ultra | 115.1 km | 2027-01-09 19:00; Borin | 5.5 km | 2027-01-10 predvidoma 10:00'};
+ const closed={...event(43,'2027-03-19','Markoton Backyard Ultra','6.7','trail'),opombe_javne:'Backyard ultra: 6,7 km na krog. Splošne prijave so zaprte. Udeležba je možna le na povabilo organizatorja.\nProgram disciplin: Krog na uro | 6.7 km | 2027-03-19 18:00'};
+ await page.route(API+'/**',r=>r.fulfill({json:{data:new URL(r.request().url()).pathname==='/'?(new URL(r.request().url()).searchParams.get('year')==='2027'?[burja,closed,...entries]:[older]):[]}}));
+ await page.goto(path+'?year=2027&guided=1');
+ await page.locator('[data-smart-edit]').first().click();const d=page.locator('dialog[data-smart-preferences]');await d.locator('input[name=surface][value=trail]').check();await d.locator('input[name=distance][value=over-5-to-10]').check();await d.locator('button[type=submit]').click();
+ const recommended=page.locator('[data-guided-smart] .mr-recommendations li').filter({hasText:'Tek z Burjo'});
+ await expect(recommended).toContainText(en?'10 January':'10. 1.');await expect(recommended).not.toContainText(en?'9 January':'9. 1.');
+ await expect(page.locator('[data-guided-smart] .mr-recommendations')).not.toContainText('Markoton Backyard Ultra');
+ await page.locator('[data-guided-plan]').click();await page.locator('[data-planner-action=guided-mode][data-key=short]').click();await page.locator('[data-sp-goal-search]').fill('zzzzxyz');
+ await expect(page.locator('[data-sp-goal-empty]')).toBeVisible();await expect(page.locator('[data-sp-goal-form] button[type=submit]')).toBeDisabled();
+ await page.locator('[data-sp-goal-search]').fill('May Goal');await expect(page.locator('[data-sp-goal-form] button[type=submit]')).toBeDisabled();await page.locator('[name=goalKm]').selectOption('10');await page.locator('[data-sp-goal-form] button[type=submit]').click();
+ const back=await page.locator('.sp-save > button').first().boundingBox(),next=await page.locator('.sp-save > button').nth(1).boundingBox();
+ expect(back!.x).toBeLessThan(next!.x);expect(back!.y).toBeCloseTo(next!.y,0);
+ await expect(page.locator('.sp-race').filter({hasText:'Markoton Backyard Ultra'})).toHaveCount(0);
+});
+
+for(const [width,language] of [[390,'sl'],[1440,'en']] as const)test('registered multi-distance race exposes one direct discipline choice '+language,async({page})=>{
+ await setup(page);await page.setViewportSize({width,height:900});
+ const multiday={...entries[2],opombe_javne:'Program disciplin: Short | 10 km | 2027-05-15 09:00; Half | 21.1 km | 2027-05-16 09:00; Full | 42.2 km | 2027-05-16 08:00'};
+ await page.route(API+'/**',r=>r.fulfill({json:{data:new URL(r.request().url()).pathname==='/'?(new URL(r.request().url()).searchParams.get('year')==='2027'?[multiday]:[older]):[]}}));
+ await page.addInitScript(()=>localStorage.setItem('stkSavedRacesV2',JSON.stringify({version:2,races:[{version:2,eventId:'r000403',year:'2027',date:'2027-05-15',title:'May Goal',status:'registered'}]})));
+ await page.goto((language==='en'?'/en/my-races/':'/moji-teki/')+'?year=2027&guided=1');
+ const card=page.locator('article[data-key="2027:r000403"]'),select=card.locator('[data-guided-course]');
+ await expect(select).toBeVisible();
+ await expect(card.locator('[data-race-day-choice],[data-mr-calendar-choice]')).toHaveCount(0);
+ const option=select.locator('option').filter({hasText:'21'}).first();
+ const value=await option.getAttribute('value')||'';
+ await select.selectOption(value);
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races[0].plannedKm)).toBe(21.1);
+ await expect(card.locator('[data-guided-course]')).toHaveValue(value);
+});
