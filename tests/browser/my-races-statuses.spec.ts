@@ -672,6 +672,12 @@ test('updates the next deadline summary eligibility when saved status changes wi
   expect(requestCounts.master2026).toBe(1);
   expect(requestCounts.master2027).toBe(0);
 
+  const completedStatus = card(page, '2026:r000101').getByLabel('Moj status');
+  page.once('dialog', async dialog => { await dialog.dismiss(); });
+  await completedStatus.selectOption('following');
+  await expect(completedStatus).toHaveValue('completed');
+  await expect(page.locator('[data-next-registration-deadline]')).toHaveCount(0);
+  page.once('dialog', async dialog => { await dialog.accept(); });
   await card(page, '2026:r000101').getByLabel('Moj status').selectOption('following');
   await expect(page.locator('[data-next-registration-deadline]')).toHaveCount(1);
   expect(requestCounts.additional2026).toBe(1);
