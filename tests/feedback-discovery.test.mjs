@@ -23,3 +23,13 @@ test('feedback finder mode includes past and persists through language, filters 
  assert.match(discoveryFinderPath('sl',2026),/year=2026&feedback=1$/);
  assert(!parseFinderUrlState(new URLSearchParams('year=2026&feedback=0')).feedback);
 });
+
+test('multi-season discovery supports more than 307 entries while bounded and duplicate-safe',()=>{
+ const items=Array.from({length:416},(_,i)=>({...id,year:i<307?2026:2027,date:i<307?'2026-11-08':'2027-01-02',row:2+i,title:'Synthetic '+i}));
+ const keys=items.map(x=>x.year+':'+x.row).join(',');
+ assert.equal(parseDiscovery({ok:true,items,validUntil:now+60},keys,now).items.length,416);
+ const bad=[...items,{...id,year:2027,date:'2027-01-03',row:999999},{...id,year:2027,date:'2027-01-03',row:999999}];
+ assert.equal(parseDiscovery({ok:true,items:bad,validUntil:now+60},keys,now).items.length,0);
+ const overflow=Array.from({length:1501},(_,i)=>({...id,row:10000+i}));
+ assert.equal(parseDiscovery({ok:true,items:overflow,validUntil:now+60},keys,now).items.length,0);
+});

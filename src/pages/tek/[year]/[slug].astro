@@ -189,7 +189,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
           <nav class="context-back-nav event-detail-breadcrumb" aria-label="Navigacija">
             <a class="context-back-link" href={searchPath} data-context-back-link data-finder-return-link data-finder-return-context-label="Nazaj na rezultate"><span aria-hidden="true">←</span><span class="event-detail-breadcrumb-label" data-finder-return-label data-context-back-label>Iskalnik tekov</span></a>
           </nav>
-          <div class="event-detail-language-switch">{!heroDateParts && <span class="eyebrow">Profil teka · {year}</span>}<a href={englishPath} hreflang="en">English</a></div>
+          {!heroDateParts && <div class="event-detail-language-switch"><span class="eyebrow">Profil teka · {year}</span></div>}
           </div>
           <div class="event-detail-profile-hero">
             <div class="race-editorial-cover premium-panel">

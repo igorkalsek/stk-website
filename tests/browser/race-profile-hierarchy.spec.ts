@@ -86,7 +86,10 @@ for (const language of ['sl', 'en']) for (const width of [390, 768, 1440]) {
     await page.clock.setFixedTime(new Date('2026-11-14T12:00:00Z'));
     await page.reload();
     await openProfileGroups(page);
-    await page.locator('.event-detail-language-switch a').click();
+    await expect(page.locator('.event-detail-language-switch a')).toHaveCount(0);
+    const switchLanguage = page.locator('#site-navigation [data-language-switch]');
+    if (!(await switchLanguage.isVisible())) await page.locator('.nav-toggle').click();
+    await switchLanguage.click();
     await openProfileGroups(page);
     await expect(page.locator('html')).toHaveAttribute('lang', language === 'sl' ? 'en' : 'sl');
     await expect(status).toHaveValue('planning');

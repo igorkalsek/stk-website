@@ -578,6 +578,14 @@ export function accountFeatureKind(p:StkAnalyticsPayload):string|null{
  return null;
 }
 /** Member-only, coarse aggregate events for Moj STK. No public-logger fallback. */
+// Opt-out aware. Feedback prompt analytics only send one fixed action code;
+ // no account credential, edition, referrer, URL, or user-level event stream.
+export const trackFeedbackPrompt = (kind:'impression'|'click')=>{
+ if(typeof window==='undefined'||typeof document==='undefined'||!['impression','click'].includes(kind))return;
+ processStkAnalyticsToggleParam();
+ if(import.meta.env?.PUBLIC_STK_FEEDBACK_TELEMETRY_ENABLED!=='true'||!canMeasureRunnerAudience()||window.location.origin!=='https://tekaski-koledar.si')return;
+ try{void fetch('/api/runner-account?action=feedback-telemetry',{method:'POST',credentials:'omit',cache:'no-store',keepalive:true,referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind})}).catch(()=>{});}catch{/* Optional metrics never obstruct navigation. */}
+};
 export const trackRunnerFeature = (kind:RunnerDetailFeature) => {
   if(typeof window==='undefined'||typeof document==='undefined'||typeof navigator==='undefined'||!isRunnerDetailFeature(kind))return;
   processStkAnalyticsToggleParam();
