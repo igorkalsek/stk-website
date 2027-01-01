@@ -61,3 +61,12 @@
 @media(max-width:640px){.feedback-promo{align-items:start}.feedback-promo-icon{margin-top:4px}}
 [data-feedback-mode] .search-event-row .search-event-primary-actions .search-detail-cta.button-primary{background:var(--gold,#ffd28b);border-color:#d6a957;color:#10313b}
 [data-feedback-mode] .search-event-row .search-event-primary-actions .search-detail-cta.button-primary:is(:hover,:focus-visible){background:#ffc36a;border-color:#967037}
+
+/* Context invitations stay auxiliary; never show an unverified hidden link. */
+[data-feedback-context][hidden],[data-feedback-manage-shortcut][hidden],[data-feedback-owner-edit][hidden]{display:none!important}
+.feedback-context-confirmation{display:inline-flex;white-space:normal;line-height:1.28;text-decoration:none!important}
+.my-races-completion:has([data-feedback-placement="confirmation"]:not([hidden])) [data-completion-plan-next]{display:none}
+[data-feedback-completion-action]:empty{display:none}
+#my-feedback{scroll-margin-top:100px}
+.my-races-page[data-guided-view="season"] .my-races-completion:has([data-feedback-placement="confirmation"]:not([hidden])) [data-my-races-completion-link]{display:none}
+.my-races-page[data-guided-view="planner"] [data-feedback-own]{display:none!important}

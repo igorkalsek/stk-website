@@ -1,0 +1,11 @@
+# DEV-074 — contextual runner feedback after Moji teki 2.0 audit
+
+Owner approved a preview-only targeted package on 1 January 2027. Base production `fcbabc434e7c1571ac56b7222d087779f3104cc0` (#473). No production deployment until separate approval.
+
+- A single contextual link in the existing completion confirmation, only after the actual completion write settles, saved identity is exact, discovery is current/open and there is no recorded feedback. The duplicate card invitation is suppressed while the confirmation is visible; dismissal restores the regular card. Existing achievement/result controls remain independent.
+- Secondary invitation in ordinary official results, consistent results heading; official result link stays intact. The guest sees why account sign-in is required and the response is private, with a reversible return route. Explicit consent and declaration stay in the existing form.
+- Private owner state is derived from the existing authenticated read: identity, state and expiry only, in tab memory; no new persisted personal data, no additional tracking, no guess on incomplete/mismatched/archived state. Already submitted feedback is an edit/status link when open, manage/export/withdraw when closed. No fresh invitation during HOLD, unknown/failed ownership, wrong edition, failed sync or guest override. My season has a shortcut to the existing owner section; edits read the authoritative server again. Edit submission wording distinguishes new response from changes.
+- Navigation year synchronization only for global finder/my-races links and language links; deliberately future-facing season discovery links remain unchanged.
+- No backend/SQL, Cloudflare flags, eligibility manifest, D1, privacy text, retention, organizer access, public summaries, comments, notification schedules, Buffer entries, or new paid services. The existing actual-response measurement and separately approved January roster work remain unchanged.
+
+Acceptance: isolated SL/EN 390/1440 browser cases with eligible fixture and mismatch, guest return, completion, deduplication, accurate year, owned edit, HOLD, unavailable owner state, guest override, failed account sync; existing full feedback/browser tests, unit/account tests, Astro check and exact preview. No actual user response submitted.

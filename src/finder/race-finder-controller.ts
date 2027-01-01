@@ -1,4 +1,4 @@
-import {currentDiscovery,loadDiscovery,watchDiscovery,eventInDiscovery,feedbackDiscoveryEnabled} from '../feedback/discovery.js';
+import {currentDiscovery,loadDiscovery,watchDiscovery,eventInDiscovery,feedbackDiscoveryEnabled,feedbackContextLink,refreshCompletedFeedbackPrompts} from '../feedback/discovery.js';
 import { raceDayChoices } from '../utils-race-day.js';
 import { recommendationDay, automaticCourseDistance, automaticCourseDistances, ageRestrictedCourse, unavailableForAutomaticPlan } from '../utils-race-recommendation.js';
 import { planFinderYear, planFinderReturn, keepPlanFinderContext } from '../utils-plan-finder-context.js';
@@ -56,13 +56,13 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const additionalDataEnabled = isAdditionalDataEnabledForYear(activeYear);
   const API_URL = `${API_BASE}${buildMasterApiPath(activeYear)}`;
   const PAGE_SIZE = 30;
-  const updateFeedbackModeUi=(feedbackMode:boolean)=>{
+  const updateFeedbackModeUi=(feedbackMode:boolean,resultsMode=false)=>{
     document.querySelector('.obzorje-finder')?.toggleAttribute('data-feedback-mode',feedbackMode);
     const title=document.querySelector<HTMLElement>('#search-title'),kicker=document.querySelector<HTMLElement>('.finder-hero-kicker');
-    if(title)title.textContent=feedbackMode?(locale.language==='en'?'Find a race you completed':'Poiščite tek, ki ste ga opravili'):(locale.language==='en'?'Find your next race':'Poiščite svoj naslednji tek');
+    if(title)title.textContent=feedbackMode?(locale.language==='en'?'Find a race you completed':'Poiščite tek, ki ste ga opravili'):resultsMode?(locale.language==='en'?'Races with official results':'Teki z uradnimi rezultati'):(locale.language==='en'?'Find your next race':'Poiščite svoj naslednji tek');
     if(kicker)kicker.textContent=feedbackMode?(locale.language==='en'?'Runner feedback':'Izkušnje tekačev'):(locale.language==='en'?'Race calendar':'Tekaški koledar');
   };
-  updateFeedbackModeUi(initialUrlState.feedback===true);
+  updateFeedbackModeUi(initialUrlState.feedback===true,initialUrlState.results===true);
   let feedbackList=currentDiscovery();
   let ambiguousRows = new Set<string>();
   const dateFormatter = new Intl.DateTimeFormat(locale.dateLocale, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -558,7 +558,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
     }
     updateDerivedFinderLinks(finderState);
     renderActiveFilters(finderState);
-    updateFeedbackModeUi(finderState.feedback===true);
+    updateFeedbackModeUi(finderState.feedback===true,finderState.results===true);
     window.dispatchEvent(new Event('stk:feedback-finder-state'));
   };
 
@@ -1210,9 +1210,10 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       registrationDeadline: event.additionalData?.registrationDeadline
     }).some((deadline) => deadline.state === 'past');
     const primaryLinks = [
-      filters.feedback? `<a class="button button-small button-primary search-detail-cta" href="${escapeHtml(detailPath+(detailPath.includes("?")?"&":"?")+"feedback=1#race-feedback")}">${locale.language==='en'?'Share feedback':'Delite izkušnjo'}</a>` : `<a class="button button-small button-secondary-light search-detail-cta" href="${escapeHtml(detailPath)}">${locale.detailLabel}</a>`,
+      filters.feedback? feedbackContextLink(event,locale.language,detailPath,escapeHtml,'finder') : `<a class="button button-small button-secondary-light search-detail-cta" href="${escapeHtml(detailPath)}">${locale.detailLabel}</a>`,
       ...registrationActions.map((action) => renderPrimaryActionLink(action, !registrationDeadlinePassed)),
       hasOfficialResults(event) ? renderOfficialResults(event, locale.language, analyticsPlacement, todayIsoDateInLjubljana()) : '',
+      !filters.feedback&&filters.results&&hasOfficialResults(event)?feedbackContextLink(event,locale.language,detailPath,escapeHtml,'results'):'',
     ].filter(Boolean).join('');
     if ((first?.name || smartDay) && !discipline) {
       const prefix = locale.language === 'en' ? 'Event · ' : 'Prireditev · ';
@@ -1272,6 +1273,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
   const renderResults = () => {
     if (!state.apiAvailable) return;
     const filters = getFilters();
+    updateFeedbackModeUi(filters.feedback===true,filters.results===true);
     if(!filters.feedback&&!guidedFinder&&resultsTitle?.dataset.liveResultsTitle)resultsTitle.textContent=resultsTitle.dataset.liveResultsTitle;
     if(filters.feedback){
       if(resultsTitle)resultsTitle.textContent=locale.language==='en'?'Races for feedback':'Teki za deljenje izkušenj';
@@ -1441,6 +1443,7 @@ export const initializeRaceFinder = (locale: RaceFinderLocale) => {
       resultsElement.innerHTML = visibleEvents.map((event) => renderEvent(event, analyticsPlacement)).join('');
       observeRacePlaceThumbnails(resultsElement);
       initSavedRaceButtons(resultsElement);
+      refreshCompletedFeedbackPrompts();
     }
     if (moreElement) moreElement.hidden = visibleCount >= count;
     updateQuickPickStates();

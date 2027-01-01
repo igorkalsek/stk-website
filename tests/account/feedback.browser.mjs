@@ -101,7 +101,7 @@ try{
   await page.goto(origin+path);await feedback.getByRole('button',{name:en?'Share feedback':'Delite izkušnjo'}).click();
   await modal.locator('label:has(input[value=qualified])').click();await modal.locator('.stk-feedback-consent input').check();await submit.click();await modal.waitFor({state:'detached'});
   await feedback.getByRole('button',{name:en?'Edit response':'Uredite odgovor'}).click();
-  await modal.locator('label:has(input[value=no])').click();await submit.click();await modal.waitFor({state:'detached'});assert.equal(t.db.prepare('select answer from feedback_entry').get().answer,'no');
+  await modal.locator('label:has(input[value=no])').click();await modal.getByRole('button',{name:en?'Save changes':'Shranite spremembe',exact:true}).click();await modal.waitFor({state:'detached'});assert.equal(t.db.prepare('select answer from feedback_entry').get().answer,'no');
   if(width<500){t.env.STK_FEEDBACK_COLLECT='false';t.env.STK_FEEDBACK_SUMMARIES='false';await page.reload();await feedback.waitFor({state:'hidden'});await page.goto(origin+minePath);await page.locator('[data-feedback-own]').getByRole('button',{name:en?'Withdraw':'Umaknite',exact:true}).click();}
   else await feedback.getByRole('button',{name:en?'Withdraw':'Umaknite',exact:true}).click();
   await modal.getByRole('button',{name:en?'Yes, withdraw':'Da, umaknite'}).click();await modal.waitFor({state:'detached'});assert.equal(t.db.prepare('select count(*) n from feedback_entry').get().n,0);
@@ -120,3 +120,5 @@ try{
 
 // Run the promotion journey only for the feedback-enabled isolated candidate.
 if(!ownerOnly)await import("./feedback-discovery.browser.mjs");
+
+if(!ownerOnly)await import('./feedback-context.browser.mjs');

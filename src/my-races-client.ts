@@ -1,5 +1,5 @@
 import {availablePersonalRecommendations} from './utils-season-planner.js';
-import {completedFeedbackLink,refreshCompletedFeedbackPrompts} from './feedback/discovery.js';
+import {completedFeedbackLink,refreshCompletedFeedbackPrompts,setFeedbackContextSurface} from './feedback/discovery.js';
 import { recommendationDay, automaticCourseDistances, unavailableForAutomaticPlan } from './utils-race-recommendation.js';
 import {openSmartPreferences,saveSmartPreferences,readSmartPreferences,type PreferenceContext} from './account/smart-preferences-client.js';
 import {preferenceGroupCount,preferenceMatchDistance,unmatchedPreferenceGroups,mergeMissingPreferences,suggestRaceHabit} from './utils-smart-race-preferences.js';
@@ -935,11 +935,12 @@ export const renderSeason = (items: ReturnType<typeof resolveSavedRaces>, availa
     const missingWithResults=stampItems.find(item=>{const ev=getVerifiedCompletedEvent(item,todayIso);return ev&&item.savedRace.completedTimeSeconds===undefined&&getOfficialResultLinks(ev,todayIso).length>0;});
     const missing=missingWithResults??stampItems.find(item=>item.savedRace.completedTimeSeconds===undefined);
     const guidance=!p.completedCount?'<div class="ms-nudge"><strong>'+(en?'Make your first memory':'Zabeležite svoj prvi tek')+'</strong><span>'+(en?'Add a past race to start collecting stamps.':'Dodajte pretekli tek in osvojite prvi žig.')+'</span><button type="button" class="button button-small" data-ms-open-past>'+(en?'Add a race':'Dodajte tek')+'</button></div>':missing?'<div class="ms-nudge"><strong>'+(missingWithResults?(en?'Official results are available':'Uradni rezultati so na voljo'):(en?'Complete your running history':'Dopolnite svojo tekaško zgodovino'))+'</strong><span>'+escapeHtml(missing.savedRace.title)+'</span><button type="button" class="button button-small" data-ms-jump="'+escapeHtml(missing.key)+'">'+(en?'Add result':'Dodajte rezultat')+'</button></div>':'';
-    const shortcuts='<nav class="ms-quick-jumps" aria-label="'+(en?'Season shortcuts':'Bližnjice sezone')+'">'+[['achievements',en?'Achievements':'Dosežki','cup'],['milestones',en?'Milestones':'Mejniki','distances'],['results',en?'Results':'Rezultati','notice']].map(([key,label,icon])=>'<button type="button" data-ms-section="'+key+'">'+renderActionIcon(icon as Parameters<typeof renderActionIcon>[0])+'<span>'+label+'</span></button>').join('')+'</nav>';
+    const feedbackShortcut='<a hidden class="feedback-completed-link" data-feedback-manage-shortcut href="#my-feedback">'+(en?'My feedback':'Moje izkušnje')+' →</a>';
+    const shortcuts='<nav class="ms-quick-jumps" aria-label="'+(en?'Season shortcuts':'Bližnjice sezone')+'">'+[['achievements',en?'Achievements':'Dosežki','cup'],['milestones',en?'Milestones':'Mejniki','distances'],['results',en?'Results':'Rezultati','notice']].map(([key,label,icon])=>'<button type="button" data-ms-section="'+key+'">'+renderActionIcon(icon as Parameters<typeof renderActionIcon>[0])+'<span>'+label+'</span></button>').join('')+'</nav>'+feedbackShortcut;
     const picker='<'+(guidedMyRaces()?'dialog':'section')+' id="my-races-past-picker" class="past-race-picker" data-past-race-picker hidden><label>'+(en?'Search by race name or place':'Poiščite tek po imenu ali kraju')+'<input type="search" data-past-race-search></label><div data-past-race-results></div>'+(guidedMyRaces()?'<button type="button" data-past-close class="button button-secondary-light">'+(en?'Close':'Zaprite')+'</button></dialog>':'</section>');
     if(guidedMyRaces()&&!p.completedCount){
       const archived=todayIso.slice(0,4)>year;
-      return '<section class="my-season ms-plus" aria-labelledby="my-season-title"><div class="my-season-heading"><div class="my-season-title-group"><h2 id="my-season-title" tabindex="-1">'+(en?'My season':'Moja sezona')+'</h2></div></div>'+picker+
+      return '<section class="my-season ms-plus" aria-labelledby="my-season-title"><div class="my-season-heading"><div class="my-season-title-group"><h2 id="my-season-title" tabindex="-1">'+(en?'My season':'Moja sezona')+'</h2></div></div>'+feedbackShortcut+picker+
         '<section class="ms-hero ms-first-season"><div><span class="ms-kicker">'+(en?'Your season ':'Vaša sezona ')+year+'</span><h3>'+(archived?(en?'Your running memories':'Vaši tekaški spomini'):(en?'Every race counts.':'Vsak tek šteje.'))+'</h3><p>'+(en?'Record a race to unlock your running passport, achievements and personal results.':'Zabeležite tek in odklenite tekaški potni list, dosežke in osebne rezultate.')+'</p><button class="button button-primary" type="button" data-toggle-past-races aria-expanded="false" aria-controls="my-races-past-picker">'+(en?'Record your first race':'Zabeležite prvi tek')+'</button><a class="ms-first-credit" href="/o-projektu-in-zasebnost/#viri-in-nastanek-podob">'+(en?'Image credits':'Viri podob')+'</a></div>'+(!archived?'<div class="ms-goal" data-ms-goal-mount><span class="ms-kicker">'+(en?'Your goal':'Vaš cilj')+'</span></div>':'')+'</section></section>';
     }
     return '<section class="my-season ms-plus" aria-labelledby="my-season-title"><div class="my-season-heading"><div class="my-season-title-group"><h2 id="my-season-title" tabindex="-1">'+(guidedMyRaces()?(en?'My season':'Moja sezona'):(en?'My running Slovenia':'Moja tekaška Slovenija'))+'</h2></div><button class="button button-small button-secondary-light" type="button" data-toggle-past-races aria-expanded="false" aria-controls="my-races-past-picker">'+(en?'Add a completed race':'Dodajte opravljen tek')+'</button></div>'+picker+shortcuts+
@@ -1074,6 +1075,10 @@ const updateSeasonMount = (root: ParentNode, items: ReturnType<typeof resolveSav
   }
 };
 
+function syncGuidedNavigationYear(){
+ if(!guidedMyRaces())return;const year=new URLSearchParams(location.search).get('year');if(!year||!SUPPORTED_PUBLIC_YEARS.includes(year as PublicYear))return;
+ document.querySelectorAll<HTMLAnchorElement>('#site-navigation a, .footer-links[aria-labelledby=footer-runners-title] a, .footer-meta-links a[lang]').forEach(a=>{const url=new URL(a.href,location.href);if(url.origin!==location.origin||!/^\/(?:moji-teki|en\/my-races|iskalnik-tekov|en\/find-races)\/$/.test(url.pathname))return;if(a.hasAttribute('data-language-switch')||a.hasAttribute('lang')){url.search=location.search;}else{url.searchParams.set('guided','1');url.searchParams.set('year',year);}a.href=url.href;});
+}
 export const initMyRacesTabs = (root = document) => {
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-my-races-tab]')];
   const selectTab = (button: HTMLButtonElement, updateUrl = false) => {
@@ -1105,6 +1110,7 @@ export const initMyRacesTabs = (root = document) => {
     const seasonOverview=root.querySelector<HTMLElement>('[data-mr-season-overview]');if(seasonOverview)seasonOverview.hidden=selected!=='plan'||!seasonOverview.firstElementChild;
     tabs.forEach((tab) => { const active = tab === button; tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1; });
     if(guidedMyRaces()){root.querySelector<HTMLElement>('.my-races-page')?.setAttribute('data-guided-view',selected);root.querySelectorAll<HTMLAnchorElement>('a[href]').forEach(a=>{const url=new URL(a.href,location.href);if(url.origin===location.origin&&/\/(moji-teki|my-races|iskalnik-tekov|find-races)\/$/.test(url.pathname)){url.searchParams.set('guided','1');const year=new URLSearchParams(location.search).get('year');if(year&&!url.searchParams.has('year'))url.searchParams.set('year',year);a.href=url.href;}});root.querySelectorAll<HTMLAnchorElement>('[data-language-switch]').forEach(a=>{const target=new URL(a.href);if(/\/(moji-teki|my-races)\/$/.test(target.pathname)){target.search=location.search;a.href=target.href;}});}
+    syncGuidedNavigationYear();refreshCompletedFeedbackPrompts();
     document.dispatchEvent(new Event('stk:my-races-tab-changed'));
     if (selected === 'season') {
       const seasonMount = root.querySelector<HTMLElement>('[data-my-season-app]');
@@ -1278,10 +1284,10 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     url.searchParams.set('view', 'season');
     url.searchParams.set('year', year);
     window.history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`);
-    if(guidedMyRaces())document.querySelectorAll<HTMLAnchorElement>('[data-language-switch]').forEach(a=>{const target=new URL(a.href,location.href);if(/\/(moji-teki|my-races)\/$/.test(target.pathname)){target.search=url.search;a.href=target.href;}});
+    syncGuidedNavigationYear();
   };
 
-  const showCompletionFeedback = (race: Pick<SavedRace, 'title' | 'year' | 'eventId'>, achievements: AchievementKey[]) => {
+  const showCompletionFeedback = (race: Pick<SavedRace, 'title' | 'year' | 'eventId' | 'date'>, achievements: AchievementKey[], verifiedEvent:PublicRaceEvent|null) => {
     const feedback = root.querySelector<HTMLElement>('[data-my-races-completion]');
     const link = feedback?.querySelector<HTMLAnchorElement>('[data-my-races-completion-link]');
     const message = feedback?.querySelector<HTMLElement>('[data-my-races-completion-message]');
@@ -1293,11 +1299,12 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     message.textContent = `${title}${en ? 'Marked as completed.' : 'Tek je označen kot opravljen.'}${unlocked ? ` ${en ? 'Unlocked' : 'Osvojeno'} · ${unlocked}` : ''}`;
     status.textContent = message.textContent;
     feedback.dataset.completedRaceKey = getSavedRaceKey(race);
+    let action=feedback.querySelector<HTMLElement>('[data-feedback-completion-action]');if(!action){action=document.createElement('span');action.dataset.feedbackCompletionAction='true';feedback.querySelector('[data-completion-plan-next]')?.before(action);}action.replaceChildren();
     const year = race.year as PublicYear;
     link.hidden = !SUPPORTED_PUBLIC_YEARS.includes(year);
     const dismiss = feedback.querySelector<HTMLButtonElement>('[data-dismiss-my-races-completion]');
     if (dismiss) dismiss.onclick = () => {
-      feedback.hidden = true;
+      feedback.hidden = true;refreshCompletedFeedbackPrompts();
       status.textContent = '';
       root.querySelector<HTMLButtonElement>('[data-my-races-tab][aria-selected="true"]')?.focus({ preventScroll: true });
     };
@@ -1307,13 +1314,13 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
       url.searchParams.set('year', year);
       url.hash = '';
       link.href = url.href;
-      link.textContent = en ? `View my ${year} season` : `Poglej sezono ${year}`;
+      link.textContent = en ? `View my ${year} season` : `Poglejte sezono ${year}`;
       link.onclick = (event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         setSeasonYear(year);
         root.querySelector<HTMLButtonElement>('[data-my-races-tab="season"]')?.click();
-        feedback.hidden = true;
+        feedback.hidden = true;refreshCompletedFeedbackPrompts();
         const heading = root.querySelector<HTMLElement>('#my-season-title');
         heading?.focus();
       };
@@ -1322,6 +1329,9 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
     if(plannerLink&&guided)plannerLink.href='?view=planner&guided=1&year='+race.year;
     if (plannerLink) plannerLink.hidden = readSavedRaces(storage).state.races.some(r => r.date >= todayIso && ['planning','registered'].includes(r.status));
     feedback.hidden = false;
+    // Never invite while a signed-in change is still pending. Recheck exact
+    // current saved status and account boundary after durable acknowledgement.
+    if(verifiedEvent&&action.isConnected){const before=getRunnerAccount();void settleRunnerStorage().then(ok=>{const now=getRunnerAccount(),stored=readSavedRaces(getRunnerStorage()).state.races.find(x=>getSavedRaceKey(x)===getSavedRaceKey(race));if(!ok||before.mode!==now.mode||before.context!==now.context||!action.isConnected||feedback.hidden||feedback.dataset.completedRaceKey!==getSavedRaceKey(race)||stored?.status!=='completed'||!sameSavedRaceEdition(stored,race))return;setFeedbackContextSurface(action,verifiedEvent,language,guided?guidedDetailPath(getSavedRaceDetailPath(verifiedEvent,language),race.year,'season'):getSavedRaceDetailPath(verifiedEvent,language),escapeHtml);});}
   };
 
   const saveRaceStatus = (race: Pick<SavedRace, 'eventId' | 'year' | 'date' | 'title'>, status: SavedRaceStatus, completionDetails?:{completedKm?:number;completedTimeSeconds?:number}) => {
@@ -1355,10 +1365,10 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
       const unlocked = getSeasonAchievements(isRunnerAccount()?trustedSeasonAchievementItems(after,year,todayIso):after, year, todayIso).filter(item => item.achieved && !previous.has(item.key)).map(item => item.key);
       // The confirmation here provides the season action. Other pages can still
       // display FeatureHint after completing a race from their own controls.
-      showCompletionFeedback(race, unlocked);
+      showCompletionFeedback(race, unlocked,verifiedEvent??null);
     } else {
       const feedback = root.querySelector<HTMLElement>('[data-my-races-completion]');
-      if (feedback?.dataset.completedRaceKey === getSavedRaceKey(race)) feedback.hidden = true;
+      if (feedback?.dataset.completedRaceKey === getSavedRaceKey(race)){feedback.hidden=true;refreshCompletedFeedbackPrompts();}
     }
     dispatchSavedRacesChanged();
     return true;

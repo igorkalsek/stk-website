@@ -1,6 +1,7 @@
 import {trackRunnerFeature} from '../lib/stkAnalytics.js';
 import {FEEDBACK_ANSWERS,FEEDBACK_TOPICS,FEEDBACK_POLICY_VERSION,isFeedbackId,isAnswer,isTopic,rev,parseFeedbackSummary,type Answer,type Topic,type FeedbackSummary} from './contract.js';
 import {guestOverride,hasRunnerSessionHint,readyRunnerStorage,getRunnerAccount} from '../account/runner-storage.js';
+import {clearFeedbackOwnership,publishFeedbackOwnership,refreshCompletedFeedbackPrompts,feedbackIdentityKey} from './discovery.js';
 type Lang='sl'|'en';
 type Identity={year:number;row:number;date:string;title:string;place:string;region:string};
 type Catalogue={edition:string;snapshotVersion:string;year:number;date:string;title:string;open:boolean;courses:{id:string;sl:string;en:string}[];summary:FeedbackSummary|null;priorAllowed:boolean};
@@ -42,7 +43,7 @@ function parseMine(v:unknown,max=100):Mine[]|null{
  const data:Mine[]=[];
  for(const a of v){
   const x=asObject(a);if(!x||!isFeedbackId(x.edition)||!isFeedbackId(x.snapshotVersion)||typeof x.year!=='number'||typeof x.row!=='number'||typeof x.title!=='string'||typeof x.date!=='string'||typeof x.place!=='string'||typeof x.region!=='string'||!isAnswer(x.answer)||!(x.course===null||isFeedbackId(x.course))||!(x.courseSL===null||typeof x.courseSL==='string')||!(x.courseEN===null||typeof x.courseEN==='string')||!(x.strength===null||isTopic(x.strength))||!(x.improve===null||isTopic(x.improve))||!['accepted','hold','rejected','archived','expired'].includes(String(x.state))||!rev(x.revision)||x.revision<1||!isFeedbackId(x.generation)||!rev(x.createdAt)||!rev(x.updatedAt)||!rev(x.expiresAt)||typeof x.policyVersion!=='string'||x.evidence!=='self')return null;
-  data.push({edition:x.edition,snapshotVersion:x.snapshotVersion,year:x.year,row:x.row,title:x.title,date:x.date,place:x.place,region:x.region,course:x.course,courseSL:x.courseSL,courseEN:x.courseEN,answer:x.answer,strength:x.strength,improve:x.improve,state:String(x.state),revision:x.revision,generation:x.generation,createdAt:x.createdAt,updatedAt:x.updatedAt,expiresAt:x.expiresAt,policyVersion:x.policyVersion,evidence:x.evidence});
+  data.push({edition:x.edition,snapshotVersion:x.snapshotVersion,year:x.year,row:x.row,title:x.title,date:x.date,place:x.place,region:x.region,course:isFeedbackId(x.course)?x.course:null,courseSL:typeof x.courseSL==='string'?x.courseSL:null,courseEN:typeof x.courseEN==='string'?x.courseEN:null,answer:x.answer,strength:isTopic(x.strength)?x.strength:null,improve:isTopic(x.improve)?x.improve:null,state:String(x.state),revision:x.revision,generation:x.generation,createdAt:x.createdAt,updatedAt:x.updatedAt,expiresAt:x.expiresAt,policyVersion:x.policyVersion,evidence:x.evidence});
  }
  return data;
 }
@@ -54,7 +55,7 @@ async function mine(edition?:string,after?:string):Promise<User>{
  if(r.status===401)return{guest:true,items:[],context:'',createEpoch:0,version:0,next:null};
  const items=parseMine(r.v?.feedback),context=r.v?.context,createEpoch=r.v?.createEpoch,version=r.v?.version,next=r.v?.next;
  if(r.status!==200||r.v?.ok!==true||!items||!contextValid(context)||!rev(createEpoch)||!rev(version)||!(next===null||isFeedbackId(next)))throw Error('unavailable');
- return{guest:false,items,context,createEpoch,version,next};
+ return{guest:false,items,context,createEpoch,version,next:isFeedbackId(next)?next:null};
 }
 const safeArchivePath=(s:string)=>/^\/(?:tek|en\/races)\/20\d{2}\/r\d{6}-[a-z0-9-]+\/$/.test(s)?s:null;
 const returnKey='stk-feedback-return-v1';
@@ -62,12 +63,12 @@ function signIn(l:Lang,target:string){
  const path=safeArchivePath(target);if(path)try{sessionStorage.setItem(returnKey,JSON.stringify({path,at:Date.now()}));}catch{}
  location.assign(l==='en'?'/en/my-races/':'/moji-teki/');
 }
-function addReturn(host:HTMLElement,l:Lang){
+function addReturn(host:HTMLElement,l:Lang,guest=false){
  let path:string|null=null;
  try{const x=JSON.parse(sessionStorage.getItem(returnKey)||'null');if(x&&typeof x.at==='number'&&Date.now()-x.at>=0&&Date.now()-x.at<1800000&&typeof x.path==='string')path=safeArchivePath(x.path);}catch{}
  if(!path)return;
- const link=el('a',t(l,'Nadaljujte z izkušnjo teka','Continue race feedback'),'button button-primary');link.href=path+'?feedback=1#race-feedback';link.onclick=()=>{try{sessionStorage.removeItem(returnKey);}catch{}};
- host.append(el('p',t(l,'Vaš odgovor še ni oddan. Vrnite se na profil teka.','Your response has not been submitted. Return to the race profile.')),link);
+ const link=el('a',guest?t(l,'Nazaj na profil teka','Back to the race profile'):t(l,'Nadaljujte z izkušnjo teka','Continue race feedback'),guest?'button button-small button-secondary-light':'button button-primary');link.href=path+'?feedback=1#race-feedback';link.onclick=()=>{try{sessionStorage.removeItem(returnKey);}catch{}};
+ host.append(el('p',guest?t(l,'Za oddajo zasebne izkušnje se prijavite v Moj STK. Nato nadaljujte pri istem teku.','Sign in to My STK to share private feedback, then continue with the same race.'):t(l,'Vaš odgovor še ni oddan. Vrnite se na profil teka.','Your response has not been submitted. Return to the race profile.')),link);
 }
 function download(items:Mine[]){const blob=new Blob([JSON.stringify({kind:'stk-feedback-export',version:2,feedback:items},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='stk-izkusnje.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);}
 function message(l:Lang,status:number){return status===413?t(l,'Izvoz presega dovoljeni obseg. Obrnite se na STK.','This export exceeds the supported size. Contact STK.'):status===409?t(l,'Stanje se je spremenilo. Osvežite in znova potrdite.','The response changed. Refresh and confirm again.'):status===429?t(l,'Začasna omejitev. Poskusite pozneje.','Temporary limit. Try again later.'):t(l,'Sprememba ni potrjena. Osvežite stanje.','The change was not confirmed. Refresh the response.');}
@@ -105,7 +106,7 @@ function editForm(l:Lang,c:Catalogue,source:Identity,owned:Mine|undefined,user:U
  form.append(el('p',t(l,'Potrjujete, da ste stari najmanj 16 let, ste se teka udeležili in niste del organizacijske ekipe. Udeležba ni neodvisno preverjena.','You confirm that you are at least 16, took part and are not on the organising team. Attendance is not independently verified.'),'stk-feedback-tag'));
  const policy=el('a',t(l,'Zasebnost izkušenj','Feedback privacy'));policy.href=l==='en'?'/en/terms-of-use/#feedback-privacy':'/pogoji-uporabe/#feedback-privacy';policy.target='_blank';policy.rel='noopener noreferrer';
  const consentLabel=el('label','','stk-feedback-consent'),consent=el('input');consent.type='checkbox';consent.checked=owned?.policyVersion===FEEDBACK_POLICY_VERSION;consent.required=true;consentLabel.append(consent,document.createTextNode(t(l,'Privolim v opisano obdelavo svojega odziva.','I consent to the described processing of my feedback.')));form.append(policy,consentLabel);
- const actions=el('div','','stk-feedback-actions'),submit=el('button',t(l,'Oddajte odgovor','Submit response'),'button button-primary');submit.type='submit';const feedback=el('p');feedback.setAttribute('role','status');
+ const actions=el('div','','stk-feedback-actions'),submit=el('button',owned?t(l,'Shranite spremembe','Save changes'):t(l,'Oddajte odgovor','Submit response'),'button button-primary');submit.type='submit';const feedback=el('p');feedback.setAttribute('role','status');
  let busy=false,stale=false;
  const update=()=>{submit.disabled=busy||stale||!consent.checked||!form.querySelector('input[name=answer]:checked');};
  form.onchange=update;update();
@@ -155,39 +156,52 @@ async function renderProfile(host:HTMLElement,auto=false,notice=''){
   if(!privateAllowed())user=null;
   const owned=user?.items[0];
   if(owned)host.append(el('p',t(l,'Vaš odgovor','Your response')+': '+names[l][owned.answer]));
-  else host.append(el('p',t(l,'Pomagajte drugim tekačem pri izbiri.','Help other runners choose.')));
+  else if(privateAllowed()&&!user){host.append(el('p',t(l,'Vaša izkušnja trenutno ni dosegljiva. Osvežite stran.','Your feedback is temporarily unavailable. Refresh the page.')));return;}
+  else host.append(el('p',privateAllowed()&&!user?.guest?t(l,'Vaš osebni odziv ne bo javno objavljen. Zbrane izkušnje nam pomagajo razumeti, kaj je pri tekih dobro in kaj bi lahko izboljšali.','Your individual response will not be published. Collected experiences help us understand what works and what could improve.'):t(l,'Za oddajo zasebne izkušnje se prijavite v Moj STK. Vaš osebni odziv ne bo javno objavljen.','Sign in to My STK to share private feedback. Your individual response will not be published.')));
   const actions=el('div','','stk-feedback-actions'),onChange=(n?:string)=>void renderProfile(host,false,n);
-  if(!owned||owned.state==='accepted')actions.append(btn(owned?t(l,'Uredite odgovor','Edit response'):t(l,'Delite izkušnjo','Share feedback'),async()=>{
+  if(!owned||owned.state==='accepted'&&owned.snapshotVersion===c.snapshotVersion)actions.append(btn(owned?t(l,'Uredite odgovor','Edit response'):t(l,'Delite izkušnjo','Share feedback'),async()=>{
    try{const fresh=await mine(c.edition);if(fresh.guest){signIn(l,host.dataset.feedbackHref||location.pathname);return;}const found=fresh.items[0];if(found&&(found.state!=='accepted'||found.snapshotVersion!==c.snapshotVersion)){onChange();return;}editForm(l,c,identity(host),found,fresh,onChange);}catch{announce(host,message(l,503));}
   },true));
   if(owned&&user)actions.append(btn(t(l,'Umaknite','Withdraw'),()=>withdrawForm(l,owned,user!,onChange)));
   host.append(actions);
-  if(auto&&user&&!user.guest&&(!owned||owned.state==='accepted'))editForm(l,c,identity(host),owned,user,onChange);
+  if(auto&&user&&!user.guest&&(!owned||owned.state==='accepted'&&owned.snapshotVersion===c.snapshotVersion))editForm(l,c,identity(host),owned,user,onChange);
  }catch{if(current()&&(auto||notice)){host.hidden=false;announce(host,message(l,503));}}
 }
+let ownHashHandled=false;
 async function renderOwn(host:HTMLElement,notice='',after='',expected?:User){
  const current=begin(host),l=host.dataset.feedbackLanguage==='en'?'en':'sl';
- try{if(privateAllowed())await readyRunnerStorage();if(!current())return;const account=getRunnerAccount();const user=account.mode==='account'&&privateAllowed()?await mine(undefined,after):{guest:true,items:[],context:'',createEpoch:0,version:0,next:null};if(!current())return;if(!privateAllowed()||!user.guest&&account.context!==user.context){host.hidden=true;host.replaceChildren();const entry=document.querySelector<HTMLElement>('[data-feedback-return]');if(entry){entry.hidden=true;entry.replaceChildren();}return;}if(user.guest){const entry=document.querySelector<HTMLElement>('[data-feedback-return]');if(entry){entry.hidden=true;entry.replaceChildren();}return;}if(expected&&(user.context!==expected.context||user.version!==expected.version)){void renderOwn(host,t(l,'Stanje se je spremenilo.','Feedback changed.'));return;}
-  const entry=document.querySelector<HTMLElement>('[data-feedback-return]');if(entry){entry.replaceChildren();if(enabled())addReturn(entry,l);entry.hidden=!entry.children.length;}if(user.items.length||notice||after){host.append(el('h2',t(l,'Moje izkušnje','My feedback')),el('p',t(l,'Odgovori so ločeni od vaših dosežkov.','Responses are separate from your achievements.')));announce(host,notice);
+ clearFeedbackOwnership();
+ const entry=document.querySelector<HTMLElement>('[data-feedback-return]');if(entry){entry.hidden=true;entry.replaceChildren();}
+ try{if(privateAllowed())await readyRunnerStorage();if(!current())return;const account=getRunnerAccount();const user=account.mode==='account'&&privateAllowed()?await mine(undefined,after):{guest:true,items:[],context:'',createEpoch:0,version:0,next:null};if(!current())return;if(!user.guest&&(!privateAllowed()||getRunnerAccount().mode!=='account'||getRunnerAccount().context!==user.context)){host.hidden=true;host.replaceChildren();return;}if(user.guest){if(entry&&enabled()&&(getRunnerAccount().mode==='guest'||guestOverride()||!hasRunnerSessionHint())){addReturn(entry,l,true);entry.hidden=!entry.children.length;}return;}if(expected&&(user.context!==expected.context||user.version!==expected.version)){void renderOwn(host,t(l,'Stanje se je spremenilo.','Feedback changed.'));return;}
+ publishFeedbackOwnership(user.context,user.items,!after&&user.next===null);
+  if(entry){entry.replaceChildren();if(enabled())addReturn(entry,l);entry.hidden=!entry.children.length;}if(user.items.length||notice||after){host.append(el('h2',t(l,'Moje izkušnje','My feedback')),el('p',t(l,'Odgovori so ločeni od vaših dosežkov.','Responses are separate from your achievements.')));announce(host,notice);
   for(const x of user.items){const row=el('div','','stk-feedback-own-row');row.append(el('h3',x.title+' · '+x.year),el('p',names[l][x.answer]+(x.course?(l==='en'?' · '+x.courseEN:' · '+x.courseSL):'')));
    if(x.state!=='accepted')row.append(el('p',x.state==='expired'?t(l,'Rok hrambe je potekel. Čaka na izbris.','Retention expired. Pending deletion.'):x.state==='archived'?t(l,'Prejšnja različica izvedbe.','Previous edition version.'):t(l,'Zadržano ali zavrnjeno. Umik ostaja mogoč.','Held or rejected. Withdrawal remains available.')));
-   const actions=el('div','','stk-feedback-actions');if(enabled()&&x.state==='accepted')actions.append(btn(t(l,'Uredite odgovor','Edit response'),async()=>{try{const c=await catalog(x),fresh=await mine(x.edition),found=fresh.items[0];if(c?.open&&c.edition===x.edition&&c.snapshotVersion===x.snapshotVersion&&fresh.context===user.context&&found?.generation===x.generation&&found.revision===x.revision)editForm(l,c,x,found,fresh,n=>void renderOwn(host,n));else announce(row,t(l,'Urejanje je trenutno zaprto. Umik ostaja mogoč.','Editing is currently closed. Withdrawal remains available.'));}catch{announce(row,message(l,503));}}));
+   const actions=el('div','','stk-feedback-actions');if(enabled()&&x.state==='accepted'){const edit=btn(t(l,'Uredite odgovor','Edit response'),async()=>{try{const c=await catalog(x),fresh=await mine(x.edition),found=fresh.items[0];if(c?.open&&c.edition===x.edition&&c.snapshotVersion===x.snapshotVersion&&fresh.context===user.context&&found?.generation===x.generation&&found.revision===x.revision)editForm(l,c,x,found,fresh,n=>void renderOwn(host,n));else announce(row,t(l,'Urejanje je trenutno zaprto. Umik ostaja mogoč.','Editing is currently closed. Withdrawal remains available.'));}catch{announce(row,message(l,503));}});edit.dataset.feedbackOwnerEdit=feedbackIdentityKey(x);edit.hidden=true;actions.append(edit);}
    actions.append(btn(t(l,'Umaknite','Withdraw'),()=>withdrawForm(l,x,user,n=>void renderOwn(host,n))));row.append(actions);host.append(row);
   }
   if(after)host.append(btn(t(l,'Na začetek','First page'),()=>void renderOwn(host)));if(user.next)host.append(btn(t(l,'Naslednji odgovori','Next responses'),()=>void renderOwn(host,'',user.next!,user)));
   host.append(btn(t(l,'Izvoz mojih izkušenj','Export my feedback'),async()=>{try{const r=await api('feedback-export'),items=parseMine(r.v?.feedback,3100);if(!current()||!privateAllowed()||getRunnerAccount().context!==user.context||r.status!==200||r.v?.ok!==true||r.v.context!==user.context||!items){announce(host,message(l,r.status));return;}download(items);}catch{announce(host,message(l,503));}}));
   }
-  host.hidden=!host.children.length;
+  host.hidden=!host.children.length;refreshCompletedFeedbackPrompts();
+  if(!host.hidden&&!ownHashHandled&&location.hash==='#my-feedback'){ownHashHandled=true;requestAnimationFrame(()=>{if(current()&&!host.hidden&&location.hash==='#my-feedback')host.scrollIntoView({block:'start'});});}
  }catch{if(current()&&privateAllowed()){host.hidden=false;announce(host,t(l,'Izkušnje trenutno niso dosegljive.','Feedback is temporarily unavailable.'));}}
 }
+let finderOwnerPending:Promise<void>|null=null,finderOwnerInvalidated=false;
+function readFinderOwner(force=false){
+ if(finderOwnerPending){if(force){finderOwnerInvalidated=true;clearFeedbackOwnership();}return finderOwnerPending;}if(!privateAllowed()||!document.querySelector('[data-feedback-context]')){clearFeedbackOwnership();return Promise.resolve();}
+ clearFeedbackOwnership();finderOwnerPending=(async()=>{try{await readyRunnerStorage();const account=getRunnerAccount();if(account.mode!=='account'||!privateAllowed())return;const user=await mine();if(!finderOwnerInvalidated&&!user.guest&&privateAllowed()&&getRunnerAccount().context===user.context&&getRunnerAccount().mode==='account')publishFeedbackOwnership(user.context,user.items,user.next===null);}catch{/* unknown is intentionally not an invitation */}finally{finderOwnerPending=null;if(finderOwnerInvalidated){finderOwnerInvalidated=false;void readFinderOwner();}}})();return finderOwnerPending;
+}
+export function refreshContextualOwnerState(){const own=document.querySelector<HTMLElement>('[data-feedback-own]');if(own)return renderOwn(own);return readFinderOwner();}
 let initialized=false;
 export function initFeedbackSurfaces(){
  if(initialized)return;initialized=true;
  const profile=enabled()?document.querySelector<HTMLElement>('[data-feedback-profile]'):null;
  const own=document.querySelector<HTMLElement>('[data-feedback-own]');
- const refresh=()=>{if(profile)void renderProfile(profile);if(own)void renderOwn(own);};
- if(profile)void renderProfile(profile,new URLSearchParams(location.search).get('feedback')==='1');if(own)void renderOwn(own);
- window.addEventListener('stk:account-loaded',()=>{if(own)void renderOwn(own);});const recheck=()=>{if(!privateAllowed()){const d=document.querySelector<HTMLDialogElement>('dialog.stk-feedback-form[open]');if(d)d.close();}else void recheckOpenDialog();refresh();};window.addEventListener('storage',e=>{if(e.key===changeKey)recheck();});window.addEventListener('pageshow',e=>{if(e.persisted)recheck();});document.addEventListener('visibilitychange',()=>{if(!document.hidden)recheck();});
+ const finder=!profile&&!own&&enabled();
+ const refresh=()=>{if(profile)void renderProfile(profile);if(own)void renderOwn(own);if(finder)void readFinderOwner(true);};
+ if(profile)void renderProfile(profile,new URLSearchParams(location.search).get('feedback')==='1');if(own)void renderOwn(own);if(finder)void readFinderOwner();
+ window.addEventListener('stk:account-loaded',()=>{if(own)void renderOwn(own);if(finder)void readFinderOwner();});const recheck=()=>{if(!privateAllowed()){const d=document.querySelector<HTMLDialogElement>('dialog.stk-feedback-form[open]');if(d)d.close();}else void recheckOpenDialog();refresh();};window.addEventListener('storage',e=>{if(e.key===changeKey)recheck();});window.addEventListener('pageshow',e=>{if(e.persisted)recheck();});document.addEventListener('visibilitychange',()=>{if(!document.hidden)recheck();});
  // Already-read public results cannot be recalled, but do not keep an active stale panel indefinitely.
  if(profile)setInterval(()=>{if(!document.hidden&&profile.querySelector('.stk-feedback-metric')&&!document.querySelector('dialog.stk-feedback-form[open]'))void renderProfile(profile);},60000);
 }
