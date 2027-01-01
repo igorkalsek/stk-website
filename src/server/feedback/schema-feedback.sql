@@ -3,6 +3,7 @@
 CREATE TABLE feedback_edition (
  edition_uid TEXT PRIMARY KEY NOT NULL,
  race_id TEXT NOT NULL,
+ canonical_date TEXT NOT NULL CHECK(date(canonical_date,'+0 days') IS NOT NULL AND date(canonical_date,'+0 days')=canonical_date),
  current_snapshot TEXT,
  state TEXT NOT NULL DEFAULT 'review' CHECK(state IN ('open','review','closed')),
  opens_at INTEGER NOT NULL,
@@ -12,6 +13,7 @@ CREATE TABLE feedback_edition (
  proof_url TEXT NOT NULL CHECK(length(proof_url)>0),
  completed_at INTEGER NOT NULL CHECK(completed_at<=opens_at),
  data_version INTEGER NOT NULL DEFAULT 0 CHECK(data_version>=0),
+ UNIQUE(race_id,canonical_date),
  FOREIGN KEY(edition_uid,current_snapshot) REFERENCES feedback_snapshot(edition_uid,snapshot_version)
 );
 CREATE TABLE feedback_snapshot (
@@ -51,6 +53,16 @@ CREATE TABLE feedback_alias (
  PRIMARY KEY(year,master_row,event_date,title,event_place,event_region),
  FOREIGN KEY(edition_uid,snapshot_version) REFERENCES feedback_snapshot(edition_uid,snapshot_version)
 );
+-- A missing/stale/failed lease can never permit new collection. The operator is not a public endpoint.
+CREATE TABLE feedback_maintenance (
+ singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+ state TEXT NOT NULL CHECK(state IN ('hold','ready')),
+ run_id TEXT NOT NULL,
+ checked_at INTEGER NOT NULL CHECK(checked_at>=0),
+ valid_until INTEGER NOT NULL CHECK(valid_until>=checked_at AND valid_until<=checked_at+86400),
+ CHECK(state='hold' OR valid_until>checked_at)
+);
+INSERT INTO feedback_maintenance VALUES(1,'hold','initial',0,0);
 CREATE TABLE feedback_actor (
  account_id TEXT PRIMARY KEY REFERENCES runner_accounts(account_id) ON DELETE CASCADE,
  create_epoch INTEGER NOT NULL DEFAULT 0 CHECK(create_epoch>=0),
@@ -89,8 +101,12 @@ CREATE TABLE feedback_release (
  valid_until INTEGER NOT NULL CHECK(valid_until>published_at),
  FOREIGN KEY(edition_uid,snapshot_version) REFERENCES feedback_snapshot(edition_uid,snapshot_version)
 );
-CREATE TRIGGER feedback_edition_identity_immutable BEFORE UPDATE OF edition_uid,race_id ON feedback_edition
+CREATE TRIGGER feedback_edition_identity_immutable BEFORE UPDATE OF edition_uid,race_id,canonical_date ON feedback_edition
  BEGIN SELECT RAISE(ABORT,'immutable edition identity'); END;
+CREATE TRIGGER feedback_initial_snapshot_date BEFORE INSERT ON feedback_snapshot
+ WHEN NOT EXISTS(SELECT 1 FROM feedback_snapshot s WHERE s.edition_uid=NEW.edition_uid)
+ AND NOT EXISTS(SELECT 1 FROM feedback_edition e WHERE e.edition_uid=NEW.edition_uid AND e.canonical_date=NEW.event_date)
+ BEGIN SELECT RAISE(ABORT,'initial edition date mismatch'); END;
 CREATE TRIGGER feedback_snapshot_immutable BEFORE UPDATE ON feedback_snapshot
  WHEN OLD.sealed=1 OR NEW.sealed<>1 OR OLD.edition_uid<>NEW.edition_uid OR OLD.snapshot_version<>NEW.snapshot_version
  OR OLD.year<>NEW.year OR OLD.master_row<>NEW.master_row OR OLD.title<>NEW.title OR OLD.event_date<>NEW.event_date OR OLD.event_place<>NEW.event_place OR OLD.event_region<>NEW.event_region

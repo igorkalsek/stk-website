@@ -56,3 +56,71 @@ test('recovery: old snapshot resurrects withdrawn response/deleted account; no t
   assert.equal(compareRecovery(fresh,t.db,proof).status,'MATCHED_NOT_AUTHORIZED_TO_REOPEN');
  }finally{old?.close();fresh?.close();t.db.close();await rm(dir,{recursive:true,force:true})}
 });
+
+test('youth championship and explicitly two-day event in public notes are REVIEW; accompanying children race is not an exclusive youth scope',()=>{
+ const classify=opombe_javne=>prepareQueue({...input,masters:{'2026':[{...event,opombe_javne}]}}).rows[0].status;
+ assert.equal(classify('Državno prvenstvo gor za pionirje; razdalje po kategorijah.'),'REVIEW');
+ assert.equal(classify('Dogodek je 2-dnevni (5–6. 9. 2026); prvi dan.'),'REVIEW');
+ assert.equal(classify('Družinam prijazno: otroški tek.'),'CANDIDATE_WHOLE_EVENT');
+});
+test('canonical race/date is unique even with different UID or source row; exact proof and approval stage immutable REVIEW only',async()=>{
+ const {prepareManifest,stageManifest}=await import('../../scripts/feedback-manifest.mjs');
+ const t=setup(),queue=prepareQueue({...input,masters:{'2026':[{...event,row:550}]},results:[{...result,edition:{...result.edition,row:'550'}}]});
+ const decision={legacyEditionId:'R000001|'+day,proofUrl:u,confirmedCompletion:true,confirmedAgeScope:true,confirmedDistinctEdition:true,completedAt:Math.floor(Date.parse(day+'T16:00:00Z')/1000),verifiedAt:t.now-300};
+ const a=await prepareManifest(queue,[decision],t.now);
+ assert.equal(a.manifest.items[0].edition,'e_R000001_'+day);
+ await assert.rejects(prepareManifest(queue,[decision,decision],t.now),/duplicate/);
+ await assert.rejects(prepareManifest(queue,[{...decision,confirmedAgeScope:false}],t.now),/reviewed/);
+ await assert.rejects(prepareManifest(queue,[{...decision,verifiedAt:t.now-15*86400}],t.now),/reviewed/);
+ await assert.rejects(prepareManifest(queue,[decision],t.now+14*86400),/fresh/);
+ // Mimic D1 batch atomicity, including rollback, via SQLite transaction.
+ const db={prepare:sql=>({bind:(...args)=>({first:async()=>t.db.prepare(sql).get(...args)??null,run:async()=>t.db.prepare(sql).run(...args),sql,args})}),batch:async stmts=>{t.db.exec('BEGIN');try{for(const s of stmts)t.db.prepare(s.sql).run(...s.args);t.db.exec('COMMIT');}catch(e){t.db.exec('ROLLBACK');throw e;}}};
+ await assert.rejects(stageManifest(db,a,'bad',t.now),/approval/);
+ const staged=await stageManifest(db,a,a.digest,t.now);assert.equal(staged.status,'STAGED_REVIEW_ONLY');assert.equal(staged.count,1);
+ assert.equal(t.db.prepare('select state from feedback_edition where edition_uid=?').get(a.manifest.items[0].edition).state,'review');
+ await assert.rejects(stageManifest(db,a,a.digest,t.now),/reconciliation/);
+ assert.throws(()=>t.db.prepare("insert into feedback_edition(edition_uid,race_id,canonical_date,opens_at,closes_at,verified_at,verified_until,proof_url,completed_at) values(?,?,?,?,?,?,?,?,?)").run('other','R000001',day,t.now,t.now+1,t.now,t.now+100,u,t.now-1),/UNIQUE/);
+ t.db.close();
+});
+test('maintenance durable HOLD before purge, backlog/error/lease expiry close catalog and saves; rights stay available',async()=>{
+ const {FeedbackStore}=await import('../../.cache/account-test/src/server/feedback/store.js');
+ const t=setup(),a=new Map(),b=new Map();const context=await t.login(a,'maintenance-a'),other=await t.login(b,'maintenance-b');
+ assert.equal((await t.request(a,'feedback-save',t.draft(context))).status,200);
+ const active=(await(await t.request(a,'feedback-mine')).json()).feedback[0];
+ t.seed('demoA','snap1',301,150,t.now-1);
+ const store=new FeedbackStore(t.api,true,false);
+ const first=await store.maintain(t.now);assert.deepEqual(first,{status:'HOLD_COLLECTION_BACKLOG',before:301,remaining:1,batches:3});
+ assert.equal((await(await t.catalog()).json()).catalog.open,false);
+ assert.equal((await t.request(b,'feedback-save',t.draft(other))).status,409);
+ assert.equal((await(await t.request(a,'feedback-export')).json()).feedback.length,1);
+ assert.equal((await(await t.request(a,'export')).json()).feedback.length,1);
+ const second=await store.maintain(t.now);assert.equal(second.status,'READY');assert.equal(second.remaining,0);assert.equal((await(await t.catalog()).json()).catalog.open,true);
+ // Inject a deletion fault after a committed HOLD. No edit/create can pass.
+ t.seed('demoC','snap3',1,1,t.now-1);
+ t.db.exec("CREATE TRIGGER retention_fault BEFORE DELETE ON feedback_entry WHEN OLD.expires_at<"+t.now+" BEGIN SELECT RAISE(ABORT,'test retention fault'); END");
+ assert.equal((await store.maintain(t.now)).status,'HOLD_COLLECTION_ERROR');
+ assert.equal(t.db.prepare('select state from feedback_maintenance').get().state,'hold');
+ assert.equal((await t.request(a,'feedback-save',t.draft(context,{revision:1,generation:active.generation}))).status,409);
+ assert.equal((await t.request(a,'feedback-withdraw',{context,edition:active.edition,generation:active.generation,revision:active.revision})).status,200);
+ t.db.exec('DROP TRIGGER retention_fault');
+ assert.equal((await store.maintain(t.now)).status,'READY');
+ t.db.prepare('UPDATE feedback_edition SET closes_at=?,verified_until=? WHERE edition_uid=\'demoA\'').run(t.now+200000,t.now+200000);
+ t.setNow(t.now+86400);assert.equal((await(await t.catalog()).json()).catalog.open,false);
+ assert.equal((await t.request(b,'data')).status,200);
+ t.db.close();
+});
+test('exact 365d boundary: mine, both exports hide content before physical purge, including only a due row',async()=>{
+ const t=setup(),a=new Map();const context=await t.login(a,'boundary');assert.equal((await t.request(a,'feedback-save',t.draft(context))).status,200);
+ const expiry=t.db.prepare('select expires_at from feedback_entry').get().expires_at;
+ t.setNow(expiry-1);const before=new Map();await t.login(before,'boundary');
+ for(const action of ['feedback-mine','feedback-export','export'])assert.equal((await(await t.request(before,action)).json()).feedback.length,1);
+ t.setNow(expiry);for(const action of ['feedback-mine','feedback-export','export'])assert.deepEqual((await(await t.request(before,action)).json()).feedback,[]);
+ assert.equal(t.db.prepare('select count(*) n from feedback_entry').get().n,1);
+ t.db.close();
+});
+test('operator SQL adapter binds only safe bounded integers and UUIDs',async()=>{
+ const {bindMaintenanceSql}=await import('../../scripts/feedback-maintenance-runner.mjs');
+ assert.equal(bindMaintenanceSql('a=? AND b=?',[123,'00000000-0000-4000-8000-000000000001']),"a=123 AND b='00000000-0000-4000-8000-000000000001'");
+ assert.throws(()=>bindMaintenanceSql('a=?',["x'; DELETE FROM feedback_entry;"]),/unexpected/);
+ assert.throws(()=>bindMaintenanceSql('a=?',[1,2]),/count/);
+});

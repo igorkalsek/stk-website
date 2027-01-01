@@ -1,7 +1,9 @@
 import type {Database} from '../account/store.js';
 import {FEEDBACK_POLICY_VERSION,FEEDBACK_METHOD_VERSION,FEEDBACK_TOPICS,makeFeedbackSummary,type FeedbackCounts,type FeedbackEntryInput,type FeedbackWithdrawal,type FeedbackIdentity,parseFeedbackIdentity} from '../../feedback/contract.js';
 const existsSession='EXISTS(SELECT 1 FROM runner_sessions WHERE token_hash=? AND account_id=? AND expires_at>?)';
-const editionOpen="e.state='open' AND e.opens_at<=? AND e.closes_at>? AND e.completed_at<=? AND e.verified_at>=e.completed_at AND e.verified_at<=? AND e.verified_until>? AND s.event_date<? AND s.sealed=1 AND NOT EXISTS(SELECT 1 FROM feedback_release r WHERE r.edition_uid=e.edition_uid)";
+// Atomic read/write guard: readiness must be current; even one due row closes newly submitted feedback until a verified cleanup. Rights are independent.
+const collectionReady="EXISTS(SELECT 1 FROM feedback_maintenance WHERE singleton=1 AND state='ready' AND checked_at<=? AND valid_until>?) AND NOT EXISTS(SELECT 1 FROM feedback_entry WHERE expires_at<=?)";
+const editionOpen="e.state='open' AND e.opens_at<=? AND e.closes_at>? AND e.completed_at<=? AND e.verified_at>=e.completed_at AND e.verified_at<=? AND e.verified_until>? AND s.event_date<? AND s.sealed=1 AND NOT EXISTS(SELECT 1 FROM feedback_release r WHERE r.edition_uid=e.edition_uid) AND "+collectionReady;
 const retention=365*86400;
 const day=(now:number)=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Ljubljana',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now*1000));
 type Entry={edition_uid:string;snapshot_version:string;course_uid:string|null;answer:string;strength:string|null;improve:string|null;state:string;policy_version:string;generation:string;revision:number;created_at:number;updated_at:number;expires_at:number};
@@ -43,8 +45,8 @@ export class FeedbackStore {
      WHERE f.edition_uid=e.edition_uid AND f.snapshot_version=e.snapshot_version AND f.state='accepted' AND f.policy_version=? AND f.expires_at>?) END AS counts
    FROM one e JOIN feedback_snapshot s ON s.edition_uid=e.edition_uid AND s.snapshot_version=e.snapshot_version`,
    ...identityArgs(source,now),
-   +this.collecting,now,now,now,now,now,day(now),day(now),now,
-   +this.collecting,now,now,now,now,now,day(now),
+   +this.collecting,now,now,now,now,now,day(now),now,now,now,day(now),now,
+   +this.collecting,now,now,now,now,now,day(now),now,now,now,
    +this.summaries,now,now,day(now),FEEDBACK_METHOD_VERSION,FEEDBACK_POLICY_VERSION,now,now,now,FEEDBACK_POLICY_VERSION,now
   ).first<{edition_uid:string;snapshot_version:string;year:number;state:string;event_date:string;open:number;future:number;courses:string;counts:string|null}>();
   if(!e)return null;
@@ -56,13 +58,13 @@ export class FeedbackStore {
   const r=await this.q(`SELECT COALESCE(a.create_epoch,0) epoch,COALESCE(a.data_version,0) version,
    (SELECT json_group_array(json_object('edition',f.edition_uid,'snapshotVersion',f.snapshot_version,'year',s.year,'row',s.master_row,'title',s.title,'date',s.event_date,'place',s.event_place,'region',s.event_region,
    'course',f.course_uid,'courseSL',c.label_sl,'courseEN',c.label_en,'answer',f.answer,'strength',f.strength,'improve',f.improve,
-   'state',CASE WHEN f.expires_at<=? THEN 'expired' WHEN e.current_snapshot IS NOT f.snapshot_version THEN 'archived' ELSE f.state END,'revision',f.revision,'generation',f.generation,'createdAt',f.created_at,'updatedAt',f.updated_at,'expiresAt',f.expires_at,'policyVersion',f.policy_version,'evidence',f.evidence))
-   FROM (SELECT * FROM feedback_entry WHERE account_id=? AND (? IS NULL OR edition_uid=?) AND edition_uid>? ORDER BY edition_uid LIMIT 101) f
+   'state',CASE WHEN e.current_snapshot IS NOT f.snapshot_version THEN 'archived' ELSE f.state END,'revision',f.revision,'generation',f.generation,'createdAt',f.created_at,'updatedAt',f.updated_at,'expiresAt',f.expires_at,'policyVersion',f.policy_version,'evidence',f.evidence))
+   FROM (SELECT * FROM feedback_entry WHERE account_id=? AND (? IS NULL OR edition_uid=?) AND edition_uid>? AND expires_at>? ORDER BY edition_uid LIMIT 101) f
    JOIN feedback_snapshot s ON s.edition_uid=f.edition_uid AND s.snapshot_version=f.snapshot_version
    JOIN feedback_edition e ON e.edition_uid=f.edition_uid
    LEFT JOIN feedback_course c ON c.edition_uid=f.edition_uid AND c.snapshot_version=f.snapshot_version AND c.course_uid=f.course_uid) value
    FROM runner_accounts u LEFT JOIN feedback_actor a USING(account_id) WHERE u.account_id=? AND ${existsSession}`,
-   now,owner,edition,edition,after,owner,sessionHash,owner,now).first<{epoch:number;version:number;value:string}>();
+   owner,edition,edition,after,now,owner,sessionHash,owner,now).first<{epoch:number;version:number;value:string}>();
   if(!r)return null;
   const items=JSON.parse(r.value??'[]') as {edition:string}[];
   const more=items.length>100;return{items:items.slice(0,100),createEpoch:r.epoch,version:r.version,next:more?items[99].edition:null};
@@ -73,9 +75,9 @@ export class FeedbackStore {
   return this.q(`SELECT COALESCE(a.data_version,0) version,
    (SELECT json_group_array(json_object('edition',x.edition_uid,'version',x.data_version)) FROM
     (SELECT e.edition_uid,e.data_version FROM feedback_entry f JOIN feedback_edition e USING(edition_uid)
-      WHERE f.account_id=? ORDER BY e.edition_uid) x) catalogue
+      WHERE f.account_id=? AND f.expires_at>? ORDER BY e.edition_uid) x) catalogue
     FROM runner_accounts u LEFT JOIN feedback_actor a USING(account_id) WHERE u.account_id=? AND ${existsSession}`,
-   owner,owner,sessionHash,owner,now).first<{version:number;catalogue:string}>();
+   owner,now,owner,sessionHash,owner,now).first<{version:number;catalogue:string}>();
  }
  async exportMine(owner:string,sessionHash:string,now:number){
   const before=await this.exportStamp(owner,sessionHash,now);if(!before)throw new FeedbackExportConflict('account changed');
@@ -88,7 +90,7 @@ export class FeedbackStore {
  }
  async save(owner:string,sessionHash:string,x:FeedbackEntryInput,now:number):Promise<Mutation|'closed'|'conflict'>{
   if(!this.collecting)return 'closed';
-  const openParams=[now,now,now,now,now,day(now)];
+  const openParams=[now,now,now,now,now,day(now),now,now,now];
   const epochCheck='COALESCE((SELECT create_epoch FROM feedback_actor WHERE account_id=?),0)=?';
   let changed:Mutation|null;
   if(x.revision===0){
@@ -131,5 +133,32 @@ export class FeedbackStore {
    ON CONFLICT(edition_uid) DO NOTHING RETURNING edition_uid`,FEEDBACK_METHOD_VERSION,FEEDBACK_POLICY_VERSION,now,edition,snapshotVersion,expectedVersion,now,now,now,now,day(now),FEEDBACK_POLICY_VERSION,now,now,now).first<{edition_uid:string}>();
  }
  // No live schedule. Production activation requires approved cleanup and proof.
- async cleanupExpired(now:number){return this.q('DELETE FROM feedback_entry WHERE (edition_uid,account_id) IN (SELECT edition_uid,account_id FROM feedback_entry WHERE expires_at<=? ORDER BY expires_at LIMIT 100)',now).run();}
+ async cleanupExpired(now:number){return this.q('DELETE FROM feedback_entry WHERE (edition_uid,account_id) IN (SELECT edition_uid,account_id FROM feedback_entry WHERE expires_at<=? ORDER BY expires_at,edition_uid,account_id LIMIT 100)',now).run();}
+ // Internal operator only. Lease rotates before any reads/deletes, then opens collection only after all due rows are gone.
+ // User withdrawal/export and account functions never depend on the lease. No endpoint or scheduler.
+ async maintain(now:number){
+  if(!Number.isSafeInteger(now)||now<1)throw Error('invalid maintenance time');
+  const id=crypto.randomUUID();
+  const hold=await this.q("UPDATE feedback_maintenance SET state='hold',run_id=?,checked_at=?,valid_until=? WHERE singleton=1 AND checked_at<=? RETURNING run_id",id,now,now,now).first<{run_id:string}>();
+  if(hold?.run_id!==id)throw Error('maintenance lease unavailable');
+  const pending=async()=>this.q('SELECT COUNT(*) AS n FROM feedback_entry WHERE expires_at<=?',now).first<{n:number}>();
+  let before=0,remaining=0,batches=0;
+  try{
+   const first=await pending();if(!first)throw Error('maintenance count unavailable');before=remaining=first.n;
+   while(remaining>0&&batches<3){
+    // Token in the DELETE is essential if overlapping operators rotate the hold.
+    await this.q("DELETE FROM feedback_entry WHERE (edition_uid,account_id) IN (SELECT edition_uid,account_id FROM feedback_entry WHERE expires_at<=? ORDER BY expires_at,edition_uid,account_id LIMIT 100) AND EXISTS(SELECT 1 FROM feedback_maintenance WHERE singleton=1 AND state='hold' AND run_id=?)",now,id).run();
+    const next=await pending();if(!next||next.n>=remaining||remaining-next.n>100)throw Error('maintenance purge mismatch');remaining=next.n;batches++;
+   }
+   if(remaining>0)return {status:'HOLD_COLLECTION_BACKLOG',before,remaining,batches};
+   const ready=await this.q("UPDATE feedback_maintenance SET state='ready',valid_until=? WHERE singleton=1 AND run_id=? AND state='hold' AND NOT EXISTS(SELECT 1 FROM feedback_entry WHERE expires_at<=?) RETURNING run_id",now+86400,id,now).first<{run_id:string}>();
+   if(ready?.run_id!==id)return {status:'HOLD_COLLECTION_CONFLICT',before,remaining,batches};
+   return {status:'READY',before,remaining,batches};
+  }catch{
+   // The durable hold was committed before processing. A lost token must not alter another operator's lease.
+   try{await this.q("UPDATE feedback_maintenance SET state='hold',valid_until=checked_at WHERE singleton=1 AND run_id=?",id).run();}catch{/* requests still require a nonexpired ready lease and no expired rows */}
+   return {status:'HOLD_COLLECTION_ERROR',before,remaining,batches};
+  }
+ }
+
 }

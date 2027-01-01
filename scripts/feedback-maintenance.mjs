@@ -2,7 +2,7 @@
 // binding, scheduler or production database access. A matching recovery comparison
 // is a necessary diagnostic, not authorization to restore/reopen a real database.
 import { createHash } from 'node:crypto';
-const TABLES=['runner_accounts','runner_sessions','runner_oauth_pending','runner_public_rate','runner_public_daily','runner_profiles','runner_account_identity','feedback_edition','feedback_snapshot','feedback_course','feedback_alias','feedback_actor','feedback_entry','feedback_release'];
+const TABLES=['runner_accounts','runner_sessions','runner_oauth_pending','runner_public_rate','runner_public_daily','runner_profiles','runner_account_identity','feedback_edition','feedback_maintenance','feedback_snapshot','feedback_course','feedback_alias','feedback_actor','feedback_entry','feedback_release'];
 const seconds=x=>Number.isSafeInteger(x)&&x>=0;
 export const retentionSql={
  audit:'SELECT COUNT(*) AS expired, MIN(expires_at) AS oldest FROM feedback_entry WHERE expires_at<=?',

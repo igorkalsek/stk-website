@@ -1,5 +1,6 @@
 import {parseFeedbackEntry,parseFeedbackWithdrawal,isFeedbackId,parseFeedbackIdentity} from '../../feedback/contract.js';
 import {FeedbackExportConflict,FeedbackExportLimit,type FeedbackStore} from '../feedback/store.js';
+const unexpiredFeedback=(items:unknown[],now:number)=>items.filter(x=>!!x&&typeof x==='object'&&typeof (x as {expiresAt?:unknown}).expiresAt==='number'&&(x as {expiresAt:number}).expiresAt>now);
 import {classifyRunnerAudience,isRunnerAudienceAction,isRunnerAudienceMode,type RunnerAudienceAction,type RunnerAudienceMode} from '../../account/runner-audience-contract.js';
 import {ProfileStore} from './profile.js';
 import {parseContactChoices,parseRunnerDisplayName,validContactEmail,PROFILE_CONSENT_VERSION,PROFILE_NAME_CHOICE_VERSION} from '../../account/runner-profile-contract.js';
@@ -98,12 +99,12 @@ export function createAccountHandler(cfg:AccountConfig){
      const edition=u.searchParams.get('edition'),after=u.searchParams.get('after')||'';
      if([...u.searchParams.keys()].some(k=>!['action','edition','after'].includes(k))||['edition','after'].some(k=>u.searchParams.getAll(k).length>1)||edition!==null&&!isFeedbackId(edition)||after&&!isFeedbackId(after)||edition&&after)return err('invalid_request',400);
      const page=await cfg.feedback.mine(session.account_id,await hash(rawSession),now,edition,after);if(!page)return err('session_changed',409);
-     return json({ok:true,feedback:page.items,createEpoch:page.createEpoch,version:page.version,next:page.next,context:await hmac(cfg.subjectSecret,'write:'+rawSession)});
+     return json({ok:true,feedback:unexpiredFeedback(page.items,cfg.now?cfg.now():Math.floor(Date.now()/SEC)),createEpoch:page.createEpoch,version:page.version,next:page.next,context:await hmac(cfg.subjectSecret,'write:'+rawSession)});
     }
     if(a==='feedback-export'&&cfg.feedback){
      const sh=await hash(rawSession),feedback=await cfg.feedback.exportMine(session.account_id,sh,now),context=await hmac(cfg.subjectSecret,'write:'+rawSession);
      const active=await cfg.store.lookup(sh,cfg.now?cfg.now():Math.floor(Date.now()/SEC));if(active?.account_id!==session.account_id)return err('session_changed',409);
-     return json({ok:true,feedback,context});
+     return json({ok:true,feedback:unexpiredFeedback(feedback,cfg.now?cfg.now():Math.floor(Date.now()/SEC)),context});
     }
     if(a==='profile'&&cfg.profile){return json({ok:true,profile:await cfg.profile.read(session.account_id)});}
     if(a!=='data'&&a!=='export')return err('not_found',404);
@@ -112,7 +113,7 @@ export function createAccountHandler(cfg:AccountConfig){
     if(a==='export'){
      const exportPayload={ok:true,version:1,context:await hmac(cfg.subjectSecret,'write:'+rawSession),races:data.races,snapshots:data.snapshots,...(cfg.profile?{profile:await cfg.profile.read(session.account_id)}:{}),...(cfg.feedback?{feedback:await cfg.feedback.exportMine(session.account_id,await hash(rawSession),now)}:{})};
      const active=await cfg.store.lookup(await hash(rawSession),cfg.now?cfg.now():Math.floor(Date.now()/SEC));if(active?.account_id!==session.account_id)return err('session_changed',409);
-     return json(exportPayload);
+     return json({...exportPayload,...(exportPayload.feedback?{feedback:unexpiredFeedback(exportPayload.feedback,cfg.now?cfg.now():Math.floor(Date.now()/SEC))}:{})});
     }
     return json({ok:true,data,context:await hmac(cfg.subjectSecret,'write:'+rawSession),canDelete:now-session.created_at<=900});
    }

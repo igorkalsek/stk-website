@@ -10,13 +10,14 @@ const feedbackSchema=await readFile(new URL('../../src/server/feedback/schema-fe
 export function setup(){
  const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');db.exec(schema);db.exec(feedbackSchema);
  const now=Math.floor(Date.parse('2027-01-01T12:01:00Z')/1000);let clock=now;
+ db.prepare("UPDATE feedback_maintenance SET state='ready',run_id='synthetic-initial',checked_at=?,valid_until=?").run(now,now+86400);
  function snapshot(edition,version,identity,courses=[]){
   db.prepare('INSERT INTO feedback_snapshot(edition_uid,snapshot_version,year,master_row,title,event_date,event_place,event_region) VALUES (?,?,?,?,?,?,?,?)').run(edition,version,identity.year,identity.row,identity.title,identity.date,identity.place,identity.region);
   for(const [id,sl,en] of courses)db.prepare('INSERT INTO feedback_course VALUES (?,?,?,?,?)').run(edition,version,id,sl,en);
   db.prepare('UPDATE feedback_snapshot SET sealed=1 WHERE edition_uid=? AND snapshot_version=?').run(edition,version);
  }
  function enroll(edition,version,identity,courses=[],state='open',completed=now-300){
-  db.prepare('INSERT INTO feedback_edition(edition_uid,race_id,opens_at,closes_at,verified_at,verified_until,proof_url,completed_at) VALUES (?,?,?,?,?,?,?,?)').run(edition,'R'+edition,Math.max(now-200,completed),Math.max(now+10000,completed+10000),now-300,Math.max(now+10000,completed+10000),'https://synthetic.invalid/proof',completed);
+  db.prepare('INSERT INTO feedback_edition(edition_uid,race_id,canonical_date,opens_at,closes_at,verified_at,verified_until,proof_url,completed_at) VALUES (?,?,?,?,?,?,?,?,?)').run(edition,'R'+edition,identity.date,Math.max(now-200,completed),Math.max(now+10000,completed+10000),now-300,Math.max(now+10000,completed+10000),'https://synthetic.invalid/proof',completed);
   snapshot(edition,version,identity,courses);
   db.prepare('UPDATE feedback_edition SET current_snapshot=?,state=? WHERE edition_uid=?').run(version,state,edition);
  }

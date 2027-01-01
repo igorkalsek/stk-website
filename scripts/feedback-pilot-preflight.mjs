@@ -39,10 +39,11 @@ export function prepareQueue({asOf,masters,identity:ids,results,probes={}}){
   if(!day(result.checked)||result.checked<=date||result.checked>asOf||dayDiff(asOf,result.checked)>14)hold.push('RESULT_PROOF_RECHECK_NEEDED');
   if(sources.length&&!sources.some(x=>x.probe?.status>=200&&x.probe?.status<300&&x.probe?.https===true))hold.push('LINK_HEADERS_UNCONFIRMED');
   // Never infer adult participation or final completion from a distance, a registration link or elapsed time alone.
-  const text=title.normalize('NFKC').toLocaleLowerCase('sl-SI');
-  if(/šolsk|otrošk|mladinsk|pionir|vrtec|predšol|u\s?1[246]/iu.test(text))hold.push('AGE_OR_YOUTH_EDITION_REVIEW');
   const notes=str(master?.opombe_javne??'');
-  if(/večdnev|več.dnev|\b[234567]\s*dni\b|\d{1,2}\.\s*[-–]\s*\d{1,2}\.|\b24\s*(ur|h)\b|\bbackyard\b/i.test(title+' '+notes))hold.push('MULTIDAY_OR_LONG_EVENT_FINALITY_REVIEW');
+  const text=title.normalize('NFKC').toLocaleLowerCase('sl-SI');
+  const youthScope=/(?:prvenstvo|tekmovanje)[^.;|]{0,50}(?:pionir|mladinsk|šolsk|otrošk)|(?:izključno|samo)\s+(?:za\s+)?(?:pionir|mladinsk|šolsk|otrošk|predšol)|(?:prvenstvo|tekmovanje)\s+(?:u\s?1[246])/iu.test(notes);
+  if(/šolsk|otrošk|mladinsk|pionir|vrtec|predšol|u\s?1[246]/iu.test(text)||youthScope)hold.push('AGE_OR_YOUTH_EDITION_REVIEW');
+  if(/večdnev|več.dnev|dvodnev|tri[d-]?dnev|\b[234567]\s*[-–]?\s*dnev|\b[234567]\s*dni\b|\d{1,2}\.\s*[-–]\s*\d{1,2}\.|\b24\s*(ur|h)\b|\bbackyard\b/i.test(title+' '+notes))hold.push('MULTIDAY_OR_LONG_EVENT_FINALITY_REVIEW');
   const status=reasons.length?'BLOCK':hold.length?'REVIEW':'CANDIDATE_WHOLE_EVENT';
   rows.push({year,row,date,title,place,region:str(master?.regija),raceId:registry?.raceId||null,registryKey:registry?.key||null,legacyEditionId:registry?.editionId||null,reviewedResultOn:result.checked,sources,mode:'whole_event_only',status,reasons:[...reasons,...hold],approval:'NOT_ENROLLED',completedAt:null,verifiedAt:null,editionUid:null});
  }

@@ -62,8 +62,9 @@ run('A09 collection and summary OFF, owner rights and fresh export retained',asy
 });
 run('A10 expiry from active state, owner export and bounded physical cleanup',async({t,a,save,one})=>{
  await save();const expires=one().expires_at;assert.equal(expires-t.now,365*86400);t.setNow(expires+1);
- const same=new Map();await t.login(same,'testA');const r=await(await t.request(same,'feedback-mine')).json();assert.equal(r.feedback[0].state,'expired');
- assert.equal((await(await t.request(same,'export')).json()).feedback[0].state,'expired');
+ const same=new Map();await t.login(same,'testA');const r=await(await t.request(same,'feedback-mine')).json();assert.deepEqual(r.feedback,[]);
+ assert.deepEqual((await(await t.request(same,'export')).json()).feedback,[]);
+ assert.deepEqual((await(await t.request(same,'feedback-export')).json()).feedback,[]);
  await new FeedbackStore(t.api,true,true).cleanupExpired(expires+1);assert(!one());
 });
 run('A11 sealed discipline cannot change, revised snapshot rejects stale form; A12 old owner identity remains',async({t,save,own,one,exec,withdraw})=>{
@@ -116,6 +117,7 @@ run('A19 held / review state: no edits, withdrawal available',async({save,exec,w
 });
 run('A20 Ljubljana local midnight, summer/winter and completion gates',async({t,get,exec})=>{
  exec("UPDATE feedback_edition SET opens_at=0,completed_at=0,verified_at=0,closes_at=2000000000,verified_until=2000000000 WHERE edition_uid='demoA'");
+ const lease=Math.floor(Date.parse('2026-11-08T22:00:00+01:00')/1000);exec('UPDATE feedback_maintenance SET checked_at='+lease+',valid_until='+(lease+86400));
  t.setNow(Math.floor(Date.parse('2026-11-09T00:15:00+01:00')/1000));assert((await get()).open);
  t.setNow(Math.floor(Date.parse('2026-11-08T23:59:59+01:00')/1000));assert(!(await get()).open);
  t.setNow(t.now);exec("UPDATE feedback_edition SET completed_at=2000000000,opens_at=2000000000,closes_at=2000000100 WHERE edition_uid='demoA'");assert(!(await get()).open);
