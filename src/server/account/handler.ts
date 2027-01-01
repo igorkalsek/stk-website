@@ -1,3 +1,5 @@
+import {parseFeedbackEntry,parseFeedbackWithdrawal} from '../../feedback/contract.js';
+import type {FeedbackStore} from '../feedback/store.js';
 import {classifyRunnerAudience,isRunnerAudienceAction,isRunnerAudienceMode,type RunnerAudienceAction,type RunnerAudienceMode} from '../../account/runner-audience-contract.js';
 import {ProfileStore} from './profile.js';
 import {parseContactChoices,parseRunnerDisplayName,validContactEmail,PROFILE_CONSENT_VERSION,PROFILE_NAME_CHOICE_VERSION} from '../../account/runner-profile-contract.js';
@@ -24,6 +26,7 @@ export type PublicAccountPolicy={
  policyVersion:string;
  authorizeStart(request:Request,body:Record<string,unknown>,now:number):Promise<'ok'|'invalid'|'limited'|'unavailable'>;
  authorizeWrite(accountId:string,now:number):Promise<boolean>;
+ authorizeFeedbackWrite?(accountId:string,now:number):Promise<boolean>;
  loginAllowed():boolean;
  onLogin(accountId:string,created:boolean,now:number,recordPolicy?:boolean):Promise<void>;
  onActivity(accountId:string,now:number):Promise<void>;
@@ -31,7 +34,7 @@ export type PublicAccountPolicy={
  track?(owner:string,kind:string,now:number):Promise<boolean>;
  trackAudience?(request:Request,kind:RunnerAudienceAction,mode:RunnerAudienceMode,now:number):Promise<boolean>;
 };
-export type AccountConfig={origin:string;store:AccountStore;provider:Provider;subjectSecret:string;localOnly?:boolean;publicPolicy?:PublicAccountPolicy;profile?:ProfileStore};
+export type AccountConfig={origin:string;store:AccountStore;provider:Provider;subjectSecret:string;localOnly?:boolean;publicPolicy?:PublicAccountPolicy;profile?:ProfileStore;feedback?:FeedbackStore};
 export function createAccountHandler(cfg:AccountConfig){
  const secure=cfg.origin.startsWith('https://');
  if(!secure&&!(cfg.localOnly&&/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(cfg.origin)))throw Error('unsafe origin');
@@ -81,19 +84,27 @@ export function createAccountHandler(cfg:AccountConfig){
       return redirect(back+'?account='+(contactUnavailable?'contact-unavailable':'ready'),[ck(browserKey,'',0),ck(sessionKey,token,SESSION),...(policy?[hint('1',SESSION)]:[])]);
      }catch{return redirect(back+'?account=login-failed',[ck(browserKey,'',0)]);}
     }
+    if(a==='feedback-catalog'&&cfg.feedback){
+     const q=u.searchParams, keys=['action','year','row','date','title','place','region'];
+     if([...q.keys()].some(k=>!keys.includes(k))||keys.some(k=>q.getAll(k).length!==1))return err('invalid_request',400);
+     const year=q.get('year')!,row=q.get('row')!,date=q.get('date')!,title=q.get('title')!,place=q.get('place')!,region=q.get('region')!;
+     if(!/^20\d{2}$/.test(year)||!/^\d{1,6}$/.test(row)||Number(row)<2||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date.slice(0,4)!==year||!title||[title,place,region].some(v=>v.length>300))return err('invalid_request',400);
+     return json({ok:true,catalog:await cfg.feedback.catalog(Number(year),Number(row),date,title,place,region,now)});
+    }
     const session=validToken(rawSession)?await cfg.store.lookup(await hash(rawSession),now):null;
     if(a==='session')return json({ok:true,signedIn:!!session},200,policy&&!session?[hint('',0)]:[]);
     if(!session)return err('sign_in_required',401);
+    if(a==='feedback-mine'&&cfg.feedback)return json({ok:true,feedback:await cfg.feedback.mine(session.account_id,await hash(rawSession),now),context:await hmac(cfg.subjectSecret,'write:'+rawSession)});
     if(a==='profile'&&cfg.profile){return json({ok:true,profile:await cfg.profile.read(session.account_id)});}
     if(a!=='data'&&a!=='export')return err('not_found',404);
     const data=await cfg.store.read(session.account_id);if(!data)return err('sign_in_required',401);
     if(policy)await policy.onActivity(session.account_id,now);
-    if(a==='export')return json({ok:true,version:1,races:data.races,snapshots:data.snapshots,...(cfg.profile?{profile:await cfg.profile.read(session.account_id)}:{})});
+    if(a==='export')return json({ok:true,version:1,races:data.races,snapshots:data.snapshots,...(cfg.profile?{profile:await cfg.profile.read(session.account_id)}:{}),...(cfg.feedback?{feedback:await cfg.feedback.mine(session.account_id,await hash(rawSession),now)}:{})});
     return json({ok:true,data,context:await hmac(cfg.subjectSecret,'write:'+rawSession),canDelete:now-session.created_at<=900});
    }
    if(request.method!=='POST')return err('method',405);
    if(request.headers.get('Origin')!==cfg.origin||request.headers.get('Sec-Fetch-Site')==='cross-site'||!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return err('origin',403);
-   let b:Record<string,unknown>|null;try{b=await body(request,a==='audience'?256:policy&&a==='start'?8192:ACCOUNT_MAX_BYTES+8000);}catch{return err('invalid_body',400);}if(!b)return err('invalid_body',400);
+   let b:Record<string,unknown>|null;try{b=await body(request,a==='audience'?256:a.startsWith('feedback-')?2048:policy&&a==='start'?8192:ACCOUNT_MAX_BYTES+8000);}catch{return err('invalid_body',400);}if(!b)return err('invalid_body',400);
    if(a==='start'){
     if(policy){const allowed=await policy.authorizeStart(request,b,now);if(allowed==='invalid')return err('challenge_failed',400);if(allowed==='limited')return err('rate_limited',429);if(allowed!=='ok')return err('unavailable',503);}
     const browser=random(),state=random(),nonce=random(),verifier=random();
@@ -121,6 +132,22 @@ export function createAccountHandler(cfg:AccountConfig){
    if(a==='track'&&policy?.track){if(Object.keys(b).length!==1||typeof b.kind!=='string')return err('invalid_request',400);return await policy.track(session.account_id,b.kind,now)?json({ok:true}):err('invalid_or_limited',429);}
    const context=await hmac(cfg.subjectSecret,'write:'+rawSession);
    if(b.context!==context)return err('session_changed',409);
+   if(a==='feedback-save'||a==='feedback-withdraw'){
+    if(!cfg.feedback)return err('disabled',404);
+    const {context:_context,...payload}=b;
+    if(a==='feedback-save'){
+     const x=parseFeedbackEntry(payload);if(!x)return err('invalid_request',422);
+     if(!cfg.feedback.collecting)return err('closed',403);
+     if(policy&&(!policy.authorizeFeedbackWrite||!await policy.authorizeFeedbackWrite(session.account_id,now)))return err('rate_limited',429);
+     const result=await cfg.feedback.save(session.account_id,sh,x,now);
+     if(result!=='ok')return err(result,result==='closed'?403:409);
+    }else{
+     const x=parseFeedbackWithdrawal(payload);if(!x)return err('invalid_request',422);
+     // Withdrawal must remain available when collection is disabled or write quota is exceeded.
+     if(await cfg.feedback.withdraw(session.account_id,sh,x,now)!=='ok')return err('conflict',409);
+    }
+    return json({ok:true,feedback:await cfg.feedback.mine(session.account_id,sh,now)});
+   }
    if(a==='logout'){await cfg.store.logout(sh);return json({ok:true},200,[ck(sessionKey,'',0),...(policy?[hint('',0)]:[])]);}
    if(policy&&a!=='delete'&&!await policy.authorizeWrite(session.account_id,now))return err('rate_limited',429);
    if(a==='remove-account-email'&&cfg.profile){if(Object.keys(b).length!==2||b.confirm!==true)return err('invalid_request',400);return await cfg.profile.removeAccountEmail(session.account_id,sh,now)?json({ok:true,profile:await cfg.profile.read(session.account_id)}):err('session_changed',409);}

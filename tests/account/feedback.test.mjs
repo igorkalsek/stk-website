@@ -1,0 +1,90 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {FeedbackStore} from '../../.cache/account-test/src/server/feedback/store.js';
+import {makeFeedbackSummary,parseFeedbackSummary,wilsonLower} from '../../.cache/account-test/src/feedback/contract.js';
+import {setup} from './feedback-fixture.mjs';
+test('feedback defaults off, exact host and race identity, no session reads private data',async()=>{const t=setup(),guest=new Map();try{
+ assert.equal((await t.request(guest,'feedback-mine',undefined,{env:{...t.env,STK_FEEDBACK_STORAGE_READY:undefined}})).status,404);
+ assert.equal((await t.catalog(guest,{}, {origin:'https://preview.example.invalid'})).status,404);
+ assert.equal((await t.request(guest,'feedback-mine')).status,401);
+ const v=await(await t.catalog()).json();assert(v.catalog.open);assert.equal(v.catalog.edition,'demoA');assert.equal(v.catalog.summary,null);assert.equal(v.catalog.courses.length,1);
+ for(const override of [{year:'2027'},{title:'Changed title'},{place:'Not Celje'},{region:'Not Savinjska'},{row:'300'}]){const r=await t.catalog(guest,override);if(r.status===200)assert.equal((await r.json()).catalog,null);else assert.equal(r.status,400)}
+ assert.equal((await t.request(guest,'feedback-save',t.draft('fake'))).status,401);
+ assert.equal(t.db.prepare('select count(*) n from feedback_entry').get().n,0);
+ }finally{t.db.close()}});
+test('real account route, two accounts, duplicate/retry, CAS, no mutation on invalid input, export and withdrawal while off',async()=>{const t=setup(),a=new Map(),b=new Map();try{
+ const ca=await t.login(a,'testA'),cb=await t.login(b,'testB');
+ assert.equal((await t.request(b,'feedback-save',t.draft(ca))).status,409);
+ assert.equal((await t.request(a,'feedback-save',t.draft(ca),{headers:{Origin:'https://evil.invalid'}})).status,403);
+ for(const bad of [{declaration:false},{answer:'star'},{owner:'other'},{policyVersion:'old'}])assert.equal((await t.request(a,'feedback-save',t.draft(ca,bad))).status,422);
+ assert.equal((await t.request(a,'feedback-save',t.draft(ca))).status,200);
+ assert.equal((await t.request(a,'feedback-save',t.draft(ca))).status,200);
+ assert.equal((await t.request(a,'feedback-save',t.draft(ca,{answer:'no'}))).status,409);
+ const generation=t.db.prepare('select generation from feedback_entry').get().generation;
+ const edit=await t.request(a,'feedback-save',t.draft(ca,{revision:1,generation,answer:'qualified'}));assert.equal(edit.status,200);
+ assert.equal((await edit.json()).feedback[0].revision,2);
+ assert.equal(t.db.prepare('SELECT count(*) n FROM feedback_entry').get().n,1);
+ assert.equal((await(await t.request(b,'feedback-mine')).json()).feedback.length,0);
+ assert.equal((await t.request(b,'feedback-withdraw',{context:cb,edition:'demoA',generation,revision:2})).status,200);
+ assert.equal(t.db.prepare('SELECT count(*) n FROM feedback_entry').get().n,1);
+ const exported=await(await t.request(a,'export')).json();assert.equal(exported.feedback[0].answer,'qualified');assert.equal(exported.races.length,0);
+ const off={...t.env,STK_FEEDBACK_COLLECT:'false',STK_FEEDBACK_SUMMARIES:'false'};
+ assert.equal((await t.request(a,'feedback-save',t.draft(ca,{revision:2,generation}),{env:off})).status,403);
+ assert.equal((await t.request(a,'feedback-withdraw',{context:ca,edition:'demoA',generation,revision:1},{env:off})).status,409);
+ assert.equal((await t.request(a,'feedback-withdraw',{context:ca,edition:'demoA',generation,revision:2},{env:off})).status,200);
+ assert.equal((await t.request(a,'feedback-withdraw',{context:ca,edition:'demoA',generation,revision:2},{env:off})).status,200);
+ assert.equal(t.db.prepare('SELECT count(*) n FROM feedback_entry').get().n,0);
+ }finally{t.db.close()}});
+test('stale edition, future, REVIEW, wrong discipline and expired catalogue fail closed',async()=>{const t=setup(),a=new Map();try{
+ const ca=await t.login(a,'testA');
+ for(const bad of [{snapshotVersion:'old'},{edition:'demoB',snapshotVersion:'snap2',course:'other'},{edition:'demoC',snapshotVersion:'snap3',course:null},{course:'other'}])assert.equal((await t.request(a,'feedback-save',t.draft(ca,bad))).status,409);
+ t.db.prepare('UPDATE feedback_edition SET verified_until=? WHERE edition_uid=?').run(t.now-1,'demoA');
+ assert.equal((await t.request(a,'feedback-save',t.draft(ca))).status,409);
+ assert.equal((await(await t.catalog()).json()).catalog,null);
+ assert.equal(t.db.prepare('SELECT count(*) n FROM feedback_entry').get().n,0);
+ }finally{t.db.close()}});
+test('release invalidated on first insert, edit, withdrawal, cascading delete, hold or identity change; no live release generation',async()=>{const t=setup(),a=new Map(),b=new Map();try{
+ const ca=await t.login(a,'testA'),cb=await t.login(b,'testB');
+ const payload={stage:'published',n:40,recommendPct:95,participation:'self',strength:{topic:'course',count:24}};
+ const seed=()=>t.db.prepare('INSERT INTO feedback_release VALUES (?,?,?,?,?)').run('demoA','snap1',JSON.stringify(payload),t.now,t.now+1000);
+ const summary=async()=> (await(await t.catalog()).json()).catalog.summary;
+ seed();assert.deepEqual(await summary(),payload);
+ assert.equal((await t.request(a,'feedback-save',t.draft(ca))).status,200);assert.equal(await summary(),null);
+ const generation=t.db.prepare('select generation from feedback_entry').get().generation;
+ seed();assert.equal((await t.request(a,'feedback-save',t.draft(ca,{revision:1,generation,answer:'no'}))).status,200);assert.equal(await summary(),null);
+ seed();assert.equal((await t.request(a,'feedback-withdraw',{context:ca,edition:'demoA',generation,revision:2})).status,200);assert.equal(await summary(),null);
+ await t.request(b,'feedback-save',t.draft(cb));seed();
+ assert.equal((await t.request(b,'delete',{context:cb,confirm:true})).status,200);assert.equal(await summary(),null);
+ seed();t.db.exec("UPDATE feedback_edition SET state='review' WHERE edition_uid='demoA'");assert.equal((await(await t.catalog()).json()).catalog,null);assert.equal(t.db.prepare('SELECT count(*) n FROM feedback_release').get().n,0);
+ }finally{t.db.close()}});
+test('expiry and bounded cleanup invalidate release; summary hides malformed payload and OFF',async()=>{const t=setup(),a=new Map();try{
+ const ca=await t.login(a,'testA');await t.request(a,'feedback-save',t.draft(ca));
+ t.db.exec("UPDATE feedback_entry SET created_at=1,updated_at=2,expires_at=3");
+ t.db.prepare('INSERT INTO feedback_release VALUES (?,?,?,?,?)').run('demoA','snap1',JSON.stringify({stage:'published',n:40,recommendPct:95,participation:'self'}),t.now,t.now+1000);
+ assert.equal((await(await t.catalog()).json()).catalog.summary,null);
+ await new FeedbackStore(t.api,true,true).cleanupExpired(t.now);
+ assert.equal(t.db.prepare('SELECT count(*) n FROM feedback_entry').get().n,0);assert.equal(t.db.prepare('SELECT count(*) n FROM feedback_release').get().n,0);
+ t.db.prepare('INSERT INTO feedback_release VALUES (?,?,?,?,?)').run('demoA','snap1',JSON.stringify({stage:'published',n:40,recommendPct:95,participation:'self',owner:'private'}),t.now,t.now+1000);
+ assert.equal((await(await t.catalog()).json()).catalog.summary,null);
+ assert.equal((await(await t.catalog(new Map(),{},{env:{...t.env,STK_FEEDBACK_SUMMARIES:'false'}})).json()).catalog.summary,null);
+ }finally{t.db.close()}});
+test('publication thresholds and optional theme suppression, Wilson and invalid data',()=>{
+ const summary=(n,yes=n,strength={})=>makeFeedbackSummary({n,yes,strength,improve:{}});
+ assert.equal(summary(0),null);assert.equal(summary(4),null);assert.deepEqual(summary(5),{stage:'collecting'});assert.deepEqual(summary(9),{stage:'collecting'});
+ assert.equal(summary(10,9,{course:9}).recommendPct,90);assert.equal(summary(19,18,{course:10}).strength,undefined);
+ assert.equal(summary(20,19,{course:16}).strength,undefined);assert.deepEqual(summary(20,19,{course:15}).strength,{topic:'course',count:15});
+ assert.equal(parseFeedbackSummary({...summary(20),account_id:'private'}),null);
+ assert(wilsonLower(38,40)>wilsonLower(340,400));assert(wilsonLower(4,4)<wilsonLower(38,40));
+});
+test('a stale response cannot modify or withdraw a newly submitted generation; policy gate fails closed',async()=>{const t=setup(),a=new Map();try{
+ const ca=await t.login(a,'testA');
+ const noPolicy={...t.env,STK_FEEDBACK_POLICY_APPROVED:undefined};
+ assert.equal((await t.request(a,'feedback-save',t.draft(ca),{env:noPolicy})).status,403);
+ assert.equal((await t.request(a,'feedback-save',t.draft(ca))).status,200);
+ const generation=t.db.prepare('select generation from feedback_entry').get().generation;
+ assert.equal((await t.request(a,'feedback-withdraw',{context:ca,edition:'demoA',revision:1,generation})).status,200);
+ assert.equal((await t.request(a,'feedback-save',t.draft(ca,{answer:'no'}))).status,200);
+ assert.equal((await t.request(a,'feedback-save',t.draft(ca,{revision:1,generation,answer:'qualified'}))).status,409);
+ assert.equal((await t.request(a,'feedback-withdraw',{context:ca,edition:'demoA',revision:1,generation})).status,409);
+ assert.equal(t.db.prepare('select answer from feedback_entry').get().answer,'no');
+ }finally{t.db.close()}});

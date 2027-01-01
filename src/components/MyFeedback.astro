@@ -1,0 +1,10 @@
+---
+import '../styles/feedback.css';
+interface Props {language:'sl'|'en'}
+const {language}=Astro.props;
+---
+{import.meta.env.PUBLIC_STK_FEEDBACK_ENABLED==='true'&&<section class="info-card stk-feedback" data-feedback-own data-feedback-language={language} hidden></section>}
+<script>
+ import {initFeedbackSurfaces} from '../feedback/client';
+ initFeedbackSurfaces();
+</script>
