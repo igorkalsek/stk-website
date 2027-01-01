@@ -226,10 +226,29 @@ export const initializeFinderReturnLinks = () => {
   const root = document.querySelector<HTMLElement>('[data-finder-return-root]');
   const language = root?.dataset.finderReturnLanguage === 'en' ? 'en' : 'sl';
   const detailYear = root?.dataset.finderReturnYear === '2027' ? '2027' : '2026';
-  const resolved = resolveFinderReturnUrl(new URLSearchParams(window.location.search), language, detailYear, window.location.origin);
+  const params = new URLSearchParams(window.location.search);
+  const resolved = resolveFinderReturnUrl(params, language, detailYear, window.location.origin);
+  const year = planFinderYear(window.location.search);
+  const season = guidedMyRaces() ? params.get('from_season') : null;
+  const validSeason = season && /^202[67]$/.test(season) ? season : null;
+  // One contextual breadcrumb. A real previous page (handled by ContextBack)
+  // retains its history/scroll position, and a validated Finder return retains
+  // its filters. Direct links and language switches without a Finder return
+  // fall back to the explicit, validated My races context.
+  const explicitContext = resolved.hasContext ? null : year
+    ? { href: planFinderReturn(language, year), label: language === 'en' ? 'Back to My plan' : 'Nazaj v Moj načrt' }
+    : validSeason
+      ? { href: planFinderReturn(language, validSeason) + '&view=season', label: language === 'en' ? 'Back to My season' : 'Nazaj v Mojo sezono' }
+      : null;
 
   document.querySelectorAll<HTMLAnchorElement>('[data-finder-return-link]').forEach((link) => {
     if (link.dataset.contextBackActive === 'true') return;
+    if (explicitContext) {
+      link.href = explicitContext.href;
+      (link.querySelector('[data-finder-return-label]') ?? link).textContent = explicitContext.label;
+      link.dataset.finderReturnActive = 'true';
+      return;
+    }
     link.href = resolved.href;
     if (resolved.hasContext && link.dataset.finderReturnContextLabel) {
       const label = link.querySelector('[data-finder-return-label]') ?? link;
@@ -239,13 +258,6 @@ export const initializeFinderReturnLinks = () => {
     }
   });
 
-  const year=planFinderYear(window.location.search);
-  const params=new URLSearchParams(window.location.search),season=guidedMyRaces()?params.get('from_season'):null;
-  if(season&&/^202[67]$/.test(season)){const nav=document.querySelector('.event-detail-breadcrumb');if(nav){const back=document.createElement('a');back.className='context-back-link';back.href=planFinderReturn(language,season)+'&view=season';back.textContent=language==='en'?'← Back to My season':'← Nazaj v Mojo sezono';nav.append(back);}}
-  if(year){
-    const nav=document.querySelector('.event-detail-breadcrumb');
-    if(nav){const back=document.createElement('a');back.className='context-back-link';back.dataset.planFinderBack='';back.href=planFinderReturn(language,year);back.textContent=language==='en'?'← Back to My plan':'← Nazaj v Moj načrt';nav.append(back);}
-  }
   const targetLanguage = language === 'en' ? 'sl' : 'en';
   const targetDetailPath = root?.dataset.finderLanguageDetailPath;
   if (!targetDetailPath) return;

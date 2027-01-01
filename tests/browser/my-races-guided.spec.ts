@@ -230,12 +230,46 @@ for(const [width,language] of [[390,'sl'],[1440,'en']] as const)test('release: d
  if(width===390)await page.getByRole('button',{name:'Meni'}).click();await page.locator('[data-language-switch]:visible').first().click();await expect(page.locator('[data-my-season-year]')).toHaveValue('2026');
 });
 
-test('direct archive race profile keeps season context on language change and return',async({page})=>{
- await setup(page);await page.setViewportSize({width:1440,height:900});await page.goto('/tek/2026/r000257-celjski-mali-maraton/?guided=1&from_season=2026');
- const l=page.locator('[data-language-switch]:visible').first();await expect(l).toHaveAttribute('href',/from_season=2026/);await l.click();
- await expect(page.getByRole('link',{name:'← Back to My season'})).toHaveAttribute('href',/year=2026.*view=season/);
- await page.getByRole('link',{name:'← Back to My season'}).click();await expect(page.locator('[data-my-season-year]')).toHaveValue('2026');
+for(const [width,language] of [[390,'sl'],[1440,'sl'],[390,'en'],[1440,'en']] as const)test('single race-profile return, archive and language context '+language+' '+width,async({page})=>{
+ await setup(page);await page.setViewportSize({width,height:900});const en=language==='en';
+ const race={...event(257,'2026-11-08','Celjski mali maraton','6.2;11.1;14;21'),kraj:'Celje'};
+ await page.route(API+'/**',r=>r.fulfill({json:{data:new URL(r.request().url()).pathname==='/'?(new URL(r.request().url()).searchParams.get('year')==='2027'?entries:[older,race]):[]}}));
+ await page.addInitScript(()=>{if(!localStorage.getItem('stkSavedRacesV2'))localStorage.setItem('stkSavedRacesV2',JSON.stringify({version:2,races:[{version:2,eventId:'r000257',year:'2026',date:'2026-11-08',title:'Celjski mali maraton',status:'completed',completedKm:6.2}]}));});
+ const profilePath=(en?'/en/races/':'/tek/')+'2026/r000257-celjski-mali-maraton/';
+ const nextProfilePath=(en?'/tek/':'/en/races/')+'2026/r000257-celjski-mali-maraton/';
+ const seasonPath=(en?'/en/my-races/':'/moji-teki/')+'?year=2026&view=season&guided=1';
+ // Reproduce the actual user path, not only a direct URL.
+ await page.goto(seasonPath);
+ const title=page.locator('[data-ms-race][data-ms-key="2026:r000257"] h4 a');
+ await expect(title).toBeVisible();await title.click();
+ await expect(page).toHaveURL(new RegExp(profilePath));
+ const back=page.locator('.event-detail-breadcrumb a');await expect(back).toHaveCount(1);
+ await expect(back).toContainText(en?'Back to My season':/Nazaj (?:na|v) mojo sezono/i);
+ await expect.poll(async()=>{const u=new URL((await back.getAttribute('href'))!,page.url());return [u.searchParams.get('year'),u.searchParams.get('view')];}).toEqual(['2026','season']);
+ await back.click();await expect(page.locator('[data-my-season-year]')).toHaveValue('2026');
+ // Direct explicit source and language switches must also keep the exact year.
+ await page.goto(profilePath+'?guided=1&from_season=2026');
+ await expect(back).toHaveCount(1);await expect(back).toHaveAttribute('href',/year=2026.*view=season/);
+ await expect(page.locator('.event-detail-language-switch a')).toHaveCount(0);
+ const menuLanguage=page.locator('#site-navigation [data-language-switch]');
+ if(!(await menuLanguage.isVisible()))await page.locator('.nav-toggle').click();
+ const expectedLanguageHref=nextProfilePath+'?guided=1&from_season=2026';
+ await expect(menuLanguage).toHaveAttribute('href',expectedLanguageHref);
+ await expect(page.locator('.footer-meta-links a[lang]')).toHaveAttribute('href',expectedLanguageHref);
+ await menuLanguage.click();
+ await expect(page).toHaveURL(new RegExp(nextProfilePath+'\\?guided=1&from_season=2026'));
+ await expect(back).toHaveCount(1);await expect(back).toContainText(en?'Nazaj v Mojo sezono':'Back to My season');await back.click();await expect(page.locator('[data-my-season-year]')).toHaveValue('2026');
+ // Direct plan links get a single correct fallback. Finder-derived links retain
+ // their validated filter context rather than offering a competing return.
+ await page.goto(profilePath+'?guided=1&from_plan=2026');
+ await expect(back).toHaveCount(1);await expect(back).toContainText(en?'Back to My plan':'Nazaj v Moj načrt');
+ await expect(back).toHaveAttribute('href',/year=2026&guided=1$/);
+ const finder=(en?'/en/find-races/':'/iskalnik-tekov/')+'?year=2026&q=Celje&results=1&from_plan=2027&guided=1';
+ await page.goto(profilePath+'?from='+encodeURIComponent(finder)+'&from_plan=2027&guided=1');
+ await expect(back).toHaveCount(1);await expect(back).toHaveAttribute('href',/year=2026.*q=Celje.*results=1.*from_plan=2027/);
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 });
+
 
 for(const [width,language] of [[390,'sl'],[1440,'en']] as const)test('post-release: matched course date, valid goal navigation and save direction '+language,async({page})=>{
  await setup(page);await page.setViewportSize({width,height:844});const en=language==='en',path=en?'/en/my-races/':'/moji-teki/';

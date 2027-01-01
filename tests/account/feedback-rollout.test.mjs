@@ -162,3 +162,18 @@ test('discovery: only exact eligible public identities while collection is ready
   assert.equal(t.db.prepare('select count(*) n from feedback_entry').get().n,1);
  }finally{t.db.close();}
 });
+
+test('discovery returns 416 approved editions across two years, then rejects overflow',async()=>{
+ const t=setup(),guest=new Map();try{
+  const clock=Math.floor(Date.parse('2027-02-01T12:01:00Z')/1000);
+  // Retain original 2026 fixture, plus 415 unique races; deliberately include two years.
+  // Move expiry and maintenance to clock, but keep the historical completion evidence.
+  for(let i=0;i<415;i++)t.enroll('multi'+i,'snap',{year:i<306?2026:2027,row:10000+i,date:i<306?'2026-11-09':'2027-01-02',title:'Synthetic '+i,place:'Test',region:'Test'},[],'open',t.now-300);
+  t.db.prepare("UPDATE feedback_edition SET closes_at=?,verified_until=? WHERE edition_uid<>'demoB'").run(clock+1000,clock+1000);
+  t.db.prepare("UPDATE feedback_maintenance SET checked_at=?,valid_until=? WHERE singleton=1").run(clock,clock+86400);
+  t.setNow(clock);let res=await (await t.request(guest,'feedback-discovery')).json();assert.equal(res.items.length,416);
+  for(let i=415;i<1500;i++)t.enroll('multi'+i,'snap',{year:2027,row:10000+i,date:'2027-01-02',title:'Synthetic '+i,place:'Test',region:'Test'},[],'open',t.now-300);
+  t.db.prepare("UPDATE feedback_edition SET closes_at=?,verified_until=? WHERE edition_uid<>'demoB'").run(clock+1000,clock+1000);
+  res=await (await t.request(guest,'feedback-discovery')).json();assert.deepEqual(res.items,[]);
+ }finally{t.db.close();}
+});

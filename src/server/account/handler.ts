@@ -33,6 +33,7 @@ export type PublicAccountPolicy={
  onActivity(accountId:string,now:number):Promise<void>;
  onOutcome(kind:'import'|'sync'|'status'|'remove'|'delete'|'conflict',now:number):Promise<void>;
  track?(owner:string,kind:string,now:number):Promise<boolean>;
+ trackFeedbackPrompt?(request:Request,kind:'impression'|'click',now:number):Promise<boolean>;
  trackAudience?(request:Request,kind:RunnerAudienceAction,mode:RunnerAudienceMode,now:number):Promise<boolean>;
 };
 export type AccountConfig={origin:string;store:AccountStore;provider:Provider;subjectSecret:string;localOnly?:boolean;publicPolicy?:PublicAccountPolicy;profile?:ProfileStore;feedback?:FeedbackStore;now?:()=>number};
@@ -138,6 +139,10 @@ export function createAccountHandler(cfg:AccountConfig){
     if(contact){path+=(path.includes('?')?'&':'?')+'consent='+PROFILE_CONSENT_VERSION+'&contact='+(choices!.alerts?'a':'')+(choices!.news?'n':'');if(active){const p=await cfg.profile!.read(active.account_id);path+='&owner='+active.account_id+'&revision='+p.revision;}}
     await cfg.store.pending(await hash(state),{browser_hash:await hash(browser),nonce,verifier,return_path:path,expires_at:now+PENDING},now);
     return json({ok:true,url:await cfg.provider.authorize({state,nonce,challenge:await hash(verifier),redirect:cb,contact:contact||accountIdentity,givenName})},200,[ck(browserKey,browser,PENDING)]);
+   }
+   if(a==='feedback-telemetry'){
+    if(u.search!=='?action=feedback-telemetry'||!policy?.trackFeedbackPrompt||Object.keys(b).length!==1||!(b.kind==='impression'||b.kind==='click'))return err('invalid_request',400);
+    return await policy.trackFeedbackPrompt(request,b.kind,now)?json({ok:true}):err('invalid_or_limited',429);
    }
    if(a==='audience'){
     if(!policy?.trackAudience||Object.keys(b).length!==2||!isRunnerAudienceAction(b.kind)||!isRunnerAudienceMode(b.mode))return err('invalid_request',400);

@@ -1,4 +1,4 @@
-import {FEEDBACK_POLICY_VERSION} from '../../feedback/contract.js';
+import {FEEDBACK_POLICY_VERSION,FEEDBACK_ADMIN_NOTICE_VERSION} from '../../feedback/contract.js';
 import {FeedbackStore} from '../feedback/store.js';
 import {isRunnerDetailFeature} from '../../account/runner-feature-contract.js';
 import {ProfileStore} from './profile.js';
@@ -12,7 +12,7 @@ import {PUBLIC_ACCOUNT_ORIGIN,PUBLIC_POLICY_VERSION} from '../../account/account
 export {PUBLIC_ACCOUNT_ORIGIN,PUBLIC_POLICY_VERSION};
 export type PublicAccountEnv={STK_RUNNER_ACCOUNT_ENABLED?:string;STK_RUNNER_REGISTRATION_ENABLED?:string;
  STK_RUNNER_PUBLIC_DB?:Database;STK_RUNNER_GOOGLE_CLIENT_ID?:string;STK_RUNNER_GOOGLE_CLIENT_SECRET?:string;
- STK_RUNNER_SUBJECT_SECRET?:string;STK_RUNNER_RATE_SECRET?:string;STK_RUNNER_ACCESS_MODE?:string;STK_RUNNER_STAGE_IDENTITY_KEY?:string;STK_RUNNER_STAGE_SUBJECT_HASHES?:string;STK_TURNSTILE_SECRET_KEY?:string;STK_RUNNER_POLICY_APPROVED?:string;STK_RUNNER_METRICS_SECRET?:string;STK_RUNNER_PROFILE_ENABLED?:string;STK_FEEDBACK_STORAGE_READY?:string;STK_FEEDBACK_COLLECT?:string;STK_FEEDBACK_POLICY_APPROVED?:string;STK_FEEDBACK_SUMMARIES?:string;STK_FEEDBACK_PUBLIC_POLICY_APPROVED?:string};
+ STK_RUNNER_SUBJECT_SECRET?:string;STK_RUNNER_RATE_SECRET?:string;STK_RUNNER_ACCESS_MODE?:string;STK_RUNNER_STAGE_IDENTITY_KEY?:string;STK_RUNNER_STAGE_SUBJECT_HASHES?:string;STK_TURNSTILE_SECRET_KEY?:string;STK_RUNNER_POLICY_APPROVED?:string;STK_RUNNER_METRICS_SECRET?:string;STK_RUNNER_PROFILE_ENABLED?:string;STK_FEEDBACK_STORAGE_READY?:string;STK_FEEDBACK_COLLECT?:string;STK_FEEDBACK_POLICY_APPROVED?:string;STK_FEEDBACK_SUMMARIES?:string;STK_FEEDBACK_PUBLIC_POLICY_APPROVED?:string;STK_FEEDBACK_ADMIN_SCHEMA_READY?:string;STK_FEEDBACK_ADMIN_POLICY_APPROVED?:string;STK_FEEDBACK_TELEMETRY_ENABLED?:string};
 type TurnstileResponse={success?:boolean;hostname?:string;action?:string;challenge_ts?:string;'error-codes'?:string[]};
 type Dependencies={provider?:Provider;now?:()=>number;verify?: (token:string,secret:string)=>Promise<TurnstileResponse>};
 const invalidTestKeys=new Set(['1x0000000000000000000000000000000AA','2x0000000000000000000000000000000AA','3x0000000000000000000000000000000AA']);
@@ -88,6 +88,16 @@ function policy(db:Database,env:PublicAccountEnv,verify:NonNullable<Dependencies
    await q("DELETE FROM runner_public_daily WHERE kind LIKE 'public:audience_%' AND day<?",day(now)-90).run();
    await q('INSERT INTO runner_public_daily(day,kind,total) VALUES(?,?,1) ON CONFLICT(day,kind) DO UPDATE SET total=total+1',day(now),'public:audience_'+mode+'_'+kind).run();return true;
   },
+  async trackFeedbackPrompt(request,kind,now){
+   // No session, account identifier, race identity, URL or other attributes.
+   if(env.STK_RUNNER_ACCESS_MODE!=='public'||env.STK_FEEDBACK_TELEMETRY_ENABLED!=='true'||env.STK_FEEDBACK_ADMIN_SCHEMA_READY!=='true'||env.STK_FEEDBACK_COLLECT!=='true'||env.STK_FEEDBACK_POLICY_APPROVED!==FEEDBACK_POLICY_VERSION)return false;
+   const ip=request.headers.get('CF-Connecting-IP');if(!ip||ip.length>45||!/^[a-fA-F0-9:.]+$/.test(ip))return false;
+   const identity=await digest(rateKey,'feedback-prompt:'+Math.floor(now/60)+':'+ip);
+   if(!await limit('feedback-prompt-ip',identity,now,60,10)||!await limit('feedback-prompt-daily','all',now,86400,5000))return false;
+   await q("DELETE FROM runner_public_rate WHERE kind LIKE 'feedback-prompt-%' AND expires_at<=?",now).run();
+   await q("DELETE FROM runner_public_daily WHERE kind IN ('public:feedback_impressions','public:feedback_clicks','public:feedback_submitted') AND day<?",day(now)-90).run();
+   await count(kind==='impression'?'feedback_impressions':'feedback_clicks',now);return true;
+  },
   async onOutcome(kind,now){await count(kind,now)}
  };
 }
@@ -97,7 +107,7 @@ export function createPublicAccountRoute(deps:Dependencies={}){
   // No pages.dev, alternate domain, workers.dev, unconfigured flags or preview activation.
   const url=new URL(request.url);
   if(url.origin!==PUBLIC_ACCOUNT_ORIGIN||url.pathname!=='/api/runner-account'||env.STK_RUNNER_ACCOUNT_ENABLED!=='true')return reply(404,'disabled');
-  if(['metrics','directory'].includes(url.searchParams.get('action')||''))return runnerMetricsRoute(request,env);
+  if(['metrics','directory','feedback-admin'].includes(url.searchParams.get('action')||''))return runnerMetricsRoute(request,env);
   const db=env.STK_RUNNER_PUBLIC_DB,client=env.STK_RUNNER_GOOGLE_CLIENT_ID,secret=env.STK_RUNNER_GOOGLE_CLIENT_SECRET,key=env.STK_RUNNER_SUBJECT_SECRET,rate=env.STK_RUNNER_RATE_SECRET,turn=env.STK_TURNSTILE_SECRET_KEY;
   if(!db||!client||!secret||!key||key.length<32||!rate||rate.length<32||key===rate||!turn||invalidTestKeys.has(turn)||env.STK_RUNNER_POLICY_APPROVED!==PUBLIC_POLICY_VERSION)return reply(503,'unavailable');
   const mode=env.STK_RUNNER_ACCESS_MODE;
@@ -109,9 +119,9 @@ export function createPublicAccountRoute(deps:Dependencies={}){
   // Before public launch only the explicitly verified test identities can receive a session.
   const provider:Provider=mode==='owner-staging'?{authorize:x=>rawProvider.authorize(x),async exchange(x){const identity=await rawProvider.exchange(x);const subject=typeof identity==='string'?identity:identity.subject;const proof=await digest(stageKey!,'google:'+subject);if(!stageHashes.some(v=>equalHash(v,proof)))throw Error('test identity not allowed');return identity;}}:rawProvider;
   const action=url.searchParams.get('action')||'session';
-  const feedback=env.STK_FEEDBACK_STORAGE_READY==='true'?new FeedbackStore(db,env.STK_FEEDBACK_COLLECT==='true'&&env.STK_FEEDBACK_POLICY_APPROVED===FEEDBACK_POLICY_VERSION,env.STK_FEEDBACK_SUMMARIES==='true'&&env.STK_FEEDBACK_POLICY_APPROVED===FEEDBACK_POLICY_VERSION&&env.STK_FEEDBACK_PUBLIC_POLICY_APPROVED===FEEDBACK_POLICY_VERSION):undefined;
+  const feedback=env.STK_FEEDBACK_STORAGE_READY==='true'?new FeedbackStore(db,env.STK_FEEDBACK_COLLECT==='true'&&env.STK_FEEDBACK_POLICY_APPROVED===FEEDBACK_POLICY_VERSION,env.STK_FEEDBACK_SUMMARIES==='true'&&env.STK_FEEDBACK_POLICY_APPROVED===FEEDBACK_POLICY_VERSION&&env.STK_FEEDBACK_PUBLIC_POLICY_APPROVED===FEEDBACK_POLICY_VERSION,env.STK_FEEDBACK_ADMIN_SCHEMA_READY==='true',env.STK_FEEDBACK_ADMIN_POLICY_APPROVED===FEEDBACK_ADMIN_NOTICE_VERSION):undefined;
   if(action.startsWith('feedback-')&&!feedback)return reply(404,'disabled');
-  if(!['session','data','export','callback','start','import','sync','status','remove','logout','delete','profile','remove-account-email','track','audience','feedback-discovery','feedback-catalog','feedback-mine','feedback-export','feedback-save','feedback-withdraw'].includes(action))return reply(404,'not_found');
+  if(!['session','data','export','callback','start','import','sync','status','remove','logout','delete','profile','remove-account-email','track','audience','feedback-discovery','feedback-catalog','feedback-mine','feedback-export','feedback-save','feedback-withdraw','feedback-telemetry'].includes(action))return reply(404,'not_found');
   if(url.searchParams.getAll('action').length>1)return reply(400,'invalid_request');
   // Existing sessions use an HttpOnly credential. A UI hint alone is never authentication.
   const handler=createAccountHandler({origin:PUBLIC_ACCOUNT_ORIGIN,store:new AccountStore(db),provider,subjectSecret:key,...(deps.now?{now:deps.now}:{}),...(feedback?{feedback}:{}),publicPolicy:policy(db,env,deps.verify||verifyTurnstile),...(env.STK_RUNNER_PROFILE_ENABLED==='true'?{profile:new ProfileStore(db,key)}:{})});

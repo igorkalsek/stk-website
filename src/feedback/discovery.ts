@@ -1,4 +1,5 @@
-import { feedbackProfileEligible,parseFeedbackIdentity,type FeedbackIdentity } from './contract.js';
+import {observeFeedbackPrompt} from './telemetry.js';
+import { feedbackProfileEligible,feedbackEligibleKeys,FEEDBACK_DISCOVERY_MAX,parseFeedbackIdentity,type FeedbackIdentity } from './contract.js';
 import type { PublicRaceEvent } from '../utils-event-detail.js';
 import {getRunnerAccount,guestOverride,hasRunnerSessionHint} from '../account/runner-storage.js';
 
@@ -11,10 +12,13 @@ export function parseDiscovery(value:unknown,keys:unknown,now:number):Discovery{
  const empty={items:[],validUntil:now};
  if(!value||typeof value!=='object')return empty;
  const v=value as {ok?:unknown;items?:unknown;validUntil?:unknown};
- if(v.ok!==true||!Array.isArray(v.items)||v.items.length>307||!Number.isSafeInteger(v.validUntil)||Number(v.validUntil)<=now||Number(v.validUntil)>now+600)return empty;
+ if(v.ok!==true||!Array.isArray(v.items)||v.items.length>FEEDBACK_DISCOVERY_MAX||!Number.isSafeInteger(v.validUntil)||Number(v.validUntil)<=now||Number(v.validUntil)>now+600)return empty;
  const parsed=v.items.map(parseFeedbackIdentity);if(parsed.some(x=>!x))return empty;
- const items=(parsed as FeedbackIdentity[]).filter(x=>feedbackProfileEligible(keys,x.year,x.row));
- if(new Set(items.map(x=>x.year+':'+x.row)).size!==items.length)return empty;
+ // Validate every identity before filtering; a duplicate outside build keys also fails closed.
+ const candidates=parsed as FeedbackIdentity[];
+ if(new Set(candidates.map(x=>x.year+':'+x.row)).size!==candidates.length)return empty;
+ const allow=feedbackEligibleKeys(keys);if(!allow)return empty;
+ const items=candidates.filter(x=>allow.has(x.year+':'+x.row));
  return {items,validUntil:Number(v.validUntil)};
 }
 export const discoveryFinderPath=(lang:'sl'|'en',year:number)=> (lang==='en'?'/en/find-races/':'/iskalnik-tekov/')+'?year='+year+'&feedback=1';
@@ -109,13 +113,13 @@ function refreshContextLinks(d:Discovery){
    const explicit=where==='finder';
    const ownerLink=(en?'/en/my-races/':'/moji-teki/')+'?year='+id.year+'&view=season#my-feedback';
    let label='',href=a.dataset.feedbackHref||'';
-   if(open&&mode==='invite')label=where==='confirmation'?(en?'How was the race? Share private feedback':'Kako vam je bil tek všeč? Delite zasebno izkušnjo'):where==='results'?(en?'Did you take part? Share feedback':'Ste tekli? Delite izkušnjo'):explicit?(en?'Share feedback':'Delite izkušnjo'):(en?'Share your experience (private) →':'Delite svojo izkušnjo (zasebno) →');
+   if(open&&mode==='invite')label=where==='confirmation'?(en?'Would you recommend it? Share feedback':'Bi ta tek priporočili? Delite izkušnjo'):where==='results'?(en?'Did you take part? Share feedback':'Ste tekli? Delite izkušnjo'):explicit?(en?'Share feedback':'Delite izkušnjo'):(en?'Share your experience (private) →':'Delite svojo izkušnjo (zasebno) →');
    else if(open&&mode==='owned'&&where!=='confirmation')label=en?'Feedback submitted · Edit':'Izkušnja oddana · Uredite';
    else if((mode==='owned'||mode==='managed')&&where==='completed'){label=en?'Feedback submitted · Manage':'Izkušnja oddana · Upravljajte';href='#my-feedback';}
    else if(open&&explicit){label=mode==='managed'?(en?'Feedback submitted':'Izkušnja oddana'):(en?'View runner feedback':'Poglejte izkušnje tekačev');if(mode==='managed')href=ownerLink;else {const neutral=new URL(href,'https://tekaski-koledar.si');neutral.searchParams.delete('feedback');href=neutral.pathname+neutral.search+neutral.hash;}}
    if(where==='confirmation'&&(a!==confirmation||mode!=='invite'))label='';
    if(where==='completed'&&shownConfirmation===key&&mode==='invite')label='';
-   a.hidden=!label;if(label){a.href=href;a.textContent=label;if(where==='confirmation')shownConfirmation=key;}
+   a.hidden=!label;if(label){a.href=href;a.textContent=label;if(where==='confirmation')shownConfirmation=key;}observeFeedbackPrompt(a,!!label&&mode==='invite'&&open);
   }catch{a.hidden=true;}
  }
  const ownerHost=document.querySelector<HTMLElement>('[data-feedback-own]');

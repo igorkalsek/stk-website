@@ -1,11 +1,12 @@
 export const FEEDBACK_POLICY_VERSION='feedback-2027-v2';
+export const FEEDBACK_ADMIN_NOTICE_VERSION='feedback-admin-2027-v1';
 export const FEEDBACK_METHOD_VERSION='bands-2027-v1';
 export const FEEDBACK_ANSWERS=['yes','qualified','no'] as const;
 export const FEEDBACK_TOPICS=['course','markings','aid','atmosphere','access','info'] as const;
 export type Answer=typeof FEEDBACK_ANSWERS[number];
 export type Topic=typeof FEEDBACK_TOPICS[number];
 export type FeedbackIdentity={year:number;row:number;date:string;title:string;place:string;region:string};
-export type FeedbackEntryInput={source:FeedbackIdentity;edition:string;snapshotVersion:string;course:string|null;answer:Answer;strength:Topic|null;improve:Topic|null;policyVersion:typeof FEEDBACK_POLICY_VERSION;declaration:true;consent:true;revision:number;generation:string|null;createEpoch:number};
+export type FeedbackEntryInput={source:FeedbackIdentity;edition:string;snapshotVersion:string;course:string|null;answer:Answer;strength:Topic|null;improve:Topic|null;policyVersion:typeof FEEDBACK_POLICY_VERSION;declaration:true;consent:true;revision:number;generation:string|null;createEpoch:number;adminNotice?:typeof FEEDBACK_ADMIN_NOTICE_VERSION};
 export type FeedbackWithdrawal={edition:string;revision:number;generation:string};
 const exact=(v:unknown,keys:string[]):Record<string,unknown>|null=>{
  if(!v||typeof v!=='object'||Array.isArray(v))return null;
@@ -22,7 +23,10 @@ export function parseFeedbackIdentity(v:unknown):FeedbackIdentity|null{
  return x as FeedbackIdentity;
 }
 export function parseFeedbackEntry(v:unknown):FeedbackEntryInput|null{
- const x=exact(v,['source','edition','snapshotVersion','course','answer','strength','improve','policyVersion','declaration','consent','revision','generation','createEpoch']);
+ const fields=['source','edition','snapshotVersion','course','answer','strength','improve','policyVersion','declaration','consent','revision','generation','createEpoch'];
+ const hasNotice=!!v&&typeof v==='object'&&Object.hasOwn(v,'adminNotice');
+ const x=exact(v,hasNotice?[...fields,'adminNotice']:fields);
+ if(hasNotice&&(x?.adminNotice!==FEEDBACK_ADMIN_NOTICE_VERSION||x.revision!==0))return null;
  if(!x||!parseFeedbackIdentity(x.source)||!isFeedbackId(x.edition)||!isFeedbackId(x.snapshotVersion)||!(x.course===null||isFeedbackId(x.course))||!isAnswer(x.answer)||!(x.strength===null||isTopic(x.strength))||!(x.improve===null||isTopic(x.improve))||x.policyVersion!==FEEDBACK_POLICY_VERSION||x.declaration!==true||x.consent!==true||!rev(x.revision)||!rev(x.createEpoch)||(x.revision===0?x.generation!==null:!isFeedbackId(x.generation)))return null;
  return x as FeedbackEntryInput;
 }
@@ -57,8 +61,15 @@ export function parseFeedbackSummary(v:unknown):FeedbackSummary|null{
  return x as FeedbackSummary;
 }
 
+// A rolling multi-season catalogue can exceed the old one-year cap (307).
+// Keep server discovery and build-time key validation under one hard limit.
+export const FEEDBACK_DISCOVERY_MAX=1500;
+export function feedbackEligibleKeys(raw:unknown):Set<string>|null{
+ if(typeof raw!=='string'||raw.length>24000)return null;
+ const keys=raw.split(','),set=new Set(keys);
+ return keys.length<=FEEDBACK_DISCOVERY_MAX&&keys.every(k=>/^20[0-9]{2}:[1-9][0-9]{0,5}$/.test(k))&&set.size===keys.length?set:null;
+}
 // Build-time request minimisation only; server still validates full identity and proof.
 export function feedbackProfileEligible(raw:unknown,year:unknown,row:unknown){
- if(typeof raw!=='string'||raw.length>24000)return false;const keys=raw.split(',');
- return keys.length<=1500&&keys.every(k=>/^20[0-9]{2}:[1-9][0-9]{0,5}$/.test(k))&&new Set(keys).size===keys.length&&keys.includes(String(year)+':'+String(row));
+ return feedbackEligibleKeys(raw)?.has(String(year)+':'+String(row))??false;
 }

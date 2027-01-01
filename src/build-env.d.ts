@@ -2,6 +2,8 @@ interface ImportMeta {
   readonly env: {
     readonly DEV?: boolean;
     readonly PUBLIC_STK_FEEDBACK_ENABLED?: string;
+    readonly PUBLIC_STK_FEEDBACK_ADMIN_NOTICE?: string;
+    readonly PUBLIC_STK_FEEDBACK_TELEMETRY_ENABLED?: string;
     readonly PUBLIC_STK_FEEDBACK_OWNER_ENABLED?: string;
     readonly PUBLIC_STK_FEEDBACK_ELIGIBLE_KEYS?: string;
     readonly PUBLIC_STK_GUIDED_DEFAULT?: string;
