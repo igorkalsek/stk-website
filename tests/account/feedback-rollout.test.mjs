@@ -124,3 +124,20 @@ test('operator SQL adapter binds only safe bounded integers and UUIDs',async()=>
  assert.throws(()=>bindMaintenanceSql('a=?',["x'; DELETE FROM feedback_entry;"]),/unexpected/);
  assert.throws(()=>bindMaintenanceSql('a=?',[1,2]),/count/);
 });
+
+test('scheduled-only retention worker uses audited bounded operator, propagates HOLD and exposes no fetch route',async(tctx)=>{
+ const {default:worker,maintainOnce}=await import('../../.cache/account-test/src/server/feedback/maintenance-worker.js');
+ const t=setup(),env={STK_FEEDBACK_MAINTENANCE_DB:t.api};
+ const logs=[];tctx.mock.method(Date,'now',()=>t.now*1000);tctx.mock.method(console,'log',x=>logs.push(JSON.parse(x)));tctx.mock.method(console,'error',x=>logs.push(JSON.parse(x)));
+ try{
+  assert.equal(worker.fetch,undefined);await assert.rejects(maintainOnce({},t.now),/CONFIGURATION/);
+  t.seed('demoA','snap1',301,150,t.now-1);
+  await assert.rejects(worker.scheduled({},env),/MAINTENANCE_FAILED/);assert.equal(logs[0].status,'HOLD_COLLECTION_BACKLOG');assert.equal(logs[0].remaining,1);assert.equal(t.db.prepare('select state from feedback_maintenance').get().state,'hold');
+  await worker.scheduled({},env);assert.equal(logs.at(-1).status,'READY');assert.equal(t.db.prepare('select count(*) n from feedback_entry').get().n,0);
+  t.db.prepare("INSERT INTO feedback_entry(edition_uid,snapshot_version,account_id,answer,policy_version,generation,revision,created_at,updated_at,expires_at) VALUES ('demoA','snap1','synthetic-demoA-0','yes','feedback-2027-v2','fault-worker-fixture',1,?,?,?)").run(t.now-100,t.now-100,t.now-1);
+  t.db.exec("CREATE TRIGGER scheduled_fault BEFORE DELETE ON feedback_entry BEGIN SELECT RAISE(ABORT,'synthetic'); END");
+  await assert.rejects(worker.scheduled({},env),/MAINTENANCE_FAILED/);assert.equal(logs.at(-2).status,'HOLD_COLLECTION_ERROR');assert.equal(t.db.prepare('select state from feedback_maintenance').get().state,'hold');
+  t.db.exec('DROP TRIGGER scheduled_fault');await worker.scheduled({},env);assert.equal(logs.at(-1).status,'READY');
+  await assert.rejects(worker.scheduled({},{}),/MAINTENANCE_FAILED/);assert.equal(logs.at(-1).kind,'STK_FEEDBACK_MAINTENANCE_FAILED');assert(logs.every(x=>!Object.keys(x).some(k=>/account|response|token|sql/i.test(k))));
+ }finally{t.db.close();}
+});
