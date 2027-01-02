@@ -68,3 +68,37 @@ test('anonymous prompt telemetry accepts only bounded fixed kinds, rejects paylo
   assert.equal(t.db.prepare("select count(*) n from runner_public_daily where day=? and kind='public:feedback_clicks'").get(day-91).n,0);
  }finally{t.db.close()}
 });
+test('quick-form purpose and new topics are additive, immutable and gated; legacy rows never join new cohort',async()=>{
+ const t=setup(),old=new Map(),fresh=new Map();try{
+  t.db.exec(migration);configure(t);
+  const a=await t.login(old,'old-before-quick');assert.equal((await t.request(old,'feedback-save',t.draft(a))).status,200);
+  const b=await t.login(fresh,'new-quick');
+  const purpose='feedback-aggregate-2027-v1';
+  const p=t.draft(b,{futureUse:purpose,strength:'value',improve:'safety',adminNotice:FEEDBACK_ADMIN_NOTICE_VERSION});
+  assert.equal((await t.request(fresh,'feedback-save',p)).status,403);
+  t.db.exec(await readFile(new URL('../../src/server/feedback/schema-feedback-ux.sql',import.meta.url),'utf8'));
+  t.env.STK_FEEDBACK_UX_SCHEMA_READY='true';
+  assert.equal((await t.request(fresh,'feedback-save',p)).status,403);
+  t.env.STK_FEEDBACK_UX_POLICY_APPROVED=purpose;
+  assert.equal((await t.request(fresh,'feedback-save',{...p,futureUse:'incorrect'})).status,422);
+  assert.equal((await t.request(fresh,'feedback-save',{...p,strength:'course'})).status,422);
+  assert.equal((await t.request(fresh,'feedback-save',p)).status,200);
+  assert.equal((await t.request(fresh,'feedback-save',p)).status,200);
+  const r=(await(await t.request(fresh,'feedback-mine')).json()).feedback[0];
+  assert.equal(r.futureUse,purpose);assert.equal(r.strength,'value');assert.equal(r.improve,'safety');
+  assert.equal((await(await t.request(fresh,'feedback-export')).json()).feedback[0].futureUse,purpose);
+  const legacy=(await(await t.request(old,'feedback-mine')).json()).feedback[0];assert.equal(legacy.futureUse,null);
+  assert.equal((await t.request(old,'feedback-save',t.draft(a,{revision:legacy.revision,generation:legacy.generation,futureUse:purpose,strength:'value',improve:'safety'}))).status,409);
+  assert.equal((await t.request(fresh,'feedback-save',t.draft(b,{revision:r.revision,generation:r.generation}))).status,409);
+  t.setNow(t.now+600);
+  const edit=t.draft(b,{revision:r.revision,generation:r.generation,futureUse:purpose,strength:null,improve:'organization'});
+  assert.equal((await t.request(fresh,'feedback-save',edit)).status,200);
+  const adminData=await(await admin(t,{now:t.now+600})).json();assert.equal(adminData.summary.active,2);assert.equal(adminData.summary.detailed,2);assert(adminData.entries.some(x=>x.improve==='organization'));
+  assert.throws(()=>t.db.exec("UPDATE feedback_entry SET future_use=NULL WHERE future_use IS NOT NULL"),/immutable/);
+  const e=(await(await t.request(fresh,'feedback-mine')).json()).feedback[0];assert.equal(e.expiresAt,r.expiresAt);
+  t.env.STK_FEEDBACK_UX_POLICY_APPROVED='';
+  assert.equal((await t.request(fresh,'feedback-save',{...edit,revision:e.revision})).status,403);
+  assert.equal((await t.request(fresh,'feedback-withdraw',{context:b,edition:e.edition,generation:e.generation,revision:e.revision})).status,200);
+  assert.equal((await(await admin(t)).json()).summary.active,1);
+ }finally{t.db.close()}
+});

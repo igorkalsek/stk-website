@@ -1,12 +1,16 @@
 export const FEEDBACK_POLICY_VERSION='feedback-2027-v2';
 export const FEEDBACK_ADMIN_NOTICE_VERSION='feedback-admin-2027-v1';
+export const FEEDBACK_FUTURE_USE_VERSION='feedback-aggregate-2027-v1';
+export const FEEDBACK_NEW_TOPICS=['value','organization','route','safety','support','communication','experience','race_services'] as const;
+export type NewTopic=typeof FEEDBACK_NEW_TOPICS[number];
 export const FEEDBACK_METHOD_VERSION='bands-2027-v1';
 export const FEEDBACK_ANSWERS=['yes','qualified','no'] as const;
 export const FEEDBACK_TOPICS=['course','markings','aid','atmosphere','access','info'] as const;
 export type Answer=typeof FEEDBACK_ANSWERS[number];
-export type Topic=typeof FEEDBACK_TOPICS[number];
+export type LegacyTopic=typeof FEEDBACK_TOPICS[number];
+export type Topic=LegacyTopic|NewTopic;
 export type FeedbackIdentity={year:number;row:number;date:string;title:string;place:string;region:string};
-export type FeedbackEntryInput={source:FeedbackIdentity;edition:string;snapshotVersion:string;course:string|null;answer:Answer;strength:Topic|null;improve:Topic|null;policyVersion:typeof FEEDBACK_POLICY_VERSION;declaration:true;consent:true;revision:number;generation:string|null;createEpoch:number;adminNotice?:typeof FEEDBACK_ADMIN_NOTICE_VERSION};
+export type FeedbackEntryInput={source:FeedbackIdentity;edition:string;snapshotVersion:string;course:string|null;answer:Answer;strength:Topic|null;improve:Topic|null;policyVersion:typeof FEEDBACK_POLICY_VERSION;declaration:true;consent:true;revision:number;generation:string|null;createEpoch:number;adminNotice?:typeof FEEDBACK_ADMIN_NOTICE_VERSION;futureUse?:typeof FEEDBACK_FUTURE_USE_VERSION};
 export type FeedbackWithdrawal={edition:string;revision:number;generation:string};
 const exact=(v:unknown,keys:string[]):Record<string,unknown>|null=>{
  if(!v||typeof v!=='object'||Array.isArray(v))return null;
@@ -14,7 +18,9 @@ const exact=(v:unknown,keys:string[]):Record<string,unknown>|null=>{
 };
 export const isFeedbackId=(x:unknown):x is string=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(x);
 export const isAnswer=(x:unknown):x is Answer=>typeof x==='string'&&(FEEDBACK_ANSWERS as readonly string[]).includes(x);
-export const isTopic=(x:unknown):x is Topic=>typeof x==='string'&&(FEEDBACK_TOPICS as readonly string[]).includes(x);
+export const isLegacyTopic=(x:unknown):x is LegacyTopic=>typeof x==='string'&&(FEEDBACK_TOPICS as readonly string[]).includes(x);
+export const isNewTopic=(x:unknown):x is NewTopic=>typeof x==='string'&&(FEEDBACK_NEW_TOPICS as readonly string[]).includes(x);
+export const isTopic=(x:unknown):x is Topic=>isLegacyTopic(x)||isNewTopic(x);
 export const rev=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=0&&x<Number.MAX_SAFE_INTEGER;
 export function parseFeedbackIdentity(v:unknown):FeedbackIdentity|null{
  const x=exact(v,['year','row','date','title','place','region']);
@@ -25,9 +31,12 @@ export function parseFeedbackIdentity(v:unknown):FeedbackIdentity|null{
 export function parseFeedbackEntry(v:unknown):FeedbackEntryInput|null{
  const fields=['source','edition','snapshotVersion','course','answer','strength','improve','policyVersion','declaration','consent','revision','generation','createEpoch'];
  const hasNotice=!!v&&typeof v==='object'&&Object.hasOwn(v,'adminNotice');
- const x=exact(v,hasNotice?[...fields,'adminNotice']:fields);
+ const hasFuture=!!v&&typeof v==='object'&&Object.hasOwn(v,'futureUse');
+ const x=exact(v,[...fields,...(hasNotice?['adminNotice']:[]),...(hasFuture?['futureUse']:[])]);
+ if(hasFuture&&x?.futureUse!==FEEDBACK_FUTURE_USE_VERSION)return null;
+ const topicCheck=hasFuture?isNewTopic:isLegacyTopic;
  if(hasNotice&&(x?.adminNotice!==FEEDBACK_ADMIN_NOTICE_VERSION||x.revision!==0))return null;
- if(!x||!parseFeedbackIdentity(x.source)||!isFeedbackId(x.edition)||!isFeedbackId(x.snapshotVersion)||!(x.course===null||isFeedbackId(x.course))||!isAnswer(x.answer)||!(x.strength===null||isTopic(x.strength))||!(x.improve===null||isTopic(x.improve))||x.policyVersion!==FEEDBACK_POLICY_VERSION||x.declaration!==true||x.consent!==true||!rev(x.revision)||!rev(x.createEpoch)||(x.revision===0?x.generation!==null:!isFeedbackId(x.generation)))return null;
+ if(!x||!parseFeedbackIdentity(x.source)||!isFeedbackId(x.edition)||!isFeedbackId(x.snapshotVersion)||!(x.course===null||isFeedbackId(x.course))||!isAnswer(x.answer)||!(x.strength===null||topicCheck(x.strength))||!(x.improve===null||topicCheck(x.improve))||x.policyVersion!==FEEDBACK_POLICY_VERSION||x.declaration!==true||x.consent!==true||!rev(x.revision)||!rev(x.createEpoch)||(x.revision===0?x.generation!==null:!isFeedbackId(x.generation)))return null;
  return x as FeedbackEntryInput;
 }
 export function parseFeedbackWithdrawal(v:unknown):FeedbackWithdrawal|null{
@@ -57,7 +66,7 @@ export function parseFeedbackSummary(v:unknown):FeedbackSummary|null{
  if(!v||typeof v!=='object'||Array.isArray(v))return null;
  const x=v as Record<string,unknown>;
  if(x.stage!=='published'||!Object.keys(x).every(k=>['stage','sampleBand','recommendBand','participation','strength','improve'].includes(k))||!(SAMPLE_BANDS as readonly unknown[]).includes(x.sampleBand)||typeof x.recommendBand!=='string'||!['0–9','10–19','20–29','30–39','40–49','50–59','60–69','70–79','80–89','90–99'].includes(x.recommendBand)||x.participation!=='self')return null;
- if((Object.hasOwn(x,'strength')&&!isTopic(x.strength))||(Object.hasOwn(x,'improve')&&!isTopic(x.improve)))return null;
+ if((Object.hasOwn(x,'strength')&&!isLegacyTopic(x.strength))||(Object.hasOwn(x,'improve')&&!isLegacyTopic(x.improve)))return null;
  return x as FeedbackSummary;
 }
 

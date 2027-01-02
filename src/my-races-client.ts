@@ -1,5 +1,5 @@
 import {availablePersonalRecommendations} from './utils-season-planner.js';
-import {completedFeedbackLink,refreshCompletedFeedbackPrompts,setFeedbackContextSurface} from './feedback/discovery.js';
+import {completedFeedbackLink,refreshCompletedFeedbackPrompts,setFeedbackContextSurface,setPendingFeedbackCandidates} from './feedback/discovery.js';
 import { recommendationDay, automaticCourseDistances, unavailableForAutomaticPlan } from './utils-race-recommendation.js';
 import {openSmartPreferences,saveSmartPreferences,readSmartPreferences,type PreferenceContext} from './account/smart-preferences-client.js';
 import {preferenceGroupCount,preferenceMatchDistance,unmatchedPreferenceGroups,mergeMissingPreferences,suggestRaceHabit} from './utils-smart-race-preferences.js';
@@ -1170,6 +1170,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
   const selectedYear = getPublicYearFromSearchParams(new URLSearchParams(typeof window === 'undefined' ? '' : window.location?.search ?? ''), todayIso);
   const storage = getStorage();
   const initialSaved = readSavedRaces(storage);
+  setPendingFeedbackCandidates([]);
   const statsMount = root.querySelector<HTMLElement>('[data-my-races-stats]');
   const premiumNext=root.querySelector<HTMLElement>('[data-mr-premium-next]');
   const seasonOverview=root.querySelector<HTMLElement>('[data-mr-season-overview]');
@@ -1461,6 +1462,7 @@ export const initMyRacesPage = async (root = document, refreshWatch = false) => 
 
   const render = () => {
     if (!isCurrentRender() || (guided&&root.querySelector('dialog[data-past-race-picker][open]'))) return;
+    setPendingFeedbackCandidates(requiredYears.every(y=>payloads[y]!==undefined&&!failedMasterYears.has(y))?resolved.filter(x=>x.savedRace.status==='completed').map(x=>getVerifiedCompletedEvent(x,todayIso)).filter((x):x is PublicRaceEvent=>!!x):[]);
     const active = document.activeElement as HTMLElement | null;
     const activeCard = active?.closest<HTMLElement>('[data-key]');
     const activeInPicker = active?.closest('[data-past-race-picker]');

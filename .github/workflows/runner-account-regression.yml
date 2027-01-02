@@ -58,13 +58,15 @@ jobs:
         env:
           PUBLIC_STK_FEEDBACK_ENABLED: 'true'
           PUBLIC_STK_FEEDBACK_OWNER_ENABLED: 'true'
-          PUBLIC_STK_FEEDBACK_ELIGIBLE_KEYS: '2026:257,2027:85'
+          PUBLIC_STK_FEEDBACK_ELIGIBLE_KEYS: '2026:111,2026:257,2027:85'
           PUBLIC_STK_GUIDED_DEFAULT: 'true'
         run: npm run build
       - name: Isolated feedback browser regressions (SL/EN, mobile and desktop)
         run: |
           node tests/account/feedback.browser.mjs
           node tests/account/feedback-guest-mode.browser.mjs
+          node tests/account/feedback-ux.browser.mjs
+          node tests/account/feedback-profile-gap.browser.mjs
 
       - name: Build owner-only feedback candidate (public acquisition OFF)
         env:

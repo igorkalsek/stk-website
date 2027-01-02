@@ -12,18 +12,19 @@ export async function feedbackAdminRead(env:PublicAccountEnv,offset:number,now:n
  if(!db||env.STK_FEEDBACK_STORAGE_READY!=='true'||env.STK_FEEDBACK_ADMIN_SCHEMA_READY!=='true'||env.STK_FEEDBACK_ADMIN_POLICY_APPROVED!==FEEDBACK_ADMIN_NOTICE_VERSION)throw Error('admin unavailable');
  // All reads are private and bounded. Old feedback has no notice marker: never join a name/reference.
  // No raw IDs, contact data, session material, personal times, IP, or other account information.
+ const quick=env.STK_FEEDBACK_UX_SCHEMA_READY==='true';
  const entries=await db.prepare(`SELECT json_group_array(json_object(
  'edition',edition,'year',year,'row',row,'title',title,'date',date,'displayName',displayName,'accountRef',accountRef,
  'answer',answer,'strength',strength,'improve',improve,'state',state,'createdAt',createdAt,'updatedAt',updatedAt,'expiresAt',expiresAt,'revision',revision)) rows FROM (
  SELECT f.edition_uid edition,s.year year,s.master_row row,s.title title,s.event_date date,
  CASE WHEN f.admin_notice=? AND a.policy_version=? THEN p.display_name ELSE NULL END displayName,
  CASE WHEN f.admin_notice=? AND a.policy_version=? THEN substr(a.account_id,1,8) ELSE '' END accountRef,
- f.answer answer,f.strength strength,f.improve improve,CASE WHEN e.current_snapshot IS NOT f.snapshot_version THEN 'archived' ELSE f.state END state,
+ f.answer answer,${quick?'COALESCE(f.strength_detail,f.strength)':'f.strength'} strength,${quick?'COALESCE(f.improve_detail,f.improve)':'f.improve'} improve,CASE WHEN e.current_snapshot IS NOT f.snapshot_version THEN 'archived' ELSE f.state END state,
  f.created_at createdAt,f.updated_at updatedAt,f.expires_at expiresAt,f.revision revision
  FROM feedback_entry f JOIN feedback_snapshot s ON s.edition_uid=f.edition_uid AND s.snapshot_version=f.snapshot_version
  JOIN feedback_edition e ON e.edition_uid=f.edition_uid JOIN runner_accounts a ON a.account_id=f.account_id LEFT JOIN runner_profiles p ON p.account_id=f.account_id
  WHERE f.expires_at>? ORDER BY f.created_at DESC,f.edition_uid,f.account_id LIMIT 51 OFFSET ?)`).bind(FEEDBACK_ADMIN_NOTICE_VERSION,PUBLIC_POLICY_VERSION,FEEDBACK_ADMIN_NOTICE_VERSION,PUBLIC_POLICY_VERSION,now,offset).first<{rows:string}>();
- const summaryRow=await db.prepare("SELECT COUNT(*) active,COALESCE(SUM(state='accepted'),0) accepted,COALESCE(SUM(state='hold'),0) hold,COALESCE(SUM(state='rejected'),0) rejected FROM feedback_entry WHERE expires_at>?").bind(now).first<Record<string,number>>();
+ const summaryRow=await db.prepare(`SELECT COUNT(*) active,COALESCE(SUM(state='accepted'),0) accepted,COALESCE(SUM(state='hold'),0) hold,COALESCE(SUM(state='rejected'),0) rejected${quick?",COALESCE(SUM(strength IS NOT NULL OR improve IS NOT NULL OR strength_detail IS NOT NULL OR improve_detail IS NOT NULL),0) detailed":''} FROM feedback_entry WHERE expires_at>?`).bind(now).first<Record<string,number>>();
  const open=(await new FeedbackStore(db,env.STK_FEEDBACK_COLLECT==='true'&&env.STK_FEEDBACK_POLICY_APPROVED===FEEDBACK_POLICY_VERSION,false).discovery(now)).items.length;
  if(!entries||!summaryRow||!Object.values(summaryRow).every(count)||summaryRow.active!==summaryRow.accepted+summaryRow.hold+summaryRow.rejected)throw Error('invalid summary');
  const rows=JSON.parse(entries.rows||'[]') as Record<string,unknown>[];

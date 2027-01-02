@@ -90,12 +90,44 @@ export function feedbackContextLink(event:PublicRaceEvent|null,lang:'sl'|'en',pa
  url.searchParams.set('feedback','1');url.hash='race-feedback';
  const href=url.pathname+url.search+url.hash;
  const css=placement==='finder'?'button button-small button-primary search-detail-cta':placement==='confirmation'?'button button-small button-primary feedback-context-confirmation':'feedback-completed-link';
- return '<a hidden class="'+css+'" data-feedback-context="'+escape(JSON.stringify(identity))+'" data-feedback-placement="'+placement+'" data-feedback-lang="'+lang+'" data-feedback-href="'+escape(href)+'"'+(placement==='completed'?' data-feedback-completed="'+escape(JSON.stringify(identity))+'"':'')+' href="'+escape(href)+'">'+(lang==='en'?'Share your experience (private) →':'Delite svojo izkušnjo (zasebno) →')+'</a>';
+ return '<a hidden class="'+css+'" data-feedback-context="'+escape(JSON.stringify(identity))+'" data-feedback-placement="'+placement+'" data-feedback-lang="'+lang+'" data-feedback-href="'+escape(href)+'"'+(placement==='completed'?' data-feedback-completed="'+escape(JSON.stringify(identity))+'"':'')+' href="'+escape(href)+'">'+(lang==='en'?'Share your experience →':'Delite svojo izkušnjo →')+'</a>';
 }
 export const completedFeedbackLink=feedbackContextLink;
 export function setFeedbackContextSurface(root:HTMLElement,event:PublicRaceEvent|null,lang:'sl'|'en',path:string,escape:(s:string)=>string){
  root.innerHTML=feedbackContextLink(event,lang,path,escape,'confirmation');refreshCompletedFeedbackPrompts();
  if(root.firstElementChild&&hasRunnerSessionHint()&&!guestOverride()&&ownership&&ownership.validUntil<=epoch())void import('./client.js').then(m=>m.refreshContextualOwnerState());
+}
+// The personal invitation is derived from verified completed races across
+// loaded years and the existing owner inventory. Never guess when either is unknown.
+let pendingContext='',pendingCandidates:FeedbackIdentity[]=[];
+const pendingSignatures=new WeakMap<HTMLElement,string>();
+export function setPendingFeedbackCandidates(events:PublicRaceEvent[]){
+ const account=getRunnerAccount();
+ pendingContext=account.mode==='account'?account.context:'';
+ const parsed=events.map(e=>parseFeedbackIdentity(feedbackIdentity(e))).filter((x):x is FeedbackIdentity=>!!x);
+ pendingCandidates=[...new Map(parsed.map(x=>[feedbackIdentityKey(x),x])).values()].sort((a,b)=>b.date.localeCompare(a.date)||a.row-b.row);
+ refreshCompletedFeedbackPrompts();
+}
+function renderPendingCard(d:Discovery){
+ const host=document.querySelector<HTMLElement>('[data-feedback-pending]');
+ if(!host)return;
+ const account=getRunnerAccount(),en=host.dataset.feedbackLanguage==='en';
+ const keys=new Set(d.validUntil>epoch()?d.items.map(feedbackIdentityKey):[]);
+ const confirmation=document.querySelector('[data-feedback-placement=confirmation]:not([hidden])');
+ const matches=!confirmation&&account.mode==='account'&&account.context===pendingContext&&hasRunnerSessionHint()&&!guestOverride()?pendingCandidates.filter(id=>keys.has(feedbackIdentityKey(id))&&promptState(id)==='invite'):[];
+ host.hidden=matches.length===0;
+ if(!matches.length){host.replaceChildren();pendingSignatures.delete(host);return;}
+ const signature=JSON.stringify(matches.map(feedbackIdentityKey));
+ if(pendingSignatures.get(host)===signature)return;
+ pendingSignatures.set(host,signature);
+ const heading=document.createElement('h2');heading.textContent=en?'Your races, your experience':'Vaši teki, vaše izkušnje';
+ const p=document.createElement('p'),n=matches.length;
+ p.textContent=en?`You have ${n} completed ${n===1?'race':'races'} awaiting feedback. Help improve future races in a few taps.`:
+ n===1?'Za en opravljen tek še niste delili mnenja. Pomagajte izboljšati prihodnje prireditve.':`Za ${n} ${n===2?'opravljena teka':n===3||n===4?'opravljene teke':'opravljenih tekov'} še niste delili mnenja. Pomagajte izboljšati prihodnje prireditve.`;
+ const copy=document.createElement('div');copy.append(heading,p);
+ const button=document.createElement('button');button.type='button';button.className='button button-primary button-small';button.textContent=en?'Share feedback':'Delite izkušnje';
+ button.onclick=async()=>{if(button.disabled||promptState(matches[0])!=='invite')return;button.disabled=true;try{await (await import('./client.js')).openPendingFeedback(en?'en':'sl',matches[0]);}finally{button.disabled=false;}};
+ host.replaceChildren(copy,button);observeFeedbackPrompt(button,true);
 }
 let completedWatch=false;
 function refreshContextLinks(d:Discovery){
@@ -113,7 +145,7 @@ function refreshContextLinks(d:Discovery){
    const explicit=where==='finder';
    const ownerLink=(en?'/en/my-races/':'/moji-teki/')+'?year='+id.year+'&view=season#my-feedback';
    let label='',href=a.dataset.feedbackHref||'';
-   if(open&&mode==='invite')label=where==='confirmation'?(en?'Would you recommend it? Share feedback':'Bi ta tek priporočili? Delite izkušnjo'):where==='results'?(en?'Did you take part? Share feedback':'Ste tekli? Delite izkušnjo'):explicit?(en?'Share feedback':'Delite izkušnjo'):(en?'Share your experience (private) →':'Delite svojo izkušnjo (zasebno) →');
+   if(open&&mode==='invite')label=where==='confirmation'?(en?'Would you recommend it? Share feedback':'Bi ta tek priporočili? Delite izkušnjo'):where==='results'?(en?'Did you take part? Share feedback':'Ste tekli? Delite izkušnjo'):explicit?(en?'Share feedback':'Delite izkušnjo'):(en?'Share your experience →':'Delite svojo izkušnjo →');
    else if(open&&mode==='owned'&&where!=='confirmation')label=en?'Feedback submitted · Edit':'Izkušnja oddana · Uredite';
    else if((mode==='owned'||mode==='managed')&&where==='completed'){label=en?'Feedback submitted · Manage':'Izkušnja oddana · Upravljajte';href='#my-feedback';}
    else if(open&&explicit){label=mode==='managed'?(en?'Feedback submitted':'Izkušnja oddana'):(en?'View runner feedback':'Poglejte izkušnje tekačev');if(mode==='managed')href=ownerLink;else {const neutral=new URL(href,'https://tekaski-koledar.si');neutral.searchParams.delete('feedback');href=neutral.pathname+neutral.search+neutral.hash;}}
@@ -122,6 +154,7 @@ function refreshContextLinks(d:Discovery){
    a.hidden=!label;if(label){a.href=href;a.textContent=label;if(where==='confirmation')shownConfirmation=key;}observeFeedbackPrompt(a,!!label&&mode==='invite'&&open);
   }catch{a.hidden=true;}
  }
+ renderPendingCard(d);
  const ownerHost=document.querySelector<HTMLElement>('[data-feedback-own]');
  document.querySelectorAll<HTMLElement>('[data-feedback-manage-shortcut]').forEach(a=>a.hidden=!ownerHost||ownerHost.hidden||!ownership||getRunnerAccount().mode!=='account'||ownership.context!==getRunnerAccount().context||guestOverride()||!hasRunnerSessionHint()||!ownership.items.some(x=>x.expiresAt>epoch()));
  // Keep actual edit controls unavailable whenever the current public lease is
@@ -132,8 +165,13 @@ export function refreshCompletedFeedbackPrompts(){
  if(typeof document==='undefined')return;
  refreshContextLinks(currentDiscovery());
  if(!feedbackDiscoveryEnabled())return;
- if(!document.querySelector('[data-feedback-context],[data-feedback-owner-edit]'))return;
- if(!completedWatch){completedWatch=true;watchDiscovery(d=>{refreshContextLinks(d);if(d.items.length&&ownership&&ownership.validUntil<=epoch()&&hasRunnerSessionHint()&&!guestOverride()&&document.querySelector('[data-feedback-context]')&&!document.querySelector('dialog.stk-feedback-form[open]'))void import('./client.js').then(m=>m.refreshContextualOwnerState());});window.addEventListener('stk:account-sync-changed',()=>refreshContextLinks(currentDiscovery()));}
+ // An empty personal invitation mount is not a discovery surface. Guest
+ // override/unknown account (and accounts with no completed candidates) must
+ // not add any requests merely because that empty section exists.
+ const account=getRunnerAccount();
+ const pendingEligible=pendingCandidates.length>0&&account.mode==='account'&&account.context===pendingContext&&hasRunnerSessionHint()&&!guestOverride();
+ if(!document.querySelector('[data-feedback-context],[data-feedback-owner-edit]')&&!pendingEligible)return;
+ if(!completedWatch){completedWatch=true;watchDiscovery(d=>{refreshContextLinks(d);if(d.items.length&&ownership&&ownership.validUntil<=epoch()&&hasRunnerSessionHint()&&!guestOverride()&&document.querySelector('[data-feedback-context],[data-feedback-pending]')&&!document.querySelector('dialog.stk-feedback-form[open]'))void import('./client.js').then(m=>m.refreshContextualOwnerState());});window.addEventListener('stk:account-sync-changed',()=>refreshContextLinks(currentDiscovery()));}
  // My races already loads its owner inventory. Only explicit result/discovery
  // lists without that surface need one bounded contextual account read.
  if(!document.querySelector('[data-feedback-own]')&&hasRunnerSessionHint()&&!guestOverride())void import('./client.js').then(m=>m.initFeedbackSurfaces());
