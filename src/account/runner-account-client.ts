@@ -6,13 +6,23 @@ import {createMyRacesBackup} from '../utils-my-races-backup.js';
 import {SAVED_RACE_STATUS_LABELS,readSavedRaces} from '../utils-saved-races.js';
 import {parseImport,parseAccount,previewImport,type AccountView,type ImportData} from './runner-account-contract.js';
 import {runnerCall as call,readyRunnerStorage,refreshRunnerStorage,getRunnerAccount,adoptRunnerAccount,settleRunnerStorage,getGuestStorage,clearGuestOverride,notifyRunnerSessionChanged,type RunnerApi as Api,publicAccountEnabled} from './runner-storage.js';
-import {PUBLIC_POLICY_VERSION,MIN_RUNNER_ACCOUNT_AGE} from './account-public-config.js';
+import {PUBLIC_POLICY_VERSION,MIN_RUNNER_ACCOUNT_AGE,EMAIL_LOGIN_POLICY_VERSION} from './account-public-config.js';
 const elm=<K extends keyof HTMLElementTagNameMap>(tag:K,text?:string,cls?:string)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
 export function initRunnerAccountPreview(root:ParentNode=document){
  const found=root.querySelector<HTMLElement>('[data-runner-account]');if(!found||found.dataset.ready==='true')return;const host:HTMLElement=found;
  host.dataset.ready='true';
  const isPublic=host.dataset.publicAccount==='true',profileEnabled=host.dataset.profileEnabled==='true';if(isPublic&&!publicAccountEnabled){host.hidden=true;return;}
  const en=host.dataset.language==='en',lang=en?'en':'sl';
+ const emailEnabled=isPublic&&host.dataset.emailLogin==='true';
+ let emailToken:string|null=null;
+ const receiveEmailToken=()=>{
+  if(!emailEnabled||!location.hash.startsWith('#stk-email-login='))return false;
+  const token=location.hash.slice('#stk-email-login='.length);
+  emailToken=/^[A-Za-z0-9_-]{43}$/.test(token)?token:null;
+  history.replaceState(null,'',location.pathname+location.search);
+  return !!emailToken;
+ };
+ receiveEmailToken();
  const t=(sl:string,eng:string)=>en?eng:sl;
  const buttons=host.querySelector<HTMLElement>('[data-account-controls]')!,priv=host.querySelector<HTMLElement>('[data-account-private]')!,msg=host.querySelector<HTMLElement>('[data-account-message]')!;
  let view:AccountView|null=null,canDelete=false,busy=false,generation=0,profileOpen=false;let openPreferences=()=>{};
@@ -54,7 +64,7 @@ export function initRunnerAccountPreview(root:ParentNode=document){
  window.addEventListener('stk:saved-races-changed',updateGuestHint);
  function guest(){clear();host.dataset.accountState='guest';host.hidden=false;updateGuestHint();const accountTitle=host.querySelector<HTMLElement>('[data-account-title]');if(accountTitle)accountTitle.textContent=guidedMyRaces()?t('Vaši teki na vseh napravah','Your races on every device'):t('Odklenite celoten Moj STK. Brezplačno.','Unlock all of My STK. Free.');if(description)description.textContent=guidedMyRaces()?t('Teke lahko shranjujete tudi brez računa.','Save races without an account.'):t('Teke lahko shranjujete tudi brez računa. Brezplačen račun vam odpre napredne možnosti.','Save races without an account or unlock advanced features with a free account.');
   buttons.append(button(t('Nadaljujte z Googlom','Continue with Google'),()=>{
-   if(!isPublic){void login();return;}if(priv.querySelector('[data-public-login]'))return;priv.hidden=false;
+   if(!isPublic){void login();return;}if(priv.querySelector('[data-public-login]'))return;priv.querySelector('[data-email-start]')?.remove();priv.hidden=false;
    const panel=elm('div',undefined,'runner-row runner-signup-panel');panel.dataset.publicLogin='true';
    panel.append(elm('h3',t('Brezplačen račun Moj STK','Free My STK account')));
    const makeCheck=(copy:string)=>{const label=elm('label',undefined,'runner-choice'),check=elm('input');check.type='checkbox';label.append(check,document.createTextNode(copy));panel.append(label);return check;};
@@ -64,7 +74,63 @@ export function initRunnerAccountPreview(root:ParentNode=document){
    const target=elm('div');const validation=elm('p',undefined,'runner-note');validation.setAttribute('role','status');
    if(profileEnabled)panel.append(elm('p',t('Googlovo ime uporabimo za zasebni pozdrav, preverjeni e-naslov pa za račun in podporo. Promocijskih sporočil vam ne bomo pošiljali brez izrecne privolitve. Ime in e-naslov za podporo lahko odstranite v nastavitvah.','We use your Google first name for a private greeting and your verified email for account support. No promotional emails without your explicit consent. You can remove your name and support email in settings.'),'runner-note'));
    panel.append(privacy,elm('p',t('Uporaba brez prijave ostaja na voljo. Teke s te naprave lahko prenesete po prijavi, le z vašo potrditvijo.','You can continue without an account. Import races from this device after signing in, only with your confirmation.'),'runner-note'),validation,target,button(t('Nadaljujte','Continue'),()=>{if(!age.checked||!terms.checked){validation.textContent=t('Potrdite starost in seznanitev s pogoji.','Confirm your age and acknowledgement of the terms.');(!age.checked?age:terms).focus();return;}validation.textContent='';void login(true,target);},'runner-primary'),button(t('Prekličite','Cancel'),()=>{panel.remove();priv.hidden=true;buttons.querySelector('button')?.focus();}));priv.append(panel);age.focus();
-  },'runner-primary'));}
+  },'runner-primary'));
+  if(emailEnabled){
+   buttons.append(button(t('Nadaljujte z e-pošto','Continue with email'),()=>showEmailForm(priv,false),'runner-primary'));
+   buttons.append(button(t('Obnovite dostop z obnovitveno kodo','Recover access with a recovery code'),()=>showEmailForm(priv,false,false,true)));
+   if(emailToken)showEmailConfirmation(priv);
+  }
+ }
+
+ const showEmailConfirmation=(container:HTMLElement)=>{
+  container.hidden=false;container.querySelector('[data-email-confirmation]')?.remove();
+  const panel=elm('div',undefined,'runner-row runner-signup-panel');panel.dataset.emailConfirmation='true';
+  panel.append(elm('h3',t('Potrdite prijavo z e-pošto','Confirm email sign-in')),elm('p',t('Povezava je veljavna 10 minut. Potrdite samo, če ste prijavo zahtevali sami.','The link expires in 10 minutes. Confirm only if you requested it yourself.')));
+  panel.append(button(t('Potrdite','Confirm'),async()=>{
+   if(!emailToken)return;lock(true);
+   try{const result=await call('email-finish',{token:emailToken});
+    if(!result.r.ok||!result.v.url||!(['/moji-teki/?account=ready','/en/my-races/?account=ready','/moji-teki/?account=email-changed','/en/my-races/?account=email-changed','/moji-teki/?account=recovered','/en/my-races/?account=recovered'].includes(result.v.url)||/^\/(?:tek|en\/races)\/20\d{2}\/r\d{6}-[a-z0-9-]+\/\?feedback=1#race-feedback$/.test(result.v.url)))throw Error();
+    emailToken=null;clearGuestOverride();notifyRunnerSessionChanged();if(result.v.url.includes('?feedback=1#race-feedback'))try{sessionStorage.removeItem('stk-feedback-return-v1')}catch{}location.assign(result.v.url);
+   }catch{emailToken=null;message(t('Prijavna povezava ni veljavna ali je bila odprta v drugem brskalniku. Zahtevajte novo povezavo.','The link is invalid or was opened in another browser. Request a new link.'));panel.remove();}
+   finally{lock(false);}
+  },'runner-primary'));
+  panel.append(button(t('Prekličite','Cancel'),()=>{emailToken=null;panel.remove();}));
+  container.prepend(panel);
+ };
+ const showEmailForm=(container:HTMLElement,linkExisting:boolean,changeEmail=false,recover=false)=>{
+  if(container.querySelector('[data-email-start]'))return;container.hidden=false;
+  container.querySelector('[data-public-login]')?.remove();
+  const panel=elm('div',undefined,'runner-row runner-signup-panel');panel.dataset.emailStart='true';
+  panel.append(elm('h3',recover?t('Obnovite dostop do računa','Recover your account'):changeEmail?t('Spremenite prijavni e-naslov','Change sign-in email'):linkExisting?t('Povežite prijavo z e-pošto','Link email sign-in'):t('Prijava brez gesla','Passwordless sign-in')));
+  panel.append(elm('p',recover?t('Vnesite shranjeno obnovitveno kodo in nov e-naslov, do katerega imate dostop. Ko potrdite povezavo, bomo ohranili vaš račun in teke ter preklicali prejšnje seje. Koda je namenjena enkratni uporabi.','Enter your saved recovery code and a new email address you control. Confirm the link to keep your account and races and revoke previous sessions. The recovery code is single-use.'):changeEmail?t('Na novi e-naslov pošljemo povezavo. Potrebna je sveža prijava s starim naslovom. Po potrditvi stari naslov ne bo več veljal in druge seje bodo preklicane.','We send a link to the new address. A recent sign-in using the old email is required. After confirmation the old email stops working, and other sessions are revoked.'):linkExisting?t('Povežite naslov z obstoječim računom. Vsi vaši teki ostanejo. Za povezavo je potrebna sveža prijava z Googlom.','Link an email address to your existing account. All your races stay. A recent Google sign-in is required.'):t('Na e-naslov vam pošljemo enkratno prijavno povezavo. Če že uporabljate Moj STK z Googlom, najprej povežite e-pošto v nastavitvah obstoječega računa. Po prijavi lahko pripravite varnostno obnovitveno kodo. Če izgubite dostop do predala in kode, prijave ne moremo ponastaviti prek podpore.','We will send a one-time sign-in link. If you already use My STK with Google, link your email in your existing account settings first. After signing in you can create a recovery code. If you lose your mailbox and code, support cannot reset access.')));
+  const label=elm('label',t('E-poštni naslov','Email address'));const input=elm('input');input.type='email';input.autocomplete='email';input.required=true;input.maxLength=254;label.append(input);panel.append(label);
+  const recoveryInput=recover?elm('input'):null;
+  if(recoveryInput){const recoveryLabel=elm('label',t('Obnovitvena koda','Recovery code'));recoveryInput.type='password';recoveryInput.autocomplete='off';recoveryInput.required=true;recoveryInput.maxLength=43;recoveryInput.pattern='[A-Za-z0-9_\\-]{43}';recoveryLabel.append(recoveryInput);panel.append(recoveryLabel);}
+  const check=(copy:string)=>{const label=elm('label',undefined,'runner-choice'),input=elm('input');input.type='checkbox';label.append(input,document.createTextNode(copy));panel.append(label);return input;};
+  const age=check(t('Star/a sem vsaj 16 let.','I am at least 16 years old.'));
+  const terms=check(t('Poznam pogoje uporabe in politiko zasebnosti.','I have read the terms of use and privacy notice.'));
+  const ack=linkExisting||changeEmail||recover?null:check(t('Nimam obstoječega računa Moj STK z Googlom ali pa sem e-pošto že povezal/a.','I do not have an existing Google-based My STK account, or I already linked my email.'));
+  const privacy=elm('p',undefined,'runner-note'),a=elm('a',t('Pogoji','Terms')),p=elm('a',t('Zasebnost','Privacy'));a.href=en?'/en/terms-of-use/':'/pogoji-uporabe/';p.href='/o-projektu-in-zasebnost/#moj-stk-zasebnost';privacy.append(a,document.createTextNode(' · '),p);panel.append(privacy);
+  const status=elm('p',undefined,'runner-note');status.setAttribute('role','status');const target=elm('div');panel.append(status,target);
+  panel.append(button(t('Pošljite prijavno povezavo','Send sign-in link'),async()=>{
+   if(!input.checkValidity()||recoveryInput&&!recoveryInput.checkValidity()||!age.checked||!terms.checked||(ack&&!ack.checked)){input.reportValidity();recoveryInput?.reportValidity();status.textContent=t('Vnesite e-naslov in potrdite zahtevane pogoje.','Enter an email address and confirm the requirements.');return;}
+   lock(true);try{
+    const returnPath=en?'/en/my-races/':'/moji-teki/';
+    let feedbackReturn:string|undefined;
+    if(!linkExisting&&!changeEmail)try{const x=JSON.parse(sessionStorage.getItem('stk-feedback-return-v1')||'null');if(x&&typeof x.at==='number'&&Date.now()-x.at>=0&&Date.now()-x.at<1800000&&typeof x.path==='string'&&/^\/(?:tek|en\/races)\/20\d{2}\/r\d{6}-[a-z0-9-]+\/$/.test(x.path)&&x.path.length<=300)feedbackReturn=x.path;}catch{}
+    const {r,v}=await call('email-start',{email:input.value,emailPolicyVersion:EMAIL_LOGIN_POLICY_VERSION,linkExisting,...(changeEmail?{changeEmail:true}:{}),...(recover&&recoveryInput?{recoveryCode:recoveryInput.value.trim()}:{}),...(linkExisting||changeEmail||recover?{}:{acknowledgeNew:true}),...(feedbackReturn?{feedbackReturn}:{}),returnPath,ageConfirmed:true,termsAccepted:true,policyVersion:PUBLIC_POLICY_VERSION,turnstileToken:await challenge(target)});
+    if(v.code==='fresh_email_required'){status.textContent=t('Za spremembo se odjavite in ponovno prijavite s starim e-naslovom.','Sign out and sign in again with your old email before changing it.');return;}
+    if(v.code==='fresh_google_required'){status.textContent=t('Za povezovanje se odjavite in ponovno prijavite z Googlom.','Sign out and sign in again with Google to link your email.');return;}
+    if(!r.ok)throw Error();
+    input.value='';if(recoveryInput)recoveryInput.value='';status.textContent=t('Če je zahteva sprejeta, boste prejeli povezavo. Odprite jo v istem brskalniku ali jo kopirajte in prilepite spodaj. V ta zavihek se vrnite, da ohranite nedokončan načrt.','If the request is accepted, you will receive a link. Open it in the same browser, or copy and paste the link below. Return to this tab to keep your unfinished plan.');
+    if(guidedMyRaces())try{sessionStorage.setItem('stk-guided-auth-return',JSON.stringify({time:Date.now(),path:returnPath,year:new URLSearchParams(location.search).get('year')}));}catch{}
+    if(!panel.querySelector('[data-email-paste]')){const paste=elm('input');paste.dataset.emailPaste='true';paste.autocomplete='off';paste.type='password';paste.placeholder=t('Prilepite prijavno povezavo','Paste the sign-in link');panel.append(paste,button(t('Uporabite povezavo','Use link'),()=>{
+     try{const u=new URL(paste.value.trim());if(u.origin!==location.origin||!['/moji-teki/','/en/my-races/'].includes(u.pathname)||!/^#stk-email-login=[A-Za-z0-9_-]{43}$/.test(u.hash))throw Error();emailToken=u.hash.slice('#stk-email-login='.length);paste.value='';showEmailConfirmation(container);}catch{status.textContent=t('Povezava ni veljavna.','Invalid link.');}
+    }));}
+   }catch{status.textContent=t('Prijava trenutno ni dosegljiva. Poskusite znova.','Sign-in is unavailable. Try again.');}finally{lock(false);}
+  },'runner-primary'),button(t('Prekličite','Cancel'),()=>panel.remove()));
+  container.append(panel);input.focus();
+ };
 
  const accept=(v:Api)=>{adoptRunnerAccount(v);view=getRunnerAccount().view;canDelete=getRunnerAccount().canDelete;};
  async function load(announce=false){const mine=++generation;try{await readyRunnerStorage();if(announce)await refreshRunnerStorage();if(mine!==generation)return;const state=getRunnerAccount();if(state.mode==='guest'){guest();if(announce)message(t('Račun ni prijavljen.','Not signed in.'));return;}if(state.mode!=='account'||!state.view)throw Error();view=state.view;canDelete=state.canDelete;render();if(announce){const p=priv.querySelector<HTMLDetailsElement>('[data-account-profile-settings]');const panel=p?.querySelector<HTMLElement>('[data-profile-panel]');if(p?.open&&panel)await mountProfile(panel);message(t('Stanje računa je osveženo.','Account is refreshed.'));}}catch{if(mine!==generation)return;clear();host.dataset.accountState='unavailable';host.hidden=false;buttons.append(button(t('Poskusite znova','Try again'),()=>location.reload()));message(t('Račun trenutno ni dosegljiv. Lokalni podatki ostanejo na napravi.','Account currently unavailable. Local data remains on this device.'));}}
@@ -72,7 +138,7 @@ export function initRunnerAccountPreview(root:ParentNode=document){
  async function exportData(){if(!view||busy)return;lock(true);const requested=getRunnerAccount().context,gen=generation;try{
   if(!requested||!await settleRunnerStorage()||getRunnerAccount().context!==requested)throw Error();
   const {r,v}=await call('export');if(!r.ok||!v.ok||v.context!==requested||generation!==gen||getRunnerAccount().context!==requested||!Array.isArray(v.races)||!Array.isArray(v.snapshots)||profileEnabled&&!v.profile||v.feedback!==undefined&&!Array.isArray(v.feedback))throw Error();
-  const data={kind:'stk-my-races-backup',version:1,exportedAt:new Date().toISOString(),savedRaces:{version:2,races:v.races},completedSnapshots:{version:1,snapshots:v.snapshots},...(v.profile?{accountProfile:v.profile}:{}),...(v.feedback?{feedback:v.feedback,feedbackImportAllowed:false}:{})};
+  const data={kind:'stk-my-races-backup',version:1,exportedAt:new Date().toISOString(),savedRaces:{version:2,races:v.races},completedSnapshots:{version:1,snapshots:v.snapshots},...(v.profile?{accountProfile:v.profile}:{}),...(typeof v.emailLogin==='boolean'?{emailLogin:v.emailLogin}:{}),...(v.feedback?{feedback:v.feedback,feedbackImportAllowed:false}:{})};
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=elm('a');a.href=url;a.download='stk-moj-racun-izvoz.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);message(t('Izvoz je pripravljen. Hranite ga zasebno.','Export prepared. Keep it private.'));
  }catch{message(t('Izvoz računa trenutno ni dosegljiv ali se je račun spremenil. Poskusite znova.','Account export unavailable or the account changed. Try again.'));}finally{lock(false);}}
 
@@ -129,6 +195,10 @@ export function initRunnerAccountPreview(root:ParentNode=document){
    const status=elm('p');status.setAttribute('role','status');
    const save=button(t('Shranite nastavitve','Save preferences'),async()=>{if(busy)return;lock(true);try{const preferences=parseProfilePreferences({version:1,distanceBuckets:distance(),surfaceCategories:surface(),regions:regions(),familyFriendly:family.checked,active:true});if(!preferences)throw Error();const newName=parseRunnerDisplayName(nameInput.value);if(newName===undefined){status.textContent=t('Vnesite ime ali vzdevek (do 40 znakov).','Enter a name or nickname (up to 40 characters).');return;}const choices=contacts.read();
       const requireEmail=!profile.email&&(choices.alerts||choices.news);
+      if(requireEmail&&emailEnabled){const statusResult=await call('email-status');if(statusResult.r.ok&&statusResult.v.emailLogin===true){
+       status.textContent=t('Obvestila še niso aktivna. Nastavitev kontaktnega naslova za račune z e-poštno prijavo bo dodana ločeno. Druge želje shranite brez izbire obvestil.','Notifications are not active yet. Contact email setup for email sign-in accounts will be added separately. Save other preferences without selecting notifications.');
+       return;
+      }}
       const result=await call('profile',{context,revision:profile.revision,preferences,contact:requireEmail?{alerts:false,news:false}:choices,contactPolicy:PROFILE_CONSENT_VERSION,displayName:newName});if(!result.r.ok){if(result.r.status===409){if(panel.isConnected){await mountProfile(panel);message(t('Nastavitve so se spremenile na drugi napravi. Osvežene so; ponovno izberite in shranite spremembo.','Preferences changed on another device. They are refreshed; select and save again.'));}return;}throw Error();}
       if(requireEmail){displayName=newName;updateIdentity();lock(false);void login(true,target,choices);return;}
       if(panel.isConnected){await mountProfile(panel);window.dispatchEvent(new Event('stk:preferences-saved'));message(t('Nastavitve so shranjene.','Preferences saved.'));}
@@ -137,7 +207,7 @@ export function initRunnerAccountPreview(root:ParentNode=document){
    panel.append(save,link,status);
   }catch{if(panel.isConnected&&profileLoads.get(panel)===load)panel.replaceChildren(elm('p',t('Nastavitve trenutno niso dosegljive.','Preferences temporarily unavailable.')),button(t('Poskusite znova','Try again'),()=>void mountProfile(panel)));}
  }
- function render(){if(!view)return;const existingSettings=priv.querySelector<HTMLDetailsElement>('[data-account-profile-settings]');const wasOpen=!!priv.querySelector<HTMLDetailsElement>('details[data-account-management]')?.open;host.dataset.accountState='member';host.hidden=false;if(localHint)localHint.hidden=true;
+ function render(){if(!view)return;if(emailEnabled&&emailToken)profileOpen=true;const existingSettings=priv.querySelector<HTMLDetailsElement>('[data-account-profile-settings]');const wasOpen=!!priv.querySelector<HTMLDetailsElement>('details[data-account-management]')?.open;host.dataset.accountState='member';host.hidden=false;if(localHint)localHint.hidden=true;
   const trigger=button(t('Profil','Profile'),()=>{profileOpen=!profileOpen;priv.hidden=!profileOpen;trigger.setAttribute('aria-expanded',String(profileOpen));},'runner-profile-trigger');
   trigger.setAttribute('aria-controls','runner-account-settings');trigger.setAttribute('aria-expanded',String(profileOpen));trigger.setAttribute('aria-label',t('Nastavitve profila','Profile settings'));
   const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','1.7');icon.setAttribute('aria-hidden','true');
@@ -148,13 +218,35 @@ export function initRunnerAccountPreview(root:ParentNode=document){
   const actions=elm('div',undefined,'runner-inline-actions');actions.append(button(t('Prenos s te naprave','Import from this device'),()=>{const v=getRunnerAccount();if(v.dirty||v.blocked){message(t('Počakajte na sinhronizacijo.','Wait for sync.'));return;}view=v.view;importPreview();},'runner-primary'));priv.append(actions);
   if(profileEnabled&&existingSettings){priv.append(existingSettings);}else if(profileEnabled){const settings=elm('details',undefined,'runner-management');settings.dataset.accountProfileSettings='true';settings.append(elm('summary',t('Moje želje in obvestila','My preferences and updates')));const panel=elm('div',undefined,'runner-row');panel.dataset.profilePanel='true';settings.append(panel);settings.addEventListener('toggle',()=>{if(settings.open&&!busy)void mountProfile(panel);});priv.append(settings);}
   const management=elm('details',undefined,'runner-management');management.dataset.accountManagement='true';management.open=wasOpen;management.append(elm('summary',t('Upravljanje računa','Manage account')),elm('p',t('Gostujoči seznam ostaja ločen. Nedokončani predlog načrtovalnika je le v trenutnem zavihku.','Your guest list stays separate. Unfinished planner suggestions stay in this tab.'),'runner-note'));
-  const more=elm('div',undefined,'runner-actions');more.append(button(t('Osvežite račun','Refresh account'),()=>void load(true)),button(t('Izvozite račun','Export account'),()=>{view=getRunnerAccount().view;exportData();}),button(t('Izbrišite račun','Delete account'),()=>{view=getRunnerAccount().view;canDelete=getRunnerAccount().canDelete;deletePrompt();},'runner-danger'));management.append(more);const legal=elm('p',undefined,'runner-note');const privacy=elm('a',t('Zasebnost','Privacy'));privacy.href='/o-projektu-in-zasebnost/#moj-stk-zasebnost';const terms=elm('a',t('Pogoji','Terms'));terms.href=en?'/en/terms-of-use/':'/pogoji-uporabe/';legal.append(privacy,document.createTextNode(' · '),terms);management.append(legal);priv.append(management,button(t('Odjava','Sign out'),()=>void logout()));
+  const more=elm('div',undefined,'runner-actions');more.append(button(t('Osvežite račun','Refresh account'),()=>void load(true)),button(t('Izvozite račun','Export account'),()=>{view=getRunnerAccount().view;exportData();}),button(t('Izbrišite račun','Delete account'),()=>{view=getRunnerAccount().view;canDelete=getRunnerAccount().canDelete;deletePrompt();},'runner-danger'));management.append(more);if(emailEnabled){
+   const section=elm('div',undefined,'runner-row');management.append(section);
+   void call('email-status').then(({r,v})=>{if(!section.isConnected||!r.ok||typeof v.emailLogin!=='boolean')return;
+    if(v.emailLogin){section.append(elm('p',t('Prijava z e-pošto je omogočena za ta račun.','Email sign-in is enabled for this account.'),'runner-note'));
+     section.append(button(t('Spremenite prijavni e-naslov','Change sign-in email'),()=>showEmailForm(priv,false,true)));
+     if(!v.hasGoogleLogin)section.append(button(t(v.hasRecovery?'Zamenjajte obnovitveno kodo':'Pripravite obnovitveno kodo',v.hasRecovery?'Replace recovery code':'Create recovery code'),async()=>{
+      if(v.hasRecovery&&!confirm(t('Prejšnja obnovitvena koda ne bo več veljala. Nadaljujete?','Your previous recovery code will stop working. Continue?')))return;
+      lock(true);try{
+       const result=await call('email-recovery-generate',{context:getRunnerAccount().context,confirm:true});
+       if(!result.r.ok||typeof result.v.recoveryCode!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(result.v.recoveryCode)){message(t('Za obnovitveno kodo se ponovno prijavite z e-pošto. Če ste pravkar že ustvarjali kodo, poskusite pozneje.','Sign in again with email to create a recovery code. If you recently created one, retry later.'));return;}
+       section.replaceChildren(elm('h4',t('Vaša obnovitvena koda','Your recovery code')),elm('p',t('Shranite jo na varno mesto, ločeno od e-pošte. Prikazujemo jo samo zdaj. Z njo in dostopom do novega e-naslova lahko enkrat obnovite račun.','Keep it somewhere safe, separate from your mailbox. It is shown only now. Use it once with access to a new email to recover your account.')));
+       const code=elm('output',result.v.recoveryCode);code.style.cssText='display:block;overflow-wrap:anywhere;user-select:all;font-family:monospace;font-size:1rem;padding:.7rem;border:1px solid #aac2c2;border-radius:8px;';section.append(code,button(t('Kodo sem shranil/a','I saved the code'),()=>render()));
+      }catch{message(t('Ustvarjanje kode ni potrjeno.','Code generation was not confirmed.'));}finally{lock(false);}
+     }));
+     if(v.hasGoogleLogin)section.append(button(t('Odstranite prijavo z e-pošto','Remove email sign-in'),async()=>{
+      if(!confirm(t('Odstranite prijavo prek e-pošte in prekličite druge seje? Prijava z Googlom ostane.','Remove email sign-in and revoke other sessions? Google sign-in remains.')))return;
+      lock(true);try{const result=await call('email-unlink',{context:getRunnerAccount().context,confirm:true});if(!result.r.ok){message(t('Za odstranitev se sveže prijavite z Googlom.','Sign in again with Google to remove email sign-in.'));return;}render();message(t('Prijavo z e-pošto smo odstranili.','Email sign-in was removed.'));}catch{message(t('Odstranitev ni potrjena.','Removal was not confirmed.'));}finally{lock(false);}
+     }));
+    }
+    else section.append(button(t('Povežite prijavo z e-pošto','Link email sign-in'),()=>showEmailForm(priv,true)));
+   }).catch(()=>{});
+  }const legal=elm('p',undefined,'runner-note');const privacy=elm('a',t('Zasebnost','Privacy'));privacy.href='/o-projektu-in-zasebnost/#moj-stk-zasebnost';const terms=elm('a',t('Pogoji','Terms'));terms.href=en?'/en/terms-of-use/':'/pogoji-uporabe/';legal.append(privacy,document.createTextNode(' · '),terms);management.append(legal);priv.append(management,button(t('Odjava','Sign out'),()=>void logout()));if(emailEnabled&&emailToken)showEmailConfirmation(priv);
   const preferenceEntry=()=>{if(!profileOpen)trigger.click();const settings=priv.querySelector<HTMLDetailsElement>('[data-account-profile-settings]');if(settings){settings.open=true;if(guidedMyRaces()){window.scrollTo({top:0,behavior:'instant'});settings.querySelector('summary')?.focus({preventScroll:true});}else{settings.scrollIntoView({block:'nearest'});settings.querySelector('summary')?.focus();}}};
   openPreferences=preferenceEntry;
  }
+ window.addEventListener('hashchange',()=>{if(receiveEmailToken()){if(getRunnerAccount().mode==='account'){profileOpen=true;render();}else showEmailConfirmation(priv);}});
  window.addEventListener('pagehide',clear);
  window.addEventListener('pageshow',e=>{if(e.persisted)void load();});
  window.addEventListener('stk:account-loaded',()=>{if(!busy){view=getRunnerAccount().view;canDelete=getRunnerAccount().canDelete;if(view)render();else guest();}});
- if(new URLSearchParams(location.search).has('account')){const u=new URL(location.href);const value=u.searchParams.get('account');try{const raw=sessionStorage.getItem('stk-guided-auth-return');sessionStorage.removeItem('stk-guided-auth-return');const saved=raw?JSON.parse(raw):null;if(saved&&saved.path===u.pathname&&Date.now()-saved.time>=0&&Date.now()-saved.time<20*60000&&['ready','contact-unavailable','login-failed'].includes(value??'')){u.searchParams.set('guided','1');if(saved.year==='2026'||saved.year==='2027')u.searchParams.set('year',saved.year);}}catch{}u.searchParams.delete('account');history.replaceState(null,'',u.pathname+u.search+u.hash);if(value==='ready'||value==='contact-unavailable')notifyRunnerSessionChanged();if(value==='contact-unavailable')message(t('Prijavljeni ste. E-poštni naslov ni bil povezan; nastavitve lahko dopolnite.','Signed in. Email was not connected; update your preferences if desired.'));if(value==='login-failed')message(t('Prijava ni uspela. Poskusite znova.','Sign-in failed. Try again.'));}
+ if(new URLSearchParams(location.search).has('account')){const u=new URL(location.href);const value=u.searchParams.get('account');try{const raw=sessionStorage.getItem('stk-guided-auth-return');sessionStorage.removeItem('stk-guided-auth-return');const saved=raw?JSON.parse(raw):null;if(saved&&saved.path===u.pathname&&Date.now()-saved.time>=0&&Date.now()-saved.time<20*60000&&['ready','contact-unavailable','login-failed','email-changed','recovered'].includes(value??'')){u.searchParams.set('guided','1');if(saved.year==='2026'||saved.year==='2027')u.searchParams.set('year',saved.year);}}catch{}u.searchParams.delete('account');history.replaceState(null,'',u.pathname+u.search+u.hash);if(value==='ready'||value==='contact-unavailable'||value==='email-changed'||value==='recovered')notifyRunnerSessionChanged();if(value==='recovered')message(t('Dostop do računa je obnovljen. Za prihodnje primere pripravite novo obnovitveno kodo.','Account access recovered. Create a new recovery code for future use.'));if(value==='email-changed')message(t('Prijavni e-naslov je spremenjen. Druge seje so preklicane.','Your sign-in email has changed. Other sessions are signed out.'));if(value==='contact-unavailable')message(t('Prijavljeni ste. E-poštni naslov ni bil povezan; nastavitve lahko dopolnite.','Signed in. Email was not connected; update your preferences if desired.'));if(value==='login-failed')message(t('Prijava ni uspela. Poskusite znova.','Sign-in failed. Try again.'));}
  void load();
 }

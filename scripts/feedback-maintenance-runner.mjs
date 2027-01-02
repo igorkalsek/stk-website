@@ -6,6 +6,7 @@ import {spawnSync} from 'node:child_process';
 import {resolve} from 'node:path';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
+import {maintainEmailLogin} from '../.cache/account-test/src/server/account/email-maintenance.js';
 import {FeedbackStore} from '../.cache/account-test/src/server/feedback/store.js';
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const lit=x=>{
@@ -39,7 +40,8 @@ export async function maintainWithWrangler({wrangler,config,databaseId,databaseN
  // All issued SQL originates in the bounded operator; never accepting arbitrary SQL or raw data.
  const db={prepare:sql=>({bind:(...args)=>({first:async()=>exec(sql,args).results?.[0]??null,run:async()=>exec(sql,args)})})};
  const result=await new FeedbackStore(db,false,false).maintain(now);
- return {...result,queries,rowsRead,rowsWritten};
+ const emailLogin=await maintainEmailLogin(db,now);
+ return {...result,emailLogin,queries,rowsRead,rowsWritten};
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  // For the isolated rehearsal only. Future operational execution needs explicit production approval.
@@ -47,5 +49,5 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  if(!wrangler||!config)throw Error('Usage: node scripts/feedback-maintenance-runner.mjs <wrangler.js> <isolated-config.json> <database UUID> <database name> <approved UUID>');
  const result=await maintainWithWrangler({wrangler,config,databaseId,databaseName,approvedDatabaseId,now:Math.floor(Date.now()/1000)});
  console.log(JSON.stringify(result));
- if(result.status!=='READY')process.exitCode=2;
+ if(result.status!=='READY'||result.emailLogin.status==='HOLD')process.exitCode=2;
 }

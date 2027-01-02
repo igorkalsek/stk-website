@@ -74,6 +74,15 @@ export async function runnerMetricsRoute(request:Request,env:PublicAccountEnv,ts
     if(c&&p)growth={...c,returning:c.returned,...p,...(accountContacts!==undefined?{account_contacts:accountContacts}:{}),features:summarize(day-30,day-1),featuresToday:summarize(day,day),featuresSeven:summarize(day-7,day-1),featureDetails:{version:1,today:summarize(day,day,true),seven:summarize(day-7,day-1,true),thirty:summarize(day-30,day-1,true)},popular:JSON.parse(popular?.rows||'[]'),interests:JSON.parse(interests?.rows||'[]')};
    }catch{/* Existing daily aggregate stays available if profile migration not ready. */}
   }
-  return json({status:'ready',utc_date:new Date(day*86400000).toISOString().slice(0,10),today,seven,thirty,...(audience?{audience}:{}),...(growth?{growth}:{})});
+  let emailLogin:unknown;
+  if(env.STK_RUNNER_EMAIL_SCHEMA_READY==='true')try{
+   const codes=['requested','sent','failed','limited','conflict','completed','linked','changed','unlinked','recovery_generated','recovery_unavailable','recovered'];
+   const row=await env.STK_RUNNER_PUBLIC_DB.prepare("SELECT json_group_array(json_object('day',day,'kind',substr(kind,14),'total',total)) rows FROM runner_public_daily WHERE day BETWEEN ? AND ? AND kind IN ("+codes.map(()=>'?').join(',')+")").bind(day-30,day,...codes.map(x=>'public:email_'+x)).first<{rows:string}>();
+   const counts=JSON.parse(row?.rows||'[]') as {day:number;kind:string;total:number}[];
+   if(counts.some(r=>!codes.includes(r.kind)||!Number.isSafeInteger(r.day)||r.day<day-30||r.day>day||!Number.isSafeInteger(r.total)||r.total<1))throw Error('invalid aggregate');
+   const window=(lo:number,hi:number)=>Object.fromEntries(codes.map(k=>[k,counts.filter(r=>r.kind===k&&r.day>=lo&&r.day<=hi).reduce((a,r)=>a+r.total,0)]));
+   emailLogin={version:1,today:window(day,day),seven:window(day-7,day-1),thirty:window(day-30,day-1)};
+  }catch{/* No effect on existing metrics. */}
+  return json({status:'ready',utc_date:new Date(day*86400000).toISOString().slice(0,10),today,seven,thirty,...(audience?{audience}:{}),...(growth?{growth}:{}),...(emailLogin?{emailLogin}:{})});
  }catch{return json({status:'unavailable'},503);}
 }

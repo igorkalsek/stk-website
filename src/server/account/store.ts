@@ -1,6 +1,6 @@
 import {emptyAccount,parseAccount,type AccountData,type AccountView} from '../../account/runner-account-contract.js';
 type Bound={first<T>():Promise<T|null>;run():Promise<{meta:{changes:number}}>};
-export type Database={prepare(sql:string):{bind(...params:unknown[]):Bound}};
+export type Database={prepare(sql:string):{bind(...params:unknown[]):Bound};batch?(statements:Bound[]):Promise<{meta:{changes:number}}[]>};
 export type Session={account_id:string;created_at:number;expires_at:number};
 export type Pending={browser_hash:string;nonce:string;verifier:string;return_path:string;expires_at:number};
 export class AccountStore {
