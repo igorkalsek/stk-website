@@ -1,6 +1,7 @@
 import { text as readStreamText } from 'node:stream/consumers';
 import { expect, test, type Page } from '@playwright/test';
 import type { SavedRace, SavedRaceStatus } from '../../src/utils-saved-races';
+import { decodeSharedRaceSelection } from '../../src/utils-shared-race-selection';
 
 const API_HOST = 'https://stk-master-api.igor-kalsek.workers.dev';
 const ANALYTICS_HOST = 'https://script.google.com';
@@ -319,6 +320,20 @@ test('localizes the same-day note in English on a desktop without adding any ale
   await expect(page.locator('[data-my-races-panel="season"]')).toBeVisible();
   await expect(page.locator('[data-my-races-same-day]')).toBeHidden();
   await expectNoUnexpectedErrors(pageErrors);
+});
+
+for(const [language,width] of [['sl',390],['en',1440]] as const) test('guided same-day note compares exact public races without private statuses '+language,async({page})=>{
+ const en=language==='en';await page.setViewportSize({width,height:900});
+ const sameDayRace={...races2026[0],row:'105',naziv_prireditve:'Second August Race'};
+ const {pageErrors}=await mockMyRacesApis(page,{races2026:[races2026[0],sameDayRace]});
+ await seedV2SavedRaces(page,[v2Race('r000101','planning'),{version:2,eventId:'r000105',year:'2026',date:'2026-08-15',title:'Second August Race',status:'registered'}]);
+ await openMyRaces(page,(en?'/en/my-races/':'/moji-teki/')+'?guided=1&year=2026');
+ const note=page.locator('[data-my-races-same-day]');await expect(note).toBeVisible();await expect(note.locator('a[href^="#my-race-"]')).toHaveCount(2);
+ const comparison=note.getByRole('link',{name:en?'Compare races →':'Primerjajte teke →',exact:true});await expect(comparison).toBeVisible();
+ const url=new URL((await comparison.getAttribute('href'))!,page.url());expect(url.pathname).toBe(en?'/en/race-selection/':'/izbor-tekov/');expect(url.search).toBe('');
+ const decoded=decodeSharedRaceSelection(url.hash.slice(3));expect(decoded?.map(x=>[x.year,x.eventId,x.date])).toEqual([['2026','r000101','2026-08-15'],['2026','r000105','2026-08-15']]);
+ expect(decoded?.every(x=>Object.keys(x).sort().join(',')==='date,eventId,fingerprint,year')).toBe(true);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await expectNoUnexpectedErrors(pageErrors);
 });
 
 test('skips a completed race today and keeps the next-race summary aligned with the highlighted card', async ({ page }) => {

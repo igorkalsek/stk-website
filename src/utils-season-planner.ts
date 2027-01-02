@@ -248,38 +248,75 @@ export function plannerAlternatives(plan: PlannerPick[], replaceKey: string, poo
 
 export const sortPlannerPlan = (plan: PlannerPick[]) => [...plan].sort(byDate);
 
-export function savePlannerRaces(storage: MinimalStorage | null, plan: PlannerPick[], goalKey = '') {
-  if (!storage || !plan.length) return { ok:false, added:0 };
+// A storage adapter can normalize optional-field order (notably the account
+// adapter). Verify the canonical records, not the serialized property order.
+type PlannerSaveFailure = 'storage'|'invalid'|'edition'|'commitment'|'discipline'|'limit'|'verification';
+type PlannerSaveResult = {ok:true;added:number}|{ok:false;added:0;reason:PlannerSaveFailure};
+const failSave=(reason:PlannerSaveFailure):PlannerSaveResult=>({ok:false,added:0,reason});
+const canonicalRaces=(raw:unknown):SavedRace[]|null=>{
+  if(!raw||typeof raw!=='object')return null;
+  const data=raw as {version?:number;races?:unknown[]};
+  if(data.version!==2||!Array.isArray(data.races)||data.races.length>MAX_SAVED_RACES)return null;
+  const races=data.races.map(r=>validateSavedRace(r));
+  if(races.some(r=>!r)||data.races.some(r=>!isSavedRaceStatus((r as SavedRace)?.status)))return null;
+  const valid=races as SavedRace[];
+  return new Set(valid.map(getSavedRaceKey)).size===valid.length?valid:null;
+};
+const canonicalText=(races:SavedRace[])=>JSON.stringify({version:2,races});
+const verifyWrite=(storage:MinimalStorage,races:SavedRace[])=>{
+  const normalized=canonicalRaces({version:2,races});
+  if(!normalized)return false;
+  const expected=canonicalText(normalized);
+  storage.setItem(SAVED_RACES_STORAGE_KEY,canonicalText(races));
+  const actual=canonicalRaces(JSON.parse(storage.getItem(SAVED_RACES_STORAGE_KEY)??'null'));
+  return actual!==null&&canonicalText(actual)===expected;
+};
+/** Remove only the specific saved race's main-goal marker, preserving all other fields. */
+export function clearPlannerGoal(storage:MinimalStorage|null,key:string):PlannerSaveResult {
+  if(!storage)return failSave('storage');
+  try{
+    const raw=JSON.parse(storage.getItem(SAVED_RACES_STORAGE_KEY)??'null');
+    const old=canonicalRaces(raw);
+    if(!old)return failSave('invalid');
+    const exact=old.find(r=>getSavedRaceKey(r)===key&&r.seasonGoal&&r.status!=='completed');
+    if(!exact)return failSave('edition');
+    const races=(raw.races as SavedRace[]).map(r=>{if(getSavedRaceKey(r)!==getSavedRaceKey(exact))return r;const {seasonGoal,...rest}=r;return rest;});
+    return verifyWrite(storage,races)?{ok:true,added:0}:failSave('verification');
+  }catch{return failSave('storage');}
+}
+
+export function savePlannerRaces(storage: MinimalStorage | null, plan: PlannerPick[], goalKey = ''):PlannerSaveResult {
+  if (!storage || !plan.length) return failSave('storage');
   try {
     let source=storage.getItem(SAVED_RACES_STORAGE_KEY);
     if(source===null){ readSavedRaces(storage); source=storage.getItem(SAVED_RACES_STORAGE_KEY); }
     const raw=source===null?{version:2,races:[]}:JSON.parse(source);
-    if(!raw||raw.version!==2||!Array.isArray(raw.races)||raw.races.length>MAX_SAVED_RACES
-       ||raw.races.some((r:SavedRace)=>!validateSavedRace(r)||!isSavedRaceStatus(r.status))) return {ok:false,added:0};
-    const keys=new Set(raw.races.map(getSavedRaceKey));
-    if(keys.size!==raw.races.length)return {ok:false,added:0};
+    const races=canonicalRaces(raw);
+    if(!races)return failSave('invalid');
+    const keys=new Set(races.map(getSavedRaceKey));
     const additions:SavedRace[]=[];
     const selectedGoal=plan.find(p=>p.key===goalKey);
-    const byKey=new Map<string,SavedRace>(raw.races.map((r:SavedRace)=>[getSavedRaceKey(r),r]));
+    const byKey=new Map<string,SavedRace>(races.map(r=>[getSavedRaceKey(r),r]));
     const updates=new Map<string,PlannerPick>();
     for(const p of plan){
-      if(updates.has(p.key))return {ok:false,added:0};
-      if(p.raceDayChoice&&!plannerDisciplineChoices(p).some(c=>c.key===p.raceDayChoice))return {ok:false,added:0};
+      if(updates.has(p.key))return failSave('invalid');
+      if(p.raceDayChoice&&!plannerDisciplineChoices(p).some(c=>c.key===p.raceDayChoice))return failSave('discipline');
       const valid=normalizeSavedRaceInput({eventId:getStableEventId(p.event),year:p.event.year,date:p.event.date,title:p.event.title,status:'planning',
         ...(p.km!==null?{plannedKm:p.km}:{}), ...(p.raceDayChoice?{raceDayChoice:p.raceDayChoice}:{}), ...(p.key===selectedGoal?.key?{seasonGoal:true}:{})});
-      if(!valid || getSavedRaceKey(valid)!==p.key)return {ok:false,added:0};
+      if(!valid || getSavedRaceKey(valid)!==p.key)return failSave('invalid');
       const prior=byKey.get(p.key);
       if(prior){
-        if(!sameSavedRaceEdition(prior,valid)||prior.status==='completed'||prior.completedKm!==undefined||prior.completedTimeSeconds!==undefined)return {ok:false,added:0};
+        if(!sameSavedRaceEdition(prior,valid))return failSave('edition');
+        if(prior.status==='completed'||prior.completedKm!==undefined||prior.completedTimeSeconds!==undefined)return failSave('commitment');
         // A proposal cannot silently alter a commitment, including one made
         // after the proposal was generated. Goal designation is metadata only.
-        if(isPlanCommitment(prior)&&!(prior.status==='planning'&&p.key===selectedGoal?.key)&&(prior.plannedKm!==undefined&&prior.plannedKm!==p.km||prior.raceDayChoice!==undefined&&prior.raceDayChoice!==p.raceDayChoice))return {ok:false,added:0};
+        if(isPlanCommitment(prior)&&!(prior.status==='planning'&&p.key===selectedGoal?.key)&&(prior.plannedKm!==undefined&&prior.plannedKm!==p.km||prior.raceDayChoice!==undefined&&prior.raceDayChoice!==p.raceDayChoice))return failSave('commitment');
       }
       updates.set(p.key,p);
       if(!keys.has(p.key)) additions.push(valid);
     }
-    if(raw.races.length+additions.length>MAX_SAVED_RACES)return {ok:false,added:0};
-    const existing=raw.races.map((race:SavedRace)=>{
+    if(races.length+additions.length>MAX_SAVED_RACES)return failSave('limit');
+    const existing=(raw.races as SavedRace[]).map((race:SavedRace)=>{
       const key=getSavedRaceKey(race), pick=updates.get(key);
       if(race.status==='completed'||(!pick&&race.year!==selectedGoal?.event.year))return race;
       const {seasonGoal,plannedKm,raceDayChoice,...base}=race;
@@ -289,12 +326,11 @@ export function savePlannerRaces(storage: MinimalStorage | null, plan: PlannerPi
       const resolved=pick?{savedRace:race,event:pick.event,key,status:'upcoming' as const}:undefined;
       const selected=resolved&&raceDayChoice&&raceDayEditionMatches(resolved)?selectedRaceDayChoice(resolved,raceDayChoices(resolved.event,'sl')):undefined;
       const preserveChoice=Boolean(raceDayChoice&&(!changedDistance||selected?.distance===km));
-      return {...base,...(pick&&race.status==='following'?{status:'planning' as const}:{}),...(pick?.raceDayChoice?{raceDayChoice:pick.raceDayChoice}:preserveChoice?{raceDayChoice}:{}),...(km!=null?{plannedKm:km}:{}),...(key===selectedGoal?.key?{seasonGoal:true}:!selectedGoal&&!pick&&seasonGoal?{seasonGoal:true}:{})};
+      return {...base,...(pick&&race.status==='following'?{status:'planning' as const}:{}),...(pick?.raceDayChoice?{raceDayChoice:pick.raceDayChoice}:preserveChoice?{raceDayChoice}:{}),...(km!=null?{plannedKm:km}:{}),...(key===selectedGoal?.key?{seasonGoal:true as const}:!selectedGoal&&seasonGoal?{seasonGoal:true as const}:{})};
     });
-    const next=JSON.stringify({...raw,races:[...additions,...existing]});
-    if(next===source)return {ok:true,added:0};
-    storage.setItem(SAVED_RACES_STORAGE_KEY,next);
-    return storage.getItem(SAVED_RACES_STORAGE_KEY)===next ? {ok:true,added:additions.length+raw.races.filter((race:SavedRace)=>race.status==='following'&&updates.has(getSavedRaceKey(race))).length}:{ok:false,added:0};
-  }catch{return {ok:false,added:0};}
+    const next=canonicalRaces({version:2,races:[...additions,...existing]});
+    if(!next)return failSave('invalid');
+    if(canonicalText(next)===canonicalText(races))return {ok:true,added:0};
+    return verifyWrite(storage,[...additions,...existing])?{ok:true,added:additions.length+races.filter(r=>r.status==='following'&&updates.has(getSavedRaceKey(r))).length}:failSave('verification');
+  }catch{return failSave('storage');}
 }
-

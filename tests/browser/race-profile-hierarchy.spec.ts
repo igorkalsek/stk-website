@@ -1,3 +1,4 @@
+import { syntheticNewYearEarlyDeadline } from './profile-deadline-fixture';
 import { openProfileGroups,openProfileGroup } from './profile-disclosure-helpers';
 import { test, expect } from '@playwright/test';
 
@@ -240,6 +241,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 768, 144
     await expect(page.getByRole('link', { name: sl ? 'Opombe o štartih' : 'Start notes' })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
+    await syntheticNewYearEarlyDeadline(page, language);
     await visit('r000044-najnaj21-2027');
     const distance = sl ? '21,1 km' : '21.1 km';
     await expect(startRows.locator('.start-distance')).toHaveText(distance);

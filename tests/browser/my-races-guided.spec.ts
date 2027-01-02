@@ -14,7 +14,7 @@ for(const [width,language] of [[320,'sl'],[390,'sl'],[768,'sl'],[1440,'sl'],[320
  await setup(page);await page.setViewportSize({width,height:900});const en=language==='en',path=en?'/en/my-races/':'/moji-teki/';
  const errors:string[]=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.goto(path+'?year=2027&guided=1');
- await expect(page.locator('[data-guided-actions] .mg-action')).toHaveCount(3);
+ await expect(page.locator('[data-guided-actions] .mg-action')).toHaveCount(2);
  await page.locator('[data-guided-plan]').click();
  await expect(page.locator('.mg-steps [aria-current=step]')).toContainText('1');
  await page.locator('[data-planner-action=guided-mode][data-key=short]').click();
@@ -39,7 +39,8 @@ for(const [width,language] of [[320,'sl'],[390,'sl'],[768,'sl'],[1440,'sl'],[320
  await page.locator('[data-planner-action=save]').click();
  await expect(page.locator('[data-my-races-tab=plan]')).toHaveAttribute('aria-selected','true');
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races.length)).toBeGreaterThan(0);
- await page.locator('[data-guided-past]').click();
+ await page.locator('[data-my-races-tab=season]').click();
+ await page.locator('[data-toggle-past-races]').click();
  await expect(page.locator('dialog[data-past-race-picker]')).toBeVisible();
  await page.locator('dialog[data-past-race-picker]>select').selectOption('2026');
  await expect(page.locator('dialog[data-past-race-picker]')).toBeVisible();
@@ -166,7 +167,7 @@ for(const [width,language] of [[320,'sl'],[1440,'en']] as const)test('premium gu
  await setup(page);await page.setViewportSize({width,height:900});const en=language==='en',path=en?'/en/my-races/':'/moji-teki/';
  await page.goto(path+'?year=2027&guided=1');
  const hero=page.locator('.mr-premium-challenge');await expect(hero).toBeVisible();
- await expect(hero.locator('[data-guided-actions] .mg-action')).toHaveCount(3);
+ await expect(hero.locator('[data-guided-actions] .mg-action')).toHaveCount(2);
  expect(await hero.evaluate(e=>getComputedStyle(e).backgroundImage)).toContain('bovec-aerial-thumb.webp');
  expect(await page.locator('.mr-obzorje-personal').evaluate(e=>getComputedStyle(e,'::before').backgroundImage)).toMatch(/C(?:900|1650)\.webp/);
  await page.locator('[data-guided-actions] a').click();
@@ -303,4 +304,27 @@ for(const [width,language] of [[390,'sl'],[1440,'en']] as const)test('registered
  await select.selectOption(value);
  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races[0].plannedKm)).toBe(21.1);
  await expect(card.locator('[data-guided-course]')).toHaveValue(value);
+});
+
+for(const [language,width] of [['sl',390],['en',1440]] as const)test('existing goal is shown, can be removed without deleting saved race, and header filters navigate '+language,async({page})=>{
+ await setup(page);await page.setViewportSize({width,height:900});
+ const en=language==='en',path=en?'/en/my-races/':'/moji-teki/';
+ await page.addInitScript(()=>localStorage.setItem('stkSavedRacesV2',JSON.stringify({version:2,races:[{version:2,eventId:'r000403',year:'2027',date:'2027-05-15',title:'May Goal',status:'planning',plannedKm:10,seasonGoal:true},{version:2,eventId:'r000402',year:'2027',date:'2027-04-17',title:'April Race',status:'following'},{version:2,eventId:'r000111',year:'2026',date:'2026-09-10',title:'Past Test Run',status:'completed',completedKm:5,completedTimeSeconds:1500}]})));
+ await page.goto(path+'?year=2027&guided=1');
+ await expect(page.locator('.mg-race-goal')).toHaveCount(1);
+ await page.locator('[data-mg-header-filter=planning]').click();
+ await expect(page.locator('[data-my-races-status-filter=planning]')).toHaveAttribute('aria-pressed','true');
+ await page.locator('[data-my-races-tab=season]').click();
+ await expect(page.locator('.ms-main-race')).toContainText('May Goal');
+ await expect(page.locator('.ms-main-race')).toContainText('10');
+ await page.locator('[data-my-races-tab=planner]').click();
+ await expect(page.locator('[data-planner-saved-goal]')).toContainText('May Goal');
+ await page.locator('[data-planner-action=continue-goal]').click();
+ await expect(page.locator('[name=goalKm]')).toHaveValue('10');
+ page.once('dialog',d=>d.accept());await page.locator('[data-planner-action=clear-goal]').click();
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races.find((r:any)=>r.eventId==='r000403')?.seasonGoal??false)).toBe(false);
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('stkSavedRacesV2')!).races);
+ expect(saved.length).toBe(3);expect(saved.find((r:any)=>r.eventId==='r000111').completedTimeSeconds).toBe(1500);
+ expect(saved.find((r:any)=>r.eventId==='r000403').plannedKm).toBe(10);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 });

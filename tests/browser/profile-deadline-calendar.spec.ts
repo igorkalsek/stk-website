@@ -1,4 +1,5 @@
 import { openProfileGroup } from './profile-disclosure-helpers';
+import { syntheticNewYearEarlyDeadline } from './profile-deadline-fixture';
 import { expect, test } from '@playwright/test';
 
 const profilePath = (language: 'sl' | 'en') =>
@@ -71,6 +72,7 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
     await page.clock.install({ time: new Date('2026-12-31T22:59:30Z') });
     await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
       ? route.continue() : route.abort());
+    await syntheticNewYearEarlyDeadline(page, language);
     await page.goto(`${language === 'sl' ? '/tek' : '/en/races'}/2027/r000044-najnaj21-2027/`);
     await openProfileGroup(page, 'smart-register');
     const deadline = page.locator('.registration-deadline-detail').filter({
@@ -81,6 +83,8 @@ for (const language of ['sl', 'en'] as const) for (const width of [390, 1440]) {
     await expect(relative).toHaveText(language === 'sl' ? 'Danes' : 'Today');
     await menu.locator('summary').click();
     await expect(menu).toHaveJSProperty('open', true);
+    const calendarUrl = new URL((await menu.locator('a').first().getAttribute('href'))!);
+    expect(calendarUrl.searchParams.get('dates')).toBe('20261231/20270101');
     await page.clock.fastForward(31_000);
     await expect(relative).toHaveText(language === 'sl' ? 'Rok je potekel' : 'Deadline passed');
     await expect(deadline).toHaveClass(/deadline-past/);

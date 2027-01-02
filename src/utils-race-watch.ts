@@ -47,7 +47,7 @@ export const resolveRaceWatchIdentity = (saved: SavedRace, payload: unknown): Wa
   return { key: getSavedRaceKey(saved), year: saved.year, row, event, raceId: record.race_id as string | undefined, deadlineEdition };
 };
 
-export type RaceWatchUpdate = { key: string; signalId: string; event: PublicRaceEvent; type: 'NEW' | 'CONFIRMED' | 'UPDATED'; date: string };
+export type RaceWatchUpdate = { key: string; signalId: string; event: PublicRaceEvent; type: 'NEW' | 'CONFIRMED' | 'UPDATED'; date: string; publicSummary?: string };
 export type VerifiedWatchDeadline = { key: string; event: PublicRaceEvent; deadline: RegistrationDeadlineView; label: string; relative: string; source: string; deadlineId: string };
 export type Calendar2027Deadline = { key: string; event: PublicRaceEvent; deadline: RegistrationDeadlineView; label: string; deadlineId: string };
 export type RaceWatchResult = { updates: RaceWatchUpdate[]; deadlines: VerifiedWatchDeadline[]; calendar2027Deadlines: Calendar2027Deadline[]; recentAvailable: boolean; recentComplete: boolean; period: { from: string; to: string } | null; unresolved: boolean; masterUnavailable: boolean; deadlineStatus: 'available' | 'unavailable' | 'not-applicable'; calendar2027Available: boolean };
@@ -177,11 +177,13 @@ export const buildRaceWatch = ({ saved, masters, recent, deadlines, deadlines202
         if (!consistentLocator(update, identity.year, identity.row, getStableEventId(identity.event)) || update.datum !== identity.event.date ||
           !date || date < from || date > to || !['NEW', 'CONFIRMED', 'UPDATED'].includes(type) ||
           (has(update, 'race_id') && (!validFamily(update.race_id) || !expectedFamily || update.race_id !== expectedFamily))) break;
-        accepted.push({ key: identity.key, event: identity.event, signalId: `${identity.year}:${identity.row}|${date}|${type}`, type: type as RaceWatchUpdate['type'], date });
+        const summary=typeof update.public_summary==='string'?update.public_summary.trim():'';
+        const publicSummary=summary.length>0&&summary.length<=240&&!/[\r\n]/.test(summary)&&!/^Podatki (?:dogodka|teka) so bili posodobljeni\.?$/i.test(summary)&&!/^(?:Calendar details for this race were updated|The event was confirmed|New event in the calendar)\.?$/i.test(summary)?summary:undefined;
+        accepted.push({ ...(publicSummary?{publicSummary}:{}), key: identity.key, event: identity.event, signalId: `${identity.year}:${identity.row}|${date}|${type}`, type: type as RaceWatchUpdate['type'], date });
       }
       const unique = new Map(accepted.map(item => [item.signalId, item]));
       // Exact repeats collapse; conflicting signals for an edition are suppressed.
-      if (accepted.length === candidates.length && unique.size === 1) result.updates.push([...unique.values()][0]);
+      if (accepted.length === candidates.length && unique.size === 1){const first=accepted[0];const descriptions=new Set(accepted.map(a=>a.publicSummary));if(descriptions.size>1)delete first.publicSummary;result.updates.push(first);}
       else if (candidates.length) result.unresolved = true;
     }
   }
