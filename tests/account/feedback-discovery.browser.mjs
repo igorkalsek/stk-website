@@ -38,7 +38,7 @@ try{for(const [lang,width,height] of [['sl',390,844],['en',390,844],['sl',1440,9
  });
  const en=lang==='en',home=en?'/en/':'/',finder=en?'/en/find-races/':'/iskalnik-tekov/',mine=en?'/en/my-races/':'/moji-teki/';
  await p.goto(origin+home);const promo=p.locator('[data-feedback-discovery=home]');await promo.waitFor();assert.equal(await p.locator('.home-news .news-grid > li').count(),4);
- assert((await promo.textContent()).includes(en?'private for now':'za zdaj ostane zaseben'));
+ assert((await promo.textContent()).includes(en?'individual response is private':'posamezni odziv je zaseben'));
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));if(output){await promo.scrollIntoViewIfNeeded();await p.screenshot({path:resolve(output,lang+'-'+width+'-discovery-home.png')});}
  await promo.locator('a').click();await p.waitForURL('**'+finder+'?year=2026&feedback=1*');
  const card=p.locator('[data-search-results] article.search-event-card[data-event-row="257"]');await card.waitFor();

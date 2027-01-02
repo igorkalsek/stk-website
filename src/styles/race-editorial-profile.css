@@ -614,3 +614,10 @@
 .race-editorial-profile .smart-profile-top-facts .smart-fact-label { display:flex;align-items:center;gap:.3rem; }
 .race-editorial-profile .smart-profile-top-facts .smart-fact-label .action-icon { width:13px;height:13px;flex:none;color:var(--race-teal); }
 .smart-profile-summary { scroll-margin-block-start:6rem; }
+
+@media(max-width:640px){
+ main.obzorje-profile.race-editorial-profile{padding-top:0}
+ main.obzorje-profile.race-editorial-profile > .event-detail-top-section{padding-top:8px}
+ .obzorje-profile.race-editorial-profile .race-editorial-utility{margin-block:0 .25rem;min-height:44px}
+ .obzorje-profile.race-editorial-profile .race-editorial-utility .context-back-nav{margin:0}
+}

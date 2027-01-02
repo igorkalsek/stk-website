@@ -1,0 +1,18 @@
+# DEV-074 — quick feedback and contextual personal invitation (review candidate)
+
+- One required answer, a visible single-select/deselect strength and improvement, eight action-oriented topics; no free text or discipline capture for newly consented event-wide answers. Legacy responses retain their original topics and scope.
+- Optional structured topics: value for entry fee, organisation, course appeal, markings/safety, aid, information, atmosphere, start/finish/services. New consent includes private processing for improving events and making genuinely anonymous aggregate ratings/rankings/organiser summaries possible in future. No public aggregate or comments enabled. Clear affirmative submit, no extra checkbox for the new version. Retention and rights unchanged: 365 days, withdrawal, export, erasure. Old responses are NOT retrospectively re-purposed.
+- In My races one invitation from verified completed events across all loaded years, exact current eligible catalogue and complete current owner inventory; no guest, no pending/unverified account or ambiguous catalogue, no prompt for existing response, no duplicate prompt with the current completion confirmation. One explicit button opens the first eligible event directly, then remaining count refreshes after durable success. No auto-open, no tracking of personal identifiers.
+- Admin: existing protected view can read old and new topic labels and aggregate number with/without optional themes. No new access/permissions, no new data store/service.
+- Mobile profile header: remove excess top padding, preserve cover and 44px return target. Existing CTA copy emphasises benefit and small effort.
+
+## Activation (not authorised by the draft)
+
+1. Review SL/EN notice and synthetic UI, full code, CI and exact D1 schema. Separate approval required for production preparation/migration. Admin compatible parser must be deployed before returning new API fields.
+2. On approved production EU D1 only, apply additive `schema-feedback-ux.sql` once after exact preflight and isolated D1 verification; inspect columns and triggers; do not rebuild or overwrite feedback table. Old rows remain null for new columns. Existing public collection remains at legacy policy until explicitly enabled.
+3. Deploy compatible website with schema-ready flag `STK_FEEDBACK_UX_SCHEMA_READY=true` only after verified migration. Keep `STK_FEEDBACK_UX_POLICY_APPROVED` unset until new notice and exact end-to-end approval; `STK_FEEDBACK_SUMMARIES=false` remains. Approval of quick-form collection is separate from public summaries; set `STK_FEEDBACK_UX_POLICY_APPROVED=feedback-aggregate-2027-v1` only after approval. Public collect still governed by the existing maintenance readiness, eligible editions, rate, age and ownership boundaries.
+4. Verify actual protected Admin and owner read/withdraw/export without real test submissions. Confirm no public summary or organiser access. For any incident disable `STK_FEEDBACK_COLLECT` first; keep schema-ready and compatible read/export code, keep current D1, do not roll back to a build unaware of new columns/responses or restore old personal data. Existing hourly cleanup covers new columns with the parent row, so no additional schedule. Reenable only after verified fix.
+5. Any future anonymous publication must separately verify method, minimum sample, suppression, unlinkability and exclusively purpose-approved cohorts; new rows cannot enter the old release method when schema migrated. No public activation included here.
+
+## Evidence
+Synthetic SQLite, full website tests, isolated Chrome mobile/desktop SL/EN including pending archived races, no real accounts or production writes. This is a draft; real isolated remote D1 proof and production preflight remain required.

@@ -61,7 +61,7 @@ try{
   await continuation.click({timeout:15000});
   const modal=page.locator('dialog.stk-feedback-form');
   await modal.waitFor({state:'visible'});assert.equal(t.db.prepare('select count(*) n from feedback_entry').get().n,0);
-  assert.equal(await modal.locator('details').evaluate(e=>e.open),false);
+  assert.equal(await modal.locator('details').count(),0);assert.equal(await modal.locator('.stk-feedback-chip').count(),12);
   // Escape cancels without mutation and focus returns; then reopen.
   await page.keyboard.press('Escape');await modal.waitFor({state:'detached'});
   await feedback.getByRole('button',{name:en?'Share feedback':'Delite izkušnjo'}).click();
@@ -72,7 +72,7 @@ try{
   if(output)await page.screenshot({path:resolve(output,lang+'-'+width+'-compact.png')});
   assert(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'dialog no horizontal overflow');
   if(width===1440){await modal.evaluate(e=>e.style.zoom='2');assert(await modal.evaluate(e=>e.scrollWidth<=e.clientWidth+2),'200% CSS zoom: no horizontal overflow');await modal.evaluate(e=>e.style.zoom='');}
-  await modal.locator('details summary').click();await modal.locator('select').nth(0).selectOption('short2');await modal.locator('select').nth(1).selectOption('course');
+  await modal.locator('select').nth(0).selectOption('short2');await modal.locator('.stk-feedback-topics').first().getByRole('button').first().click();
   if(width===320)failCommitted=true;await submit.click();
   await modal.waitFor({state:'detached'});assert.equal(t.db.prepare('select course_uid from feedback_entry').get().course_uid,'short2');assert.equal(t.db.prepare('select answer from feedback_entry').get().answer,'yes');
   await feedback.getByText(en?'Response saved. Edit or withdraw it in My races.':'Odgovor je shranjen. Uredite ali umaknete ga lahko v Mojih tekih.').waitFor();

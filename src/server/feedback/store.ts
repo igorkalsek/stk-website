@@ -1,5 +1,5 @@
 import type {Database} from '../account/store.js';
-import {FEEDBACK_POLICY_VERSION,FEEDBACK_METHOD_VERSION,FEEDBACK_DISCOVERY_MAX,FEEDBACK_TOPICS,makeFeedbackSummary,type FeedbackCounts,type FeedbackEntryInput,type FeedbackWithdrawal,type FeedbackIdentity,parseFeedbackIdentity} from '../../feedback/contract.js';
+import {FEEDBACK_POLICY_VERSION,FEEDBACK_FUTURE_USE_VERSION,FEEDBACK_METHOD_VERSION,FEEDBACK_DISCOVERY_MAX,FEEDBACK_TOPICS,makeFeedbackSummary,type FeedbackCounts,type FeedbackEntryInput,type FeedbackWithdrawal,type FeedbackIdentity,parseFeedbackIdentity} from '../../feedback/contract.js';
 const existsSession='EXISTS(SELECT 1 FROM runner_sessions WHERE token_hash=? AND account_id=? AND expires_at>?)';
 // Atomic read/write guard: readiness must be current; even one due row closes newly submitted feedback until a verified cleanup. Rights are independent.
 const collectionReady="EXISTS(SELECT 1 FROM feedback_maintenance WHERE singleton=1 AND state='ready' AND checked_at<=? AND valid_until>?) AND NOT EXISTS(SELECT 1 FROM feedback_entry WHERE expires_at<=?)";
@@ -24,7 +24,7 @@ const countsSql=FEEDBACK_TOPICS.flatMap(t=>[`'s_${t}',SUM(CASE WHEN f.strength='
 export class FeedbackExportConflict extends Error{}
 export class FeedbackExportLimit extends Error{}
 export class FeedbackStore {
- constructor(private db:Database,readonly collecting:boolean,readonly summaries:boolean,private readonly adminNoticeReady=false,private readonly adminNoticeApproved=false){}
+ constructor(private db:Database,readonly collecting:boolean,readonly summaries:boolean,private readonly adminNoticeReady=false,private readonly adminNoticeApproved=false,private readonly uxSchemaReady=false,private readonly uxApproved=false){}
  private q(sql:string,...args:unknown[]){return this.db.prepare(sql).bind(...args);}
  // Discovery publishes only canonical event identities, never responses, counts or account data.
  // The existing collection gate also applies to every item in this bounded projection.
@@ -68,12 +68,12 @@ export class FeedbackStore {
   if(!e)return null;
   let summary=null;
   if(e.counts)try{const raw=JSON.parse(e.counts);const c:FeedbackCounts={n:raw.n,yes:raw.yes,strength:{},improve:{}};for(const k of FEEDBACK_TOPICS){c.strength[k]=raw['s_'+k]??0;c.improve[k]=raw['i_'+k]??0;}summary=makeFeedbackSummary(c);}catch{/* an invalid projection must never take down collection */}
-  return {edition:e.edition_uid,snapshotVersion:e.snapshot_version,year,date,title,open:!!e.open,courses:JSON.parse(e.courses||'[]'),summary,priorAllowed:!!e.future&&this.summaries};
+  return {edition:e.edition_uid,snapshotVersion:e.snapshot_version,year,date,title,open:!!e.open,courses:JSON.parse(e.courses||'[]'),summary,priorAllowed:!!e.future&&this.summaries,...(this.uxSchemaReady&&this.uxApproved?{quickForm:true}:{})};
  }
  async mine(owner:string,sessionHash:string,now:number,edition:string|null=null,after=''):Promise<MinePage|null>{
   const r=await this.q(`SELECT COALESCE(a.create_epoch,0) epoch,COALESCE(a.data_version,0) version,
    (SELECT json_group_array(json_object('edition',f.edition_uid,'snapshotVersion',f.snapshot_version,'year',s.year,'row',s.master_row,'title',s.title,'date',s.event_date,'place',s.event_place,'region',s.event_region,
-   'course',f.course_uid,'courseSL',c.label_sl,'courseEN',c.label_en,'answer',f.answer,'strength',f.strength,'improve',f.improve,
+   'course',f.course_uid,'courseSL',c.label_sl,'courseEN',c.label_en,'answer',f.answer,'strength',${this.uxSchemaReady?'COALESCE(f.strength_detail,f.strength)':'f.strength'},'improve',${this.uxSchemaReady?'COALESCE(f.improve_detail,f.improve)':'f.improve'},${this.uxSchemaReady?"'futureUse',f.future_use,":""}
    'state',CASE WHEN e.current_snapshot IS NOT f.snapshot_version THEN 'archived' ELSE f.state END,${this.adminNoticeReady?"'adminNotice',f.admin_notice,":""}'revision',f.revision,'generation',f.generation,'createdAt',f.created_at,'updatedAt',f.updated_at,'expiresAt',f.expires_at,'policyVersion',f.policy_version,'evidence',f.evidence))
    FROM (SELECT * FROM feedback_entry WHERE account_id=? AND (? IS NULL OR edition_uid=?) AND edition_uid>? AND expires_at>? ORDER BY edition_uid LIMIT 101) f
    JOIN feedback_snapshot s ON s.edition_uid=f.edition_uid AND s.snapshot_version=f.snapshot_version
@@ -106,28 +106,33 @@ export class FeedbackStore {
  }
  async save(owner:string,sessionHash:string,x:FeedbackEntryInput,now:number):Promise<Mutation|'closed'|'conflict'>{
   if(!this.collecting)return 'closed';
+  const quick=x.futureUse===FEEDBACK_FUTURE_USE_VERSION;
+  if(quick&&(!this.uxSchemaReady||!this.uxApproved))return 'closed';
+  if(this.uxSchemaReady&&this.uxApproved&&x.revision===0&&!quick)return 'conflict';
+  const strength=quick?null:x.strength,improve=quick?null:x.improve;
+  const extra=quick?[x.strength,x.improve]:[null,null];
   const openParams=[now,now,now,now,now,day(now),now,now,now];
   const epochCheck='COALESCE((SELECT create_epoch FROM feedback_actor WHERE account_id=?),0)=?';
   let changed:Mutation|null;
   if(x.revision===0){
-   changed=await this.q(`INSERT INTO feedback_entry(edition_uid,snapshot_version,account_id,course_uid,answer,strength,improve,policy_version,generation,revision,created_at,updated_at,expires_at${this.adminNoticeReady?',admin_notice':''})
-    SELECT e.edition_uid,s.snapshot_version,?,?,?,?,?,?,?,1,?,?,?${this.adminNoticeReady?',?':''} FROM feedback_edition e JOIN feedback_snapshot s ON s.edition_uid=e.edition_uid AND s.snapshot_version=e.current_snapshot
+   changed=await this.q(`INSERT INTO feedback_entry(edition_uid,snapshot_version,account_id,course_uid,answer,strength,improve,policy_version,generation,revision,created_at,updated_at,expires_at${this.adminNoticeReady?',admin_notice':''}${this.uxSchemaReady?',future_use,strength_detail,improve_detail':''})
+    SELECT e.edition_uid,s.snapshot_version,?,?,?,?,?,?,?,1,?,?,?${this.adminNoticeReady?',?':''}${this.uxSchemaReady?',?,?,?':''} FROM feedback_edition e JOIN feedback_snapshot s ON s.edition_uid=e.edition_uid AND s.snapshot_version=e.current_snapshot
     WHERE e.edition_uid=? AND s.snapshot_version=? AND ${editionOpen} AND ${sourceCheck} AND ${courseCheck} AND ${existsSession} AND ${epochCheck}
     ON CONFLICT(edition_uid,account_id) DO NOTHING RETURNING edition_uid edition,generation,revision`,
-    owner,x.course,x.answer,x.strength,x.improve,x.policyVersion,crypto.randomUUID(),now,now,now+retention,...(this.adminNoticeReady?[this.adminNoticeApproved?x.adminNotice??null:null]:[]),x.edition,x.snapshotVersion,...openParams,...identityArgs(x.source,now),x.course,x.course,sessionHash,owner,now,owner,x.createEpoch).first<Mutation>();
+    owner,x.course,x.answer,strength,improve,x.policyVersion,crypto.randomUUID(),now,now,now+retention,...(this.adminNoticeReady?[this.adminNoticeApproved?x.adminNotice??null:null]:[]),...(this.uxSchemaReady?[x.futureUse??null,...extra]:[]),x.edition,x.snapshotVersion,...openParams,...identityArgs(x.source,now),x.course,x.course,sessionHash,owner,now,owner,x.createEpoch).first<Mutation>();
   }else{
-   changed=await this.q(`UPDATE feedback_entry SET course_uid=?,answer=?,strength=?,improve=?,revision=revision+1,updated_at=?
-    WHERE edition_uid=? AND snapshot_version=? AND account_id=? AND generation=? AND revision=? AND state='accepted' AND expires_at>? AND policy_version=? AND ${existsSession}
+   changed=await this.q(`UPDATE feedback_entry SET course_uid=?,answer=?,strength=?,improve=?${this.uxSchemaReady?',strength_detail=?,improve_detail=?':''},revision=revision+1,updated_at=?
+    WHERE edition_uid=? AND snapshot_version=? AND account_id=? AND generation=? AND revision=? AND state='accepted' AND expires_at>? AND policy_version=?${this.uxSchemaReady?' AND future_use IS ?':''} AND ${existsSession}
     AND EXISTS(SELECT 1 FROM feedback_edition e JOIN feedback_snapshot s ON s.edition_uid=e.edition_uid AND s.snapshot_version=e.current_snapshot WHERE e.edition_uid=feedback_entry.edition_uid AND s.snapshot_version=feedback_entry.snapshot_version AND ${editionOpen} AND ${sourceCheck} AND ${courseCheck})
-    RETURNING edition_uid edition,generation,revision`,x.course,x.answer,x.strength,x.improve,now,x.edition,x.snapshotVersion,owner,x.generation,x.revision,now,x.policyVersion,sessionHash,owner,now,...openParams,...identityArgs(x.source,now),x.course,x.course).first<Mutation>();
+    RETURNING edition_uid edition,generation,revision`,x.course,x.answer,strength,improve,...(this.uxSchemaReady?extra:[]),now,x.edition,x.snapshotVersion,owner,x.generation,x.revision,now,x.policyVersion,...(this.uxSchemaReady?[x.futureUse??null]:[]),sessionHash,owner,now,...openParams,...identityArgs(x.source,now),x.course,x.course).first<Mutation>();
   }
   if(changed)return changed;
   // Retry only for the same currently valid response/intent, in one statement; NEVER recreate after an epoch changes.
   const prev=await this.q(`SELECT f.edition_uid edition,f.generation,f.revision FROM feedback_entry f JOIN feedback_edition e USING(edition_uid)
    JOIN feedback_snapshot s ON s.edition_uid=e.edition_uid AND s.snapshot_version=e.current_snapshot
    WHERE f.account_id=? AND f.edition_uid=? AND f.snapshot_version=? AND s.snapshot_version=f.snapshot_version AND f.revision=? AND f.state='accepted' AND f.expires_at>?
-   AND f.course_uid IS ? AND f.answer=? AND f.strength IS ? AND f.improve IS ? AND f.policy_version=? AND ${editionOpen} AND ${sourceCheck} AND ${existsSession}
-   AND ((?=0 AND ${epochCheck}) OR (?<>0 AND f.generation=?))`,owner,x.edition,x.snapshotVersion,x.revision+1,now,x.course,x.answer,x.strength,x.improve,x.policyVersion,...openParams,...identityArgs(x.source,now),sessionHash,owner,now,x.revision,owner,x.createEpoch,x.revision,x.generation).first<Mutation>();
+   AND f.course_uid IS ? AND f.answer=? AND f.strength IS ? AND f.improve IS ? AND f.policy_version=?${this.uxSchemaReady?' AND f.future_use IS ? AND f.strength_detail IS ? AND f.improve_detail IS ?':''} AND ${editionOpen} AND ${sourceCheck} AND ${existsSession}
+   AND ((?=0 AND ${epochCheck}) OR (?<>0 AND f.generation=?))`,owner,x.edition,x.snapshotVersion,x.revision+1,now,x.course,x.answer,strength,improve,x.policyVersion,...(this.uxSchemaReady?[x.futureUse??null,...extra]:[]),...openParams,...identityArgs(x.source,now),sessionHash,owner,now,x.revision,owner,x.createEpoch,x.revision,x.generation).first<Mutation>();
   return prev||'conflict';
  }
  async withdraw(owner:string,sessionHash:string,x:FeedbackWithdrawal,now:number){

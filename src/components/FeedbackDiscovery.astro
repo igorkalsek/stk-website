@@ -7,7 +7,7 @@ const enabled=import.meta.env.PUBLIC_STK_FEEDBACK_ENABLED==='true';
 {enabled && (kind==='home' ? <aside class="feedback-promo" data-feedback-discovery={kind} data-feedback-language={lang} hidden aria-label={en?'New: runner feedback':'Novo: izkušnje tekačev'}>
   <div class="feedback-promo-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11.5a8 8 0 0 1-8 8H5l1.5-3.5A8 8 0 1 1 20 11.5Z"/><path d="m9 11 2 2 4-4"/></svg></div>
   <div><span class="feedback-promo-kicker">{en?'NEW · RUNNER FEEDBACK':'NOVO · IZKUŠNJE TEKAČEV'}</span><h3>{en?'Your running experience counts':'Vaša tekaška izkušnja šteje'}</h3>
-  <p>{en?'Did you race? Help quality races become more visible in STK in future and make future events better. One short response is enough. Your response stays private for now.':'Ste tekli? Pomagajte, da bodo kakovostni teki na STK v prihodnje bolj prepoznavni in da se bodo prireditve izboljševale. Dovolj je en kratek odgovor. Vaš odziv za zdaj ostane zaseben.'}</p></div>
+  <p>{en?'Did you race? Help improve events and recognise the best races. Just a few taps. Your individual response is private.':'Ste tekli? Pomagajte izboljšati prireditve in prepoznati najboljše teke. Dovolj je nekaj dotikov. Vaš posamezni odziv je zaseben.'}</p></div>
   <a class="button button-small button-primary" data-feedback-discovery-link>{en?'Find your race →':'Poiščite svoj tek →'}</a>
 </aside> : <div class="feedback-finder-control" data-feedback-discovery={kind} data-feedback-language={lang} hidden>
   <a class="button button-small button-secondary-light" data-feedback-discovery-link>{en?'Races you can review':'Teki za deljenje izkušenj'}</a>
