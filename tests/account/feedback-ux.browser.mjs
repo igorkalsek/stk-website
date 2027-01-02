@@ -8,7 +8,7 @@ const origin='https://tekaski-koledar.si',root=resolve(process.env.STK_TEST_DIST
 const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
 const browser=await chromium.launch({channel:process.env.STK_TEST_CHROME==='1'?'chrome':undefined,headless:true});
 const out=process.env.STK_TEST_SCREENSHOTS;if(out)await mkdir(out,{recursive:true});
-try{for(const [lang,width,height,details] of [['sl',390,844,true],['en',1440,900,false],['en',320,700,true],['sl',1440,900,false]]){
+try{for(const [lang,width,height,details] of [['sl',375,667,true],['en',375,667,true],['sl',390,844,true],['en',1440,900,false],['en',320,700,true],['sl',1440,900,false]]){
  const t=setup(),en=lang==='en',path=en?'/en/my-races/':'/moji-teki/';
  const other={year:2026,row:111,date:'2026-09-10',title:'Synthetic second race',place:'Celje',region:'Savinjska'};if(details)t.enroll('demoD','snap4',other);
  const race2={version:2,eventId:'r000111',year:'2026',date:other.date,title:other.title,status:'completed',completedKm:5};
@@ -37,7 +37,9 @@ try{for(const [lang,width,height,details] of [['sl',390,844,true],['en',1440,900
  try{
   await page.goto(origin+path+'?year=2027&guided=1');const card=page.locator('[data-feedback-pending]');await card.waitFor();assert((await card.innerText()).includes(details?(en?'2 completed races':'2 opravljena teka'):(en?'1 completed race':'en opravljen tek')));
   if(out)await page.screenshot({path:resolve(out,lang+'-'+width+'-pending.png')});
+  const review=page.locator('[data-feedback-discovery=my-races] [data-feedback-discovery-link]');await review.waitFor();assert((await review.getAttribute('href')).includes('year=2026&feedback=1'));
   await card.getByRole('button').click();const modal=page.locator('dialog.stk-feedback-form[open]');await modal.waitFor();assert.equal(await modal.locator('.stk-feedback-chip').count(),16);assert.equal(await modal.locator('details').count(),0);assert.equal(await modal.locator('input[type=checkbox]').count(),0);
+  if(width===375){const geometry=await modal.evaluate(e=>{const second=e.querySelectorAll('.stk-feedback-topics legend')[1].getBoundingClientRect(), footer=e.querySelector('.stk-feedback-submit-footer').getBoundingClientRect(), dialog=e.getBoundingClientRect(), notice=e.querySelector('.stk-feedback-inline-notice').getBoundingClientRect();return{second:second.bottom,footer:footer.top,dialog:dialog.bottom,notice:notice.bottom,first:e.querySelector('.stk-feedback-topics').getBoundingClientRect().top,hit:[...e.querySelectorAll('.stk-feedback-chip')].every(x=>x.getBoundingClientRect().height>=44)}});assert(geometry.second<=Math.min(geometry.footer,geometry.dialog),'Second question must be immediately visible: '+JSON.stringify(geometry));assert(geometry.hit);assert(geometry.notice<=geometry.first);}
   const submit=modal.getByRole('button',{name:en?'Submit feedback and agree':'Oddajte mnenje in se strinjajte'});assert(await submit.isDisabled());
   await modal.locator('label:has(input[value=yes])').click();assert(await submit.isEnabled());
   if(details){await modal.locator('.stk-feedback-topics').first().getByRole('button').first().click();await modal.locator('.stk-feedback-topics').last().getByRole('button').nth(3).click();}
@@ -45,7 +47,7 @@ try{for(const [lang,width,height,details] of [['sl',390,844,true],['en',1440,900
   await submit.click();await modal.waitFor({state:'detached'});if(details){await card.getByText(en?'You have 1 completed race awaiting feedback. Help improve future races in a few taps.':'Za en opravljen tek še niste delili mnenja. Pomagajte izboljšati prihodnje prireditve.').waitFor();await card.getByRole('button').click();await modal.waitFor();await modal.locator('label:has(input[value=yes])').click();await submit.click();await modal.waitFor({state:'detached'});}await card.waitFor({state:'hidden'});
   const row=t.db.prepare('select future_use,strength_detail,improve_detail from feedback_entry where edition_uid=?').get('demoA');assert.equal(row.future_use,FEEDBACK_FUTURE_USE_VERSION);assert.equal(row.strength_detail,details?'value':null);assert.equal(row.improve_detail,details?'safety':null);
   const data=(await(await t.request(jar,'data')).json()).data;assert.equal(data.races[0].completedTimeSeconds,1500);
-  await page.reload();await page.locator('[data-feedback-own]').waitFor();assert(await card.isHidden());
+  await page.reload();await page.locator('[data-feedback-own]').waitFor();assert(await card.isHidden());const ownShortcut=page.locator('[data-feedback-discovery=my-races] [data-feedback-manage-shortcut]');await ownShortcut.waitFor();assert.equal(new URL(await ownShortcut.getAttribute('href'),origin).hash,'#my-feedback');
   ownerUnavailable=true;await page.reload();await page.waitForTimeout(1000);assert(await card.isHidden());ownerUnavailable=false;
   assert.deepEqual(errors,[]);console.log('PASS quick form and pending archive',lang,width,details?'themes':'minimum answer','private, no change to achievement');
  }finally{await ctx.close();t.db.close();}

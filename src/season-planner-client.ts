@@ -243,7 +243,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
     const key=pref.year+'-'+String(m).padStart(2,'0');
     return [{month:m,scheduled,past:key<today().slice(0,7),empty:!picks.length&&!scheduled.length},...picks];
   }):snapshots;
-  const guidedSteps=guided?'<nav class="mg-steps" aria-label="'+(language==='sl'?'Koraki načrtovanja':'Planning steps')+'">'+[language==='sl'?'Način':'Mode',language==='sl'?'Cilj ali ritem':'Goal or schedule',language==='sl'?'Predlog':'Review'].map((name,i)=>'<button type="button" class="'+(guidedStep===i+1?'active':'')+'" data-planner-action="guided-step" data-key="'+(i+1)+'"'+(guidedStep===i+1?' aria-current="step"':'')+(i===1&&!guidedModeChosen||i===2&&guidedStep===1&&!plan.length?' disabled':'')+'><b>'+(i+1)+'</b> '+name+'</button>').join('')+'</nav>':'';
+  const guidedSteps=guided?'<nav class="mg-steps" aria-label="'+(language==='sl'?'Koraki načrtovanja':'Planning steps')+'">'+[language==='sl'?'Način':'Mode',language==='sl'?'Cilj ali ritem':'Goal or schedule',language==='sl'?'Predlog':'Review'].map((name,i)=>'<button type="button" class="'+(guidedStep===i+1?'active':'')+'" data-planner-action="guided-step" data-key="'+(i+1)+'"'+(guidedStep===i+1?' aria-current="step"':'')+(i===1&&!guidedModeChosen||i===2&&guidedStep!==3&&(guidedStep===2?!calendar:!plan.length)?' disabled':'')+'><b>'+(i+1)+'</b> '+name+'</button>').join('')+'</nav>':'';
   const guideLabels=guided&&pref.personal?.active?[
     ...pref.personal.surfaceCategories.map(k=>({road:language==='sl'?'Cesta':'Road',trail:'Trail',mountain:language==='sl'?'Gorski':'Mountain'}[k])),
     ...pref.personal.distanceBuckets.map(k=>({'up-to-5':'≤ 5 km','over-5-to-10':'5–10 km','over-10-to-half':'10–21 km','over-half-to-marathon':'21–42 km','ultra':'> 42 km'}[k])),
@@ -323,7 +323,7 @@ export function mountSeasonPlanner(mount:HTMLElement, language:'sl'|'en', onSave
  const syncGoalForward=(form:HTMLFormElement)=>{
    const goal=form.querySelector<HTMLSelectElement>('[name=quickGoal]'), km=form.querySelector<HTMLSelectElement>('[name=goalKm]'), course=form.querySelector<HTMLSelectElement>('[name=goalCourse]');
    const submit=form.querySelector<HTMLButtonElement>('button[type=submit]');
-   if(submit&&goal)submit.disabled=!goal.value||Boolean(goal.selectedOptions[0]?.hidden)||Boolean(km?.required&&!km.value)||Boolean(course?.required&&!course.value);
+   if(submit&&goal){submit.disabled=!goal.value||Boolean(goal.selectedOptions[0]?.hidden)||Boolean(km?.required&&!km.value)||Boolean(course?.required&&!course.value);const step=mount.querySelector<HTMLButtonElement>('[data-planner-action=guided-step][data-key="3"]');if(step)step.disabled=submit.disabled;}
  };
  const syncGoalCourse=(form:HTMLFormElement,prior?:string)=>{
    const select=form.querySelector<HTMLSelectElement>('[name=goalCourse]'),goal=form.querySelector<HTMLSelectElement>('[name=quickGoal]'),km=form.querySelector<HTMLSelectElement>('[name=goalKm]');if(!select||!goal||!km)return;

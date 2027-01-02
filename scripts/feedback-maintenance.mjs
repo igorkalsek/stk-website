@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 const TABLES=['runner_accounts','runner_sessions','runner_oauth_pending','runner_public_rate','runner_public_daily','runner_profiles','runner_account_identity','feedback_edition','feedback_maintenance','feedback_snapshot','feedback_course','feedback_alias','feedback_actor','feedback_entry','feedback_release'];
 const EMAIL_TABLES=['runner_email_identities','runner_email_google_proof','runner_email_pending','runner_email_session_proof','runner_email_maintenance','runner_email_recovery'];
+const DIRECTORY_TABLES=['runner_directory_notice'];
 const seconds=x=>Number.isSafeInteger(x)&&x>=0;
 export const retentionSql={
  audit:'SELECT COUNT(*) AS expired, MIN(expires_at) AS oldest FROM feedback_entry WHERE expires_at<=?',
@@ -23,10 +24,10 @@ export function compareRecovery(candidate,current,proof){
  if(!candidate||!current||proof?.trustedCurrent!==true||proof?.frozen!==true||proof?.isolated!==true)return {status:'BLOCK_NO_TRUSTED_CURRENT_STATE',mismatches:[]};
  const mismatches=[];
  try{
-  for(const name of [...TABLES,...EMAIL_TABLES]){
+  for(const name of [...TABLES,...EMAIL_TABLES,...DIRECTORY_TABLES]){
    // Compare schema plus exact logical row sets in memory. Never print rows, IDs or hashes.
    const c=candidate.prepare('PRAGMA table_info('+name+')').all(),t=current.prepare('PRAGMA table_info('+name+')').all();
-   if(EMAIL_TABLES.includes(name)&&!c.length&&!t.length)continue;
+   if((EMAIL_TABLES.includes(name)||DIRECTORY_TABLES.includes(name))&&!c.length&&!t.length)continue;
    if(!c.length||!t.length||sig(c)!==sig(t)){mismatches.push(name);continue;}
    if(sig(candidate.prepare('SELECT * FROM '+name).all())!==sig(current.prepare('SELECT * FROM '+name).all()))mismatches.push(name);
   }

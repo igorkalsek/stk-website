@@ -52,7 +52,12 @@ try{for(const [lang,width,height] of [['sl',390,844],['en',390,844],['sl',1440,9
  assert.equal(new URL(p.url()).searchParams.get('feedback'),'1');
  assert(await p.evaluate(()=>JSON.parse(localStorage.getItem('stkRacePreferencesV1')).active));
  if(output)await p.screenshot({path:resolve(output,lang+'-'+width+'-discovery-finder.png')});
- await card.locator('a.search-detail-cta').click();await p.locator('[data-feedback-profile]').waitFor();await p.goBack();await card.waitFor();
+ await card.locator('a.search-detail-cta').click();const profile=p.locator('[data-feedback-profile]');await profile.waitFor();
+ const cta=profile.getByRole('button',{name:en?'Share feedback':'Delite izkušnjo'});await cta.waitFor();
+ const position=await cta.evaluate(e=>{const facts=document.querySelector('.smart-profile-top-facts');return{y:e.getBoundingClientRect().top+scrollY,aboveFacts:!facts||!!(e.compareDocumentPosition(facts)&Node.DOCUMENT_POSITION_FOLLOWING)}});assert(position.aboveFacts);assert(position.y<height,'Feedback CTA starts below first viewport: '+JSON.stringify(position));
+ if(output){await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:resolve(output,lang+'-'+width+'-discovery-profile.png')});}
+ await cta.click();const entry=p.locator('[data-feedback-return]');await entry.waitFor();assert((await entry.innerText()).includes(t.past.title));assert(await entry.evaluate(e=>!!(e.compareDocumentPosition(document.querySelector('.my-races-header'))&Node.DOCUMENT_POSITION_FOLLOWING)));const returnLink=entry.getByRole('link',{name:en?'Back to the race profile':'Nazaj na profil teka'});assert((await returnLink.getAttribute('href')).includes('feedback=1#race-feedback'));await returnLink.click();await profile.waitFor();
+ await p.goto(origin+finder+'?year=2026&feedback=1');await p.locator('[data-filter=search]').fill('Celje');await card.waitFor();
  assert.equal(new URL(p.url()).searchParams.get('feedback'),'1');
  // Only a completed race with the exact current public identity gets a personal invitation.
  const stored=[exact,other].map(r=>({version:2,eventId:'r'+String(r.row).padStart(6,'0'),year:'2026',date:r.datum,title:r.naziv_prireditve.replace(/[‐‑‒–—―]/g,'-').replace(/\s+/g,' ').trim(),status:'completed'}));
@@ -62,7 +67,7 @@ try{for(const [lang,width,height] of [['sl',390,844],['en',390,844],['sl',1440,9
  assert((await completed.getAttribute('href')).includes('feedback=1#race-feedback'));
  if(output){await completed.scrollIntoViewIfNeeded();await p.screenshot({path:resolve(output,lang+'-'+width+'-discovery-completed.png')});}
  // The server gate removes invitations without changing any saved race or publishing an answer.
- mode='hold';await p.reload();await p.locator('[data-my-season-app] [data-feedback-completed]').waitFor({state:'attached'});assert(await completed.isHidden());
+ mode='hold';await p.reload();await p.locator('[data-my-season-app] [data-feedback-completed]').waitFor({state:'attached'});assert(await completed.isHidden());assert(await p.locator('[data-feedback-discovery=my-races] [data-feedback-discovery-link]').isHidden());
  await p.goto(origin+home);assert(await promo.isHidden());
  await p.goto(origin+finder+'?year=2026&feedback=1');await p.getByText(en?'Feedback is not available':'Oddaja izkušenj trenutno ni na voljo',{exact:true}).waitFor();assert.equal(await p.locator('[data-search-results] article.search-event-card[data-event-row]').count(),0);
  mode='expired';await p.goto(origin+home);assert(await promo.isHidden());

@@ -62,16 +62,18 @@ async function mine(edition?:string,after?:string):Promise<User>{
 }
 const safeArchivePath=(s:string)=>/^\/(?:tek|en\/races)\/20\d{2}\/r\d{6}-[a-z0-9-]+\/$/.test(s)?s:null;
 const returnKey='stk-feedback-return-v1';
-function signIn(l:Lang,target:string){
- const path=safeArchivePath(target);if(path)try{sessionStorage.setItem(returnKey,JSON.stringify({path,at:Date.now()}));}catch{}
+function signIn(l:Lang,target:string,title:string){
+ const path=safeArchivePath(target);if(path)try{sessionStorage.setItem(returnKey,JSON.stringify({path,title:title.slice(0,200),at:Date.now()}));}catch{}
  location.assign(l==='en'?'/en/my-races/':'/moji-teki/');
 }
 function addReturn(host:HTMLElement,l:Lang,guest=false){
- let path:string|null=null;
- try{const x=JSON.parse(sessionStorage.getItem(returnKey)||'null');if(x&&typeof x.at==='number'&&Date.now()-x.at>=0&&Date.now()-x.at<1800000&&typeof x.path==='string')path=safeArchivePath(x.path);}catch{}
+ let path:string|null=null,title='';
+ try{const x=JSON.parse(sessionStorage.getItem(returnKey)||'null');if(x&&typeof x.at==='number'&&Date.now()-x.at>=0&&Date.now()-x.at<1800000&&typeof x.path==='string'){path=safeArchivePath(x.path);title=typeof x.title==='string'?x.title.slice(0,200):'';}}catch{}
  if(!path)return;
  const link=el('a',guest?t(l,'Nazaj na profil teka','Back to the race profile'):t(l,'Nadaljujte z izkušnjo teka','Continue race feedback'),guest?'button button-small button-secondary-light':'button button-primary');link.href=path+'?feedback=1#race-feedback';link.onclick=()=>{try{sessionStorage.removeItem(returnKey);}catch{}};
- host.append(el('p',guest?t(l,'Za oddajo zasebne izkušnje se prijavite v Moj STK. Nato nadaljujte pri istem teku.','Sign in to My STK to share private feedback, then continue with the same race.'):t(l,'Vaš odgovor še ni oddan. Vrnite se na profil teka.','Your response has not been submitted. Return to the race profile.')),link);
+ host.append(el('h2',guest&&title?title:guest?t(l,'Delite izkušnjo teka','Share race feedback'):t(l,'Nadaljujte svojo izkušnjo','Continue your feedback')));
+ if(title&&!guest)host.append(el('strong',title));
+ host.append(el('p',guest?t(l,'Prijavite se in delite svojo izkušnjo.','Sign in to share your experience.'):t(l,'Vaš odgovor še ni oddan. Vrnite se na profil teka.','Your response has not been submitted. Return to the race profile.')),link);
 }
 function download(items:Mine[]){const blob=new Blob([JSON.stringify({kind:'stk-feedback-export',version:2,feedback:items},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='stk-izkusnje.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);}
 function message(l:Lang,status:number){return status===413?t(l,'Izvoz presega dovoljeni obseg. Obrnite se na STK.','This export exceeds the supported size. Contact STK.'):status===409?t(l,'Stanje se je spremenilo. Osvežite in znova potrdite.','The response changed. Refresh and confirm again.'):status===429?t(l,'Začasna omejitev. Poskusite pozneje.','Temporary limit. Try again later.'):t(l,'Sprememba ni potrjena. Osvežite stanje.','The change was not confirmed. Refresh the response.');}
@@ -103,6 +105,7 @@ function editForm(l:Lang,c:Catalogue,source:Identity,owned:Mine|undefined,user:U
  for(const a of FEEDBACK_ANSWERS){const label=el('label',names[l][a]),input=el('input');input.type='radio';input.name='answer';input.value=a;input.required=true;input.checked=owned?.answer===a;label.prepend(input);choices.append(label);}
  group.append(choices);form.append(group);
  const quick=owned?owned.futureUse===FEEDBACK_FUTURE_USE_VERSION:c.quickForm===true;
+ if(quick)d.classList.add('stk-feedback-quick');
  if(quick&&!c.quickForm){d.remove();onChange();return;}
  const extras=el('div','','stk-feedback-course');
  const course=el('select');course.append(new Option(t(l,'Celotna prireditev','Whole event'),''));
@@ -110,14 +113,15 @@ function editForm(l:Lang,c:Catalogue,source:Identity,owned:Mine|undefined,user:U
  if(c.courses.length){const label=el('label',t(l,'Disciplina','Discipline'),'stk-feedback-field');label.append(course);extras.append(label);}
  const topics=quick?FEEDBACK_NEW_TOPICS:FEEDBACK_TOPICS;
  const plus=topicSelect(l,t(l,'Kaj vam je bilo všeč?','What did you like?'),owned?.strength??null,topics),minus=topicSelect(l,t(l,'Kaj bi izboljšali?','What could improve?'),owned?.improve??null,topics);
- form.append(plus.wrapper,minus.wrapper);if(c.courses.length&&!quick)form.append(extras);
  const footer=el('div','','stk-feedback-submit-footer');
- footer.append(el('p',t(l,'Z oddajo potrdite: 16+, tekli ste, niste v organizacijski ekipi.','By submitting, you confirm: 16+, you participated, not on the organising team.'),'stk-feedback-tag'));
+ const notice=quick?el('div','','stk-feedback-inline-notice'):footer;
+ notice.append(el('p',t(l,'Z oddajo potrdite: 16+, tekli ste, niste v organizacijski ekipi.','By submitting, you confirm: 16+, you participated, not on the organising team.'),'stk-feedback-tag'));
  const policy=el('a',t(l,'Zasebnost izkušenj','Feedback privacy'));policy.href=l==='en'?'/en/terms-of-use/#feedback-privacy':'/pogoji-uporabe/#feedback-privacy';policy.target='_blank';policy.rel='noopener noreferrer';
  const adminNotice=!owned&&import.meta.env?.PUBLIC_STK_FEEDBACK_ADMIN_NOTICE==='true';
  if(adminNotice&&!quick)footer.append(el('p',t(l,'Odziv in prikazano ime vidi le pooblaščeni upravljavec STK.','Only the authorised STK controller can see your response and display name.'),'stk-feedback-tag'));
- if(quick)footer.append(el('p',t(l,'Privolite v zasebno obdelavo odziva za izboljšave tekov ter prihodnje anonimne skupne ocene, lestvice in povzetke za organizatorje. Prikazano ime (če ga imate) in odziv vidi le pooblaščeni upravljavec STK.','Agree to private processing to improve races and prepare future anonymous aggregate ratings, rankings and organiser summaries. Only the authorised STK controller can see your display name (if set) and response.'),'stk-feedback-tag'));
- const consentLabel=el('label','','stk-feedback-consent'),consent=el('input');consent.type='checkbox';consent.checked=owned?.policyVersion===FEEDBACK_POLICY_VERSION;consent.required=true;consentLabel.append(consent,document.createTextNode(t(l,'Privolim v opisano obdelavo svojega odziva.','I consent to the described processing of my feedback.')));footer.append(policy);if(!quick)footer.append(consentLabel);
+ if(quick)notice.append(el('p',t(l,'Privolite v zasebno obdelavo za izboljšave tekov in prihodnje anonimne skupne ocene, lestvice ter povzetke za organizatorje. Odziv in prikazano ime (če ga imate) vidi le pooblaščeni upravljavec STK.','Agree to private processing to improve races and prepare future anonymous aggregate ratings, rankings and organiser summaries. Only the authorised STK controller can see your response and display name (if set).'),'stk-feedback-tag'));
+ const consentLabel=el('label','','stk-feedback-consent'),consent=el('input');consent.type='checkbox';consent.checked=owned?.policyVersion===FEEDBACK_POLICY_VERSION;consent.required=true;consentLabel.append(consent,document.createTextNode(t(l,'Privolim v opisano obdelavo svojega odziva.','I consent to the described processing of my feedback.')));notice.append(policy);if(!quick)footer.append(consentLabel);else form.append(notice);
+ form.append(plus.wrapper,minus.wrapper);if(c.courses.length&&!quick)form.append(extras);
  const actions=el('div','','stk-feedback-actions'),submit=el('button',owned?t(l,'Shranite spremembe','Save changes'):(quick?t(l,'Oddajte mnenje in se strinjajte','Submit feedback and agree'):t(l,'Oddajte odgovor','Submit response')),'button button-primary');submit.type='submit';const feedback=el('p');feedback.setAttribute('role','status');
  let busy=false,stale=false;
  const update=()=>{submit.disabled=busy||stale||(!quick&&!consent.checked)||!form.querySelector('input[name=answer]:checked');};
@@ -172,7 +176,7 @@ async function renderProfile(host:HTMLElement,auto=false,notice=''){
   else host.append(el('p',privateAllowed()&&!user?.guest?t(l,'Pomagajte izboljšati prireditve in prepoznati najboljše teke. Dovolj je nekaj dotikov. Vaš posamezni odziv je zaseben.','Help improve events and recognise the best races. Just a few taps. Your individual response is private.'):t(l,'Pomagajte izboljšati prireditve in prepoznati najboljše teke. Za hitro oddajo zasebne izkušnje se prijavite v Moj STK.','Help improve events and recognise the best races. Sign in to My STK to share private feedback.')));
   const actions=el('div','','stk-feedback-actions'),onChange=(n?:string)=>void renderProfile(host,false,n);
   if(!owned||owned.state==='accepted'&&owned.snapshotVersion===c.snapshotVersion)actions.append(btn(owned?t(l,'Uredite odgovor','Edit response'):t(l,'Delite izkušnjo','Share feedback'),async()=>{
-   try{const fresh=await mine(c.edition);if(fresh.guest){signIn(l,host.dataset.feedbackHref||location.pathname);return;}const found=fresh.items[0];if(found&&(found.state!=='accepted'||found.snapshotVersion!==c.snapshotVersion)){onChange();return;}editForm(l,c,identity(host),found,fresh,onChange);}catch{announce(host,message(l,503));}
+   try{const fresh=await mine(c.edition);if(fresh.guest){signIn(l,host.dataset.feedbackHref||location.pathname,c.title);return;}const found=fresh.items[0];if(found&&(found.state!=='accepted'||found.snapshotVersion!==c.snapshotVersion)){onChange();return;}editForm(l,c,identity(host),found,fresh,onChange);}catch{announce(host,message(l,503));}
   },true));
   const prompt=actions.querySelector<HTMLElement>('button');if(prompt&&!owned)observeFeedbackPrompt(prompt,true);
   if(owned&&user)actions.append(btn(t(l,'Umaknite','Withdraw'),()=>withdrawForm(l,owned,user!,onChange)));

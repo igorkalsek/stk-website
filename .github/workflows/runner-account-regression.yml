@@ -66,11 +66,13 @@ jobs:
           node tests/account/feedback.browser.mjs
           node tests/account/feedback-guest-mode.browser.mjs
           node tests/account/feedback-ux.browser.mjs
+          node tests/account/feedback-discovery.browser.mjs
           node tests/account/feedback-profile-gap.browser.mjs
 
       - name: Build combined email-login and quick-feedback synthetic candidate
         env:
           PUBLIC_STK_RUNNER_EMAIL_LOGIN_ENABLED: 'true'
+          PUBLIC_STK_RUNNER_DIRECTORY_NOTICE: 'true'
           PUBLIC_STK_FEEDBACK_ADMIN_NOTICE: 'true'
           PUBLIC_STK_FEEDBACK_TELEMETRY_ENABLED: 'true'
           PUBLIC_STK_FEEDBACK_ENABLED: 'true'

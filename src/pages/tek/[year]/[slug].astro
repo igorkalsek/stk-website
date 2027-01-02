@@ -232,6 +232,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
             </div>
               </div>
             </div>
+            <RaceFeedback event={event} language="sl" editionLink={editionLink} />
             {(event.distances || (event.startTime && !hideStartTime) || topFeeValue) && <div class="smart-profile-top-facts">
               {event.distances && <div><small class="smart-fact-label"><span class="action-icon" set:html={renderActionIcon('distances')}></span>Razdalje</small><strong>{formatRaceDistances(event.distances, "sl")}</strong></div>}
               {event.startTime && !hideStartTime && <div><small class="smart-fact-label"><span class="action-icon" set:html={renderActionIcon('start')}></span>Štart</small><strong>{event.startTime}</strong></div>}
@@ -270,7 +271,6 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
 
         <section class="section container event-detail-section" aria-label="Podrobnosti teka">
           <div class="event-detail-page-grid" data-event-row={event.row} data-stk-event-id={event.row ? 'R' + event.row.padStart(6, '0') : ''} data-analytics-event-id={event.id} data-analytics-event-name={event.title} data-analytics-event-date={event.date} data-analytics-event-year={event.year} data-analytics-placement="race_detail" data-event-detail-view>
-            <RaceFeedback event={event} language="sl" editionLink={editionLink} />
             <h2 class="smart-profile-details-heading">Podrobnosti teka</h2>
             <p class="smart-profile-recommendation" data-smart-profile-recommendation hidden>Naslednji korak: preverite štart, prevzem številke in prihod.</p>
             <div class="smart-profile-groups">

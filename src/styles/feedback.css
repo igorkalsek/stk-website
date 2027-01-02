@@ -94,3 +94,37 @@
 .stk-feedback-form .stk-feedback-submit-footer .stk-feedback-actions{margin-top:.4rem}
 .stk-feedback-form .stk-feedback-submit-footer>p[role=status]:empty{display:none}
 @media(max-height:500px){.stk-feedback-form .stk-feedback-submit-footer{position:static}}
+
+/* Verified review entry points: one visible route in each surface. */
+.feedback-my-races-links[hidden],.feedback-my-races-links [hidden]{display:none!important}
+.feedback-my-races-links{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 12px}
+.feedback-my-races-links a,.feedback-finder-control a{min-height:44px;align-items:center}
+.my-races-page[data-guided-view="planner"] .feedback-my-races-links{display:none!important}
+[data-feedback-pending]:not([hidden])+.feedback-my-races-links{margin-top:-4px}
+[data-feedback-return]{padding:12px 16px;margin:6px 0 12px;border-color:#d6c6a1;background:#fffaf0}
+[data-feedback-return] h2{font-size:1.04rem;margin:0 0 .25rem}
+[data-feedback-return] p{font-size:.87rem;margin:.25rem 0}
+[data-feedback-return] a{min-height:44px}
+.finder-hero .feedback-finder-control{margin:0;align-self:center}
+.finder-hero .feedback-finder-control a{white-space:normal}
+#race-feedback{scroll-margin-top:100px;padding:12px 16px;margin:.45rem 0 .75rem;border-color:#d6c6a1;background:#fffaf0;box-shadow:none}
+#race-feedback h2{font-size:1.08rem;line-height:1.2;margin:.1rem 0 .25rem}
+#race-feedback p{font-size:.84rem;margin:.2rem 0;line-height:1.34}
+#race-feedback .stk-feedback-kicker{font-size:.68rem}
+#race-feedback .stk-feedback-actions{margin-top:.45rem}
+
+/* Keep essential consent information inline and only the primary action fixed. */
+.stk-feedback-form.stk-feedback-quick{padding:clamp(10px,2.7vw,18px)}
+.stk-feedback-quick h2{font-size:1.2rem;margin:.15rem 0 .3rem;line-height:1.2}
+.stk-feedback-quick>p{font-size:.87rem;margin:.2rem 0 .3rem}
+.stk-feedback-form.stk-feedback-quick fieldset{margin:.4rem 0}
+.stk-feedback-form.stk-feedback-quick legend{font-size:.88rem;margin-bottom:.3rem}
+.stk-feedback-form.stk-feedback-quick .stk-feedback-choices label{min-height:44px;padding:.3rem .2rem}
+.stk-feedback-inline-notice{margin:.45rem 0 .65rem;color:#48646b}
+.stk-feedback-form.stk-feedback-quick .stk-feedback-inline-notice p{font-size:.73rem;line-height:1.28;margin:.2rem 0}
+.stk-feedback-inline-notice>a{font-size:.73rem;line-height:1.3}
+.stk-feedback-form.stk-feedback-quick .stk-feedback-chip{padding:5px 6px;font-size:.78rem}
+.stk-feedback-form.stk-feedback-quick .stk-feedback-submit-footer{padding:.15rem 0 0}
+.stk-feedback-form.stk-feedback-quick .stk-feedback-submit-footer .stk-feedback-actions{margin-top:.2rem}
+@media(min-width:365px){.stk-feedback-form.stk-feedback-quick .stk-feedback-topic-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.finder-hero .feedback-finder-control{margin:.5rem 0 0}

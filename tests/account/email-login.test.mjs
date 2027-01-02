@@ -295,3 +295,63 @@ test('email sender cannot run on pages.dev, alternate host or owner-staging even
  for(const host of ['https://stk-website.pages.dev','https://branch.stk-website.pages.dev','https://www.tekaski-koledar.si'])assert.equal((await app(new Request(host+'/api/runner-account?action=email-start',{method:'POST',headers:{Origin:host,'Content-Type':'application/json'},body:JSON.stringify(start)}),t.env)).status,404);
  assert.equal(t.mails.length,0);
  }finally{t.db.close()}});
+
+test('email status exposes only boolean freshness for account owner, expires before link form',async()=>{const t=setup(),j=new Map(),guest=new Map();try{
+ assert.equal((await t.req(guest,'email-status')).status,401);
+ await t.google(j);const initial=await(await t.req(j,'email-status')).json();
+ assert.equal(initial.canLinkEmail,true);assert.equal(initial.canChangeEmail,false);
+ assert.equal(JSON.stringify(initial).includes('@'),false);
+ t.advance(3600);const stale=await(await t.req(j,'email-status')).json();
+ assert.equal(stale.canLinkEmail,false);assert.equal((await t.link(j,'test@example.invalid')).status,403);
+ assert.equal(t.mails.length,0);
+ }finally{t.db.close()}});
+
+test('named register v2 explicitly gated; fresh verified address only; legacy extra identity withheld; rights survive pause',async()=>{const t=setup(),j=new Map(),other=new Map();try{
+ const {DIRECTORY_NOTICE_VERSION}=await import('../../.cache/account-test/src/account/runner-directory-contract.js');const {runnerMetricsRoute}=await import('../../.cache/account-test/src/server/account/metrics.js');const {createHmac}=await import('node:crypto');
+ const migration=await readFile(new URL('../../src/server/account/schema-directory-notice.sql',import.meta.url),'utf8');t.db.exec(migration);
+ const key='named-register-test-key-'.repeat(4);Object.assign(t.env,{STK_RUNNER_METRICS_SECRET:key,STK_RUNNER_PROFILE_ENABLED:'true',STK_RUNNER_DIRECTORY_SCHEMA_READY:'true'});
+ const active={...t.env,STK_RUNNER_DIRECTORY_ENABLED:'true',STK_RUNNER_DIRECTORY_POLICY_APPROVED:DIRECTORY_NOTICE_VERSION};
+ const read=async(env=active,action='directory-v2',purpose='stk-runner-directory-v2:0',host=origin)=>{const stamp=String(Date.now()/1000|0),sig=createHmac('sha256',key).update(purpose+'\n'+stamp).digest('hex');return runnerMetricsRoute(new Request(host+'/api/runner-account?action='+action+'&offset=0',{method:'POST',headers:{'x-stk-metrics-time':stamp,'x-stk-metrics-signature':sig}}),env)};
+ await t.start(j,'named@example.invalid');assert.equal((await t.req(j,'email-finish',{token:t.token()})).status,200);await t.google(other,'legacy');
+ const owner=t.db.prepare("select account_id from runner_accounts where subject_hash like 'email:%'").get().account_id;
+ const context=(await(await t.req(j,'data')).json()).context;
+ const grant=(email=null,env=active,extra={})=>t.req(j,'directory-notice-grant',{context,confirm:true,noticeVersion:DIRECTORY_NOTICE_VERSION,signInEmail:email,...extra},{env});
+ assert.equal((await grant('named@example.invalid',t.env)).status,403);assert.equal((await grant(null,active,{noticeVersion:'old'})).status,400);
+ assert.equal((await read(t.env)).status,503);assert.equal((await read({...active,STK_RUNNER_DIRECTORY_POLICY_APPROVED:'old'})).status,503);assert.equal((await read(active,'directory-v2','stk-runner-directory-v1:0')).status,403);assert.equal((await read(active,'directory-v2','stk-runner-directory-v2:0','https://candidate.pages.dev')).status,405);
+ const before=(await(await read()).json()).accounts;assert.equal(before.length,2);assert(before.every(a=>Object.values(a.details).every(v=>v===null)));assert(!JSON.stringify(before).includes('named@example.invalid'));
+ assert.equal((await grant('wrong@example.invalid')).status,403);assert.equal(t.db.prepare('select count(*) n from runner_directory_notice').get().n,0);
+ const allowed=await grant('named@example.invalid');assert.equal(allowed.status,200);assert.equal((await allowed.json()).directoryNotice.signInEmail,'named@example.invalid');
+ const stored=t.db.prepare('select * from runner_directory_notice').get();assert(stored.login_email_cipher);assert(!JSON.stringify(stored).includes('named@example.invalid'));
+ const after=(await(await read()).json()).accounts;const named=after.find(a=>a.id===owner.slice(0,8));assert.deepEqual(named.details,{loginMethod:'email',signInEmail:'named@example.invalid',policyVersion:DIRECTORY_NOTICE_VERSION,notificationConsentVersion:null,notificationConsentAt:null,feedbackCount:null});assert(after.find(a=>a.id!==named.id).details.loginMethod===null);
+ // Query contract: only permissioned, accepted and unexpired responses count.
+ // This isolated relational fixture checks the aggregate without exposing any response text.
+ t.db.exec('CREATE TABLE feedback_entry (account_id TEXT,admin_notice TEXT,state TEXT,expires_at INTEGER)');
+ const entry=t.db.prepare('INSERT INTO feedback_entry VALUES (?,?,?,?)'), now=Date.now()/1000|0;
+ entry.run(owner,'feedback-admin-2027-v1','accepted',now+3600);
+ entry.run(owner,'feedback-admin-2027-v1','hold',now+3600);
+ entry.run(owner,'feedback-admin-2027-v1','accepted',now-1);
+ entry.run(owner,null,'accepted',now+3600);
+ const permitted={...active,STK_FEEDBACK_STORAGE_READY:'true',STK_FEEDBACK_ADMIN_SCHEMA_READY:'true',STK_FEEDBACK_ADMIN_POLICY_APPROVED:'feedback-admin-2027-v1'};
+ const counted=await(await read(permitted)).json();assert.equal(counted.accounts.find(x=>x.id===named.id).details.feedbackCount,1);
+ assert.equal(counted.accounts.find(x=>x.id!==named.id).details.feedbackCount,null);
+
+ const legacy=(await(await read(active,'directory','stk-runner-directory-v1:0')).json()).accounts;assert(!JSON.stringify(legacy).includes('named@example.invalid'));assert(legacy.every(a=>!('details'in a)));
+ assert.equal((await(await t.req(j,'export',undefined,{env:t.env})).json()).directoryNotice.signInEmail,'named@example.invalid');assert.equal((await t.req(new Map(),'directory-notice-status',undefined,{env:active})).status,401);
+ t.advance(601);assert.equal((await grant('named@example.invalid')).status,403);assert.equal((await t.req(j,'directory-notice-revoke',{context,confirm:true},{env:t.env})).status,200);assert.equal(t.db.prepare('select count(*) n from runner_directory_notice').get().n,0);assert((await(await read()).json()).accounts.every(a=>a.details.signInEmail===null));
+ assert.equal(t.mails.length,1);
+ }finally{t.db.close()}});
+
+test('directory retained-address trigger follows alias change/unlink and legacy support opt-out, account deletion',async()=>{const t=setup(),j=new Map();try{
+ const {DIRECTORY_NOTICE_VERSION}=await import('../../.cache/account-test/src/account/runner-directory-contract.js');t.db.exec(await readFile(new URL('../../src/server/account/schema-directory-notice.sql',import.meta.url),'utf8'));
+ Object.assign(t.env,{STK_RUNNER_PROFILE_ENABLED:'true',STK_RUNNER_DIRECTORY_SCHEMA_READY:'true',STK_RUNNER_DIRECTORY_ENABLED:'true',STK_RUNNER_DIRECTORY_POLICY_APPROVED:DIRECTORY_NOTICE_VERSION});
+ await t.start(j,'named@example.invalid');await t.req(j,'email-finish',{token:t.token()});let context=(await(await t.req(j,'data')).json()).context;
+ const grant=async(email)=>t.req(j,'directory-notice-grant',{context,confirm:true,noticeVersion:DIRECTORY_NOTICE_VERSION,signInEmail:email});const status=async()=>((await(await t.req(j,'directory-notice-status')).json()).directoryNotice);
+ assert.equal((await grant('named@example.invalid')).status,200);assert.equal((await status()).signInEmail,'named@example.invalid');
+ assert.equal((await t.change(j,'replacement@example.invalid')).status,202);assert.equal((await t.req(j,'email-finish',{token:t.token()})).status,200);assert.equal((await status()).signInEmail,null);assert.equal(t.db.prepare('select login_email_cipher from runner_directory_notice').get().login_email_cipher,null);
+ await t.req(j,'logout',{context});await t.start(j,'replacement@example.invalid');await t.req(j,'email-finish',{token:t.token()});context=(await(await t.req(j,'data')).json()).context;
+ assert.equal((await grant('replacement@example.invalid')).status,200);assert.equal((await t.req(j,'remove-account-email',{context,confirm:true})).status,200);assert.equal((await status()).signInEmail,null);assert.equal((await grant('replacement@example.invalid')).status,403);
+ assert.equal((await grant(null)).status,200);assert.equal((await t.req(j,'delete',{context,confirm:true})).status,200);assert.equal(t.db.prepare('select count(*) n from runner_directory_notice').get().n,0);
+ const g=new Map();await t.google(g,'link-delete');await t.link(g,'link@example.invalid');await t.req(g,'email-finish',{token:t.token()});context=(await(await t.req(g,'data')).json()).context;await t.req(g,'logout',{context});await t.start(g,'link@example.invalid');await t.req(g,'email-finish',{token:t.token()});context=(await(await t.req(g,'data')).json()).context;
+ assert.equal((await t.req(g,'directory-notice-grant',{context,confirm:true,noticeVersion:DIRECTORY_NOTICE_VERSION,signInEmail:'link@example.invalid'})).status,200);await t.req(g,'logout',{context});await t.google(g,'link-delete');context=(await(await t.req(g,'data')).json()).context;
+ assert.equal((await t.req(g,'email-unlink',{context,confirm:true})).status,200);assert.equal((await(await t.req(g,'directory-notice-status')).json()).directoryNotice.signInEmail,null);
+ }finally{t.db.close()}});

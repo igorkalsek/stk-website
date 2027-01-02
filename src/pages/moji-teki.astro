@@ -1,4 +1,5 @@
 ---
+import FeedbackDiscovery from "../components/FeedbackDiscovery.astro";
 import MyFeedback from "../components/MyFeedback.astro";
 import '../styles/season-planner.css';
 import MyRacesHeader from '../components/MyRacesHeader.astro';
@@ -9,8 +10,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 <BaseLayout title="Moji teki | Slovenski Tekaški Koledar" description="Seznam tekov, ki ste jih shranili v tem brskalniku." languageSwitchHref="/en/my-races/">
   <main class="page-section my-races-page">
     <div class="container narrow-container">
-      <MyRacesHeader language="sl" />
       {import.meta.env.PUBLIC_STK_FEEDBACK_ENABLED==='true'&&<section class="stk-feedback" data-feedback-return hidden></section>}
+      <MyRacesHeader language="sl" />
       <div class="my-races-tabs" role="tablist" aria-label="Pogledi Mojih tekov">
         <button id="my-races-plan-tab" type="button" role="tab" aria-controls="my-races-plan-panel" aria-selected="true" data-my-races-tab="plan"><svg class="mr-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 10h16"/></svg><span>Moj načrt</span></button>
         <button id="my-races-planner-tab" type="button" role="tab" aria-controls="my-races-planner-panel" aria-selected="false" tabindex="-1" data-my-races-tab="planner"><svg class="mr-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span>Načrtovalnik</span></button>
@@ -18,6 +19,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       </div>
       <div data-my-races-update-status-mount></div>
       {import.meta.env.PUBLIC_STK_FEEDBACK_ENABLED==='true'&&<section class="stk-feedback feedback-pending-card" data-feedback-pending data-feedback-language="sl" hidden></section>}
+      <FeedbackDiscovery lang="sl" kind="my-races" />
       <p class="sr-only" data-my-races-completion-status role="status" aria-atomic="true"></p>
       <div class="my-races-completion" data-my-races-completion hidden>
         <p data-my-races-completion-message></p>
