@@ -42,7 +42,12 @@ for(const [width,en] of [[375,false],[375,true],[390,false],[390,true],[1440,fal
    return r.fulfill({status:res.status,contentType:'application/json',body:await res.text()});
   }
   if(u.pathname.startsWith('/api/'))return r.fulfill({status:404});
-  const file=resolve(root,'.'+u.pathname+(u.pathname.endsWith('/')?'index.html':''));if(!file.startsWith(root+'/'))return r.abort();try{return r.fulfill({contentType:mime[extname(file)]||'application/octet-stream',body:await readFile(file)})}catch{return r.fulfill({status:404})}
+  const file=resolve(root,'.'+u.pathname+(u.pathname.endsWith('/')?'index.html':''));if(!file.startsWith(root+'/'))return r.abort();
+  let payload;try{payload={contentType:mime[extname(file)]||'application/octet-stream',body:await readFile(file)};}catch{payload={status:404};}
+  // Fast redirects may cancel an already intercepted static request. Fulfill once,
+  // never attempt a second 404 on the same route. Do not mask an API or page assertion.
+  try{await r.fulfill(payload);}catch(e){if(!String(e).includes('Route is already handled!'))throw e;}
+
  });
  const page=await context.newPage();page.on('pageerror',e=>errors.push(String(e)));
  if(en)await page.addInitScript(()=>localStorage.setItem('stkAnalyticsOptOut','true'));
