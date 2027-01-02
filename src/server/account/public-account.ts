@@ -8,10 +8,11 @@ import {AccountStore,type Database} from './store.js';
 import {runnerMetricsRoute} from './metrics.js';
 import {googleProvider,type Provider} from './google.js';
 import {EmailLogin,resendLoginSender,type LoginSender} from './email-login.js';
+import {DirectoryStore,directoryGrantEnabled} from './directory.js';
 
 import {PUBLIC_ACCOUNT_ORIGIN,PUBLIC_POLICY_VERSION,EMAIL_LOGIN_POLICY_VERSION} from '../../account/account-public-config.js';
 export {PUBLIC_ACCOUNT_ORIGIN,PUBLIC_POLICY_VERSION};
-export type PublicAccountEnv={STK_RUNNER_EMAIL_LOGIN_ENABLED?:string;STK_RUNNER_EMAIL_SCHEMA_READY?:string;STK_RUNNER_EMAIL_POLICY_APPROVED?:string;STK_RESEND_API_KEY?:string;STK_RESEND_FROM?:string;STK_RUNNER_ACCOUNT_ENABLED?:string;STK_RUNNER_REGISTRATION_ENABLED?:string;
+export type PublicAccountEnv={STK_RUNNER_DIRECTORY_ENABLED?:string;STK_RUNNER_DIRECTORY_SCHEMA_READY?:string;STK_RUNNER_DIRECTORY_POLICY_APPROVED?:string;STK_RUNNER_EMAIL_LOGIN_ENABLED?:string;STK_RUNNER_EMAIL_SCHEMA_READY?:string;STK_RUNNER_EMAIL_POLICY_APPROVED?:string;STK_RESEND_API_KEY?:string;STK_RESEND_FROM?:string;STK_RUNNER_ACCOUNT_ENABLED?:string;STK_RUNNER_REGISTRATION_ENABLED?:string;
  STK_RUNNER_PUBLIC_DB?:Database;STK_RUNNER_GOOGLE_CLIENT_ID?:string;STK_RUNNER_GOOGLE_CLIENT_SECRET?:string;
  STK_RUNNER_SUBJECT_SECRET?:string;STK_RUNNER_RATE_SECRET?:string;STK_RUNNER_ACCESS_MODE?:string;STK_RUNNER_STAGE_IDENTITY_KEY?:string;STK_RUNNER_STAGE_SUBJECT_HASHES?:string;STK_TURNSTILE_SECRET_KEY?:string;STK_RUNNER_POLICY_APPROVED?:string;STK_RUNNER_METRICS_SECRET?:string;STK_RUNNER_PROFILE_ENABLED?:string;STK_FEEDBACK_STORAGE_READY?:string;STK_FEEDBACK_COLLECT?:string;STK_FEEDBACK_POLICY_APPROVED?:string;STK_FEEDBACK_SUMMARIES?:string;STK_FEEDBACK_PUBLIC_POLICY_APPROVED?:string;STK_FEEDBACK_ADMIN_SCHEMA_READY?:string;STK_FEEDBACK_ADMIN_POLICY_APPROVED?:string;STK_FEEDBACK_TELEMETRY_ENABLED?:string;STK_FEEDBACK_UX_SCHEMA_READY?:string;STK_FEEDBACK_UX_POLICY_APPROVED?:string};
 type TurnstileResponse={success?:boolean;hostname?:string;action?:string;challenge_ts?:string;'error-codes'?:string[]};
@@ -108,7 +109,7 @@ export function createPublicAccountRoute(deps:Dependencies={}){
   // No pages.dev, alternate domain, workers.dev, unconfigured flags or preview activation.
   const url=new URL(request.url);
   if(url.origin!==PUBLIC_ACCOUNT_ORIGIN||url.pathname!=='/api/runner-account'||env.STK_RUNNER_ACCOUNT_ENABLED!=='true')return reply(404,'disabled');
-  if(['metrics','directory','feedback-admin'].includes(url.searchParams.get('action')||''))return runnerMetricsRoute(request,env);
+  if(['metrics','directory','directory-v2','feedback-admin'].includes(url.searchParams.get('action')||''))return runnerMetricsRoute(request,env);
   const db=env.STK_RUNNER_PUBLIC_DB,client=env.STK_RUNNER_GOOGLE_CLIENT_ID,secret=env.STK_RUNNER_GOOGLE_CLIENT_SECRET,key=env.STK_RUNNER_SUBJECT_SECRET,rate=env.STK_RUNNER_RATE_SECRET,turn=env.STK_TURNSTILE_SECRET_KEY;
   if(!db||!client||!secret||!key||key.length<32||!rate||rate.length<32||key===rate||!turn||invalidTestKeys.has(turn)||env.STK_RUNNER_POLICY_APPROVED!==PUBLIC_POLICY_VERSION)return reply(503,'unavailable');
   const mode=env.STK_RUNNER_ACCESS_MODE;
@@ -126,11 +127,14 @@ export function createPublicAccountRoute(deps:Dependencies={}){
   const emailLoginMetadata=env.STK_RUNNER_EMAIL_SCHEMA_READY==='true'?emailLogin||new EmailLogin(db,key,rate,async()=>{throw Error('disabled')},PUBLIC_ACCOUNT_ORIGIN):undefined;
   if(action.startsWith('email-')&&!emailLogin&&!(['email-status','email-unlink'].includes(action)&&emailLoginMetadata))return reply(404,'disabled');
   const feedback=env.STK_FEEDBACK_STORAGE_READY==='true'?new FeedbackStore(db,env.STK_FEEDBACK_COLLECT==='true'&&env.STK_FEEDBACK_POLICY_APPROVED===FEEDBACK_POLICY_VERSION,env.STK_FEEDBACK_UX_SCHEMA_READY!=='true'&&env.STK_FEEDBACK_SUMMARIES==='true'&&env.STK_FEEDBACK_POLICY_APPROVED===FEEDBACK_POLICY_VERSION&&env.STK_FEEDBACK_PUBLIC_POLICY_APPROVED===FEEDBACK_POLICY_VERSION,env.STK_FEEDBACK_ADMIN_SCHEMA_READY==='true',env.STK_FEEDBACK_ADMIN_POLICY_APPROVED===FEEDBACK_ADMIN_NOTICE_VERSION,env.STK_FEEDBACK_UX_SCHEMA_READY==='true',env.STK_FEEDBACK_UX_POLICY_APPROVED==='feedback-aggregate-2027-v1'):undefined;
+  // Rights (status/export/withdraw) remain available while grant/read flags are paused.
+  const directory=mode==='public'&&env.STK_RUNNER_DIRECTORY_SCHEMA_READY==='true'?new DirectoryStore(db,key,directoryGrantEnabled(env),false):undefined;
+  if(action.startsWith('directory-notice')&&!directory)return reply(404,'disabled');
   if(action.startsWith('feedback-')&&!feedback)return reply(404,'disabled');
-  if(!['session','data','export','callback','start','email-start','email-finish','email-status','email-unlink','email-recovery-generate','import','sync','status','remove','logout','delete','profile','remove-account-email','track','audience','feedback-discovery','feedback-catalog','feedback-mine','feedback-export','feedback-save','feedback-withdraw','feedback-telemetry'].includes(action))return reply(404,'not_found');
+  if(!['session','data','export','callback','start','email-start','email-finish','email-status','email-unlink','email-recovery-generate','import','sync','status','remove','logout','delete','profile','remove-account-email','directory-notice-status','directory-notice-grant','directory-notice-revoke','track','audience','feedback-discovery','feedback-catalog','feedback-mine','feedback-export','feedback-save','feedback-withdraw','feedback-telemetry'].includes(action))return reply(404,'not_found');
   if(url.searchParams.getAll('action').length>1)return reply(400,'invalid_request');
   // Existing sessions use an HttpOnly credential. A UI hint alone is never authentication.
-  const handler=createAccountHandler({origin:PUBLIC_ACCOUNT_ORIGIN,store:new AccountStore(db),provider,subjectSecret:key,...(emailLogin?{emailLogin}:{}),...(emailLoginMetadata?{emailLoginMetadata}:{}),...(deps.now?{now:deps.now}:{}),...(feedback?{feedback}:{}),publicPolicy:policy(db,env,deps.verify||verifyTurnstile),...(env.STK_RUNNER_PROFILE_ENABLED==='true'?{profile:new ProfileStore(db,key)}:{})});
+  const handler=createAccountHandler({origin:PUBLIC_ACCOUNT_ORIGIN,store:new AccountStore(db),provider,subjectSecret:key,...(emailLogin?{emailLogin}:{}),...(emailLoginMetadata?{emailLoginMetadata}:{}),...(deps.now?{now:deps.now}:{}),...(directory?{directory}:{}),...(feedback?{feedback}:{}),publicPolicy:policy(db,env,deps.verify||verifyTurnstile),...(env.STK_RUNNER_PROFILE_ENABLED==='true'?{profile:new ProfileStore(db,key)}:{})});
   const response=await handler(request);if(response.status!==429)return response;
   const h=new Headers(response.headers);if(!h.has('Retry-After'))h.set('Retry-After','60');return new Response(response.body,{status:response.status,headers:h});
  };

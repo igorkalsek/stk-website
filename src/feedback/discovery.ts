@@ -156,7 +156,7 @@ function refreshContextLinks(d:Discovery){
  }
  renderPendingCard(d);
  const ownerHost=document.querySelector<HTMLElement>('[data-feedback-own]');
- document.querySelectorAll<HTMLElement>('[data-feedback-manage-shortcut]').forEach(a=>a.hidden=!ownerHost||ownerHost.hidden||!ownership||getRunnerAccount().mode!=='account'||ownership.context!==getRunnerAccount().context||guestOverride()||!hasRunnerSessionHint()||!ownership.items.some(x=>x.expiresAt>epoch()));
+ document.querySelectorAll<HTMLElement>('[data-feedback-manage-shortcut]').forEach(a=>{a.hidden=!ownerHost||ownerHost.hidden||!ownership||getRunnerAccount().mode!=='account'||ownership.context!==getRunnerAccount().context||guestOverride()||!hasRunnerSessionHint()||!ownership.items.some(x=>x.expiresAt>epoch());const parent=a.closest<HTMLElement>('[data-feedback-discovery=my-races]');if(parent)parent.hidden=a.hidden&&!!parent.querySelector('[data-feedback-discovery-link][hidden]');});
  // Keep actual edit controls unavailable whenever the current public lease is
  // closed; owner withdrawal/export remain independent of it.
  document.querySelectorAll<HTMLElement>('[data-feedback-owner-edit]').forEach(a=>{a.hidden=getRunnerAccount().mode!=='account'||!hasRunnerSessionHint()||guestOverride()||!ownership||ownership.context!==getRunnerAccount().context||!keys.has(a.dataset.feedbackOwnerEdit||'');});

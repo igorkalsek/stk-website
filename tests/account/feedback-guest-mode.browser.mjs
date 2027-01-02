@@ -17,14 +17,14 @@ try{
   const slug=(await readdir(resolve(root,base))).find(x=>x.startsWith('r000257-'));
   assert(slug,'archive sample is present');
   const path='/'+base+'/'+slug+'/',minePath=lang==='en'?'/en/my-races/':'/moji-teki/';
-  const page=await ctx.newPage();page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',e=>errors.push(e.message));let failCommitted=false,unavailable=false;const calls=[];
+  const page=await ctx.newPage();page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',e=>errors.push(e.message));let failCommitted=false,unavailable=false;const calls=[],discoveryAuth=[];
   await page.clock.setFixedTime(new Date(t.now*1000));
   await ctx.route('**/*',async r=>{
    const request=r.request(),url=new URL(request.url());
    if(url.origin!==origin)return r.abort();
    if(url.pathname==='/api/runner-account'){
     const action=url.searchParams.get('action'); calls.push(action); if(unavailable&&action==='session')return r.fulfill({status:503,contentType:'application/json',body:'{}'});
-    const headers=new Headers(await request.allHeaders());headers.set('CF-Connecting-IP','192.0.2.10');
+    const headers=new Headers(await request.allHeaders());if(action==='feedback-discovery'&&(headers.has('cookie')||headers.has('authorization')))discoveryAuth.push(action);headers.set('CF-Connecting-IP','192.0.2.10');
     const req=new Request(url,{method:request.method(),headers,...(request.method()==='POST'?{body:request.postData()}: {})});
     const response=await t.route(req,t.env);
     if(failCommitted&&url.searchParams.get('action')==='feedback-save'&&response.status===200){failCommitted=false;return r.fulfill({status:503,contentType:'application/json',body:'{"ok":false}'});}
@@ -54,7 +54,9 @@ try{
   const raceVisible=await feedback.getByText(en?/Your response/:/Vaš odgovor/).first().isVisible();const profileCalls=calls.filter(x=>x==='feedback-mine').length;
   assert.equal(guest,'true');assert.equal(guestCalls,0);assert.equal(mineCalls,0);assert.equal(controls,false);assert.equal(raceVisible,false);assert.equal(calls.filter(x=>x.startsWith('feedback-')&&x!=='feedback-catalog').length,0);
   await page.goBack();await page.waitForTimeout(500);assert.equal(await page.locator('[data-feedback-own]').getByRole('button',{name:en?'Withdraw':'Umaknite',exact:true}).isVisible(),false);
-  assert.equal(calls.filter(x=>x.startsWith('feedback-')&&x!=='feedback-catalog').length,0);
+  // New review shortcut may request only the anonymous public discovery list; guest override must never load private responses.
+  assert.equal(calls.filter(x=>x.startsWith('feedback-')&&x!=='feedback-catalog'&&(!(!ownerOnly&&x==='feedback-discovery'))).length,0);
+  assert.deepEqual(discoveryAuth,[]);
   // Synthetic deliberate return to the signed-in mode (same session, no Google traffic).
   await page.evaluate(()=>sessionStorage.removeItem('stkAccountGuestMode'));await page.reload();await page.locator('[data-feedback-own]').getByRole('button',{name:en?'Withdraw':'Umaknite',exact:true}).waitFor();
   assert.deepEqual(errors,[]);

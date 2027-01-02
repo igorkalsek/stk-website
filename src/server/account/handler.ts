@@ -7,6 +7,8 @@ import {parseContactChoices,parseRunnerDisplayName,validContactEmail,PROFILE_CON
 import {AccountStore} from './store.js';
 import {EmailLogin,normalizeLoginEmail,isEmailToken,randomEmailToken,safeFeedbackReturn} from './email-login.js';
 import {EMAIL_LOGIN_POLICY_VERSION} from '../../account/account-public-config.js';
+import {DIRECTORY_NOTICE_VERSION} from '../../account/runner-directory-contract.js';
+import type {DirectoryStore} from './directory.js';
 import type {Provider} from './google.js';
 import {ACCOUNT_MAX_BYTES,parseImport,applyImport,applyAccountSync,changeStatus,removeAccountRace,type AccountData,type AccountView} from '../../account/runner-account-contract.js';
 import {isSavedRaceStatus} from '../../utils-saved-races.js';
@@ -38,7 +40,7 @@ export type PublicAccountPolicy={
  trackFeedbackPrompt?(request:Request,kind:'impression'|'click',now:number):Promise<boolean>;
  trackAudience?(request:Request,kind:RunnerAudienceAction,mode:RunnerAudienceMode,now:number):Promise<boolean>;
 };
-export type AccountConfig={origin:string;store:AccountStore;provider:Provider;subjectSecret:string;localOnly?:boolean;publicPolicy?:PublicAccountPolicy;profile?:ProfileStore;feedback?:FeedbackStore;emailLogin?:EmailLogin;emailLoginMetadata?:EmailLogin;now?:()=>number};
+export type AccountConfig={origin:string;store:AccountStore;provider:Provider;subjectSecret:string;localOnly?:boolean;publicPolicy?:PublicAccountPolicy;profile?:ProfileStore;feedback?:FeedbackStore;emailLogin?:EmailLogin;emailLoginMetadata?:EmailLogin;directory?:DirectoryStore;now?:()=>number};
 export function createAccountHandler(cfg:AccountConfig){
  const secure=cfg.origin.startsWith('https://');
  if(!secure&&!(cfg.localOnly&&/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(cfg.origin)))throw Error('unsafe origin');
@@ -115,14 +117,15 @@ export function createAccountHandler(cfg:AccountConfig){
      const active=await cfg.store.lookup(sh,cfg.now?cfg.now():Math.floor(Date.now()/SEC));if(active?.account_id!==session.account_id)return err('session_changed',409);
      return json({ok:true,feedback:unexpiredFeedback(feedback,cfg.now?cfg.now():Math.floor(Date.now()/SEC)),context});
     }
-    if(a==='email-status'&&cfg.emailLoginMetadata){if(u.search!=='?action=email-status')return err('invalid_request',400);try{return json({ok:true,emailLogin:await cfg.emailLoginMetadata.hasEmailLogin(session.account_id),canChangeEmail:!!await cfg.emailLoginMetadata.freshEmailProof(await hash(rawSession),session.account_id,now),hasGoogleLogin:await cfg.emailLoginMetadata.googleAccount(session.account_id),hasRecovery:await cfg.emailLoginMetadata.hasRecovery(session.account_id)});}catch{return err('unavailable',503);}}
+if(a==='email-status'&&cfg.emailLoginMetadata){if(u.search!=='?action=email-status')return err('invalid_request',400);try{return json({ok:true,emailLogin:await cfg.emailLoginMetadata.hasEmailLogin(session.account_id),canChangeEmail:!!await cfg.emailLoginMetadata.freshEmailProof(await hash(rawSession),session.account_id,now),canLinkEmail:!!await cfg.emailLoginMetadata.canLink(await hash(rawSession),session.account_id,now),hasGoogleLogin:await cfg.emailLoginMetadata.googleAccount(session.account_id),hasRecovery:await cfg.emailLoginMetadata.hasRecovery(session.account_id)});}catch{return err('unavailable',503);}}
+    if(a==='directory-notice-status'&&cfg.directory){if(u.search!=='?action=directory-notice-status')return err('invalid_request',400);return json({ok:true,directoryNotice:await cfg.directory.status(session.account_id)});}
     if(a==='profile'&&cfg.profile){return json({ok:true,profile:await cfg.profile.read(session.account_id)});}
     if(a!=='data'&&a!=='export')return err('not_found',404);
     const data=await cfg.store.read(session.account_id);if(!data)return err('sign_in_required',401);
     if(policy)await policy.onActivity(session.account_id,now);
     if(a==='export'){
      let emailLogin: boolean|undefined;try{if(cfg.emailLoginMetadata)emailLogin=await cfg.emailLoginMetadata.hasEmailLogin(session.account_id);}catch{/* Optional email metadata must not block existing export. */}
-     const exportPayload={ok:true,version:1,context:await hmac(cfg.subjectSecret,'write:'+rawSession),races:data.races,snapshots:data.snapshots,...(cfg.profile?{profile:await cfg.profile.read(session.account_id)}:{}),...(emailLogin!==undefined?{emailLogin}:{}),...(cfg.feedback?{feedback:await cfg.feedback.exportMine(session.account_id,await hash(rawSession),now)}:{})};
+     const exportPayload={ok:true,version:1,context:await hmac(cfg.subjectSecret,'write:'+rawSession),races:data.races,snapshots:data.snapshots,...(cfg.profile?{profile:await cfg.profile.read(session.account_id)}:{}),...(emailLogin!==undefined?{emailLogin}:{}),...(cfg.directory?{directoryNotice:await cfg.directory.status(session.account_id)}:{}),...(cfg.feedback?{feedback:await cfg.feedback.exportMine(session.account_id,await hash(rawSession),now)}:{})};
      const active=await cfg.store.lookup(await hash(rawSession),cfg.now?cfg.now():Math.floor(Date.now()/SEC));if(active?.account_id!==session.account_id)return err('session_changed',409);
      return json({...exportPayload,...(exportPayload.feedback?{feedback:unexpiredFeedback(exportPayload.feedback,cfg.now?cfg.now():Math.floor(Date.now()/SEC))}:{})});
     }
@@ -130,7 +133,7 @@ export function createAccountHandler(cfg:AccountConfig){
    }
    if(request.method!=='POST')return err('method',405);
    if(request.headers.get('Origin')!==cfg.origin||request.headers.get('Sec-Fetch-Site')==='cross-site'||!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return err('origin',403);
-   let b:Record<string,unknown>|null;try{b=await body(request,a==='audience'?256:a==='feedback-save'?4096:a.startsWith('feedback-')?2048:policy&&(a==='start'||a==='email-start')?8192:(a==='email-finish'||a==='email-unlink'||a==='email-recovery-generate')?1024:ACCOUNT_MAX_BYTES+8000);}catch{return err('invalid_body',400);}if(!b)return err('invalid_body',400);
+   let b:Record<string,unknown>|null;try{b=await body(request,a==='audience'?256:a.startsWith('directory-notice')?1024:a==='feedback-save'?4096:a.startsWith('feedback-')?2048:policy&&(a==='start'||a==='email-start')?8192:(a==='email-finish'||a==='email-unlink'||a==='email-recovery-generate')?1024:ACCOUNT_MAX_BYTES+8000);}catch{return err('invalid_body',400);}if(!b)return err('invalid_body',400);
    if(a==='email-start'&&cfg.emailLogin&&policy){
     if(u.search!=='?action=email-start')return err('invalid_request',400);
     if(!await cfg.emailLogin.ready(now))return err('unavailable',503);
@@ -199,6 +202,7 @@ export function createAccountHandler(cfg:AccountConfig){
    if(a==='track'&&policy?.track){if(Object.keys(b).length!==1||typeof b.kind!=='string')return err('invalid_request',400);return await policy.track(session.account_id,b.kind,now)?json({ok:true}):err('invalid_or_limited',429);}
    const context=await hmac(cfg.subjectSecret,'write:'+rawSession);
    if(b.context!==context)return err('session_changed',409);
+   if(a==='directory-notice-revoke'&&cfg.directory){if(u.search!=='?action=directory-notice-revoke'||Object.keys(b).length!==2||b.confirm!==true)return err('invalid_request',400);return await cfg.directory.revoke(session.account_id,sh,now)?json({ok:true,directoryNotice:await cfg.directory.status(session.account_id)}):err('session_changed',409);}
    if(a==='email-recovery-generate'&&cfg.emailLogin){
     if(u.search!=='?action=email-recovery-generate'||Object.keys(b).length!==2||b.confirm!==true)return err('invalid_request',400);
     const recoveryCode=await cfg.emailLogin.generateRecovery(sh,session.account_id,now);
@@ -226,6 +230,7 @@ export function createAccountHandler(cfg:AccountConfig){
    }
    if(a==='logout'){await cfg.store.logout(sh);return json({ok:true},200,[ck(sessionKey,'',0),...(policy?[hint('',0)]:[])]);}
    if(policy&&a!=='delete'&&!await policy.authorizeWrite(session.account_id,now))return err('rate_limited',429);
+   if(a==='directory-notice-grant'&&cfg.directory){if(u.search!=='?action=directory-notice-grant'||Object.keys(b).length!==4||b.confirm!==true||b.noticeVersion!==DIRECTORY_NOTICE_VERSION||!(b.signInEmail===null||typeof b.signInEmail==='string'))return err('invalid_request',400);const result=await cfg.directory.grant(session.account_id,sh,now,b.signInEmail);return result==='ok'?json({ok:true,directoryNotice:await cfg.directory.status(session.account_id)}):err(result,result==='invalid'?400:403);}
    if(a==='remove-account-email'&&cfg.profile){if(Object.keys(b).length!==2||b.confirm!==true)return err('invalid_request',400);return await cfg.profile.removeAccountEmail(session.account_id,sh,now)?json({ok:true,profile:await cfg.profile.read(session.account_id)}):err('session_changed',409);}
    if(a==='profile'&&cfg.profile){const choices=parseContactChoices(b.contact);if(!choices||b.contactPolicy!==PROFILE_CONSENT_VERSION||!Number.isSafeInteger(b.revision)||Object.keys(b).some(k=>!['context','revision','preferences','contact','contactPolicy','displayName','seasonGoals'].includes(k))||!['context','revision','preferences','contact','contactPolicy'].every(k=>Object.hasOwn(b,k)))return err('invalid_request',400);
     const result=await cfg.profile.save(session.account_id,sh,b.revision as number,b.preferences,choices,now,b.displayName,b.seasonGoals);if(result!=='ok')return err(result,result==='conflict'?409:400);return json({ok:true,profile:await cfg.profile.read(session.account_id)});}

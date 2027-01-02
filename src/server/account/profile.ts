@@ -7,6 +7,8 @@ const from64=(s:string)=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
 async function encryptionKey(secret:string){const h=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);const material=await crypto.subtle.sign('HMAC',h,enc.encode('stk-runner-contact-encryption-v1'));return crypto.subtle.importKey('raw',material,'AES-GCM',false,['encrypt','decrypt']);}
 async function seal(email:string,owner:string,secret:string){const iv=crypto.getRandomValues(new Uint8Array(12));const bytes=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(owner)},await encryptionKey(secret),enc.encode(email));return b64(iv)+'.'+b64(new Uint8Array(bytes));}
 async function open(cipher:string,owner:string,secret:string){const [i,c,...rest]=cipher.split('.');if(rest.length||!i||!c)throw Error('invalid contact');const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:from64(i),additionalData:enc.encode(owner)},await encryptionKey(secret),from64(c));const email=dec.decode(bytes);if(!validContactEmail(email))throw Error('invalid contact');return email;}
+// Dedicated directory reuses existing encrypted support/contact fields; never interprets aliases.
+export const openProfileDirectoryContact=(cipher:string,owner:string,secret:string,kind:'support'|'notification')=>open(cipher,kind==='support'?owner+':account-support':owner,secret);
 type Row={revision:number;preferences:string;display_name:string|null;season_goals_json:string|null;contact_cipher:string|null;alerts:number;news:number;consent_version:string|null;consent_at:number|null};
 export class ProfileStore{
  constructor(private db:Database,private secret:string){}

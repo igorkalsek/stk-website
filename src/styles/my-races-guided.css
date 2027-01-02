@@ -326,3 +326,44 @@
 @media(max-width:700px){.mr-guided .ms-first-season{min-height:0;padding:20px}}
 
 .mr-guided .ms-first-credit{display:block;color:#fff;font-size:.73rem;margin-top:8px;width:fit-content}
+
+/* Moj STK: compact wordmark, purposeful account access and quiet tools. */
+.my-races-page.mr-guided .mr-obzorje-personal h1{font-size:clamp(1.38rem,2.4vw,1.75rem)!important;letter-spacing:-.025em!important;text-transform:none!important;color:#fff!important;line-height:1.13;display:flex;align-items:center;gap:.45rem;padding-inline-end:clamp(44px,25vw,205px)}
+.my-races-page.mr-guided .mr-portal-mark{display:grid!important;place-items:center;width:30px;height:30px;padding:3px;border:1px solid #ffc87555;border-radius:9px;color:#ffcf88;background:#ffcf8810;flex:none}
+.my-races-page.mr-guided .mr-portal-mark svg{width:20px;height:20px}
+.my-races-page.mr-guided .mr-obzorje-personal .mr-portal-subtitle{font-size:clamp(.94rem,1.65vw,1.2rem)!important;font-weight:650!important;line-height:1.25;color:#e3f0e9!important;letter-spacing:0!important;margin:.15rem 0 0}
+.mr-guided .runner-account-preview[data-account-state="guest"]{width:min(100%,480px);box-sizing:border-box}
+.mr-guided .runner-account-preview[data-account-state="guest"] .runner-account-head{display:grid;grid-template-columns:1fr;gap:.35rem}
+.mr-guided .runner-account-preview[data-account-state="guest"] [data-account-controls]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:center}
+.mr-guided .runner-account-preview[data-account-state="guest"] [data-account-controls] .runner-primary{width:100%;margin:0;font-size:.88rem;min-height:44px;padding:.45rem .4rem}
+.mr-guided .runner-account-preview[data-account-state="guest"] [data-account-controls] .runner-recovery-link{grid-column:1/-1;justify-self:start;padding:4px 0;min-height:44px;line-height:1.25;background:none;border:0;text-decoration:underline;color:#fce1ac;font-size:.8rem;text-align:left}
+.mr-guided .runner-account-preview[data-account-state="guest"] [data-account-private]{padding:.6rem;max-width:100%;box-sizing:border-box}
+.mr-guided .runner-account-preview[data-account-state="guest"] .runner-signup-panel{padding:.1rem!important}
+.mr-guided .runner-account-preview[data-account-state="guest"] .runner-signup-panel p{font-size:.84rem;line-height:1.35;margin:.3rem 0}
+.mr-guided .runner-account-preview[data-account-state="guest"] .runner-signup-panel .runner-choice{display:flex;align-items:flex-start;gap:.4rem;font-size:.84rem;line-height:1.35;margin:.32rem 0;min-height:28px}
+.mr-guided .runner-account-preview[data-account-state="guest"] .runner-signup-panel .runner-choice input{width:19px;height:19px;flex:none;margin:.1rem 0 0;accent-color:#174e48}
+.mr-guided .runner-account-preview[data-account-state="guest"] .runner-signup-panel .runner-primary{width:auto;min-height:44px;margin:.45rem .4rem .1rem 0;background:#174e48;color:white;border-color:#174e48}
+.mr-guided .runner-account-preview[data-account-state="guest"] .runner-account-source{font-size:.69rem}
+.mr-guided [data-guided-manage]{width:auto;flex:none;min-height:44px;background:transparent;color:#536765;border-color:transparent;text-decoration:underline;text-underline-offset:3px;font-size:.8rem;margin:0;padding:5px 9px}
+.mr-guided [data-guided-manage]:hover{background:#edf4ef;color:#103e49}
+.mr-guided .mg-list-tools{display:flex;justify-content:flex-end;margin:-.15rem 0 .1rem}
+.mr-guided .mg-steps button:disabled{opacity:.55;border-color:#e0e7e2;cursor:not-allowed}
+@media(max-width:680px){
+ .mr-guided .mg-review .sp-race{padding:.4rem .5rem;gap:.22rem .45rem;border-radius:12px}
+ .mr-guided .mg-review .sp-race-info small,.mr-guided .mg-review .sp-race-info p{margin-block:.15rem;line-height:1.24;font-size:.8rem}
+ .mr-guided .mg-review .sp-races{gap:.4rem;padding-left:.25rem;margin-left:.1rem}
+ .mr-guided .mg-review .sp-photo{max-width:65px}
+ .mr-guided .mg-review .sp-row-actions{gap:.2rem;padding-top:.12rem}
+}
+@media(max-width:355px){.mr-guided .runner-account-preview[data-account-state="guest"] [data-account-controls]{grid-template-columns:1fr}}
+
+/* Replace the initial choice with the active sign-in step instead of stacking
+   another long form below the same controls. Account-member settings unaffected. */
+.mr-guided .runner-account-preview[data-account-state="guest"]:has([data-email-start],[data-public-login],[data-email-confirmation]) .runner-account-head,
+.mr-guided .runner-account-preview[data-account-state="guest"]:has([data-email-start],[data-public-login]) .runner-account-legal{display:none!important}
+.mr-guided .runner-account-preview[data-account-state="guest"]:has([data-email-start],[data-public-login],[data-email-confirmation]) [data-account-private]{margin-top:0}
+.mr-guided .runner-account-preview[data-account-state="guest"] [data-account-private]:empty{display:none}
+.mr-guided .runner-account-preview[data-account-state="guest"] .runner-account-source{margin:0 0 .1rem}
+.mr-guided .runner-account-preview[data-account-state="guest"] :is([data-email-start],[data-public-login]) h3{font-size:1.15rem;line-height:1.2;margin:.1rem 0 .35rem}
+.my-races-page.mr-guided [data-feedback-return]{padding:10px 14px;margin:0 0 10px}
+.my-races-page.mr-guided [data-feedback-return] .button{width:auto;min-height:44px}

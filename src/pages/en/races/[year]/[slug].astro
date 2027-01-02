@@ -249,6 +249,7 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
             </div>
               </div>
             </div>
+            <RaceFeedback event={event} language="en" editionLink={editionLink} />
             {(event.distances || (event.startTime && !hideStartTime) || topFeeValue) && <div class="smart-profile-top-facts">
               {event.distances && <div><small class="smart-fact-label"><span class="action-icon" set:html={renderActionIcon('distances')}></span>Distances</small><strong>{formatRaceDistances(event.distances, "en")}</strong></div>}
               {event.startTime && !hideStartTime && <div><small>Start time</small><strong>{event.startTime}</strong></div>}
@@ -287,7 +288,6 @@ const indexNowFingerprint = event ? createHash('sha256').update(JSON.stringify({
 
         <section class="section container event-detail-section" aria-label="Race details">
           <div class="event-detail-page-grid" data-event-row={event.row} data-stk-event-id={event.row ? 'R' + event.row.padStart(6, '0') : ''} data-analytics-event-id={event.id} data-analytics-event-name={event.title} data-analytics-event-date={event.date} data-analytics-event-year={event.year} data-analytics-placement="race_detail" data-event-detail-view>
-            <RaceFeedback event={event} language="en" editionLink={editionLink} />
             <h2 class="smart-profile-details-heading">Race details</h2>
             <p class="smart-profile-recommendation" data-smart-profile-recommendation hidden>Next up: check your start, bib collection and arrival.</p>
             <div class="smart-profile-groups">

@@ -2,10 +2,13 @@ import {RUNNER_AUDIENCE_ACTIONS,RUNNER_AUDIENCE_MODES} from '../../account/runne
 import {isRunnerDetailFeature} from '../../account/runner-feature-contract.js';
 import {feedbackAdminRead} from '../feedback/admin.js';
 import {ProfileStore} from './profile.js';
+import {DirectoryStore,directoryGrantEnabled} from './directory.js';
+import {PUBLIC_ACCOUNT_ORIGIN} from '../../account/account-public-config.js';
+import {FEEDBACK_ADMIN_NOTICE_VERSION} from '../../feedback/contract.js';
 import type {PublicAccountEnv} from './public-account.js';
 const kinds=['registration','sign_in','import','sync','status','remove','delete','conflict','rate_limited'] as const;
 type Kind=typeof kinds[number];
-const headers={'Cache-Control':'private, no-store','Content-Type':'application/json; charset=utf-8','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer'};
+const headers={'Cache-Control':'private, no-store','Pragma':'no-cache','Content-Type':'application/json; charset=utf-8','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer'};
 const json=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers});
 const empty=()=>Object.fromEntries(kinds.map(kind=>[kind,0])) as Record<Kind,number>;
 const encode=(bytes:ArrayBuffer)=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
@@ -19,11 +22,11 @@ async function validSignature(secret:string,stamp:string,sig:string,now:number,p
 // Legacy unprefixed counters and stage:* can never appear in public reports.
 export async function runnerMetricsRoute(request:Request,env:PublicAccountEnv,ts=Date.now()){
  const url=new URL(request.url),secret=env.STK_RUNNER_METRICS_SECRET,now=Math.floor(ts/1000);
- const directory=url.searchParams.get('action')==='directory',feedbackAdmin=url.searchParams.get('action')==='feedback-admin';const offsetText=url.searchParams.get('offset')||'0';const offset=Number(offsetText);
- if(request.method!=='POST'||(!directory&&!feedbackAdmin&&url.search!=='?action=metrics')||((directory||feedbackAdmin)&&(!/^\d{1,5}$/.test(offsetText)||offset>10000||offset%50!==0||url.search!=='?action='+(directory?'directory':'feedback-admin')+'&offset='+offsetText)))return json({status:'invalid'},405);
+ const directoryV2=url.searchParams.get('action')==='directory-v2',directory=url.searchParams.get('action')==='directory'||directoryV2,feedbackAdmin=url.searchParams.get('action')==='feedback-admin';const offsetText=url.searchParams.get('offset')||'0';const offset=Number(offsetText);
+ if(url.origin!==PUBLIC_ACCOUNT_ORIGIN||request.method!=='POST'||(!directory&&!feedbackAdmin&&url.search!=='?action=metrics')||((directory||feedbackAdmin)&&(!/^\d{1,5}$/.test(offsetText)||offset>10000||offset%50!==0||url.search!=='?action='+(directoryV2?'directory-v2':directory?'directory':'feedback-admin')+'&offset='+offsetText)))return json({status:'invalid'},405);
  if(!secret||secret.length<32||secret===env.STK_RUNNER_SUBJECT_SECRET||secret===env.STK_RUNNER_RATE_SECRET||secret===env.STK_RUNNER_STAGE_IDENTITY_KEY||secret===env.STK_RUNNER_GOOGLE_CLIENT_SECRET)return json({status:'unavailable'},503);
  try{
-  if(!await validSignature(secret,request.headers.get('x-stk-metrics-time')||'',request.headers.get('x-stk-metrics-signature')||'',now,directory?'stk-runner-directory-v1:'+offset:feedbackAdmin?'stk-feedback-admin-v1:'+offset:'stk-runner-metrics-v1'))return json({status:'forbidden'},403);
+  if(!await validSignature(secret,request.headers.get('x-stk-metrics-time')||'',request.headers.get('x-stk-metrics-signature')||'',now,directoryV2?'stk-runner-directory-v2:'+offset:directory?'stk-runner-directory-v1:'+offset:feedbackAdmin?'stk-feedback-admin-v1:'+offset:'stk-runner-metrics-v1'))return json({status:'forbidden'},403);
   // Workers can represent a bodyless POST as an empty ReadableStream rather than null.
   // Authenticate first; reject declared/actual data before the fixed aggregate query.
   const length=request.headers.get('content-length');if(length!==null&&length!=='0')return json({status:'invalid'},400);
@@ -32,6 +35,7 @@ export async function runnerMetricsRoute(request:Request,env:PublicAccountEnv,ts
   if(env.STK_RUNNER_ACCESS_MODE!=='public'||env.STK_RUNNER_STAGE_IDENTITY_KEY||env.STK_RUNNER_STAGE_SUBJECT_HASHES||!env.STK_RUNNER_PUBLIC_DB)return json({status:'unavailable'},503);
   if(feedbackAdmin)return json(await feedbackAdminRead(env,offset,now));
   if(directory){
+   if(directoryV2){if(!directoryGrantEnabled(env)||!env.STK_RUNNER_SUBJECT_SECRET)return json({status:'unavailable'},503);const feedbackAllowed=env.STK_FEEDBACK_STORAGE_READY==='true'&&env.STK_FEEDBACK_ADMIN_SCHEMA_READY==='true'&&env.STK_FEEDBACK_ADMIN_POLICY_APPROVED===FEEDBACK_ADMIN_NOTICE_VERSION;return json({status:'ready',...await new DirectoryStore(env.STK_RUNNER_PUBLIC_DB,env.STK_RUNNER_SUBJECT_SECRET,true,feedbackAllowed).directory(offset,now)});}
    if(env.STK_RUNNER_PROFILE_ENABLED!=='true'||!env.STK_RUNNER_SUBJECT_SECRET)return json({status:'unavailable'},503);
    return json({status:'ready',...await new ProfileStore(env.STK_RUNNER_PUBLIC_DB,env.STK_RUNNER_SUBJECT_SECRET).directory(offset)});
   }
