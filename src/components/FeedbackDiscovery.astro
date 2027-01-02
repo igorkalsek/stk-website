@@ -10,8 +10,8 @@ const enabled=import.meta.env.PUBLIC_STK_FEEDBACK_ENABLED==='true';
   <p>{en?'Did you race? Help improve events and recognise the best races. Just a few taps. Your individual response is private.':'Ste tekli? Pomagajte izboljšati prireditve in prepoznati najboljše teke. Dovolj je nekaj dotikov. Vaš posamezni odziv je zaseben.'}</p></div>
   <a class="button button-small button-primary" data-feedback-discovery-link>{en?'Find your race →':'Poiščite svoj tek →'}</a>
 </aside> : kind==='my-races' ? <div class="feedback-my-races-links" data-feedback-discovery={kind} data-feedback-language={lang} hidden>
-  <a class="button button-small button-secondary-light" data-feedback-discovery-link hidden>{en?'Review a past race':'Ocenite pretekli tek'}</a>
-  <a class="feedback-completed-link" data-feedback-manage-shortcut hidden href="#my-feedback">{en?'My feedback →':'Moje izkušnje →'}</a>
+  <a class="button button-small button-secondary-light" data-feedback-discovery-link hidden>{en?'Review a past race':'Ocenite tek'}</a>
+  <a class="feedback-completed-link" data-feedback-manage-shortcut hidden href="#my-feedback">{en?'My submitted feedback →':'Moja oddana mnenja →'}</a>
 </div> : <div class="feedback-finder-control" data-feedback-discovery={kind} data-feedback-language={lang} hidden>
   <a class="button button-small button-secondary-light" data-feedback-discovery-link>{en?'Review a past race':'Ocenite pretekli tek'}</a>
 </div>)}
@@ -29,13 +29,13 @@ const enabled=import.meta.env.PUBLIC_STK_FEEDBACK_ENABLED==='true';
       host.hidden=false;link.href=(en?'/en/find-races/':'/iskalnik-tekov/')+'?year='+year+'&past=1';
       link.textContent=en?'Show all past races →':'Prikažite vse pretekle teke →';
     }else{
-      if(kind==='my-races'){link.hidden=!years.length;host.hidden=link.hidden&&!!host.querySelector('[data-feedback-manage-shortcut][hidden]');}
+      if(kind==='my-races'){link.hidden=!years.length||!!document.querySelector('[data-feedback-pending]:not([hidden])');host.hidden=link.hidden&&!!host.querySelector('[data-feedback-manage-shortcut][hidden]');}
       else host.hidden=!years.length;
       if(years.length)link.href=discoveryFinderPath(en?'en':'sl',Math.max(...years));else link.removeAttribute('href');
       if(kind==='finder')link.textContent=en?'Review a past race':'Ocenite pretekli tek';
     }
     observeFeedbackPrompt(link,!active&&!host.hidden&&!link.hidden&&years.length>0);
   };
-  watchDiscovery(update);window.addEventListener('stk:feedback-finder-state',()=>{if(last)update(last);});
+  watchDiscovery(update);window.addEventListener('stk:feedback-pending-updated',()=>{if(last)update(last);});window.addEventListener('stk:feedback-finder-state',()=>{if(last)update(last);});
  });
 </script>

@@ -115,7 +115,8 @@ function renderPendingCard(d:Discovery){
  const keys=new Set(d.validUntil>epoch()?d.items.map(feedbackIdentityKey):[]);
  const confirmation=document.querySelector('[data-feedback-placement=confirmation]:not([hidden])');
  const matches=!confirmation&&account.mode==='account'&&account.context===pendingContext&&hasRunnerSessionHint()&&!guestOverride()?pendingCandidates.filter(id=>keys.has(feedbackIdentityKey(id))&&promptState(id)==='invite'):[];
- host.hidden=matches.length===0;
+ const wasHidden=host.hidden;host.hidden=matches.length===0;
+ if(wasHidden!==host.hidden)window.dispatchEvent(new Event('stk:feedback-pending-updated'));
  if(!matches.length){host.replaceChildren();pendingSignatures.delete(host);return;}
  const signature=JSON.stringify(matches.map(feedbackIdentityKey));
  if(pendingSignatures.get(host)===signature)return;
@@ -153,6 +154,15 @@ function refreshContextLinks(d:Discovery){
    if(where==='completed'&&shownConfirmation===key&&mode==='invite')label='';
    a.hidden=!label;if(label){a.href=href;a.textContent=label;if(where==='confirmation')shownConfirmation=key;}observeFeedbackPrompt(a,!!label&&mode==='invite'&&open);
   }catch{a.hidden=true;}
+ }
+ const progress=document.querySelector<HTMLElement>('[data-ms-feedback-progress]');
+ if(progress){
+   const completedLinks=[...document.querySelectorAll<HTMLAnchorElement>('[data-my-season-app] [data-feedback-context]')];
+   const available=new Map<string,'invite'|'owned'|'managed'>();
+   for(const a of completedLinks)try{const id=parseFeedbackIdentity(JSON.parse(a.dataset.feedbackContext||''));if(!id)continue;const key=feedbackIdentityKey(id),mode=promptState(id);if(keys.has(key)&&mode==='invite'||mode==='owned'||mode==='managed')available.set(key,mode);}catch{}
+   const total=available.size,done=[...available.values()].filter(mode=>mode!=='invite').length;
+   progress.hidden=!total||getRunnerAccount().mode!=='account';
+   if(!progress.hidden){const en=progress.dataset.language==='en';progress.textContent=en?'Feedback submitted: '+done+' / '+total+' eligible completed races':'Oddana mnenja: '+done+' / '+total+' tekov, za katere lahko delite izkušnjo';}
  }
  renderPendingCard(d);
  const ownerHost=document.querySelector<HTMLElement>('[data-feedback-own]');

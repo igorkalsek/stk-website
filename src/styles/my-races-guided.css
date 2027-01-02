@@ -367,3 +367,19 @@
 .mr-guided .runner-account-preview[data-account-state="guest"] :is([data-email-start],[data-public-login]) h3{font-size:1.15rem;line-height:1.2;margin:.1rem 0 .35rem}
 .my-races-page.mr-guided [data-feedback-return]{padding:10px 14px;margin:0 0 10px}
 .my-races-page.mr-guided [data-feedback-return] .button{width:auto;min-height:44px}
+.mr-guided .mg-header-facts>button{display:inline-flex;gap:.4rem;align-items:center;min-height:36px;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:.2rem .55rem;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.mr-guided .mg-header-facts>button:hover,.mr-guided .mg-header-facts>button:focus-visible{background:rgba(255,255,255,.14);outline:2px solid #ffd18d;outline-offset:2px}
+.mr-guided .mg-race-goal{display:inline-flex;background:#e6f4ee;color:#175e43;border:1px solid #c9e6d7;border-radius:20px;padding:2px 8px;font-size:.75rem;font-weight:700}
+.mr-guided .ms-main-race,.mr-guided .mg-season-prior{display:flex;flex-direction:column;gap:.35rem;padding:.8rem;border:1px solid #c7dfd4;border-radius:12px;background:#f0f8f3;color:#235d48}
+.mr-guided .ms-main-race a,.mr-guided .mg-season-prior a{color:inherit;text-decoration:underline}
+.mr-guided .mg-season-comparison{display:grid;gap:.3rem;margin:.5rem 0;color:#235d48}
+.mr-guided .mg-season-comparison small{color:#536964}
+.mr-guided .race-watch-updates>li{position:relative;padding-left:1.55rem}
+.mr-guided .race-watch-updates>li:before{content:"↻";position:absolute;left:.2rem;top:.35rem;color:#176b59;font-weight:700;font-size:1.05rem}
+.mr-guided .mg-saved-goal{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin:.75rem 0;padding:.8rem;background:#edf6f1;border:1px solid #c9ded4;border-radius:12px}
+.mr-guided .mg-saved-goal p{flex-basis:100%;margin:0;color:#315b50}
+.mr-guided .mg-context-help{position:relative;display:inline-block;font-size:.85rem}
+.mr-guided .mg-context-help summary{display:grid;place-items:center;min-width:36px;min-height:36px;cursor:pointer;color:#285d52;font-weight:700;list-style:none}
+.mr-guided .mg-context-help summary::-webkit-details-marker{display:none}
+.mr-guided .mg-context-help>span{display:none;max-width:260px;padding:.65rem;background:#eaf4ef;border:1px solid #c4ddd3;border-radius:8px;color:#24594c}
+.mr-guided .mg-context-help[open]>span,.mr-guided .mg-context-help:hover>span,.mr-guided .mg-context-help:focus-within>span{display:block}

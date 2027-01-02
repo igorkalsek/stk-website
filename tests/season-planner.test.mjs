@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPlannerPlan, monthlyPlannerPool, monthlyPlannerPreferences, plannerCommitments, plannerOverlap, plannerAlternatives, plannerPool, plannerPickReasons, plannerPersonalPreferences, availablePersonalRecommendations, savePlannerRaces } from '../.cache/dist-test/utils-season-planner.js';
-import { SAVED_RACES_STORAGE_KEY, readSavedRaces, setSavedRaceStatusInStorage } from '../.cache/dist-test/utils-saved-races.js';
+import { buildPlannerPlan, monthlyPlannerPool, monthlyPlannerPreferences, plannerCommitments, plannerOverlap, plannerAlternatives, plannerPool, plannerPickReasons, plannerPersonalPreferences, availablePersonalRecommendations, savePlannerRaces, clearPlannerGoal, plannerDisciplineChoices } from '../.cache/dist-test/utils-season-planner.js';
+import { SAVED_RACES_STORAGE_KEY, readSavedRaces, setSavedRaceStatusInStorage, parseSavedRacesJson } from '../.cache/dist-test/utils-saved-races.js';
 const ev=(row,date,distances,familyFriendly=false,surface='trail')=>({row:String(row),year:'2027',date,distances,surface,naziv_prireditve:'Test '+row,title:'Test '+row,region:'Goriška',place:'Kraj',familyFriendly});
 const pref={year:'2027',from:3,to:5,surface:'trail',region:'',bucket:'all',maxKm:20,gap:14,monthly:true,family:false,query:''};
 const events=[ev(1,'2027-03-27','10;29'),ev(2,'2027-04-17','7;12'),ev(3,'2027-05-22','10;20'),ev(4,'2027-04-10','14',true),ev(5,'2027-04-17','',true),ev(6,'2027-04-11','5',false,'cesta')];
@@ -223,4 +223,28 @@ test('an explicitly selected planned goal can change distance, but a registered 
  const storage=memory(JSON.stringify({version:2,races:[prior]}));
  assert.equal(savePlannerRaces(storage,[pick],pick.key).ok,true);
  assert.equal(readSavedRaces(storage).state.races[0].plannedKm,20);
+});
+
+test('account adapter canonicalization after selecting a named discipline must not report failed save or erase another goal',()=>{
+ const race={...ev(22,'2027-03-21','6.2;21.1'),title:'Mali kraški maraton',naziv_prireditve:'Mali kraški maraton',publicNotes:'Program disciplin: Klančarjevih 6 | 6.2 km | 2027-03-21 11:00; Polmaraton | 21.1 km | 2027-03-21 11:00'};
+ const pick={event:race,key:'2027:r000022',km:6.2};
+ const named=plannerDisciplineChoices(pick).find(c=>c.distance===6.2);
+ assert.ok(named);
+ const prior={...stamp(22,'following',race.date),title:race.title};
+ const oldGoal={...stamp(9,'planning'),seasonGoal:true,plannedKm:10};
+ const ach={...stamp(3,'completed'),year:'2026',date:'2026-03-01',completedKm:5,completedTimeSeconds:1500};
+ const base=memory(JSON.stringify({version:2,races:[prior,oldGoal,ach]}));
+ const normalized={...base,setItem:(key,value)=>base.setItem(key,JSON.stringify(parseSavedRacesJson(value)))};
+ const plan=[{...pick,raceDayChoice:named.key}];
+ assert.deepEqual(savePlannerRaces(normalized,plan,pick.key),{ok:true,added:1});
+ let state=readSavedRaces(base).state.races;
+ assert.equal(state.find(r=>r.eventId===prior.eventId).seasonGoal,true);
+ assert.equal(state.find(r=>r.eventId===oldGoal.eventId).seasonGoal,undefined);
+ assert.equal(state.find(r=>r.eventId===ach.eventId).completedTimeSeconds,1500);
+ assert.deepEqual(savePlannerRaces(normalized,plan,pick.key),{ok:true,added:0});
+ assert.deepEqual(clearPlannerGoal(normalized,pick.key),{ok:true,added:0});
+ state=readSavedRaces(base).state.races;
+ assert.equal(state.length,3);
+ assert.equal(state.find(r=>r.eventId===prior.eventId).plannedKm,6.2);
+ assert.equal(state.find(r=>r.eventId===prior.eventId).seasonGoal,undefined);
 });
