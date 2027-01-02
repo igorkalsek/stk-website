@@ -8,7 +8,7 @@ const enabled=isPublic;
 const profileEnabled=import.meta.env.PUBLIC_STK_RUNNER_PROFILE_ENABLED==='true';
 const sitekey=isPublic?(import.meta.env.PUBLIC_STK_TURNSTILE_SITE_KEY||''):'';
 ---
-{enabled && <section class="runner-account-preview" data-runner-account hidden data-language={language} data-public-account={isPublic?'true':'false'} data-sitekey={sitekey} data-profile-enabled={import.meta.env.PUBLIC_STK_RUNNER_PROFILE_ENABLED==='true'?'true':'false'} aria-label={en?'My STK account':'Moj STK račun'}>
+{enabled && <section class="runner-account-preview" data-runner-account hidden data-language={language} data-public-account={isPublic?'true':'false'} data-sitekey={sitekey} data-email-login={import.meta.env.PUBLIC_STK_RUNNER_EMAIL_LOGIN_ENABLED==='true'?'true':'false'} data-profile-enabled={import.meta.env.PUBLIC_STK_RUNNER_PROFILE_ENABLED==='true'?'true':'false'} aria-label={en?'My STK account':'Moj STK račun'}>
  <div class="runner-account-head">
   <div class="runner-account-intro"><span class="runner-signup-eyebrow" data-guest-benefit>{en?'MY STK · FREE ACCOUNT':'MOJ STK · BREZPLAČEN RAČUN'}</span><h2 data-account-title>{en?'Unlock all of My STK. Free.':'Odklenite celoten Moj STK. Brezplačno.'}</h2><p data-account-description>{en?'Save races without an account or unlock advanced features with a free account.':'Teke lahko shranjujete tudi brez računa. Brezplačen račun vam odpre napredne možnosti.'}</p></div>
   <ul class="runner-signup-benefits" data-guest-benefit aria-label={en?'Account benefits':'Prednosti računa'}>
@@ -59,6 +59,7 @@ const sitekey=isPublic?(import.meta.env.PUBLIC_STK_TURNSTILE_SITE_KEY||''):'';
  .runner-signup-offer{font-size:.84rem;color:#eff4ed;font-weight:650;margin-top:.65rem}
  .runner-account-preview[data-account-state="guest"] [data-account-controls] :global(.runner-primary){background:#ffc875;border-color:#ffc875;color:#123943;margin-top:.65rem;font-weight:850}
  .runner-account-preview[data-account-state="guest"] :global(.runner-signup-panel){border:0;margin:0;padding:.3rem .35rem}
+ .runner-account-preview :global([data-email-start] input[type="email"]),.runner-account-preview :global([data-email-start] input[type="password"]),.runner-account-preview :global([data-email-paste]){display:block;width:100%;box-sizing:border-box;padding:.65rem .75rem;margin:.35rem 0 .65rem;border:1px solid #aac2c2;border-radius:8px;font-size:1rem;color:#15333b;background:white}
  .runner-account-preview[data-account-state="guest"] :global(.runner-signup-panel h3){color:#104050;margin:.15rem 0 .7rem}
  @media(max-width:520px){.runner-signup-benefits{grid-template-columns:1fr;margin:.55rem 0;gap:.3rem}.runner-signup-benefits li{padding:.32rem .5rem;align-items:center}.runner-signup-benefits svg{width:19px;height:19px}.runner-signup-benefits strong{font-size:.79rem}.runner-signup-benefits small{display:inline;margin-left:.25rem;font-size:.70rem}.runner-signup-offer{font-size:.79rem;margin-top:.35rem}}
  .runner-account-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem;flex-wrap:wrap}

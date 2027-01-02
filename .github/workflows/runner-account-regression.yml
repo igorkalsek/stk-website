@@ -68,6 +68,19 @@ jobs:
           node tests/account/feedback-ux.browser.mjs
           node tests/account/feedback-profile-gap.browser.mjs
 
+      - name: Build combined email-login and quick-feedback synthetic candidate
+        env:
+          PUBLIC_STK_RUNNER_EMAIL_LOGIN_ENABLED: 'true'
+          PUBLIC_STK_FEEDBACK_ADMIN_NOTICE: 'true'
+          PUBLIC_STK_FEEDBACK_TELEMETRY_ENABLED: 'true'
+          PUBLIC_STK_FEEDBACK_ENABLED: 'true'
+          PUBLIC_STK_FEEDBACK_OWNER_ENABLED: 'true'
+          PUBLIC_STK_FEEDBACK_ELIGIBLE_KEYS: '2026:111,2026:257,2027:85'
+          PUBLIC_STK_GUIDED_DEFAULT: 'true'
+        run: npm run build
+      - name: Isolated email login, recovery, mailbox change and quick-feedback continuity
+        run: npm run test:email-login:browser
+
       - name: Build owner-only feedback candidate (public acquisition OFF)
         env:
           PUBLIC_STK_FEEDBACK_ENABLED: 'false'

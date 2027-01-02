@@ -600,6 +600,9 @@ export const trackStkEvent = (payload: StkAnalyticsPayload) => {
  // In-account edits are counted only after server CAS, as coarse anonymous aggregates.
  // Never forward the personal account context or optimistic edits to the guest event logger.
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return;
+  // The account component scrubs a one-time email credential from the fragment.
+  // Before that happens, suppress all public telemetry on this page.
+  if(window.location.hash?.startsWith('#stk-email-login='))return;
 
   processStkAnalyticsToggleParam();
   if (isStkAnalyticsOptedOut()) {clearRecoveryHandoff();currentRecovery?.journey.reset();return;}

@@ -7,14 +7,15 @@ import {createAccountHandler,type PublicAccountPolicy} from './handler.js';
 import {AccountStore,type Database} from './store.js';
 import {runnerMetricsRoute} from './metrics.js';
 import {googleProvider,type Provider} from './google.js';
+import {EmailLogin,resendLoginSender,type LoginSender} from './email-login.js';
 
-import {PUBLIC_ACCOUNT_ORIGIN,PUBLIC_POLICY_VERSION} from '../../account/account-public-config.js';
+import {PUBLIC_ACCOUNT_ORIGIN,PUBLIC_POLICY_VERSION,EMAIL_LOGIN_POLICY_VERSION} from '../../account/account-public-config.js';
 export {PUBLIC_ACCOUNT_ORIGIN,PUBLIC_POLICY_VERSION};
-export type PublicAccountEnv={STK_RUNNER_ACCOUNT_ENABLED?:string;STK_RUNNER_REGISTRATION_ENABLED?:string;
+export type PublicAccountEnv={STK_RUNNER_EMAIL_LOGIN_ENABLED?:string;STK_RUNNER_EMAIL_SCHEMA_READY?:string;STK_RUNNER_EMAIL_POLICY_APPROVED?:string;STK_RESEND_API_KEY?:string;STK_RESEND_FROM?:string;STK_RUNNER_ACCOUNT_ENABLED?:string;STK_RUNNER_REGISTRATION_ENABLED?:string;
  STK_RUNNER_PUBLIC_DB?:Database;STK_RUNNER_GOOGLE_CLIENT_ID?:string;STK_RUNNER_GOOGLE_CLIENT_SECRET?:string;
  STK_RUNNER_SUBJECT_SECRET?:string;STK_RUNNER_RATE_SECRET?:string;STK_RUNNER_ACCESS_MODE?:string;STK_RUNNER_STAGE_IDENTITY_KEY?:string;STK_RUNNER_STAGE_SUBJECT_HASHES?:string;STK_TURNSTILE_SECRET_KEY?:string;STK_RUNNER_POLICY_APPROVED?:string;STK_RUNNER_METRICS_SECRET?:string;STK_RUNNER_PROFILE_ENABLED?:string;STK_FEEDBACK_STORAGE_READY?:string;STK_FEEDBACK_COLLECT?:string;STK_FEEDBACK_POLICY_APPROVED?:string;STK_FEEDBACK_SUMMARIES?:string;STK_FEEDBACK_PUBLIC_POLICY_APPROVED?:string;STK_FEEDBACK_ADMIN_SCHEMA_READY?:string;STK_FEEDBACK_ADMIN_POLICY_APPROVED?:string;STK_FEEDBACK_TELEMETRY_ENABLED?:string;STK_FEEDBACK_UX_SCHEMA_READY?:string;STK_FEEDBACK_UX_POLICY_APPROVED?:string};
 type TurnstileResponse={success?:boolean;hostname?:string;action?:string;challenge_ts?:string;'error-codes'?:string[]};
-type Dependencies={provider?:Provider;now?:()=>number;verify?: (token:string,secret:string)=>Promise<TurnstileResponse>};
+type Dependencies={emailSender?:LoginSender;provider?:Provider;now?:()=>number;verify?: (token:string,secret:string)=>Promise<TurnstileResponse>};
 const invalidTestKeys=new Set(['1x0000000000000000000000000000000AA','2x0000000000000000000000000000000AA','3x0000000000000000000000000000000AA']);
 const headers={'Cache-Control':'private, no-store','Pragma':'no-cache','Content-Type':'application/json; charset=utf-8','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
 const reply=(status:number,code:string)=>new Response(JSON.stringify({ok:false,code}),{status,headers:{...headers,...(status===429?{'Retry-After':'60'}:{})}});
@@ -119,12 +120,17 @@ export function createPublicAccountRoute(deps:Dependencies={}){
   // Before public launch only the explicitly verified test identities can receive a session.
   const provider:Provider=mode==='owner-staging'?{authorize:x=>rawProvider.authorize(x),async exchange(x){const identity=await rawProvider.exchange(x);const subject=typeof identity==='string'?identity:identity.subject;const proof=await digest(stageKey!,'google:'+subject);if(!stageHashes.some(v=>equalHash(v,proof)))throw Error('test identity not allowed');return identity;}}:rawProvider;
   const action=url.searchParams.get('action')||'session';
+  // This flag never enables preview/owner-staging access or changes Google sign-in.
+  const emailEnabled=mode==='public'&&env.STK_RUNNER_EMAIL_LOGIN_ENABLED==='true'&&env.STK_RUNNER_EMAIL_SCHEMA_READY==='true'&&env.STK_RUNNER_EMAIL_POLICY_APPROVED===EMAIL_LOGIN_POLICY_VERSION&&!!(deps.emailSender||(env.STK_RESEND_API_KEY&&env.STK_RESEND_FROM));
+  const emailLogin=emailEnabled?new EmailLogin(db,key,rate,deps.emailSender||resendLoginSender(env.STK_RESEND_API_KEY!,env.STK_RESEND_FROM!),PUBLIC_ACCOUNT_ORIGIN):undefined;
+  const emailLoginMetadata=env.STK_RUNNER_EMAIL_SCHEMA_READY==='true'?emailLogin||new EmailLogin(db,key,rate,async()=>{throw Error('disabled')},PUBLIC_ACCOUNT_ORIGIN):undefined;
+  if(action.startsWith('email-')&&!emailLogin&&!(['email-status','email-unlink'].includes(action)&&emailLoginMetadata))return reply(404,'disabled');
   const feedback=env.STK_FEEDBACK_STORAGE_READY==='true'?new FeedbackStore(db,env.STK_FEEDBACK_COLLECT==='true'&&env.STK_FEEDBACK_POLICY_APPROVED===FEEDBACK_POLICY_VERSION,env.STK_FEEDBACK_UX_SCHEMA_READY!=='true'&&env.STK_FEEDBACK_SUMMARIES==='true'&&env.STK_FEEDBACK_POLICY_APPROVED===FEEDBACK_POLICY_VERSION&&env.STK_FEEDBACK_PUBLIC_POLICY_APPROVED===FEEDBACK_POLICY_VERSION,env.STK_FEEDBACK_ADMIN_SCHEMA_READY==='true',env.STK_FEEDBACK_ADMIN_POLICY_APPROVED===FEEDBACK_ADMIN_NOTICE_VERSION,env.STK_FEEDBACK_UX_SCHEMA_READY==='true',env.STK_FEEDBACK_UX_POLICY_APPROVED==='feedback-aggregate-2027-v1'):undefined;
   if(action.startsWith('feedback-')&&!feedback)return reply(404,'disabled');
-  if(!['session','data','export','callback','start','import','sync','status','remove','logout','delete','profile','remove-account-email','track','audience','feedback-discovery','feedback-catalog','feedback-mine','feedback-export','feedback-save','feedback-withdraw','feedback-telemetry'].includes(action))return reply(404,'not_found');
+  if(!['session','data','export','callback','start','email-start','email-finish','email-status','email-unlink','email-recovery-generate','import','sync','status','remove','logout','delete','profile','remove-account-email','track','audience','feedback-discovery','feedback-catalog','feedback-mine','feedback-export','feedback-save','feedback-withdraw','feedback-telemetry'].includes(action))return reply(404,'not_found');
   if(url.searchParams.getAll('action').length>1)return reply(400,'invalid_request');
   // Existing sessions use an HttpOnly credential. A UI hint alone is never authentication.
-  const handler=createAccountHandler({origin:PUBLIC_ACCOUNT_ORIGIN,store:new AccountStore(db),provider,subjectSecret:key,...(deps.now?{now:deps.now}:{}),...(feedback?{feedback}:{}),publicPolicy:policy(db,env,deps.verify||verifyTurnstile),...(env.STK_RUNNER_PROFILE_ENABLED==='true'?{profile:new ProfileStore(db,key)}:{})});
+  const handler=createAccountHandler({origin:PUBLIC_ACCOUNT_ORIGIN,store:new AccountStore(db),provider,subjectSecret:key,...(emailLogin?{emailLogin}:{}),...(emailLoginMetadata?{emailLoginMetadata}:{}),...(deps.now?{now:deps.now}:{}),...(feedback?{feedback}:{}),publicPolicy:policy(db,env,deps.verify||verifyTurnstile),...(env.STK_RUNNER_PROFILE_ENABLED==='true'?{profile:new ProfileStore(db,key)}:{})});
   const response=await handler(request);if(response.status!==429)return response;
   const h=new Headers(response.headers);if(!h.has('Retry-After'))h.set('Retry-After','60');return new Response(response.body,{status:response.status,headers:h});
  };
